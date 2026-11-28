@@ -11,7 +11,8 @@ const railPressure = classifyFaultGuidanceSystem({code:"P008700",controller:"EMS
 assert.equal(railPressure.system,"fuel_supply");
 
 const electrical = classifyFaultGuidanceSystem({code:"P0000-00",description:"Engine coolant temperature sensor circuit open",controller:"EMS"},"Mack");
-assert.equal(electrical.system,"electrical");
+assert.equal(electrical.system,"cooling","Coolant sensor belongs to cooling; the failure mode is electrical");
+assert.equal(electrical.failureMode,"electrical");
 
 const genericP0 = classifyFaultGuidanceSystem({code:"P0000-00",controller:"ECM"},"Mack");
 assert.equal(genericP0.system,"general","Unknown P-codes must not default to electrical");
