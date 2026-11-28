@@ -96,7 +96,8 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("Check engine light and low boost");
-   await page.locator("#intakeFaultCodes").fill("P0299, P0234, P20E8-00");
+   await page.locator("#make").fill("Mack");
+   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00");
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
    const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
@@ -105,7 +106,7 @@ try{
    await dcc("Only under load",/Inspect air and exhaust path/i);
    await page.locator("#measurements").fill("A-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
-   await openFault("P0234");
+   await openFault("P004607");
    await title(".step-focus h2",/Establish when the fault sets/i);
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
    await dcc("Only under load",/Inspect air and exhaust path/i);
