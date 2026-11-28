@@ -75,3 +75,5 @@ for(const code of ["P20E8","P20E8-00","P20E800"]){const fault={code,description:
 for(const description of ["Engine oil pressure too low","Coolant pressure too low","Transmission pressure too low","Boost pressure too low","Brake pressure too low"])assert.notEqual(classifyFaultGuidanceSystem({code:"P0000",description},"Mack").system,"fuel_supply");
 assert.equal(classifyFaultGuidanceSystem({code:"P20E8-00",description:"Fuel pressure too low"},"Mack").conflict,true);
 assert.equal(classifyFaultGuidanceSystem({code:"P20FF-00"},"Mack").system,"general");
+
+for(const code of ["SPN 638 FMI 9","SPN639 FMI 9","SPN 639 FMI 9","U0100","U0100-00"])assert.equal(classifyFaultGuidanceSystem({code},"Mack").system,"network",code);
