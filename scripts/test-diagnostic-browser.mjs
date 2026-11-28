@@ -267,6 +267,17 @@ try{
     await screen("dcc-"+make+"-EGR",".ik-test-visual");
     await dcc("Valve response or physical EGR flow abnormal",/Isolate EGR valve response/i);
    }
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"}))await page.locator("#"+id).fill(value);
+   await page.locator("#intakeFaultCodes").fill("P208064");
+   await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+   await openFault("P208064");
+   await dcc("Applicable definition and test procedure confirmed",/Review software and compare EGT/i);
+   assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/EGT sensor 1/i);
+   await screen("dcc-P208064",".ik-test-visual");
+   await dcc("Confirmed fault or abnormal EGT response requires physical testing",/Isolate sensor location/i);
+   assert.equal(errors.length,0,errors.join("\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
