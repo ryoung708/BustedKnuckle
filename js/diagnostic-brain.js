@@ -358,6 +358,15 @@ function powertrainRecommendation(record, steps) {
   const hold=(reason,action)=>({stepId:step.id,reason,action,state:"hold"});
   const next=steps[index+1];
   const go=(target,reason,action)=>({stepId:target.id,reason,action,state:"next"});
+  if(step.id.startsWith("def_pressure_")){
+    const target=id=>steps.find(x=>x.id===id);
+    if(step.id==="def_pressure_confirm"&&choice==="definition and applicable test confirmed")return go(target("def_pressure_test"),"Applicable DEF pressure procedure confirmed.","Compare requested and actual DEF pressure.");
+    if(step.id==="def_pressure_test"&&["pressure builds slowly or fails to build","pressure builds but cannot be maintained","pressure reading implausible"].includes(choice))return go(target("def_pressure_isolate"),"DEF pressure response is abnormal.","Isolate DEF delivery or pressure feedback using the applicable OEM procedure.");
+    if(step.id==="def_pressure_isolate"&&choice==="defect confirmed and corrected")return go(target("def_pressure_test"),"Correction recorded.","Repeat the original DEF pressure test.");
+    if(step.id==="def_pressure_test"&&choice==="pressure meets oem criteria"){if(lower(entries.def_pressure_isolate?.choice)==="defect confirmed and corrected")return go(target("def_pressure_verify"),"DEF pressure meets criteria after reported correction.","Repeat original fault conditions and verify repair.");return hold("DEF pressure meets criteria but no cause has been confirmed.","Review event data, intermittent conditions and related faults using the applicable OEM procedure.");}
+    if(step.id==="def_pressure_verify"&&choice==="cause and repair verified")return {stepId:step.id,state:"review",reason:"Verification observation recorded.",action:"Document physical cause, repair and before/after evidence."};
+    return hold("DEF diagnosis is incomplete or unresolved.","Complete the applicable test or related fault diagnosis; do not infer a repair.");
+  }
   // Check Engine Light requires an attached scan and a reviewed primary fault before testing.
   if(record.workflowId==="check_engine_light"){
     if(step.id==="complaint"){

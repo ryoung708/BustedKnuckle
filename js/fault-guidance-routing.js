@@ -1,21 +1,40 @@
 import { interpretFaultCode } from "./fault-interpreter.js";
 
-export function classifyFaultGuidanceSystem(fault = {}, manufacturer = "") {
-  const code = String(fault.code || "").trim();
-  const catalog = interpretFaultCode((manufacturer ? manufacturer + " " : "") + code);
-  const description = String(fault.description || catalog.description || "").toLowerCase();
-  const text = [code, description, fault.controller || ""].join(" ").toLowerCase();
-  if (/low pressure fuel|fuel (?:rail|system|supply).*pressure|pressure.*too low|fuel pressure/.test(text))
-    return { system: "fuel_supply", description: catalog.description, confidence: catalog.confidence || "unverified" };
-  if (/after.?treatment|def |reductant|nox|dpf|soot|exhaust gas temperature|egt|dos(er|ing)|scr|catalyst/.test(text) || /^p20|^p22|^p24/i.test(code))
-    return { system: "aftertreatment", description: catalog.description, confidence: catalog.confidence || "unverified" };
-  if (/\b(circuit|open|short|voltage|electrical|sensor)\b/.test(text))
-    return { system: "electrical", description: catalog.description, confidence: catalog.confidence || "unverified" };
-  if (/boost|turbo|intake|air flow|manifold/.test(text))
-    return { system: "air_boost", description: catalog.description, confidence: catalog.confidence || "unverified" };
-  return { system: "general", description: catalog.description, confidence: catalog.confidence || "unverified" };
+// Identify the affected subsystem before interpreting the failure mode.
+// Pressure, low, intermittent and sensor alone do not identify a subsystem.
+function classifyDescription(value){
+ const text=String(value||"").toLowerCase();
+ if(/\b(?:reductant|def|diesel exhaust fluid|doser|dosing|scr|nox|dpf|soot|after.?treatment|catalyst|particulate filter|exhaust gas temperature|egt)\b/.test(text))return "aftertreatment";
+ if(/\b(?:fuel|fuel rail|common rail|rail pressure|injector)\b/.test(text)&&/\b(?:pressure|supply|delivery|pump|rail|metering)\b/.test(text))return "fuel_supply";
+ if(/\b(?:wheel speed|abs|anti.?lock brake)\b/.test(text))return "wheel_speed";
+ if(/\b(?:lost communication|data link|network communication|message timeout|abnormal update rate|communication fault)\b/.test(text))return "network";
+ if(/\b(?:boost|turbo|intake|air flow|airflow|manifold)\b/.test(text))return "air_boost";
+ if(/\b(?:circuit|open circuit|short|voltage|electrical|sensor)\b/.test(text))return "electrical";
+ return "general";
 }
-
+export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
+ const code=String(fault.code||"").trim();
+ const catalog=interpretFaultCode((manufacturer?manufacturer+" ":"")+code);
+ const description=String(fault.description||catalog.description||"");
+ const catalogSystem=classifyDescription(catalog.description);
+ const suppliedSystem=classifyDescription(fault.description);
+ const knownDefPressure=/^P20E8(?:[-_ ]?[0-9A-F]{2})?$/i.test(code);
+ const knownNetwork=/^(?:SPN\s*63[89](?:\s|$|\/)|U0[0-9A-F]{3}(?:[-_ ]?[0-9A-F]{2})?$)/i.test(code);
+ let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
+ const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
+ if(conflict)system="general";
+ return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,subsystem:system==="aftertreatment"&&(knownDefPressure||/\b(?:reductant|def|diesel exhaust fluid)\b.*\bpressure\b/i.test(description))?"def_pressure":""};
+}
+export function getDefPressureGuidance(fault={},manufacturer=""){
+ const route=classifyFaultGuidanceSystem(fault,manufacturer);
+ if(route.subsystem!=="def_pressure"||route.conflict)return null;
+ return {title:"Diagnose "+String(fault.code||"")+" · DEF supply pressure",category:"Aftertreatment · DEF delivery",faultGuidance:true,system:"aftertreatment",subsystem:"def_pressure",routingVersion:2,caution:"Confirm exact OEM fault definition, architecture, approved DEF test and specifications. Never open a pressurized or hot system. Do not replace the pump from the code alone.",steps:[
+ {id:"def_pressure_confirm",title:"Confirm DEF pressure fault",instruction:"Save the reporting controller scan. Confirm code status, related DEF supply, temperature, electrical and dosing faults, fluid level and the OEM test for this build.",choices:["Definition and applicable test confirmed","Related fault requires diagnosis first","Fault inactive or not reproduced","Definition or procedure unavailable"]},
+ {id:"def_pressure_test",title:"Compare requested and actual DEF pressure",instruction:"Use the authorized OEM DEF pressure test. Observe requested and actual pressure during the prescribed build and hold conditions; record units, temperature and limits.",choices:["Pressure meets OEM criteria","Pressure builds slowly or fails to build","Pressure builds but cannot be maintained","Pressure reading implausible","Test incomplete"]},
+ {id:"def_pressure_isolate",title:"Isolate DEF delivery or pressure feedback",instruction:"Follow the applicable OEM pinpoint test. Distinguish fluid condition or freezing, supply restriction, leakage, pump command and supply, and pressure-feedback accuracy. Use only documented test points and approved depressurization procedures.",choices:["Defect confirmed and corrected","Defect identified; repair pending","Cause remains unresolved","Procedure unavailable"]},
+ {id:"def_pressure_verify",title:"Verify DEF pressure and original fault",instruction:"Repeat the authorized pressure test and original fault conditions where safe. Record before/after pressure, confirmed cause, repair and fresh scan. Do not force regeneration unless the OEM procedure authorizes it.",choices:["Cause and repair verified","Repair complete; verification pending","Cause remains unconfirmed"],terminal:true}
+ ]};
+}
 
 // Mack P016F00: CBR-aware common-rail fuel pressure guidance.
 // The public CBRs below are case-history / repair-information references;

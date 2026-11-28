@@ -72,7 +72,7 @@ workflows.unexpected_shutdown=unexpectedShutdownWorkflow;
 import {findSimilarDiagnosticCases} from "./js/diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./js/diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./js/fault-interpreter.js";
-import {classifyFaultGuidanceSystem,getP016F00Guidance} from "./js/fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,getP016F00Guidance,getDefPressureGuidance} from "./js/fault-guidance-routing.js";
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates} from "./js/fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./js/fault-submissions.js";
 import {bindVehicleIdentity} from "./js/vehicle-identity-ui.js";
@@ -186,7 +186,7 @@ function launchFaultGuidanceFor(stepId,faultIndex){
  const flowId="fault_guidance_"+String(fault.id).replace(/[^a-z0-9]+/gi,"_");
  const plan=getMackP205B64Guidance(fault,active?.vehicle)||faultGuidancePlan(fault);
  active.guidedFaultFlows=active.guidedFaultFlows||{};
- if(!active.guidedFaultFlows[flowId])active.guidedFaultFlows[flowId]=plan;
+ if(!active.guidedFaultFlows[flowId]||plan.subsystem==="def_pressure"&&active.guidedFaultFlows[flowId].routingVersion!==2)active.guidedFaultFlows[flowId]=plan;
  workflows[flowId]=active.guidedFaultFlows[flowId];
  active.returnWorkflowId=active.workflowId;active.returnStepIndex=stepIndex;
  active.activeFaultId=fault.id;active.workflowId=flowId;active.currentStep=0;
@@ -256,17 +256,18 @@ $("work").addEventListener("click",async event=>{
  }
 });
 function faultGuidancePlan(fault){
+ const defPressure=getDefPressureGuidance(fault,active?.vehicle?.make);if(defPressure)return defPressure;
  const specific=getMackP205B64Guidance(fault,active?.vehicle);if(specific)return specific;const p016f=getP016F00Guidance(fault,active);if(p016f)return p016f;
  const code=String(fault.code||"").toUpperCase(),manufacturer=String(active?.vehicle?.make||"").trim(),routing=classifyFaultGuidanceSystem(fault,manufacturer),description=String(fault.description||routing.description||"").toLowerCase(),controller=String(fault.controller||"");
  const text=code+" "+description+" "+controller;
  let family,title,first,instruction,choices,secondChoices,second,secondInstruction,third,thirdInstruction;
- if(/SPN\s*63[89]|U0[0-9A-F]{4}|communication|data link|message|update rate|erratic|intermittent/.test(text)){
+ if(routing.system==="network"){
   family="Network / communication";title="Communication or data integrity fault";
   first="Confirm the network complaint";instruction="Record which controllers are affected, exact active and inactive network faults, source addresses, key state and whether the issue is constant or intermittent. Identify recent add-on equipment or repairs.";
   choices=["Multiple controllers affected","One controller / branch affected","Intermittent or event-related","Fault is inactive / not currently present"];
   second="Check network power, grounds and topology";secondInstruction="Use the exact vehicle network diagram and approved test points. Verify module power and grounds, network topology and termination only under the prescribed key state. Record actual readings; never resistance-test an energized network.";
   third="Isolate the affected branch methodically";thirdInstruction="Follow the OEM isolation order, one module or add-on device at a time. Repeat the same network observation after each change and document exactly what changes. Do not condemn a controller from a single communication code.";
- }else if(/wheel speed|abs|brake controller|vehicle speed|speed sensor/.test(text)){
+ }else if(routing.system==="wheel_speed"){
   family="Wheel speed / ABS";title="Wheel-speed signal fault";
   first="Identify the affected wheel and fault conditions";instruction="Confirm the reporting ABS/brake controller, axle and wheel position, active status, occurrence count and event data. Compare the complaint with other wheel-speed faults and note when the fault sets.";
   choices=["Single wheel / sensor indicated","Multiple wheels affected","Fault occurs only while moving","Fault is inactive / not reproduced"];
@@ -274,11 +275,11 @@ function faultGuidancePlan(fault){
   third="Compare live wheel-speed data";thirdInstruction="Using the approved scan tool procedure, compare all wheel speeds during the specified safe test. Look for dropouts, spikes or implausible differences and correlate with physical inspection. Do not road-test an unsafe vehicle.";
  }else if(routing.system==="fuel_supply"){
   family="Fuel supply / pressure";title="Low-pressure fuel system fault";
-  first="Confirm the fuel-pressure complaint and operating conditions";instruction="Confirm the exact Mack fault definition, reporting controller, active/inactive status, occurrence count and freeze-frame data. Record engine model, model year, emissions/calibration, fuel temperature, engine speed/load and when the fault sets. Compare low-pressure supply and rail-pressure faults as separate evidence; do not assume one sensor or component is responsible.";
+  first="Confirm the fuel-pressure complaint and operating conditions";instruction="Confirm the exact OEM fault definition, reporting controller, active/inactive status, occurrence count and freeze-frame data. Record engine model, model year, emissions/calibration, fuel temperature, engine speed/load and when the fault sets. Compare low-pressure supply and rail-pressure faults as separate evidence; do not assume one sensor or component is responsible.";
   choices=["Active low-pressure fault with drivability symptoms","Active low-pressure fault without obvious symptoms","Multiple related fuel-pressure faults present","Inactive / historic fault only","Definition or vehicle applicability uncertain"];
-  second="Evaluate low-pressure fuel supply using the Mack-specific procedure";secondInstruction="Use the correct Mack/engine service information to identify the specified low-pressure test points, operating conditions and limits. Inspect filter condition and service history, fuel supply restrictions, suction-side air ingress, lines/fittings, tank pickup and supply-pump operation as applicable. Record actual pressure, units, engine speed/load and the exact specification source. Do not substitute a generic pressure value.";
+  second="Evaluate low-pressure fuel supply using the vehicle-specific procedure";secondInstruction="Use the correct OEM engine service information to identify the specified low-pressure test points, operating conditions and limits. Inspect filter condition and service history, fuel supply restrictions, suction-side air ingress, lines/fittings, tank pickup and supply-pump operation as applicable. Record actual pressure, units, engine speed/load and the exact specification source. Do not substitute a generic pressure value.";
   third="Separate a supply problem from a control or sensor-circuit problem";thirdInstruction="Compare commanded and actual fuel-pressure data with an independent mechanical pressure measurement where the OEM procedure permits. If scan data is implausible or disagrees with the mechanical reading, then follow the exact wiring diagram and pinpoint test for the pressure sensor, reference, signal and grounds. If both readings show low supply pressure, continue the fuel-delivery diagnosis rather than defaulting to an electrical path.";
-  secondChoices=["Supply pressure below Mack specification","Mechanical pressure normal but scan value incorrect","Pressure changes with restriction / air ingress / supply test","Results inconclusive or test not completed"];
+  secondChoices=["Supply pressure below OEM specification","Mechanical pressure normal but scan value incorrect","Pressure changes with restriction / air ingress / supply test","Results inconclusive or test not completed"];
  }else if(routing.system==="aftertreatment"){
   family="Aftertreatment";title="After-treatment fault";
   first="Confirm fault status and after-treatment context";instruction="Record exact code, reporting controller, active/inactive status, occurrence count, derate or inducement, regeneration history and available freeze-frame data. Identify other related after-treatment faults before selecting a component.";
@@ -312,7 +313,7 @@ function faultGuidancePlan(fault){
  ]};
 }
 function restoreFaultGuidanceFlows(session){
- Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(flow&&Array.isArray(flow.steps))workflows[id]=flow;});
+ Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);const corrected=fault&&getDefPressureGuidance(fault,session.vehicle?.make);if(corrected&&flow.routingVersion!==2){session.guidedFaultFlows[id]=corrected;flow=corrected;if(session.workflowId===id)session.currentStep=0;}workflows[id]=flow;});
 }
 function caseFaultsMarkup(){
  const faults=Object.entries(active?.entries||{}).flatMap(([stepId,r])=>(r?.faultCodes||[]).map((fault,index)=>({fault,stepId,index})));
