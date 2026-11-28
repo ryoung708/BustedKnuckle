@@ -1745,6 +1745,30 @@
       "definitionFingerprint": "889ef75f",
       "status": "queued",
       "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 53,
+      "code": "P040100",
+      "definitionFingerprint": "a00ade07",
+      "status": "triaged",
+      "componentCandidate": "EGR flow",
+      "failureModeCandidate": "insufficient flow",
+      "workflowTarget": "Shared Mack/Volvo EGR functional test",
+      "priority": "P0",
+      "testEvidence": "New exact-code routing and decision regression tests included; pending release gate and independent technical/field review."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 54,
+      "code": "P040100",
+      "definitionFingerprint": "0b3f5316",
+      "status": "triaged",
+      "componentCandidate": "EGR flow",
+      "failureModeCandidate": "insufficient flow",
+      "workflowTarget": "Shared Mack/Volvo EGR functional test",
+      "priority": "P0",
+      "testEvidence": "New exact-code routing and decision regression tests included; pending release gate and independent technical/field review."
     }
   ]
 }
