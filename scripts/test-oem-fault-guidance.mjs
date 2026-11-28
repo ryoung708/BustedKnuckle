@@ -60,7 +60,8 @@ const exactUiChoice=analyzeDiagnosticCase({...base,entries:{...base.entries,
 assert.equal(exactUiChoice.recommendation.state,"next");
 assert.equal(exactUiChoice.recommendation.stepTitle,"Replace DEF Level / UQLS sensor");
 assert.match(exactUiChoice.recommendation.action,/RECOMMENDATION: Replace the DEF Level \/ UQLS sensor/i);
-assert.match(exactUiChoice.recommendation.explanation,/RECOMMENDATION: Replace the DEF Level \/ UQLS sensor/i);
+assert.match(exactUiChoice.recommendation.explanation,/Verify completed UQLS repair/i);
+assert.equal(exactUiChoice.recommendation.verificationEligible,false);
 const noYellowReturn=analyzeDiagnosticCase({...base,entries:{...base.entries,
  ...completedPrerequisites,
  p205b_cycle:{choice:"Repeat sequence completed; none of the nine listed yellow UQLS faults returned active"},
