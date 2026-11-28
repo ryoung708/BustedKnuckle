@@ -1,3 +1,4 @@
+import {scopeFaultEvidence} from "./fault-evidence-scope.js";
 import {startingRecommendation,sensorRecommendation} from "./wiringhound-complaint-engine.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
@@ -1161,6 +1162,7 @@ function workflowCaution(workflowId) {
 }
 
 export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {}) {
+  caseRecord=scopeFaultEvidence(caseRecord,steps);
   const entries = caseRecord.entries || {};
   const evidence = summarizeEvidence(entries);
   const vehicle = caseRecord.vehicle || {};

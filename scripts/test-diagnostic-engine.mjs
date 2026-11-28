@@ -59,3 +59,41 @@ recordStep(edited,0,{choice:first.choices[0]});
 assert.equal(edited.entries[first.id].evidence[0].id,"existing-evidence");
 assert.equal(edited.entries[first.id].faultCodes[0].code,"P016F00");
 assert.equal(edited.entries[first.id].skipped,false);
+
+import {faultEntryKey,scopeFaultEvidence,prepareFaultEvidence,faultOutcome} from "../js/fault-evidence-scope.js";
+import {analyzeDiagnosticCase} from "../js/diagnostic-brain.js";
+const faultPlan={faultGuidance:true,steps:[
+{id:"fault_confirm",title:"Confirm",choices:["Active and repeatable"]},
+{id:"fault_test",title:"Test",choices:["Abnormal result / discrepancy found"]},
+{id:"fault_isolate",title:"Isolate",choices:["Defect confirmed and corrected"]},
+{id:"fault_verify",title:"Verify",choices:["Cause and repair verified"],terminal:true}]};
+const multi=createSession({workflowId:"fault_guidance_A"});
+multi.guidedFaultFlows={fault_guidance_A:faultPlan,fault_guidance_B:faultPlan};
+workflows.fault_guidance_A=faultPlan;workflows.fault_guidance_B=faultPlan;
+multi.entries.complaint={faultCodes:[{code:"P0299",status:"active"},{code:"P0234",status:"active"}]};
+multi.faultEvidenceVersion=1;
+recordStep(multi,0,{choice:"Active and repeatable"});
+recordStep(multi,1,{choice:"Abnormal result / discrepancy found",measurements:{actual:"A-specific reading"}});
+recordStep(multi,2,{choice:"Defect confirmed and corrected"});
+multi.guidedFaultOutcomes={fault_guidance_A:{rootCause:"A-specific cause",repairPerformed:"A repair",verification:"verified"}};
+assert.equal(faultEntryKey(multi,"fault_test"),"fault_guidance_A::fault_test");
+assert.equal(scopeFaultEvidence(multi,faultPlan.steps).entries.fault_test.measurements.actual,"A-specific reading");
+multi.workflowId="fault_guidance_B";multi.currentStep=0;
+assert.equal(scopeFaultEvidence(multi,faultPlan.steps).entries.fault_test,undefined);
+assert.equal(scopeFaultEvidence(multi,faultPlan.steps).entries.fault_isolate,undefined);
+assert.equal(analyzeDiagnosticCase(multi,faultPlan.steps).recommendation.stepId,"fault_confirm");
+assert.equal(evaluateSession(multi).completed,0);
+assert.equal(faultOutcome(multi).verification,undefined);
+assert.equal(Object.values(scopeFaultEvidence(multi,faultPlan.steps).entries).flatMap(e=>e.faultCodes||[]).length,2);
+recordStep(multi,1,{choice:"Abnormal result / discrepancy found",measurements:{actual:"B-specific reading"}});
+assert.equal(multi.entries["fault_guidance_A::fault_test"].measurements.actual,"A-specific reading");
+assert.equal(multi.entries["fault_guidance_B::fault_test"].measurements.actual,"B-specific reading");
+const old={...multi,faultEvidenceVersion:undefined,currentStep:3,entries:{fault_test:{choice:"Abnormal result / discrepancy found",notes:"Ambiguous old finding"}},verification:"verified",rootCause:"Old cause",repairPerformed:"Old repair"};
+assert.equal(prepareFaultEvidence(old),true);
+assert.equal(old.currentStep,0);
+assert.equal(old.entries.fault_test.notes,"Ambiguous old finding");
+assert.equal(scopeFaultEvidence(old,faultPlan.steps).entries.fault_test,undefined);
+assert.equal(old.legacyFaultOutcome.rootCause,"Old cause");
+assert.equal(old.verification,"pending");
+assert.equal(prepareFaultEvidence(old),false);
+delete workflows.fault_guidance_A;delete workflows.fault_guidance_B;
