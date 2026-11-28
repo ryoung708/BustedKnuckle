@@ -736,8 +736,8 @@ const p205NoAttachedCode=analyzeDiagnosticCase({...p205Base,entries:{...p205Prer
 assert.equal(p205NoAttachedCode.recommendation.stepId,"p205b_applicability");
 assert.equal(p205NoAttachedCode.recommendation.state,"hold");
 const p205Eligible=analyzeDiagnosticCase({...p205Base,entries:{...p205ActiveCodeEvidence,...p205Prerequisites,p205b_result:{choice:p205FinalChoice}}},p205Steps);
-assert.equal(p205Eligible.recommendation.stepId,"p205b_result");
-assert.equal(p205Eligible.recommendation.state,"review");
+assert.equal(p205Eligible.recommendation.stepId,"p205b_postrepair");
+assert.equal(p205Eligible.recommendation.state,"next");
 assert.match(p205Eligible.recommendation.action,/RECOMMENDATION: Replace the DEF Level \/ UQLS sensor/i);
 
 const p205Conflicting=analyzeDiagnosticCase({...p205Base,entries:{...p205ActiveCodeEvidence,...p205Prerequisites,p205b_cycle:{choice:"Repeat sequence completed; none of the nine listed yellow UQLS faults returned active"},p205b_result:{choice:p205FinalChoice}}},p205Steps);
