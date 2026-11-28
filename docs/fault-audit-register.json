@@ -1,0 +1,1698 @@
+{
+  "version": 1,
+  "policy": "Review-only register. Candidate classifications are derived from existing catalog descriptions, not verified OEM procedures. No row is released as vehicle-specific validated. Runtime guidance remains in the existing shared engine.",
+  "entries": [
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 1,
+      "code": "P204364",
+      "definitionFingerprint": "38152db5",
+      "status": "triaged",
+      "componentCandidate": "DEF tank temperature",
+      "failureModeCandidate": "plausibility",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 2,
+      "code": "P205C00",
+      "definitionFingerprint": "8c632f4e",
+      "status": "triaged",
+      "componentCandidate": "DEF tank temperature",
+      "failureModeCandidate": "electrical low",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 3,
+      "code": "P205A13",
+      "definitionFingerprint": "130df8c8",
+      "status": "triaged",
+      "componentCandidate": "DEF tank temperature",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 4,
+      "code": "P206B64",
+      "definitionFingerprint": "807eb510",
+      "status": "triaged",
+      "componentCandidate": "DEF quality",
+      "failureModeCandidate": "plausibility",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 5,
+      "code": "P206C00",
+      "definitionFingerprint": "1fe99a86",
+      "status": "triaged",
+      "componentCandidate": "DEF quality",
+      "failureModeCandidate": "electrical low",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 6,
+      "code": "P206A13",
+      "definitionFingerprint": "8e38a3f0",
+      "status": "triaged",
+      "componentCandidate": "DEF quality",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 7,
+      "code": "P203C00",
+      "definitionFingerprint": "371adb44",
+      "status": "triaged",
+      "componentCandidate": "DEF level",
+      "failureModeCandidate": "electrical low",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 8,
+      "code": "P203A13",
+      "definitionFingerprint": "7a294765",
+      "status": "triaged",
+      "componentCandidate": "DEF level",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 9,
+      "code": "P205B64",
+      "definitionFingerprint": "70786af9",
+      "status": "triaged",
+      "componentCandidate": "DEF tank temperature",
+      "failureModeCandidate": "plausibility",
+      "workflowTarget": "UQLS bulletin candidate",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 10,
+      "code": "P056200",
+      "definitionFingerprint": "31b829d9",
+      "status": "triaged",
+      "componentCandidate": "ECU supply",
+      "failureModeCandidate": "voltage below range",
+      "workflowTarget": "loaded module power/ground",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 11,
+      "code": "P245213",
+      "definitionFingerprint": "20fbd566",
+      "status": "triaged",
+      "componentCandidate": "DPF pressure sensor",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "sensor architecture and circuit",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 12,
+      "code": "P242A15",
+      "definitionFingerprint": "93532708",
+      "status": "triaged",
+      "componentCandidate": "Exhaust temperature sensor",
+      "failureModeCandidate": "short to battery or open",
+      "workflowTarget": "sensor architecture and circuit",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 13,
+      "code": "P204713",
+      "definitionFingerprint": "c11717d6",
+      "status": "triaged",
+      "componentCandidate": "DEF injection valve",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "dosing circuit with related fault branch",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 14,
+      "code": "SPN790FMI9",
+      "definitionFingerprint": "d23c6e05",
+      "status": "triaged",
+      "componentCandidate": "Wheel speed axle 1 right",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "brake controller and signal/network boundary",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 15,
+      "code": "SPN791FMI9",
+      "definitionFingerprint": "23e82f4e",
+      "status": "triaged",
+      "componentCandidate": "Wheel speed axle 2 left",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "brake controller and signal/network boundary",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 16,
+      "code": "SPN792FMI10",
+      "definitionFingerprint": "142154fb",
+      "status": "triaged",
+      "componentCandidate": "Wheel speed axle 2 right",
+      "failureModeCandidate": "abnormal rate of change",
+      "workflowTarget": "wheel speed plausibility",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 17,
+      "code": "SPN639FMI2",
+      "definitionFingerprint": "60f99d17",
+      "status": "triaged",
+      "componentCandidate": "J1939 link 1",
+      "failureModeCandidate": "erratic data",
+      "workflowTarget": "network integrity",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 18,
+      "code": "SPN792FMI7",
+      "definitionFingerprint": "67a35105",
+      "status": "triaged",
+      "componentCandidate": "Reported brake-controller parameter",
+      "failureModeCandidate": "mechanical response",
+      "workflowTarget": "verify SPN and wheel position before testing",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 19,
+      "code": "SPN789FMI9",
+      "definitionFingerprint": "a11cf105",
+      "status": "triaged",
+      "componentCandidate": "Wheel speed axle 1 left",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "brake controller and signal/network boundary",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 20,
+      "code": "P004607",
+      "definitionFingerprint": "94cfd249",
+      "status": "triaged",
+      "componentCandidate": "Turbo boost control",
+      "failureModeCandidate": "performance/mechanical",
+      "workflowTarget": "actuator and air-path test",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 21,
+      "code": "P220013",
+      "definitionFingerprint": "41e27f81",
+      "status": "triaged",
+      "componentCandidate": "NOx sensor bank 1 sensor 1",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "smart sensor architecture and power/network",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 22,
+      "code": "P220513",
+      "definitionFingerprint": "cd3c579e",
+      "status": "triaged",
+      "componentCandidate": "NOx sensor gas inlet",
+      "failureModeCandidate": "open circuit",
+      "workflowTarget": "verify exact NOx definition and architecture",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 23,
+      "code": "P203F00",
+      "definitionFingerprint": "499d3bd0",
+      "status": "triaged",
+      "componentCandidate": "DEF level",
+      "failureModeCandidate": "low level",
+      "workflowTarget": "actual fluid level versus reported value",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 24,
+      "code": "P114500",
+      "definitionFingerprint": "05604b23",
+      "status": "triaged",
+      "componentCandidate": "DEF level",
+      "failureModeCandidate": "moderately low",
+      "workflowTarget": "actual fluid level versus reported value",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 25,
+      "code": "P114000",
+      "definitionFingerprint": "e33dcba5",
+      "status": "triaged",
+      "componentCandidate": "Compression brake control oil",
+      "failureModeCandidate": "temperature too low",
+      "workflowTarget": "engine brake operating conditions and temperature",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 26,
+      "code": "P215A64",
+      "definitionFingerprint": "5ac8e716",
+      "status": "triaged",
+      "componentCandidate": "Vehicle and wheel speed",
+      "failureModeCandidate": "correlation",
+      "workflowTarget": "source comparison and signal plausibility",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 27,
+      "code": "P256000",
+      "definitionFingerprint": "71be606c",
+      "status": "triaged",
+      "componentCandidate": "Engine coolant level",
+      "failureModeCandidate": "low level",
+      "workflowTarget": "safe level/leak check versus sensor feedback",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 28,
+      "code": "U041500",
+      "definitionFingerprint": "722b66ae",
+      "status": "triaged",
+      "componentCandidate": "ABS data at receiving controller",
+      "failureModeCandidate": "invalid data",
+      "workflowTarget": "source and receiving controller data integrity",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 29,
+      "code": "P050700",
+      "definitionFingerprint": "548e48fa",
+      "status": "triaged",
+      "componentCandidate": "Idle speed",
+      "failureModeCandidate": "higher than expected",
+      "workflowTarget": "requested versus actual idle and inputs",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 30,
+      "code": "P117900",
+      "definitionFingerprint": "c67fd74d",
+      "status": "triaged",
+      "componentCandidate": "Starter authorization",
+      "failureModeCandidate": "PTO active inhibit",
+      "workflowTarget": "PTO request/feedback and interlocks",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 31,
+      "code": "PID84FMI9",
+      "definitionFingerprint": "e7fe34ee",
+      "status": "triaged",
+      "componentCandidate": "Vehicle speed",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "source/controller communications",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 32,
+      "code": "PSID40FMI7",
+      "definitionFingerprint": "93e55243",
+      "status": "triaged",
+      "componentCandidate": "Steering wheel button",
+      "failureModeCandidate": "mechanical response",
+      "workflowTarget": "input command and switch function",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 33,
+      "code": "PSID104",
+      "definitionFingerprint": "1c4fe88a",
+      "status": "triaged",
+      "componentCandidate": "Washer pump",
+      "failureModeCandidate": "current below normal/open",
+      "workflowTarget": "load circuit",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 34,
+      "code": "PSID10",
+      "definitionFingerprint": "c63b076a",
+      "status": "triaged",
+      "componentCandidate": "Left brake lamp",
+      "failureModeCandidate": "current above normal/grounded circuit",
+      "workflowTarget": "lighting circuit",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 35,
+      "code": "PSID4FMI3",
+      "definitionFingerprint": "4304aa03",
+      "status": "triaged",
+      "componentCandidate": "Right low beam",
+      "failureModeCandidate": "voltage above normal/short",
+      "workflowTarget": "lighting circuit",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 36,
+      "code": "U010087",
+      "definitionFingerprint": "40c2b118",
+      "status": "triaged",
+      "componentCandidate": "EMS communication",
+      "failureModeCandidate": "missing message",
+      "workflowTarget": "network and module feeds",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 37,
+      "code": "U104407",
+      "definitionFingerprint": "54656418",
+      "status": "triaged",
+      "componentCandidate": "Cruise control panel",
+      "failureModeCandidate": "mechanical failure",
+      "workflowTarget": "input/control validation",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 38,
+      "code": "P100D62",
+      "definitionFingerprint": "627a0193",
+      "status": "triaged",
+      "componentCandidate": "Brake source signal",
+      "failureModeCandidate": "implausible comparison",
+      "workflowTarget": "compare source signals and controller context",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 39,
+      "code": "PSID14FMI3",
+      "definitionFingerprint": "e278d10f",
+      "status": "triaged",
+      "componentCandidate": "Right front turn signal",
+      "failureModeCandidate": "voltage above normal/short",
+      "workflowTarget": "lighting circuit",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 40,
+      "code": "P114000",
+      "definitionFingerprint": "7546c86e",
+      "status": "triaged",
+      "componentCandidate": "Compression brake control oil",
+      "failureModeCandidate": "temperature too low",
+      "workflowTarget": "engine brake operating conditions and temperature",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 41,
+      "code": "P008A00",
+      "definitionFingerprint": "a3c05214",
+      "status": "triaged",
+      "componentCandidate": "Low-side fuel supply",
+      "failureModeCandidate": "pressure too low",
+      "workflowTarget": "low-pressure delivery",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 42,
+      "code": "P008700",
+      "definitionFingerprint": "115a5c16",
+      "status": "triaged",
+      "componentCandidate": "Rail/system fuel pressure",
+      "failureModeCandidate": "pressure too low",
+      "workflowTarget": "confirm architecture, rail and supply relationship",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 43,
+      "code": "P016F00",
+      "definitionFingerprint": "a4194230",
+      "status": "triaged",
+      "componentCandidate": "Closed-loop fuel pressure control",
+      "failureModeCandidate": "control limit/low pressure",
+      "workflowTarget": "P016F OEM candidate path",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 44,
+      "code": "P117900",
+      "definitionFingerprint": "31605cf3",
+      "status": "triaged",
+      "componentCandidate": "Starter authorization",
+      "failureModeCandidate": "PTO active inhibit",
+      "workflowTarget": "PTO request/feedback and interlocks",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 45,
+      "code": "PSID201FMI9",
+      "definitionFingerprint": "79740492",
+      "status": "triaged",
+      "componentCandidate": "MID144 data link at gear selector",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "source-specific network",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 46,
+      "code": "PSID204FMI9",
+      "definitionFingerprint": "089bd46b",
+      "status": "triaged",
+      "componentCandidate": "MID136 data link at LCM",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "source-specific network",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 47,
+      "code": "PSID33FMI12",
+      "definitionFingerprint": "555e54b1",
+      "status": "triaged",
+      "componentCandidate": "High/low beam switch",
+      "failureModeCandidate": "device/component fault",
+      "workflowTarget": "lighting command",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 48,
+      "code": "P106063",
+      "definitionFingerprint": "d98d7d22",
+      "status": "triaged",
+      "componentCandidate": "Clutch plate load",
+      "failureModeCandidate": "protection timeout",
+      "workflowTarget": "transmission clutch control",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 49,
+      "code": "P105594",
+      "definitionFingerprint": "70a28ac9",
+      "status": "triaged",
+      "componentCandidate": "Brake switch",
+      "failureModeCandidate": "unexpected operation",
+      "workflowTarget": "brake input plausibility and interlocks",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 50,
+      "code": "SID244FMI12",
+      "definitionFingerprint": "e21f594d",
+      "status": "triaged",
+      "componentCandidate": "Cruise enable switch",
+      "failureModeCandidate": "device/component fault",
+      "workflowTarget": "switch input",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 51,
+      "code": "PPID1592FMI12",
+      "definitionFingerprint": "6c704226",
+      "status": "triaged",
+      "componentCandidate": "Cruise control panel",
+      "failureModeCandidate": "device/component fault",
+      "workflowTarget": "panel inputs",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 52,
+      "code": "PSID230FMI9",
+      "definitionFingerprint": "cff9a0f0",
+      "status": "triaged",
+      "componentCandidate": "Critical MSW/improper shutdown",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "confirm controller shutdown/event and exact definition",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 1,
+      "code": "P0087",
+      "definitionFingerprint": "21df47df",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 2,
+      "code": "P0088",
+      "definitionFingerprint": "c09fdb62",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 3,
+      "code": "P0089",
+      "definitionFingerprint": "63f534f3",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 4,
+      "code": "P0090",
+      "definitionFingerprint": "685525f8",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 5,
+      "code": "P0091",
+      "definitionFingerprint": "bbd786e5",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 6,
+      "code": "P0092",
+      "definitionFingerprint": "e3fe33dc",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 7,
+      "code": "P0093",
+      "definitionFingerprint": "d9221d93",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 8,
+      "code": "P0094",
+      "definitionFingerprint": "99efd82a",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 9,
+      "code": "P0100",
+      "definitionFingerprint": "11838502",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 10,
+      "code": "P0101",
+      "definitionFingerprint": "dd5acea3",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 11,
+      "code": "P0102",
+      "definitionFingerprint": "ec4b6eba",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 12,
+      "code": "P0103",
+      "definitionFingerprint": "974ae439",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 13,
+      "code": "P0104",
+      "definitionFingerprint": "72bcf4a9",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 14,
+      "code": "P0105",
+      "definitionFingerprint": "e4782431",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 15,
+      "code": "P0106",
+      "definitionFingerprint": "1f4bce58",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 16,
+      "code": "P0107",
+      "definitionFingerprint": "fd1b5571",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 17,
+      "code": "P0108",
+      "definitionFingerprint": "b20013ee",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 18,
+      "code": "P0109",
+      "definitionFingerprint": "142c68b2",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 19,
+      "code": "P0110",
+      "definitionFingerprint": "668798eb",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 20,
+      "code": "P0111",
+      "definitionFingerprint": "6b76cbbc",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 21,
+      "code": "P0112",
+      "definitionFingerprint": "8b30de93",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 22,
+      "code": "P0113",
+      "definitionFingerprint": "785381a6",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 23,
+      "code": "P0114",
+      "definitionFingerprint": "97cfb8e4",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 24,
+      "code": "P0115",
+      "definitionFingerprint": "ceab30ad",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 25,
+      "code": "P0116",
+      "definitionFingerprint": "14d64bce",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 26,
+      "code": "P0117",
+      "definitionFingerprint": "e9262c11",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 27,
+      "code": "P0118",
+      "definitionFingerprint": "6c7034ec",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 28,
+      "code": "P0119",
+      "definitionFingerprint": "f01ce526",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 29,
+      "code": "P0120",
+      "definitionFingerprint": "ac377b17",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 30,
+      "code": "P0121",
+      "definitionFingerprint": "d6eee5ae",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 31,
+      "code": "P0122",
+      "definitionFingerprint": "66e671df",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 32,
+      "code": "P0123",
+      "definitionFingerprint": "1d9f3cb4",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 33,
+      "code": "P0124",
+      "definitionFingerprint": "6ed8f618",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 34,
+      "code": "P0200",
+      "definitionFingerprint": "39804a37",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 35,
+      "code": "P0201",
+      "definitionFingerprint": "9463e70f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 36,
+      "code": "P0202",
+      "definitionFingerprint": "a4dc09e9",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 37,
+      "code": "P0203",
+      "definitionFingerprint": "a29ccf5b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 38,
+      "code": "P0298",
+      "definitionFingerprint": "71ddf93b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 39,
+      "code": "P0299",
+      "definitionFingerprint": "db3fe7d0",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 40,
+      "code": "P0300",
+      "definitionFingerprint": "366d2369",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 41,
+      "code": "P0335",
+      "definitionFingerprint": "7c83bcab",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 42,
+      "code": "P0340",
+      "definitionFingerprint": "910d3ebf",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 43,
+      "code": "P0380",
+      "definitionFingerprint": "277f4e62",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 44,
+      "code": "P0400",
+      "definitionFingerprint": "9dc7820b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 45,
+      "code": "P0401",
+      "definitionFingerprint": "aaa74d18",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 46,
+      "code": "P0402",
+      "definitionFingerprint": "1ef02751",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 47,
+      "code": "P0403",
+      "definitionFingerprint": "902bfe31",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 48,
+      "code": "P0404",
+      "definitionFingerprint": "4a1fa350",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 49,
+      "code": "P0405",
+      "definitionFingerprint": "651a0c4f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 50,
+      "code": "P0406",
+      "definitionFingerprint": "7eb9cde2",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 51,
+      "code": "P0407",
+      "definitionFingerprint": "317be018",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 52,
+      "code": "P0408",
+      "definitionFingerprint": "97e011db",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 53,
+      "code": "P0409",
+      "definitionFingerprint": "1ed735b5",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 54,
+      "code": "P0420",
+      "definitionFingerprint": "5d563413",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 55,
+      "code": "P0430",
+      "definitionFingerprint": "5a00c8dd",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 56,
+      "code": "P0440",
+      "definitionFingerprint": "21d9deae",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 57,
+      "code": "P0441",
+      "definitionFingerprint": "a4d1cd10",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 58,
+      "code": "P2000",
+      "definitionFingerprint": "9760ef01",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 59,
+      "code": "P2001",
+      "definitionFingerprint": "d29fb335",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 60,
+      "code": "P2002",
+      "definitionFingerprint": "4143e196",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 61,
+      "code": "P2003",
+      "definitionFingerprint": "9db56b0a",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 62,
+      "code": "P2031",
+      "definitionFingerprint": "08c29ecc",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 63,
+      "code": "P2032",
+      "definitionFingerprint": "5f96bc99",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 64,
+      "code": "P2033",
+      "definitionFingerprint": "03dc30cc",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 65,
+      "code": "P2034",
+      "definitionFingerprint": "b52c9fac",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 66,
+      "code": "P2035",
+      "definitionFingerprint": "59b3c80b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 67,
+      "code": "P2036",
+      "definitionFingerprint": "586c75d2",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 68,
+      "code": "P2037",
+      "definitionFingerprint": "df6a3bff",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 69,
+      "code": "P2038",
+      "definitionFingerprint": "d23d7ec6",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 70,
+      "code": "P2039",
+      "definitionFingerprint": "a2a0196f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 71,
+      "code": "P2040",
+      "definitionFingerprint": "9484715b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 72,
+      "code": "P2041",
+      "definitionFingerprint": "60e5eb01",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 73,
+      "code": "P2042",
+      "definitionFingerprint": "f6f62d8a",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 74,
+      "code": "P2043",
+      "definitionFingerprint": "8d6c1529",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 75,
+      "code": "P2044",
+      "definitionFingerprint": "f1053c12",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 76,
+      "code": "P2045",
+      "definitionFingerprint": "e19e344f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 77,
+      "code": "P2046",
+      "definitionFingerprint": "4fc8c4e5",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 78,
+      "code": "P2047",
+      "definitionFingerprint": "d8bf0ad7",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 79,
+      "code": "P2048",
+      "definitionFingerprint": "3bdf2b94",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 80,
+      "code": "P2049",
+      "definitionFingerprint": "005b2c07",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 81,
+      "code": "P2050",
+      "definitionFingerprint": "cea68f04",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 82,
+      "code": "P2051",
+      "definitionFingerprint": "ca51a485",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 83,
+      "code": "P2052",
+      "definitionFingerprint": "5b8a73e0",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 84,
+      "code": "P2059",
+      "definitionFingerprint": "c8f0eced",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 85,
+      "code": "P2062",
+      "definitionFingerprint": "c0a904ba",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 86,
+      "code": "P2080",
+      "definitionFingerprint": "0b2b4a69",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 87,
+      "code": "P2081",
+      "definitionFingerprint": "617ac84f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 88,
+      "code": "P2082",
+      "definitionFingerprint": "97c139f2",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/obd2-standard-codes.json",
+      "row": 89,
+      "code": "P2083",
+      "definitionFingerprint": "2b9b55ac",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 1,
+      "code": "16",
+      "definitionFingerprint": "de306a95",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 2,
+      "code": "18",
+      "definitionFingerprint": "a88ccd0e",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 3,
+      "code": "19",
+      "definitionFingerprint": "ec1837bf",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 4,
+      "code": "20",
+      "definitionFingerprint": "fc8ccb8e",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 5,
+      "code": "22",
+      "definitionFingerprint": "c1b34eca",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 6,
+      "code": "27",
+      "definitionFingerprint": "de0d018c",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 7,
+      "code": "28",
+      "definitionFingerprint": "30ded596",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 8,
+      "code": "29",
+      "definitionFingerprint": "e28b45fa",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 9,
+      "code": "30",
+      "definitionFingerprint": "50639b3a",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 10,
+      "code": "31",
+      "definitionFingerprint": "a5fb71b9",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 11,
+      "code": "32",
+      "definitionFingerprint": "602be752",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 12,
+      "code": "33",
+      "definitionFingerprint": "eebc93e5",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 13,
+      "code": "36",
+      "definitionFingerprint": "085635fa",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 14,
+      "code": "37",
+      "definitionFingerprint": "66957a4f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 15,
+      "code": "46",
+      "definitionFingerprint": "1791f08b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 16,
+      "code": "70",
+      "definitionFingerprint": "2289ec57",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 17,
+      "code": "81",
+      "definitionFingerprint": "79a4bb1a",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 18,
+      "code": "84",
+      "definitionFingerprint": "5b9617b9",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 19,
+      "code": "91",
+      "definitionFingerprint": "ba431b1c",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 20,
+      "code": "94",
+      "definitionFingerprint": "f1e39f25",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 21,
+      "code": "95",
+      "definitionFingerprint": "604b4dee",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 22,
+      "code": "96",
+      "definitionFingerprint": "738b22fd",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 23,
+      "code": "97",
+      "definitionFingerprint": "440f6ec9",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 24,
+      "code": "98",
+      "definitionFingerprint": "9cf2ed42",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 25,
+      "code": "99",
+      "definitionFingerprint": "adadf778",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 26,
+      "code": "100",
+      "definitionFingerprint": "84de0359",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 27,
+      "code": "101",
+      "definitionFingerprint": "fe7a70d8",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 28,
+      "code": "102",
+      "definitionFingerprint": "6ff420c0",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 29,
+      "code": "103",
+      "definitionFingerprint": "cb3b727f",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 30,
+      "code": "104",
+      "definitionFingerprint": "e45e843b",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 31,
+      "code": "105",
+      "definitionFingerprint": "6cf7b4d2",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 32,
+      "code": "106",
+      "definitionFingerprint": "9f18fb57",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 33,
+      "code": "107",
+      "definitionFingerprint": "0fc8ed13",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 34,
+      "code": "108",
+      "definitionFingerprint": "365c00e5",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 35,
+      "code": "109",
+      "definitionFingerprint": "2cc34135",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 36,
+      "code": "110",
+      "definitionFingerprint": "cf2de3f3",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 37,
+      "code": "111",
+      "definitionFingerprint": "d99e7a73",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 38,
+      "code": "115",
+      "definitionFingerprint": "3577ddf5",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 39,
+      "code": "116",
+      "definitionFingerprint": "1d882189",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 40,
+      "code": "117",
+      "definitionFingerprint": "b3de5050",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 41,
+      "code": "118",
+      "definitionFingerprint": "39118247",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 42,
+      "code": "123",
+      "definitionFingerprint": "167566d7",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 43,
+      "code": "124",
+      "definitionFingerprint": "63db1885",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 44,
+      "code": "126",
+      "definitionFingerprint": "bd8ed2e2",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 45,
+      "code": "127",
+      "definitionFingerprint": "4d2e028e",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 46,
+      "code": "158",
+      "definitionFingerprint": "6be1245a",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 47,
+      "code": "167",
+      "definitionFingerprint": "82f22f8e",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 48,
+      "code": "168",
+      "definitionFingerprint": "9f44054c",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 49,
+      "code": "171",
+      "definitionFingerprint": "3d890628",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 50,
+      "code": "173",
+      "definitionFingerprint": "1db61f66",
+      "status": "queued",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/j1939-spn-reference.json",
+      "row": 51,
+      "code": "1049",
+      "definitionFingerprint": "889ef75f",
+      "status": "queued",
+      "priority": "P1"
+    }
+  ]
+}
