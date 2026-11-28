@@ -120,5 +120,5 @@ for(const raw of ["Mack P20E800","Mack P20E8-00","Mack P20E8_00","Mack P20E8 00"
  assert.equal(interpretFaultCode(raw).status,"prototype-unverified");
 }
 for(const raw of ["Mack P20E8-13","Mack P20E813","Volvo P20E8-00","P20E800"])assert.equal(interpretFaultCode(raw).status,"not-found",raw+" must not borrow a legacy definition");
-for(const raw of ["Mack P040100","Mack P0401-00"]){const result=interpretFaultCode(raw);assert.equal(result.status,"prototype-conflict");assert.doesNotMatch(result.description,/particulate matter/i);}
+for(const raw of ["Mack P040100","Mack P0401-00","Volvo P040100","Volvo P0401-00"]){const result=interpretFaultCode(raw);assert.equal(result.status,"source-referenced");assert.match(result.description,/EGR.*Flow Insufficient/i);assert.doesNotMatch(result.description,/particulate matter/i);}
 assert.equal(interpretFaultCode("P0401").status,"standardized-obd");
