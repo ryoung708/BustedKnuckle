@@ -73,7 +73,7 @@ import {findSimilarDiagnosticCases} from "./js/diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./js/diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./js/fault-interpreter.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence} from "./js/fault-evidence-scope.js";
-import {classifyFaultGuidanceSystem,getP016F00Guidance,getDefPressureGuidance} from "./js/fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,getP016F00Guidance,getDefPressureGuidance,getCircuitFaultGuidance} from "./js/fault-guidance-routing.js";
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates} from "./js/fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./js/fault-submissions.js";
 import {bindVehicleIdentity} from "./js/vehicle-identity-ui.js";
@@ -188,7 +188,7 @@ function launchFaultGuidanceFor(stepId,faultIndex){
  prepareFaultEvidence(active);
  const plan=getMackP205B64Guidance(fault,active?.vehicle)||faultGuidancePlan(fault);
  active.guidedFaultFlows=active.guidedFaultFlows||{};
- if(!active.guidedFaultFlows[flowId]||plan.subsystem==="def_pressure"&&active.guidedFaultFlows[flowId].routingVersion!==2)active.guidedFaultFlows[flowId]=plan;
+ if(!active.guidedFaultFlows[flowId])active.guidedFaultFlows[flowId]=plan;
  workflows[flowId]=active.guidedFaultFlows[flowId];
  if(!isFaultInvestigation(active)){active.returnWorkflowId=active.workflowId;active.returnStepIndex=stepIndex;}
  if(!isFaultInvestigation(active)&&active.verification==="verified"){active.previousCaseOutcome={rootCause:active.rootCause||"",repairPerformed:active.repairPerformed||"",verification:active.verification};active.verification="pending";}
@@ -260,8 +260,9 @@ $("work").addEventListener("click",async event=>{
  }
 });
 function faultGuidancePlan(fault){
- const defPressure=getDefPressureGuidance(fault,active?.vehicle?.make);if(defPressure)return defPressure;
  const specific=getMackP205B64Guidance(fault,active?.vehicle);if(specific)return specific;const p016f=getP016F00Guidance(fault,active);if(p016f)return p016f;
+ const circuit=getCircuitFaultGuidance(fault,active?.vehicle?.make);if(circuit)return circuit;
+ const defPressure=getDefPressureGuidance(fault,active?.vehicle?.make);if(defPressure)return defPressure;
  const code=String(fault.code||"").toUpperCase(),manufacturer=String(active?.vehicle?.make||"").trim(),routing=classifyFaultGuidanceSystem(fault,manufacturer),description=String(fault.description||routing.description||"").toLowerCase(),controller=String(fault.controller||"");
  const text=code+" "+description+" "+controller;
  let family,title,first,instruction,choices,secondChoices,second,secondInstruction,third,thirdInstruction;
@@ -331,7 +332,7 @@ function faultGuidancePlan(fault){
 }
 function restoreFaultGuidanceFlows(session){
  if(prepareFaultEvidence(session)&&session===active&&isFaultInvestigation(session))stepIndex=0;
- Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const corrected=fault&&getDefPressureGuidance(fault,session.vehicle?.make);if(corrected&&flow.routingVersion!==2){session.guidedFaultFlows[id]=corrected;flow=corrected;if(session.workflowId===id){session.currentStep=0;if(session===active)stepIndex=0;}}workflows[id]=flow;});
+ Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const specialized=fault&&(getMackP205B64Guidance(fault,session.vehicle)||getP016F00Guidance(fault,session));const corrected=fault&&!specialized&&(getCircuitFaultGuidance(fault,session.vehicle?.make)||getDefPressureGuidance(fault,session.vehicle?.make));if(corrected&&flow.routingVersion!==corrected.routingVersion){session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
 }
 function caseFaultsMarkup(){
  const faults=Object.entries(active?.entries||{}).flatMap(([stepId,r])=>(r?.faultCodes||[]).map((fault,index)=>({fault,stepId,index})));

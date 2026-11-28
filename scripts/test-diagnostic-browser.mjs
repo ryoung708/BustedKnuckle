@@ -103,7 +103,7 @@ try{
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#make").fill("Mack");
-   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00");
+   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713");
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
    const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
@@ -130,6 +130,17 @@ try{
    await openFault("P20E8-00");
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Confirm DEF pressure fault/i);
    await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   assert.equal(errors.length,0,errors.join("\\n"));
+   await openFault("P204713");
+   await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   await dcc("Applicable circuit confirmed; related DEF sensor / communication pattern present",/Check related DEF sensor circuit/i);
+   await dcc("Related circuit tested; no defect found",/Inspect DEF dosing valve connector and harness/i);
+   await dcc("No visible defect; continue circuit test",/Test DEF dosing valve circuit/i);
+   await screen("dcc-doser-circuit",".choice-list");
+   await dcc("Harness or connector fails applicable test",/Localize and correct/i);
+   await dcc("Defect confirmed and corrected",/Repeat failed circuit test/i);
+   await dcc("Original failed test now meets OEM criteria",/Verify circuit operation and rescan/i);
+   await dcc("Cause and repair verified",/Verify circuit operation and rescan/i);
    assert.equal(errors.length,0,errors.join("\\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}

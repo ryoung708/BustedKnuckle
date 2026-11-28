@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { classifyFaultGuidanceSystem, getP016F00Guidance, getDefPressureGuidance } from "../js/fault-guidance-routing.js";
+import { classifyFaultGuidanceSystem, getP016F00Guidance, getDefPressureGuidance, getCircuitFaultGuidance } from "../js/fault-guidance-routing.js";
 import { analyzeDiagnosticCase } from "../js/diagnostic-brain.js";
 
 const lowPressure = classifyFaultGuidanceSystem({code:"P008A00",description:"Low Pressure Fuel System Pressure - Too Low, No additional information",controller:"EMS"},"Mack");
@@ -110,3 +110,32 @@ for(const [description,system] of [["Transmission oil pressure","drivetrain"],["
 
 assert.equal(classifyFaultGuidanceSystem({code:"P0299"},"Mack").system,"air_boost");
 assert.equal(classifyFaultGuidanceSystem({code:"P004607"},"Mack").system,"air_boost");
+
+const doser=getCircuitFaultGuidance({code:"P204713"},"Mack");
+assert.equal(doser.subsystem,"def_doser_circuit");
+assert.equal(getCircuitFaultGuidance({code:"P2047-13"},"Mack").subsystem,"def_doser_circuit");
+assert.ok(doser.relatedSources.some(x=>x.url.includes("MC-10200965")));
+assert.doesNotMatch(doser.steps[1].instruction,/force regeneration/i);
+assert.equal(getDefPressureGuidance({code:"P0000",description:"Reductant pressure sensor circuit open"},"Mack"),null);
+assert.equal(getCircuitFaultGuidance({code:"P0000",description:"Reductant pressure sensor circuit open"},"Mack").subsystem,"component_circuit");
+assert.equal(getCircuitFaultGuidance({code:"P20E8-00",description:"Reductant Pressure Too Low"},"Mack"),null);
+const transitions=[
+["circuit_confirm","Applicable circuit confirmed; no related sensor / communication pattern","next","circuit_inspect"],
+["circuit_confirm","Applicable circuit confirmed; related DEF sensor / communication pattern present","next","circuit_related"],
+["circuit_related","Related circuit tested; no defect found","next","circuit_inspect"],
+["circuit_related","Related circuit defect corrected","next","circuit_retest"],
+["circuit_inspect","Connector or harness defect identified","next","circuit_isolate"],
+["circuit_inspect","No visible defect; continue circuit test","next","circuit_test"],
+["circuit_test","Harness or connector fails applicable test","next","circuit_isolate"],
+["circuit_test","Component fails applicable isolated test","next","circuit_isolate"],
+["circuit_test","Supply or control output fails applicable test","next","circuit_isolate"],
+["circuit_test","All applicable circuit tests pass","hold","circuit_test"],
+["circuit_isolate","Defect confirmed and corrected","next","circuit_retest"],
+["circuit_retest","Original failure remains","next","circuit_inspect"],
+["circuit_retest","Original failed test now meets OEM criteria","hold","circuit_retest"],
+["circuit_verify","Cause and repair verified","hold","circuit_verify"],
+["circuit_verify","Fault remains or returns","next","circuit_inspect"]];
+for(const [id,choice,state,stepId] of transitions){const rec=analyzeDiagnosticCase({workflowId:"fault_guidance_doser",entries:{[id]:{choice}}},doser.steps).recommendation;assert.equal(rec.state,state,choice);assert.equal(rec.stepId,stepId,choice);}
+const completedCircuit={circuit_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:00:00Z"},circuit_retest:{choice:"Original failed test now meets OEM criteria",recordedAt:"2026-01-01T00:01:00Z"}};
+assert.equal(analyzeDiagnosticCase({entries:completedCircuit},doser.steps).recommendation.stepId,"circuit_verify");
+assert.equal(analyzeDiagnosticCase({entries:{...completedCircuit,circuit_verify:{choice:"Cause and repair verified",recordedAt:"2026-01-01T00:02:00Z"}}},doser.steps).recommendation.state,"review");
