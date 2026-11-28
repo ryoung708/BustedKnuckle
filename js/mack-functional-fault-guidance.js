@@ -158,9 +158,21 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const entry=id=>entries["functional_"+id]||{};
  const picked=(id,answer)=>norm(entry(id).choice)===norm(answer);
  const correctionIDs=steps.filter(s=>s.choices.includes("Defect confirmed and corrected")).map(s=>s.id.replace(/^functional_/,""));
- const corrected=correctionIDs.some(id=>picked(id,"Defect confirmed and corrected"));
- const normalCorrection=picked("level_fill","Normal low quantity corrected; no leak found")||picked("pto_release","PTO inactive and normal start restored")||steps.some(s=>picked(s.id.replace(/^functional_/,""),"Normal operating condition confirmed; no defect found"));
- const retest=step.id.includes("level_")?picked("level_retest","Level agrees and original warning condition resolved"):step.id.includes("ecu_")?picked("ecu_retest","Original voltage fault corrected; loaded tests pass"):step.id.includes("pto_")?picked("pto_retest","PTO status correct and normal start restored"):steps.some(s=>s.id.endsWith("_retest")&&picked(s.id.replace(/^functional_/,""),"Original condition meets applicable criteria"));
+ let corrected=correctionIDs.some(id=>picked(id,"Defect confirmed and corrected"));
+ let normalCorrection=picked("level_fill","Normal low quantity corrected; no leak found")||picked("pto_release","PTO inactive and normal start restored")||steps.some(s=>picked(s.id.replace(/^functional_/,""),"Normal operating condition confirmed; no defect found"));
+ let retest=step.id.includes("level_")?picked("level_retest","Level agrees and original warning condition resolved"):step.id.includes("ecu_")?picked("ecu_retest","Original voltage fault corrected; loaded tests pass"):step.id.includes("pto_")?picked("pto_retest","PTO status correct and normal start restored"):steps.some(s=>s.id.endsWith("_retest")&&picked(s.id.replace(/^functional_/,""),"Original condition meets applicable criteria"));
+ // New focused plans must use results from the current diagnostic attempt.
+ if(steps.some(s=>s.choices.includes("Original condition meets applicable criteria"))){
+  const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+  const newest=list=>Math.max(-Infinity,...list.map(s=>time(entries[s.id])).filter(Number.isFinite));
+  const lastInvestigation=newest(steps.filter(s=>/_(confirm|compare|first|second)$/.test(s.id)));
+  const lastRepair=newest(steps.filter(s=>correctionIDs.includes(s.id.replace(/^functional_/,""))&&picked(s.id.replace(/^functional_/,""),"Defect confirmed and corrected")));
+  const lastNormal=newest(steps.filter(s=>picked(s.id.replace(/^functional_/,""),"Normal operating condition confirmed; no defect found")));
+  corrected=corrected&&Number.isFinite(lastRepair)&&lastRepair>=lastInvestigation;
+  normalCorrection=normalCorrection&&Number.isFinite(lastNormal)&&lastNormal>=lastInvestigation;
+  const lastRetest=newest(steps.filter(s=>s.id.endsWith("_retest")));
+  retest=retest&&Number.isFinite(lastRetest)&&lastRetest>=Math.max(corrected?lastRepair:-Infinity,normalCorrection?lastNormal:-Infinity);
+ }
  if(route==="review-repair"||route==="review-condition"){
   if(!retest||(route==="review-repair"?!corrected:!normalCorrection))return hold("Record the supported correction and successful repeat test before closing.");
   return {stepId:step.id,state:"review",verificationEligible:route==="review-repair",reason:route==="review-repair"?"Repair and retest documented.":"Normal operating condition restored; no component failure proven.",action:route==="review-repair"?"Record cause, repair and before/after evidence.":"Record the resolved condition without marking a component repair verified."};
