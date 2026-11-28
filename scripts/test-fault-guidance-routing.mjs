@@ -104,3 +104,5 @@ for(const [id,choice,state,target] of [
  assert.equal(d.state,state,choice);assert.equal(d.stepId,target,choice);
 }
 assert.equal(analyzeDiagnosticCase({workflowId:"fault_guidance_test",entries:{fault_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:00:00Z"},fault_verify:{choice:"Cause and repair verified",recordedAt:"2026-01-01T00:01:00Z"}}},genericSteps).recommendation.state,"review");
+
+for(const [description,system] of [["Transmission oil pressure","drivetrain"],["Brake application pressure","braking"],["Engine fuel-filter differential pressure","fuel_supply"],["Engine oil-filter differential pressure","lubrication"],["Invalid data received from ABS control module","network"],["Volvo Compression Brake control oil temperature too low","general"],["Wheel speed axle 1 right — abnormal update rate","wheel_speed"],["Key-switch battery potential","electrical"]])assert.equal(classifyFaultGuidanceSystem({code:"P0000",description},"Mack").system,system,description);
