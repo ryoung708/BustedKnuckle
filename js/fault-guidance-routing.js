@@ -70,7 +70,7 @@ export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const nox=!!profile?.nox;
  const related=code==="P204713"&&/mack|volvo/i.test(manufacturer);
  const family=profile?"Aftertreatment · "+component:dosing?"Aftertreatment · DEF dosing valve circuit":({aftertreatment:"Aftertreatment",fuel_supply:"Fuel system",cooling:"Cooling",lubrication:"Lubrication",drivetrain:"Drivetrain",braking:"Braking",wheel_speed:"Wheel speed",air_boost:"Air / boost",electrical:"Electrical"})[route.system]||"Electrical";
- const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction,choices,...extra});
+ const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction,choices,...(profile?{visualType:profile.subsystem}:{}),...extra});
  return {title:"Diagnose "+fault.code+" · "+(dosing?(code==="P204713"?"DEF dosing valve open circuit":"DEF dosing valve circuit fault"):family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:profile?.subsystem||(dosing?"def_doser_circuit":"component_circuit"),routingVersion:profile?5:4,faultGuidance:true,
  caution:"Use the exact wiring diagram, shutdown procedure and OEM test limits. No guessed pins, resistance values, external power or bypasses. For hot or pressurized systems, follow safe shutdown and isolation. Do not road-test an unsafe vehicle.",
  ...(profile?.sourceTitle?{sourceTitle:profile.sourceTitle,sourceUrl:profile.sourceUrl,sourceReference:profile.sourceReference,applicability:profile.applicability}:{}),
