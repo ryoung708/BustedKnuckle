@@ -1,0 +1,22 @@
+# IronKnuckle original wiring intelligence
+Purpose: own independently authored diagnostic circuit maps that simplify a technician's current test. Do not copy OEM artwork or market conceptual drawings as exact wiring diagrams.
+
+## Content levels
+- Conceptual: original topology illustration of a general operating principle; no claimed vehicle pinout, location, wire color, connector ID, voltage threshold or component fitment.
+- Independently measured: documented physical tracing and observation on a specific configuration, with permission to access the vehicle and document findings. Label unreviewed observations and unresolved branches.
+- Vehicle-specific reviewed: independent technical reviewer confirms exact configuration, all published nodes and edges, operating conditions, test points and applicability; source rights reviewed. Require a revision-controlled release record. No extrapolation from one truck to a whole model range.
+
+## Required circuit record
+Circuit ID; revision; system and function; source type and provenance; author; evidence/measurement method; rights and publication authorization; vehicle make/model/year/build range; engine and emissions configuration where applicable; variant/exclusions; node identifiers and connector terminal facts only when supported; edge direction/function and evidence; unresolved items; reviewer and review date. Record any diagram/test limitations visibly. Preserve private identifying data separately; do not publish VINs, customer information, OEM drawings or restricted service-portal extracts.
+
+## Source and publication boundaries
+Use original vector artwork and original wording. Lawfully obtain and record functional facts; review contracts, copyright, database rights and access restrictions before publishing. Do not trace proprietary artwork, scrape subscriptions, bypass access controls, or reproduce manuals without authorization. Public availability does not establish commercial reuse rights. Seek legal review before commercial distribution of any uncertain source. Link to authorized source material when appropriate.
+
+## First library targets
+Starting supply/return/control; battery and power distribution; network segment and termination principles; analog sensor supply/return/signal; aftertreatment power and communication. Mack Anthem and Granite are candidate field-validation targets, not approved exact topology claims. Expand from independently verified configurations, not model-name guesses.
+
+## Diagnostic integration
+Each map must identify the current test boundary, operating condition, meter mode and safe setup, expected observation source, and the next decision. Show only relevant paths while preserving access to the larger conceptual map. Do not use an unloaded measurement to declare a loaded path good. Do not display energized resistance tests. Unknown architecture routes to applicability confirmation rather than a guessed drawing.
+
+## Audit status
+Conceptual visual library already exists in guided-test-library.js. Do not build a competing renderer. Vehicle-specific original schematics remain unverified until field evidence and independent review are available.

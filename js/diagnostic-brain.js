@@ -367,6 +367,27 @@ function powertrainRecommendation(record, steps) {
     if(step.id==="def_pressure_verify"&&choice==="cause and repair verified")return {stepId:step.id,state:"review",reason:"Verification observation recorded.",action:"Document physical cause, repair and before/after evidence."};
     return hold("DEF diagnosis is incomplete or unresolved.","Complete the applicable test or related fault diagnosis; do not infer a repair.");
   }
+  // Shared generated fault flows must not fall through broad keyword progression.
+  if(["fault_confirm","fault_test","fault_isolate","fault_verify"].includes(step.id)){
+    const at=id=>steps.find(x=>x.id===id);
+    const advance=(id,reason,action)=>at(id)?go(at(id),reason,action):hold("The next test is unavailable.","Restore the applicable diagnostic plan before continuing.");
+    if(step.id==="fault_confirm"){
+      if(!step.choices?.some(x=>lower(x)===choice)||/inactive|historic|uncertain|not reproduced|not currently present|not yet identified|multiple related|multiple controllers|multiple wheels|intermittent|event-related/.test(choice))return hold("The current definition, test conditions or fault priority require confirmation.","Confirm the exact system, OEM test and related faults; preserve event data. Do not substitute an unrelated diagnostic path.");
+      return advance("fault_test","The recorded baseline supports a focused test.","Perform the applicable test under the specified conditions.");
+    }
+    if(step.id==="fault_test"){
+      if(["abnormal result / discrepancy found","physical damage or connection issue found","supply pressure below oem specification","supply pressure below mack specification","mechanical pressure normal but scan value incorrect","pressure changes with restriction / air ingress / supply test"].includes(choice))return advance("fault_isolate","A discrepancy was recorded.","Isolate the supported fault using the appropriate OEM procedure; do not replace a component from this result alone.");
+      if(choice==="test result within specification")return hold("This test passed but the original fault remains unresolved.","Review the next applicable OEM test and event conditions; do not treat a passing measurement as proof of repair.");
+      return hold("Test evidence is incomplete or unresolved.","Record the actual test outcome and applicable limits.");
+    }
+    if(step.id==="fault_isolate"){
+      if(choice==="defect confirmed and corrected")return advance("fault_verify","A physical defect and correction were recorded.","Repeat the original failed test and fault conditions before closing.");
+      if(choice==="fault isolated with repeatable evidence")return hold("The fault is localized, but a correction has not been recorded.","Document the defect and perform the applicable repair, then record the corrected result.");
+      return hold("The fault remains unresolved or points elsewhere.","Continue the applicable OEM isolation procedure or choose the supported subsystem.");
+    }
+    if(choice==="cause and repair verified"&&lower(entries.fault_isolate?.choice)==="defect confirmed and corrected")return {stepId:step.id,state:"review",reason:"Repair and verification observations recorded.",action:"Document the actual physical cause, repair and before/after evidence."};
+    return hold("Repair verification is not established.","Repeat the original test after a confirmed correction; do not close an unresolved case.");
+  }
   // Check Engine Light requires an attached scan and a reviewed primary fault before testing.
   if(record.workflowId==="check_engine_light"){
     if(step.id==="complaint"){
@@ -1125,6 +1146,7 @@ function powertrainRecommendation(record, steps) {
   );
 }
 function recommendationFor(record, steps, system) {
+  if(steps.some(step=>step.id==="fault_confirm"||step.id==="def_pressure_confirm"))return powertrainRecommendation(record,steps);
   if(record.workflowId==="sensor_circuit") return sensorRecommendation(record,steps);
   if(record.workflowId==="starting_system") return startingRecommendation(record,steps);
   if (record.workflowId === "unexpected_shutdown") return shutdownRecommendation(record,steps);
