@@ -1069,6 +1069,30 @@
       "controller": "Vehicle ECU (MID 144)",
       "report_status": "inactive",
       "occurrence_count": 5
+    },
+    {
+      "code": "P040100",
+      "manufacturer": "Mack",
+      "controller": "Engine management system (verify reporting controller)",
+      "engine_family": "MP7 / MP8",
+      "description": "Exhaust gas recirculation (EGR) flow insufficient",
+      "vehicle_scope": "Historical K52535491 scope: listed US10 through US17+OBD19 VGT-equipped configurations. Verify VIN, engine, emissions generation and current service procedure; do not extrapolate to later or non-VGT engines.",
+      "confidence": "public-oem-reference",
+      "source_title": "K52535491 (2019), EGR system troubleshooting; K-series manufacturer communication published by NHTSA",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
+      "caution": "Insufficient flow is not proof of a failed valve, cooler, wiring or sensor. Confirm current PTT test applicability and safe operating conditions."
+    },
+    {
+      "code": "P040100",
+      "manufacturer": "Volvo",
+      "controller": "Engine management system (verify reporting controller)",
+      "engine_family": "D11 / D13",
+      "description": "Exhaust gas recirculation (EGR) flow insufficient",
+      "vehicle_scope": "Historical K52535491 scope: listed US10 through US17+OBD19 VGT-equipped configurations. Verify VIN, engine, emissions generation and current service procedure; do not extrapolate to later or non-VGT engines.",
+      "confidence": "public-oem-reference",
+      "source_title": "K52535491 (2019), EGR system troubleshooting; K-series manufacturer communication published by NHTSA",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
+      "caution": "Insufficient flow is not proof of a failed valve, cooler, wiring or sensor. Confirm current PTT test applicability and safe operating conditions."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
