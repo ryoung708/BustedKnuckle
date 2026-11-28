@@ -231,3 +231,6 @@ assert.match(getMackFunctionalFaultGuidance({code:"P105594"},"Mack").sourceUrl,/
 assert.match(getMackFunctionalFaultGuidance({code:"U041500"},"Mack").steps[1].instruction,/not necessarily a bus failure/);
 assert.match(getMackFunctionalFaultGuidance({code:"SPN792FMI7"},"Mack").steps[1].instruction,/wheel end/);
 assert.match(getMackFunctionalFaultGuidance({code:"PSID201FMI9"},"Mack").steps[0].instruction,/MID alone does not prove CAN/);
+
+const staleWheel=outcome("SPN789FMI9",[["wheel_isolate","Defect confirmed and corrected"],["wheel_retest","Original condition meets applicable criteria"],["wheel_compare","Local wheel-speed signal missing or abnormal"],["wheel_verify","Repair and original test verified"]]);
+assert.equal(staleWheel.state,"hold","A new abnormal result invalidates older correction/retest");
