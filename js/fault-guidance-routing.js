@@ -4,6 +4,7 @@ import { interpretFaultCode } from "./fault-interpreter.js";
 // Pressure, low, intermittent and sensor alone do not identify a subsystem.
 function classifyDescription(value){
  const text=String(value||"").toLowerCase().replace(/[-–—]/g," ");
+ if(/\b(?:egr|exhaust gas recirculation)\b/.test(text))return "air_boost";
  if(/\b(?:reductant|def|diesel exhaust fluid|doser|dosing|scr|nox|dpf|soot|after.?treatment|catalyst|particulate filter|exhaust gas temperature|egt)\b/.test(text))return "aftertreatment";
  if(/\b(?:fuel|fuel rail|common rail|rail pressure|injector)\b/.test(text)&&/\b(?:pressure|supply|delivery|pump|rail|metering)\b/.test(text))return "fuel_supply";
  if(/\b(?:lost communication|data link|network communication|message timeout|invalid data received from|communication fault)\b/.test(text))return "network";
