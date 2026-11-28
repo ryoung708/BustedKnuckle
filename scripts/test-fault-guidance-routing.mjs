@@ -234,3 +234,36 @@ assert.match(getMackFunctionalFaultGuidance({code:"PSID201FMI9"},"Mack").steps[0
 
 const staleWheel=outcome("SPN789FMI9",[["wheel_isolate","Defect confirmed and corrected"],["wheel_retest","Original condition meets applicable criteria"],["wheel_compare","Local wheel-speed signal missing or abnormal"],["wheel_verify","Repair and original test verified"]]);
 assert.equal(staleWheel.state,"hold","A new abnormal result invalidates older correction/retest");
+
+const remainingProfiles=[
+ ["coolant",["P256000"]],["idle",["P050700"]],
+ ["input",["PSID40FMI7","U104407","PPID1592FMI12","SID244FMI12","PSID33FMI12"]],
+ ["load",["PSID104","PSID10","PSID4FMI3","PSID14FMI3"]],
+ ["brakeSource",["P100D62"]],["shutdown",["PSID230FMI9"]],["fuel",["P008A00","P008700"]]
+];
+for(const [prefix,codes] of remainingProfiles)for(const code of codes){
+ const plan=getMackFunctionalFaultGuidance({code},"Mack");
+ assert.ok(plan,code);assert.equal(plan.routingVersion,7);
+ assert.equal(getMackFunctionalFaultGuidance({code},"Other"),null);
+ assert.equal(plan.steps[0].id,"functional_"+prefix+"_confirm");
+ assert.match(plan.applicability,/Case-derived definition/);
+ for(const step of plan.steps){
+  assert.match(renderTestVisual(step),/role="img"/,code+" "+step.id);
+  for(const choice of step.choices){
+   const d=analyzeDiagnosticCase({workflowId:"fault_guidance_"+code,entries:{[step.id]:{choice}}},plan.steps).recommendation;
+   const route=step.transitions[choice];
+   if(typeof route==="object"||route.startsWith("review")||route.endsWith("_verify"))assert.equal(d.state,"hold",code+" "+choice);
+   else {assert.equal(d.state,"next",code+" "+choice);assert.equal(d.stepId,"functional_"+route,choice);}
+  }
+ }
+ const repair=outcome(code,[[prefix+"_isolate","Defect confirmed and corrected"],[prefix+"_retest","Original condition meets applicable criteria"],[prefix+"_verify","Repair and original test verified"]]);
+ assert.equal(repair.state,"review",code);assert.equal(repair.verificationEligible,true);
+}
+assert.match(getMackFunctionalFaultGuidance({code:"PSID104"},"Mack").steps[1].instruction,/absent current or open path/);
+assert.match(getMackFunctionalFaultGuidance({code:"PSID10"},"Mack").steps[1].instruction,/excessive current or short to return/);
+assert.match(getMackFunctionalFaultGuidance({code:"PSID4FMI3"},"Mack").steps[1].instruction,/unwanted voltage/);
+assert.match(getMackFunctionalFaultGuidance({code:"P008A00"},"Mack").steps[1].instruction,/low-pressure port/);
+assert.match(getMackFunctionalFaultGuidance({code:"P008700"},"Mack").steps[1].instruction,/requested and actual rail pressure/);
+assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"hold");
+for(const step of p016f.steps)assert.match(renderTestVisual(step),/role="img"/,step.id);
+assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_high_side_isolate:{choice:"Specific high-pressure fault repaired"},p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"review");
