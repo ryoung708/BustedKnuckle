@@ -243,7 +243,25 @@ const profiles={
  P056200:{system:"electrical",subsystem:"ecu_supply",steps:power,title:"ECU battery potential below range",sourceTitle:"Mack GDC21-001 (February 2021)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10190010-0001.pdf",sourceReference:"ACM power/ground and battery condition may explain related sensor communication faults.",applicability:"Historical US13–US20 scope and ACM-related pattern only. Confirm reporting controller; do not apply ACM-specific procedure to other ECUs."},
  P117900:{system:"electrical",subsystem:"pto_start_inhibit",steps:pto,title:"Starter inhibited — PTO active",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P117900 PTO-related starter deactivation, printed page 117.",applicability:"Confirm the actual chassis, PTO equipment, interlock logic and current service procedure."}
 };
+const sharedEgrProfile={
+ system:"air_boost",subsystem:"egr_flow",title:"EGR insufficient flow",category:"Engine air path · EGR flow",visual:"egr_response",repairLabel:"EGR flow",verifyLabel:"EGR operation",
+ confirmTitle:"Confirm exact EGR fault and test applicability",confirm:"Save the EMS scan and freeze frame. Confirm VIN, engine, emissions, VGT configuration and current OEM EGR function/analysis test. Inspect for obvious damage. Secure the truck and use approved ventilation. Do not apply historical limits to an unconfirmed build.",
+ checkTitle:"Compare EGR command, valve response and turbo speed",check:"Run the applicable OEM EGR functional test under its prescribed conditions. Record EGR command and position, turbo speed before and during activation, EGR differential pressure and temperature. Use current OEM limits; if the test conditions are not met, stop and correct the setup.",
+ firstResult:"Valve response or turbo-speed change abnormal",firstTitle:"Separate valve operation from flow restriction",first:"Use the approved EGR test interpretation to distinguish restricted valve travel from restricted cooler or flow passage. Check the applicable venturi and other flow-path restrictions. Confirm the defect with the current pinpoint procedure; do not replace the valve or cooler from this observation alone.",
+ secondResult:"Valve and turbo response normal; flow feedback implausible",secondTitle:"Check EGR flow measurement and temperature feedback",second:"Inspect the documented differential-pressure sensing passages, venturi and tubes for obstruction, condensation or damage. Compare pressure and temperature readings with applicable reference conditions. Test the sensor circuit only where the evidence supports it and use documented pins and limits.",
+ repair:"Correct only the confirmed valve, flow-path, sensing or circuit defect with the applicable OEM procedure. Allow hot components to cool before servicing.",
+ retestTitle:"Repeat the applicable EGR functional test",retest:"Repeat the failed OEM test under comparable approved conditions and record fresh command, valve response, turbo speed, pressure and temperature data. Confirm original fault-setting conditions where safe.",
+ verify:"Confirm the original flow fault does not recur under the prescribed monitor conditions. Record actual cause, repair and before/after test data. Clearing the code alone is not verification.",
+ sourceTitle:"K52535491 · Mack/Volvo EGR troubleshooting (2019)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",sourceReference:"Historical EGR functional-test approach differentiates valve response, cooler restriction and flow-sensor plausibility.",applicability:"Listed VGT-equipped MP7/MP8 and Volvo 11L/13L configurations, US10 through US17+OBD19. Confirm current procedure and vehicle applicability before testing."
+};
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
+ const exact=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ // Shared platform guidance is deliberately limited to the independently referenced exact code.
+ if(/^(mack|volvo)$/i.test(String(manufacturer).trim())&&exact==="P040100"){
+  if(classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
+  const p=sharedEgrProfile;
+  return {...p,title:"Diagnose "+exact+" · "+p.title,faultGuidance:true,routingVersion:8,caution:"Original conceptual guide. Confirm current OEM test, vehicle applicability and safe setup; never infer a failed part from the code.",steps:focused("egr",p)};
+ }
  if(!/\bmack\b/i.test(manufacturer))return null;
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
