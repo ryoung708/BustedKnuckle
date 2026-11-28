@@ -8,6 +8,10 @@ function classifyDescription(value){
  if(/\b(?:fuel|fuel rail|common rail|rail pressure|injector)\b/.test(text)&&/\b(?:pressure|supply|delivery|pump|rail|metering)\b/.test(text))return "fuel_supply";
  if(/\b(?:wheel speed|abs|anti.?lock brake)\b/.test(text))return "wheel_speed";
  if(/\b(?:lost communication|data link|network communication|message timeout|abnormal update rate|communication fault)\b/.test(text))return "network";
+ if(/\b(?:engine oil|lubrication|oil pressure)\b/.test(text))return "lubrication";
+ if(/\b(?:engine coolant|coolant|cooling system)\b/.test(text))return "cooling";
+ if(/\b(?:transmission|gearbox|clutch|drivetrain)\b/.test(text))return "drivetrain";
+ if(/\b(?:brake pressure|brake air|air brake|braking|brake system)\b/.test(text))return "braking";
  if(/\b(?:boost|turbo|intake|air flow|airflow|manifold)\b/.test(text))return "air_boost";
  if(/\b(?:circuit|open circuit|short|voltage|electrical|sensor)\b/.test(text))return "electrical";
  return "general";
@@ -16,6 +20,7 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  const code=String(fault.code||"").trim();
  const catalog=interpretFaultCode((manufacturer?manufacturer+" ":"")+code);
  const description=String(fault.description||catalog.description||"");
+ const definition=[catalog.description,fault.description].filter(Boolean).join(" ");
  const catalogSystem=classifyDescription(catalog.description);
  const suppliedSystem=classifyDescription(fault.description);
  const knownDefPressure=/^P20E8(?:[-_ ]?[0-9A-F]{2})?$/i.test(code);
@@ -23,7 +28,8 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
  const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
  if(conflict)system="general";
- return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,subsystem:system==="aftertreatment"&&(knownDefPressure||/\b(?:reductant|def|diesel exhaust fluid)\b.*\bpressure\b/i.test(description))?"def_pressure":""};
+ const failureMode=/\b(?:open circuit|circuit open|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range\/performance|rationality)\b/i.test(definition)?"plausibility":"unconfirmed";
+ return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,failureMode,fuelArchitecture:system==="fuel_supply"?(/\b(?:common rail|fuel rail|rail pressure)\b/i.test(definition)?"rail":/\b(?:low[ -]pressure fuel|fuel delivery pressure|fuel supply pressure)\b/i.test(definition)?"low_side":"unknown"):"",subsystem:system==="aftertreatment"&&(knownDefPressure||/\b(?:reductant|def|diesel exhaust fluid)\b.*\bpressure\b/i.test(description))?"def_pressure":""};
 }
 export function getDefPressureGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
