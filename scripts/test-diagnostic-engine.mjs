@@ -60,7 +60,7 @@ assert.equal(edited.entries[first.id].evidence[0].id,"existing-evidence");
 assert.equal(edited.entries[first.id].faultCodes[0].code,"P016F00");
 assert.equal(edited.entries[first.id].skipped,false);
 
-import {faultEntryKey,scopeFaultEvidence,prepareFaultEvidence,faultOutcome} from "../js/fault-evidence-scope.js";
+import {faultEntryKey,scopeFaultEvidence,prepareFaultEvidence,faultOutcome,archiveFaultPlanEntries} from "../js/fault-evidence-scope.js";
 import {analyzeDiagnosticCase} from "../js/diagnostic-brain.js";
 const faultPlan={faultGuidance:true,steps:[
 {id:"fault_confirm",title:"Confirm",choices:["Active and repeatable"]},
@@ -97,3 +97,10 @@ assert.equal(old.legacyFaultOutcome.rootCause,"Old cause");
 assert.equal(old.verification,"pending");
 assert.equal(prepareFaultEvidence(old),false);
 delete workflows.fault_guidance_A;delete workflows.fault_guidance_B;
+
+const archivedRecord={entries:{"fault_guidance_A::circuit_test":{choice:"Old generic observation",faultCodes:[{code:"P245213"}]},"fault_guidance_B::circuit_test":{choice:"Keep sibling"}},guidedFaultFlows:{fault_guidance_A:faultPlan},workflowId:"fault_guidance_A"};
+archiveFaultPlanEntries(archivedRecord,"fault_guidance_A",4);
+assert.equal(archivedRecord.entries["fault_guidance_A::circuit_test"],undefined);
+assert.equal(archivedRecord.entries["superseded::4::fault_guidance_A::circuit_test"].choice,"Old generic observation");
+assert.equal(archivedRecord.entries["fault_guidance_B::circuit_test"].choice,"Keep sibling");
+assert.equal(Object.values(scopeFaultEvidence(archivedRecord,[{id:"circuit_test"}]).entries).flatMap(e=>e.faultCodes||[]).length,1);
