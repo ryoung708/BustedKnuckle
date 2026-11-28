@@ -145,3 +145,14 @@ for(const code of ["P2037","P2039","P2040","P2041","P2042","P2059","P2062","P009
 for(const code of ["P2047","P2048","P2049","P2050","P2051","P2052"]){const plan=getCircuitFaultGuidance({code},"");assert.equal(plan.subsystem,"def_doser_circuit",code);assert.doesNotMatch(plan.title,/open circuit/i);assert.equal(plan.relatedSources.length,0);}
 assert.equal(classifyFaultGuidanceSystem({code:"P2038"},"").failureMode,"plausibility");
 assert.equal(getCircuitFaultGuidance({code:"P2038"},""),null);
+
+for(const [code,subsystem,pattern] of [["P245213","dpf_pressure_sensor_circuit",/pressure\/voltage relationship/],["P242A15","egt_sensor_circuit",/resistance at a known temperature/],["P220013","inlet_nox_sensor",/smart-sensor/],["P220513","inlet_nox_sensor",/smart-sensor/]]){
+ const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
+ const generic=getCircuitFaultGuidance({code,description:code.startsWith("P22")?"NOx sensor circuit open":"Sensor circuit open"},"Other");assert.notEqual(generic?.subsystem,subsystem);
+ const brain=choice=>analyzeDiagnosticCase({entries:{circuit_confirm:{choice}}},plan.steps).recommendation;
+ assert.equal(brain("Fault inactive or intermittent; capture conditions").state,"hold");
+ assert.equal(brain("Applicable circuit and procedure confirmed").stepId,"circuit_inspect");
+ const direct=brain("Current OEM internal-failure direction confirmed; active or confirmed fault documented");
+ assert.equal(direct.stepId,subsystem==="inlet_nox_sensor"?"circuit_isolate":"circuit_confirm");
+ if(subsystem==="inlet_nox_sensor"){assert.match(plan.sourceUrl,/MC-10238787/);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,/Do not ohm-test/);}
+}
