@@ -93,6 +93,35 @@ try{
    await page.locator('[data-observation="-1"]').click();await page.locator("#nextStep").click();
    await title(".step-title",/signal and scan data/i);
    assert.equal(errors.length,0,errors.join("\n"));
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.locator("#complaint").fill("Check engine light and low boost");
+   await page.locator("#intakeFaultCodes").fill("P0299, P0234, P20E8-00");
+   await page.locator("#workflow").selectOption("check_engine_light");
+   await page.locator("#start").click();
+   const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
+   await openFault("P0299");
+   await title(".step-focus h2",/Establish when the fault sets/i);
+   await dcc("Only under load",/Inspect air and exhaust path/i);
+   await page.locator("#measurements").fill("A-specific reading");
+   await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
+   await openFault("P0234");
+   await title(".step-focus h2",/Establish when the fault sets/i);
+   assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
+   await dcc("Only under load",/Inspect air and exhaust path/i);
+   assert.equal(await page.locator("#measurements").inputValue(),"");
+   await page.locator("#measurements").fill("B-specific reading");
+   await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
+   await page.locator("#returnToCase").click();
+   await title(".step-focus h2",/confirm.*check engine light|confirm.*complaint|confirm.*warning/i);
+   await openFault("P0299");
+   await title(".step-focus h2",/Establish when the fault sets/i);
+   await dcc("Only under load",/Inspect air and exhaust path/i);
+   assert.equal(await page.locator("#measurements").inputValue(),"A-specific reading");
+   await openFault("P20E8-00");
+   await title(".step-focus h2",/Confirm DEF pressure fault/i);
+   await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   assert.equal(errors.length,0,errors.join("\\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation and sensor retest");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
