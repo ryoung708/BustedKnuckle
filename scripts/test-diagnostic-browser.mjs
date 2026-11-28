@@ -103,7 +103,7 @@ try{
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#make").fill("Mack");
-   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513, P203F00, P114500, P056200, P117900");
+   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513, P203F00, P114500, P056200, P117900, SPN789FMI9, SPN790FMI9, SPN792FMI7, U041500, U010087, P114000, P106063, P105594");
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
    const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
@@ -114,13 +114,14 @@ try{
    await page.locator("#measurements").fill("A-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await openFault("P004607");
-   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Establish when the fault sets/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Identify turbo actuator/i);
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
-   await dcc("Only under load",/Inspect air and exhaust path/i);
+   await dcc("Applicable definition and test procedure confirmed",/Compare commanded and actual turbo response/i);
    assert.equal(await page.locator("#measurements").inputValue(),"");
    await page.getByText("Add measurements (optional)",{exact:true}).click();
    await page.locator("#measurements").fill("B-specific reading");
-   await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
+   await dcc("Actuator command present but position does not follow",/Isolate actuator supply/i);
+   await screen("dcc-turbo-feedback",".ik-test-visual");
    await page.locator("#returnToCase").click();
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Verify the Check Engine Light and attach fault codes/i);
    await openFault("P0299");
@@ -175,6 +176,37 @@ try{
    await dcc("PTO inactive and normal start restored",/Recheck PTO status/i);
    await dcc("PTO status correct and normal start restored",/Verify starting behavior/i);
    await dcc("Original condition resolved; no component defect established",/Verify starting behavior/i);
+   assert.equal(errors.length,0,errors.join("\\n"));
+   for(const code of ["SPN789FMI9","SPN790FMI9","SPN792FMI7"]){
+    await openFault(code);
+    await dcc("Applicable definition and test procedure confirmed",/Compare wheel-speed channels|Inspect wheel-end response/i);
+    assert.equal(await page.locator("#measurements").inputValue(),"");
+    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/Wheel speed sensor and tone ring/i);
+    await screen("dcc-"+code,".ik-test-visual");
+    await page.getByText("Add measurements (optional)",{exact:true}).click();
+    await page.locator("#measurements").fill(code+" local reading");
+    await dcc("Local wheel-speed signal missing or abnormal",/Inspect the indicated wheel end/i);
+   }
+   await openFault("SPN789FMI9");
+   await dcc("Applicable definition and test procedure confirmed",/Compare wheel-speed channels/i);
+   assert.equal(await page.locator("#measurements").inputValue(),"SPN789FMI9 local reading");
+   for(const code of ["U041500","U010087"]){
+    await openFault(code);await dcc("Applicable definition and test procedure confirmed",/Compare source and receiving controller data/i);
+    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/Source ECU to Bus \/ gateway to Receiving ECU/i);
+    await screen("dcc-"+code,".ik-test-visual");
+    await dcc("Source controller offline or resetting",/Prove source ECU power and return/i);
+   }
+   for(const [code,heading,choice,condition,retest,verify] of [
+    ["P114000",/Compare oil temperature and engine-brake request/i,"Inactive code; applicable informational condition confirmed",/Record informational cold-oil event/i,/Recheck normal operating temperature/i,/Verify engine-brake condition/i],
+    ["P106063",/Review starting gear, vehicle load and clutch response/i,"Event explained by starting gear or load; no independent symptom",/Record load-related operating event/i,/Recheck normal take-off conditions/i,/Verify clutch operating condition/i],
+    ["P105594",/Compare service brake input and shift authorization/i,"Normal shift interlock event confirmed; no other symptom",/Record normal brake-before-shift requirement/i,/Recheck brake application/i,/Verify brake input and shift interlock/i]
+   ]){
+    await openFault(code);await dcc("Applicable definition and test procedure confirmed",heading);
+    await screen("dcc-"+code,".ik-test-visual");
+    await dcc(choice,condition);await dcc("Normal operating condition confirmed; no defect found",retest);
+    await dcc("Original condition meets applicable criteria",verify);
+    await dcc("Original condition resolved; no component defect established",verify);
+   }
    assert.equal(errors.length,0,errors.join("\\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}

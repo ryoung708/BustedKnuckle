@@ -36,6 +36,109 @@ stage("pto_dcc","Continue with engine no-start diagnosis","Normal cranking is no
 stage("pto_retest","Recheck PTO status and start authorization","Use normal controls and safe conditions to confirm PTO feedback, start authorization and actual starting behavior. Verify the interlock has not been bypassed.","pto_state",{"PTO status correct and normal start restored":"pto_verify","PTO status or original symptom remains abnormal":"pto_compare","Retest incomplete":stop(missing)}),
 verify("pto_verify","Verify starting behavior and interlock","Confirm safe normal starting and PTO interlock operation using the applicable authorized procedure. Record a fresh scan. A normally active interlock requires no component replacement.","pto_state","pto_compare")
 ];
+// Source-specific condition checks plus reusable focused isolation/retest sequence.
+// No numerical limits or exact topology are inferred from a catalog description.
+function focused(prefix,p){
+ const id=n=>prefix+"_"+n;
+ const check=stage(id("compare"),p.checkTitle,p.check,p.visual,{
+  [p.firstResult]:id("first"),
+  [p.secondResult]:id("second"),
+  ...(p.normal?{[p.normal]:id("condition")}:{}),
+  "No abnormality established":stop("Review the event record and applicable fault-setting conditions; do not replace a component."),
+  "Test incomplete or unsafe":stop(missing)
+ });
+ return [
+ stage(id("confirm"),p.confirmTitle,p.confirm,p.visual,{"Applicable definition and test procedure confirmed":id("compare"),"Definition, configuration or safe setup uncertain":stop(missing)}),
+ check,
+ stage(id("first"),p.firstTitle,p.first,p.firstVisual||p.visual,{"Defect identified by applicable tests":id("isolate"),"First boundary passes; second boundary needs testing":id("second"),"Cause unresolved or test incomplete":stop(missing)},{optional:true}),
+ stage(id("second"),p.secondTitle,p.second,p.secondVisual||p.visual,{"Defect identified by applicable tests":id("isolate"),"Cause remains unresolved":stop("Continue applicable OEM pinpoint testing; do not infer a failed component."),"Test incomplete":stop(missing)},{optional:true}),
+ ...(p.normal?[stage(id("condition"),p.normalTitle,p.normalInstruction,p.visual,{"Normal operating condition confirmed; no defect found":id("retest"),"Abnormality or complaint remains":id("compare"),"Evidence incomplete":stop(missing)},{optional:true})]:[]),
+ stage(id("isolate"),"Correct the proven "+p.repairLabel+" defect",p.repair,p.visual,{"Defect confirmed and corrected":id("retest"),"Repair pending or cause unresolved":stop(missing)},{optional:true}),
+ stage(id("retest"),p.retestTitle,p.retest,p.visual,{"Original condition meets applicable criteria":id("verify"),"Original abnormality remains":id("compare"),"Retest incomplete":stop(missing)}),
+ verify(id("verify"),"Verify "+p.verifyLabel,p.verify,p.visual,id("compare"))
+ ];
+}
+const wheel={
+ system:"wheel_speed",subsystem:"wheel_speed_signal",visual:"wheel_signal",repairLabel:"wheel-speed",verifyLabel:"wheel-speed operation",
+ confirmTitle:"Identify the affected ABS wheel-speed channel",confirm:"Secure the truck. Confirm ABS ECU manufacturer, exact SPN/FMI meaning and installed axle/channel mapping. FMI wording alone is not a test instruction. Compare the controller's own data before diagnosing vehicle CAN. Do not drive an unsafe vehicle.",
+ checkTitle:"Compare wheel-speed channels",check:"Use the approved stationary or safely supported wheel test and scan data. Check the indicated channel against the other applicable channels at comparable wheel speed. Record signal, dropouts, and the exact test condition.",
+ firstResult:"Local wheel-speed signal missing or abnormal",firstTitle:"Inspect the indicated wheel end",first:"Check sensor seating, tone ring condition, bearing play and harness at the affected wheel using the applicable brake manufacturer procedure. Do not assume a universal air gap.",
+ secondResult:"Wheel-speed signal valid at ABS ECU; reported data abnormal",secondTitle:"Check sensor signal path and reported data",second:"Confirm active/passive sensor architecture and use approved signal measurement at documented points. Compare sensor output and ECU input; if local data are valid but another ECU reports invalid data, inspect source message and receiver before replacing the sensor.",
+ repair:"Correct only the proven wheel-end, sensor, terminal, harness or documented data-path defect. Never bypass ABS. Follow required adjustment, calibration and safety procedures.",
+ retestTitle:"Repeat the wheel-speed comparison",retest:"Repeat the applicable signal and wheel-end checks under the prescribed safe conditions. Confirm affected channel and related data agree.",verify:"Verify ABS readiness and fresh scan according to the specific brake system procedure. A cleared lamp is not proof of repair; do not return an unsafe vehicle to service.",
+ sourceTitle:"Bendix ABS diagnostic reference (Appendix B)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10208812-0001.pdf",sourceReference:"SPN 789–792 mapping and controller-specific FMI distinctions; FMI 9 may represent weak signal at drive-off.",applicability:"Bendix reference only when the installed ECU and revision match. Other controllers may differ; verify the actual channel and failure definition."
+};
+const network={
+ system:"network",subsystem:"source_message_integrity",visual:"network_message",repairLabel:"communication",verifyLabel:"source and receiving controller data",
+ confirmTitle:"Identify the reporting controller and missing or invalid message",confirm:"Save a full controller scan. Identify the reporting ECU, source ECU, bus type, gateway and exact message or parameter. Legacy MID codes may use J1587/J1708 rather than CAN; never apply CAN termination tests to another bus.",
+ checkTitle:"Compare source and receiving controller data",check:"Determine whether the source ECU communicates, whether its local parameter is valid and whether the receiver obtains a valid update. Review related voltage/reset faults and timestamps.",
+ firstResult:"Source controller offline or resetting",firstTitle:"Prove source ECU power and return",first:"Use the applicable loaded feed/return checks at documented points. Confirm wake-up, supply and ground before investigating the network.",firstVisual:"ecu_module_voltage",
+ secondResult:"Source online; message missing, delayed or invalid",secondTitle:"Isolate source message or network boundary",second:"If local source data are invalid, diagnose the source parameter first. If valid locally, use the correct bus/gateway procedure to inspect message delivery, wiring and termination where applicable. Use WiringHound J1939 only for a confirmed J1939 bus; de-energize before resistance tests.",
+ repair:"Correct the proven supply, source parameter, network segment, configuration or receiving-side defect using the applicable procedure. Do not replace a controller from a communication code alone.",
+ retestTitle:"Repeat controller scan and message comparison",retest:"Repeat the original event capture with source and receiver online. Confirm valid data and updates under comparable conditions.",verify:"Save a fresh scan across the involved controllers. Confirm the original complaint and message fault are resolved; diagnose remaining local faults independently."
+};
+const turbo={
+ system:"air_boost",subsystem:"turbo_actuator_control",visual:"turbo_feedback",repairLabel:"boost-control",verifyLabel:"boost control",
+ confirmTitle:"Identify turbo actuator and boost-control architecture",confirm:"Confirm exact P0046-07 definition, engine, turbo and actuator design. Review related supply, communication, boost sensor and air-path faults. Let hot parts cool; do not manually force an actuator or perform unapproved sweeps.",
+ checkTitle:"Compare commanded and actual turbo response",check:"Use applicable scan data or authorized actuator test. Compare commanded position, actual position and boost response under specified conditions. Record command, response and operating state.",
+ firstResult:"Actuator command present but position does not follow",firstTitle:"Isolate actuator supply, control and mechanical response",first:"Confirm applicable power/return, control or communication, then use the OEM actuator and linkage test. Do not force vanes, adjust stops or replace an actuator before confirming the mechanical boundary.",
+ secondResult:"Actuator tracks command but boost response abnormal",secondTitle:"Check air path and pressure feedback",second:"Use approved air-path, charge-air leak, exhaust restriction and boost sensor plausibility checks as indicated. Do not assume the turbo has failed from boost discrepancy alone.",
+ repair:"Repair the confirmed actuator, wiring, mechanical control, air-path or feedback fault. Follow build-specific calibration and installation requirements.",
+ retestTitle:"Repeat commanded versus actual turbo response",retest:"Repeat the authorized actuator/boost test under equivalent conditions, recording command, position and pressure.",verify:"Confirm applicable boost response, calibration, related fault status and original symptom under safe conditions."
+};
+const vcb={
+ system:"engine_brake",subsystem:"compression_brake_temperature",visual:"vcb_temp",repairLabel:"engine-brake",verifyLabel:"engine-brake condition",
+ confirmTitle:"Confirm P1140-00 status and oil-temperature event",confirm:"Check exact fault status, oil temperature at engine-brake request and actual braking complaint. Mack K51504202 identifies the inactive code as informational; confirm current applicability before concluding no repair.",
+ checkTitle:"Compare oil temperature and engine-brake request",check:"Review saved event data and current oil temperature plausibility. Do not provoke cold engine braking. Evaluate only under normal approved conditions.",
+ firstResult:"Oil temperature reading implausible",firstTitle:"Check oil-temperature feedback",first:"Use the applicable sensor architecture and reference check; compare the indicated reading with a valid independent reference before isolating the circuit.",
+ secondResult:"Engine-brake concern persists at normal oil temperature",secondTitle:"Check engine-brake prerequisites",second:"Follow current engine-brake guided diagnostics for enable, oil conditions and actual response. Do not diagnose oil-pressure loss from this temperature code; stop if unsafe lubrication is suspected.",
+ normal:"Inactive code; applicable informational condition confirmed",normalTitle:"Record informational cold-oil event",normalInstruction:"Explain the cold-oil activation limit to the operator. No repair indicated by this inactive code alone. Investigate any separate complaint independently.",
+ repair:"Correct only a separately confirmed feedback or engine-brake defect using the applicable OEM procedure.",
+ retestTitle:"Recheck normal operating temperature and event status",retest:"Record plausible oil temperature and normal operating state. For a repaired concern repeat the applicable authorized engine-brake check; for an informational event no induced fault is needed.",verify:"Record the status and any separate unresolved complaint. Do not mark an informational event as a verified component repair.",
+ sourceTitle:"Mack K51504202 · inactive P1140-00",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10204031-0001.pdf",sourceReference:"November 2021 public article: inactive P1140-00 is driver information.",applicability:"Inactive P1140-00 only; current applicability and any independent active concern must be confirmed."
+};
+const clutch={
+ system:"drivetrain",subsystem:"clutch_load_protection",visual:"clutch_load",repairLabel:"clutch-control",verifyLabel:"clutch operating condition",
+ confirmTitle:"Confirm clutch-load protection event",confirm:"Identify mDRIVE/AMT variant, P1060-63 event context and actual shifting complaint. Review selected starting gear, load, grade and related clutch codes. The published CCA guide does not support actuator replacement from P106063 alone.",
+ checkTitle:"Review starting gear, vehicle load and clutch response",check:"Use recorded event data and applicable scan parameters. Compare selected starting gear, load and clutch response; do not deliberately overheat or slip the clutch to reproduce the event.",
+ firstResult:"Clutch response abnormal under applicable conditions",firstTitle:"Check clutch control and wear evidence",first:"Follow the exact transmission procedure for clutch wear, commanded versus actual movement and required pneumatic/electrical inputs. Do not infer an air leak from P106063 alone.",
+ secondResult:"Related clutch or transmission fault present",secondTitle:"Evaluate related transmission fault first",second:"Open the relevant attached fault and follow its current procedure; preserve event history. Confirm any independent defect before repair.",
+ normal:"Event explained by starting gear or load; no independent symptom",normalTitle:"Record load-related operating event",normalInstruction:"Document event conditions and advise the operator using the approved starting-gear guidance. Do not replace the CCA for this code alone.",
+ repair:"Correct only the independently proven clutch-control, wear, pneumatic or other transmission defect. Complete required calibration.",
+ retestTitle:"Recheck normal take-off conditions",retest:"Verify the applicable stationary or controlled operating checks under safe conditions. Record clutch response and current code status.",verify:"Confirm normal operation or documented load event, and identify any remaining complaint.",
+ sourceTitle:"AMT CCA diagnostic guidance · public article",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10227191-0001.pdf",sourceReference:"November 2022 public copy, page 3: P106063 is associated with starting gear/load, not by itself a CCA replacement trigger.",applicability:"Confirm current transmission configuration and OEM procedure; other clutch faults require their own evaluation."
+};
+const brake={
+ system:"drivetrain",subsystem:"brake_shift_interlock",visual:"brake_interlock",repairLabel:"brake-input",verifyLabel:"brake input and shift interlock",
+ confirmTitle:"Confirm P1055-94 brake-switch event",confirm:"Secure vehicle against movement; keep people clear, verify safe service brake operation. Identify transmission and current OEM procedure. Review whether a gear was selected before applying the service brake.",
+ checkTitle:"Compare service brake input and shift authorization",check:"Use stationary scan checks first. Compare pedal application, brake input states and transmission authorization. Only trained personnel may perform the applicable OEM gear-engagement test with vehicle secured and area clear.",
+ firstResult:"Brake input disagrees with pedal or actual pressure",firstTitle:"Compare brake pressure and switch states",first:"Use the applicable Mack brake-contact test with approved external pressure measurement and scan states if authorized for this build. Compare to current specifications; evaluate application and release response. Do not open an energized pneumatic circuit.",
+ secondResult:"Brake input correct but gear engagement abnormal",secondTitle:"Check other transmission enable conditions",second:"Review neutral, gear command, interlock prerequisites and related transmission faults. Do not bypass interlocks or assume a bad brake switch.",
+ normal:"Normal shift interlock event confirmed; no other symptom",normalTitle:"Record normal brake-before-shift requirement",normalInstruction:"Explain the required service-brake application before gear selection. Do not replace a switch when normal operation and current procedure support an operator event.",
+ repair:"Correct the demonstrated brake input, pneumatic restriction, wiring or independent transmission defect using the applicable procedure. Do not release a truck with an unresolved braking defect.",
+ retestTitle:"Recheck brake application, release and authorization",retest:"Repeat applicable safe brake-input and shift checks; confirm correct state changes and no unresolved symptoms.",verify:"Document brake operation and interlock readiness; do not mark normal operator behavior as a component repair.",
+ sourceTitle:"Mack KC-2093 · P105594 special instructions",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10200806-0001.pdf",sourceReference:"August 2021 article distinguishes normal brake-before-shift event from abnormal brake-contact response.",applicability:"Confirm current chassis/transmission, safe setup and current OEM brake-contact procedure."
+};
+const nextProfiles={};
+function addProfile(codes,p,prefix,title,overrides={}){
+ for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input"})[prefix],routingVersion:7};}
+}
+addProfile(["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7"],wheel,"wheel",code=>"ABS "+code+" · verify controller-specific wheel channel",{
+ SPN792FMI7:{checkTitle:"Inspect wheel-end response and compare wheel-speed data",check:"Confirm exact ECU-specific FMI 7 definition; inspect the indicated wheel end, tone ring, sensor seating and bearing condition using approved procedures. Compare signal under safely supported test conditions. Do not infer a network fault or universal gap."}
+});
+addProfile(["P215A64"],{...wheel,subsystem:"vehicle_speed_correlation",checkTitle:"Compare vehicle speed and ABS wheel-speed source data",check:"Compare the vehicle-speed parameter, ABS source wheel speeds and the reporting controller's received data at comparable approved conditions. Confirm configuration/tire calibration and source identity. Do not assume a single wheel sensor."},"wheel","Vehicle speed / wheel speed correlation");
+addProfile(["SPN639FMI2","U010087","U041500","PID84FMI9","PSID201FMI9","PSID204FMI9"],network,"network",code=>"Controller data integrity · "+code,{
+ U041500:{check:"ABS invalid data is not necessarily a bus failure. Compare ABS local fault status and wheel-speed parameters with the receiving ECU data; source parameter faults take priority over physical bus tests."},
+ U010087:{confirm:"Identify EMS as the missing source and the reporting receiver. Save full controller scan and event status; confirm actual network topology and ECU wake-up before testing."},
+ PSID201FMI9:{confirm:"Confirm gear selector reporting ECU and MID144 source in the actual build. Establish the actual bus type before electrical measurements; MID alone does not prove CAN."},
+ PSID204FMI9:{confirm:"Confirm light control module reporting ECU and MID136 source. Establish the actual bus type before electrical measurements; MID alone does not prove CAN."},
+ PID84FMI9:{confirm:"Identify the vehicle-speed source and MID140 reporting controller from the scan. Establish bus type and exact parameter mapping."}
+});
+addProfile(["P004607"],turbo,"turbo","Turbo boost control response");
+addProfile(["P114000"],vcb,"vcb","Compression brake oil-temperature condition");
+addProfile(["P106063"],clutch,"clutch","Clutch load protection event");
+addProfile(["P105594"],brake,"brake","Brake input / shift authorization");
+
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},
@@ -44,9 +147,9 @@ const profiles={
 };
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  if(!/\bmack\b/i.test(manufacturer))return null;
- const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),p=profiles[code];
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- return {...p,title:"Diagnose "+code+" · "+p.title,category:({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions}}))};
+ return {...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions}}))};
 }
 export function functionalFaultRecommendation(record,steps,step,choice){
  const entries=record.entries||{},key=step.choices.find(x=>norm(x)===norm(choice)),route=key?step.transitions?.[key]:null;
@@ -54,10 +157,22 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  if(!route||typeof route==="object")return hold(route?.hold||missing);
  const entry=id=>entries["functional_"+id]||{};
  const picked=(id,answer)=>norm(entry(id).choice)===norm(answer);
- const correctionIDs=["level_isolate","ecu_battery_fix","ecu_isolate","pto_isolate"];
- const corrected=correctionIDs.some(id=>picked(id,"Defect confirmed and corrected"));
- const normalCorrection=picked("level_fill","Normal low quantity corrected; no leak found")||picked("pto_release","PTO inactive and normal start restored");
- const retest=step.id.includes("level_")?picked("level_retest","Level agrees and original warning condition resolved"):step.id.includes("ecu_")?picked("ecu_retest","Original voltage fault corrected; loaded tests pass"):picked("pto_retest","PTO status correct and normal start restored");
+ const correctionIDs=steps.filter(s=>s.choices.includes("Defect confirmed and corrected")).map(s=>s.id.replace(/^functional_/,""));
+ let corrected=correctionIDs.some(id=>picked(id,"Defect confirmed and corrected"));
+ let normalCorrection=picked("level_fill","Normal low quantity corrected; no leak found")||picked("pto_release","PTO inactive and normal start restored")||steps.some(s=>picked(s.id.replace(/^functional_/,""),"Normal operating condition confirmed; no defect found"));
+ let retest=step.id.includes("level_")?picked("level_retest","Level agrees and original warning condition resolved"):step.id.includes("ecu_")?picked("ecu_retest","Original voltage fault corrected; loaded tests pass"):step.id.includes("pto_")?picked("pto_retest","PTO status correct and normal start restored"):steps.some(s=>s.id.endsWith("_retest")&&picked(s.id.replace(/^functional_/,""),"Original condition meets applicable criteria"));
+ // New focused plans must use results from the current diagnostic attempt.
+ if(steps.some(s=>s.choices.includes("Original condition meets applicable criteria"))){
+  const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+  const newest=list=>Math.max(-Infinity,...list.map(s=>time(entries[s.id])).filter(Number.isFinite));
+  const lastInvestigation=newest(steps.filter(s=>/_(confirm|compare|first|second)$/.test(s.id)));
+  const lastRepair=newest(steps.filter(s=>correctionIDs.includes(s.id.replace(/^functional_/,""))&&picked(s.id.replace(/^functional_/,""),"Defect confirmed and corrected")));
+  const lastNormal=newest(steps.filter(s=>picked(s.id.replace(/^functional_/,""),"Normal operating condition confirmed; no defect found")));
+  corrected=corrected&&Number.isFinite(lastRepair)&&lastRepair>=lastInvestigation;
+  normalCorrection=normalCorrection&&Number.isFinite(lastNormal)&&lastNormal>=lastInvestigation;
+  const lastRetest=newest(steps.filter(s=>s.id.endsWith("_retest")));
+  retest=retest&&Number.isFinite(lastRetest)&&lastRetest>=Math.max(corrected?lastRepair:-Infinity,normalCorrection?lastNormal:-Infinity);
+ }
  if(route==="review-repair"||route==="review-condition"){
   if(!retest||(route==="review-repair"?!corrected:!normalCorrection))return hold("Record the supported correction and successful repeat test before closing.");
   return {stepId:step.id,state:"review",verificationEligible:route==="review-repair",reason:route==="review-repair"?"Repair and retest documented.":"Normal operating condition restored; no component failure proven.",action:route==="review-repair"?"Record cause, repair and before/after evidence.":"Record the resolved condition without marking a component repair verified."};

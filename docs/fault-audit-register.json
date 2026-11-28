@@ -154,77 +154,84 @@
       "row": 14,
       "code": "SPN790FMI9",
       "definitionFingerprint": "d23c6e05",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Wheel speed axle 1 right",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "brake controller and signal/network boundary",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 15,
       "code": "SPN791FMI9",
       "definitionFingerprint": "23e82f4e",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Wheel speed axle 2 left",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "brake controller and signal/network boundary",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 16,
       "code": "SPN792FMI10",
       "definitionFingerprint": "142154fb",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Wheel speed axle 2 right",
       "failureModeCandidate": "abnormal rate of change",
       "workflowTarget": "wheel speed plausibility",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 17,
       "code": "SPN639FMI2",
       "definitionFingerprint": "60f99d17",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "J1939 link 1",
       "failureModeCandidate": "erratic data",
       "workflowTarget": "network integrity",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 18,
       "code": "SPN792FMI7",
       "definitionFingerprint": "67a35105",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Reported brake-controller parameter",
       "failureModeCandidate": "mechanical response",
-      "workflowTarget": "verify SPN and wheel position before testing",
-      "priority": "P0"
+      "workflowTarget": "Verify ABS controller-specific wheel-end definition, signal and physical condition",
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 19,
       "code": "SPN789FMI9",
       "definitionFingerprint": "a11cf105",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Wheel speed axle 1 left",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "brake controller and signal/network boundary",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 20,
       "code": "P004607",
       "definitionFingerprint": "94cfd249",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Turbo boost control",
       "failureModeCandidate": "performance/mechanical",
       "workflowTarget": "actuator and air-path test",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -279,22 +286,24 @@
       "row": 25,
       "code": "P114000",
       "definitionFingerprint": "e33dcba5",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Compression brake control oil",
       "failureModeCandidate": "temperature too low",
-      "workflowTarget": "engine brake operating conditions and temperature",
-      "priority": "P0"
+      "workflowTarget": "Applicable inactive cold-oil informational condition versus independent active engine-brake concern",
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 26,
       "code": "P215A64",
       "definitionFingerprint": "5ac8e716",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Vehicle and wheel speed",
       "failureModeCandidate": "correlation",
       "workflowTarget": "source comparison and signal plausibility",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -312,11 +321,12 @@
       "row": 28,
       "code": "U041500",
       "definitionFingerprint": "722b66ae",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "ABS data at receiving controller",
       "failureModeCandidate": "invalid data",
       "workflowTarget": "source and receiving controller data integrity",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -346,11 +356,12 @@
       "row": 31,
       "code": "PID84FMI9",
       "definitionFingerprint": "e7fe34ee",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Vehicle speed",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "source/controller communications",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -401,11 +412,12 @@
       "row": 36,
       "code": "U010087",
       "definitionFingerprint": "40c2b118",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "EMS communication",
       "failureModeCandidate": "missing message",
       "workflowTarget": "network and module feeds",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -445,11 +457,12 @@
       "row": 40,
       "code": "P114000",
       "definitionFingerprint": "7546c86e",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Compression brake control oil",
       "failureModeCandidate": "temperature too low",
-      "workflowTarget": "engine brake operating conditions and temperature",
-      "priority": "P0"
+      "workflowTarget": "Applicable inactive cold-oil informational condition versus independent active engine-brake concern",
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -501,22 +514,24 @@
       "row": 45,
       "code": "PSID201FMI9",
       "definitionFingerprint": "79740492",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "MID144 data link at gear selector",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "source-specific network",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 46,
       "code": "PSID204FMI9",
       "definitionFingerprint": "089bd46b",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "MID136 data link at LCM",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "source-specific network",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -534,22 +549,24 @@
       "row": 48,
       "code": "P106063",
       "definitionFingerprint": "d98d7d22",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Clutch plate load",
       "failureModeCandidate": "protection timeout",
-      "workflowTarget": "transmission clutch control",
-      "priority": "P0"
+      "workflowTarget": "Starting gear/load condition versus independently confirmed clutch defect",
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 49,
       "code": "P105594",
       "definitionFingerprint": "70a28ac9",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Brake switch",
       "failureModeCandidate": "unexpected operation",
-      "workflowTarget": "brake input plausibility and interlocks",
-      "priority": "P0"
+      "workflowTarget": "Brake-before-shift event versus actual brake-input discrepancy",
+      "priority": "P0",
+      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
