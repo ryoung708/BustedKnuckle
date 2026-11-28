@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { interpretFaultCode, searchFaultSuggestions } from "../js/fault-interpreter.js";
+import { interpretFaultCode, searchFaultSuggestions, parseFaultInput } from "../js/fault-interpreter.js";
 
 const pSuggestions = searchFaultSuggestions("P", 8);
 assert.ok(pSuggestions.length > 0);
@@ -114,3 +114,11 @@ assert.match(unknown.caution, /vehicle-specific definition/i);
 
 assert.equal(interpretFaultCode("").status, "empty");
 console.log("FAULT INTERPRETER TESTS PASSED");
+
+for(const raw of ["Mack P20E800","Mack P20E8-00","Mack P20E8_00","Mack P20E8 00"]){
+ const p=parseFaultInput(raw);assert.equal(p.pCode,"P20E8",raw);assert.equal(p.pSuffix,"00",raw);
+ assert.equal(interpretFaultCode(raw).status,"prototype-unverified");
+}
+for(const raw of ["Mack P20E8-13","Mack P20E813","Volvo P20E8-00","P20E800"])assert.equal(interpretFaultCode(raw).status,"not-found",raw+" must not borrow a legacy definition");
+for(const raw of ["Mack P040100","Mack P0401-00"]){const result=interpretFaultCode(raw);assert.equal(result.status,"prototype-conflict");assert.doesNotMatch(result.description,/particulate matter/i);}
+assert.equal(interpretFaultCode("P0401").status,"standardized-obd");
