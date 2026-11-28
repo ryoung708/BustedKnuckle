@@ -128,7 +128,6 @@ export function interpretFaultCode(raw) {
     const legacy = legacyMatch(parsed);
     // The prototype engine manifests establish only candidate Mack scope. Do not
     // use these records for another manufacturer or without vehicle context.
-    if(legacy&&/\bmack\b/i.test(raw)&&normalize(legacy.id)==="P040100")return result("prototype-conflict","P0401-00 definition requires confirmation","The legacy definition conflicts with the standardized base-code reference; confirm the exact OEM suffix and reporting controller before diagnosis.","Do not use the historical prototype component or repair recommendation.","Legacy catalog audit","No component or diagnostic system is established by this conflicting entry.",{confidence:"ambiguous",codeType:"oem"});
     if (legacy&&/\bmack\b/i.test(raw)) return result("prototype-unverified",legacy.record.p_code||legacy.id,
       legacy.record.description||"A matching prototype record exists but has no description.",
       parsed.fmi!==null?"FMI "+parsed.fmi+" — "+fmiMeaning:"Existing prototype library match",
