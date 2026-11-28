@@ -7,99 +7,108 @@
       "row": 1,
       "code": "P204364",
       "definitionFingerprint": "38152db5",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF tank temperature",
       "failureModeCandidate": "plausibility",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 2,
       "code": "P205C00",
       "definitionFingerprint": "8c632f4e",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF tank temperature",
       "failureModeCandidate": "electrical low",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 3,
       "code": "P205A13",
       "definitionFingerprint": "130df8c8",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF tank temperature",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 4,
       "code": "P206B64",
       "definitionFingerprint": "807eb510",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF quality",
       "failureModeCandidate": "plausibility",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 5,
       "code": "P206C00",
       "definitionFingerprint": "1fe99a86",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF quality",
       "failureModeCandidate": "electrical low",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 6,
       "code": "P206A13",
       "definitionFingerprint": "8e38a3f0",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF quality",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 7,
       "code": "P203C00",
       "definitionFingerprint": "371adb44",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF level",
       "failureModeCandidate": "electrical low",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 8,
       "code": "P203A13",
       "definitionFingerprint": "7a294765",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF level",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 9,
       "code": "P205B64",
       "definitionFingerprint": "70786af9",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF tank temperature",
       "failureModeCandidate": "plausibility",
       "workflowTarget": "UQLS bulletin candidate",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -310,11 +319,12 @@
       "row": 27,
       "code": "P256000",
       "definitionFingerprint": "71be606c",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Engine coolant level",
       "failureModeCandidate": "low level",
       "workflowTarget": "safe level/leak check versus sensor feedback",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -333,11 +343,12 @@
       "row": 29,
       "code": "P050700",
       "definitionFingerprint": "548e48fa",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Idle speed",
       "failureModeCandidate": "higher than expected",
       "workflowTarget": "requested versus actual idle and inputs",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -368,44 +379,48 @@
       "row": 32,
       "code": "PSID40FMI7",
       "definitionFingerprint": "93e55243",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Steering wheel button",
       "failureModeCandidate": "mechanical response",
       "workflowTarget": "input command and switch function",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 33,
       "code": "PSID104",
       "definitionFingerprint": "1c4fe88a",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Washer pump",
       "failureModeCandidate": "current below normal/open",
       "workflowTarget": "load circuit",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 34,
       "code": "PSID10",
       "definitionFingerprint": "c63b076a",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Left brake lamp",
       "failureModeCandidate": "current above normal/grounded circuit",
       "workflowTarget": "lighting circuit",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 35,
       "code": "PSID4FMI3",
       "definitionFingerprint": "4304aa03",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Right low beam",
       "failureModeCandidate": "voltage above normal/short",
       "workflowTarget": "lighting circuit",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -424,33 +439,36 @@
       "row": 37,
       "code": "U104407",
       "definitionFingerprint": "54656418",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Cruise control panel",
       "failureModeCandidate": "mechanical failure",
       "workflowTarget": "input/control validation",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 38,
       "code": "P100D62",
       "definitionFingerprint": "627a0193",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Brake source signal",
       "failureModeCandidate": "implausible comparison",
       "workflowTarget": "compare source signals and controller context",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 39,
       "code": "PSID14FMI3",
       "definitionFingerprint": "e278d10f",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Right front turn signal",
       "failureModeCandidate": "voltage above normal/short",
       "workflowTarget": "lighting circuit",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -469,33 +487,36 @@
       "row": 41,
       "code": "P008A00",
       "definitionFingerprint": "a3c05214",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Low-side fuel supply",
       "failureModeCandidate": "pressure too low",
       "workflowTarget": "low-pressure delivery",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 42,
       "code": "P008700",
       "definitionFingerprint": "115a5c16",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Rail/system fuel pressure",
       "failureModeCandidate": "pressure too low",
       "workflowTarget": "confirm architecture, rail and supply relationship",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 43,
       "code": "P016F00",
       "definitionFingerprint": "a4194230",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Closed-loop fuel pressure control",
       "failureModeCandidate": "control limit/low pressure",
       "workflowTarget": "P016F OEM candidate path",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -538,11 +559,12 @@
       "row": 47,
       "code": "PSID33FMI12",
       "definitionFingerprint": "555e54b1",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "High/low beam switch",
       "failureModeCandidate": "device/component fault",
       "workflowTarget": "lighting command",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -573,33 +595,36 @@
       "row": 50,
       "code": "SID244FMI12",
       "definitionFingerprint": "e21f594d",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Cruise enable switch",
       "failureModeCandidate": "device/component fault",
       "workflowTarget": "switch input",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 51,
       "code": "PPID1592FMI12",
       "definitionFingerprint": "6c704226",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Cruise control panel",
       "failureModeCandidate": "device/component fault",
       "workflowTarget": "panel inputs",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 52,
       "code": "PSID230FMI9",
       "definitionFingerprint": "cff9a0f0",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Critical MSW/improper shutdown",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "confirm controller shutdown/event and exact definition",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Exact-code guidance and automated decision/visual tests in PR #338; status conditional on both release gates passing. Not independent technical or field validation."
     },
     {
       "catalog": "data/obd2-standard-codes.json",
