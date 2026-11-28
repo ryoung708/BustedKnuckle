@@ -29,8 +29,8 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
  const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
  if(conflict)system="general";
- const failureMode=/\b(?:open circuit|circuit open|circuit\/open|short circuit|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range\/performance|rationality)\b/i.test(definition)?"plausibility":"unconfirmed";
- return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,failureMode,fuelArchitecture:system==="fuel_supply"?(/\b(?:common rail|fuel rail|rail pressure)\b/i.test(definition)?"rail":/\b(?:low[ -]pressure fuel|fuel delivery pressure|fuel supply pressure)\b/i.test(definition)?"low_side":"unknown"):"",subsystem:system==="aftertreatment"&&(knownDefPressure||/\b(?:reductant|def|diesel exhaust fluid)\b.*\bpressure\b/i.test(description))?"def_pressure":""};
+ const failureMode=/\b(?:open circuit|circuit open|circuit\/open|short circuit|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range[\/ ](?:or )?performance|rationality)\b/i.test(definition)?"plausibility":/\bcircuit\b/i.test(definition)?"electrical":"unconfirmed";
+ return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,failureMode,fuelArchitecture:system==="fuel_supply"?(/\b(?:common rail|fuel rail|rail pressure)\b/i.test(definition)?"rail":/\b(?:low[ -]pressure fuel|fuel delivery pressure|fuel supply pressure)\b/i.test(definition)?"low_side":"unknown"):"",subsystem:system==="aftertreatment"&&(knownDefPressure||(/\b(?:reductant|def|diesel exhaust fluid)(?: (?:supply|delivery|pump))? pressure\b/i.test(description)&&!/\b(?:sensor|circuit|air[ -]pressure)\b/i.test(description)))?"def_pressure":""};
 }
 export function getDefPressureGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
@@ -47,14 +47,14 @@ export function getDefPressureGuidance(fault={},manufacturer=""){
 export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const dosing=code==="P204713"||code==="P2047";
+ const dosing=code==="P204713"||/^(?:P204[789]|P205[012])$/.test(code);
  if(route.conflict||(!dosing&&route.failureMode!=="electrical"))return null;
  if(dosing&&route.system!=="aftertreatment")return null;
  const component=dosing?"DEF dosing valve":"Indicated component";
- const related=dosing&&/mack|volvo/i.test(manufacturer);
+ const related=code==="P204713"&&/mack|volvo/i.test(manufacturer);
  const family=dosing?"Aftertreatment · DEF dosing valve circuit":({aftertreatment:"Aftertreatment",fuel_supply:"Fuel system",cooling:"Cooling",lubrication:"Lubrication",drivetrain:"Drivetrain",braking:"Braking",wheel_speed:"Wheel speed",air_boost:"Air / boost",electrical:"Electrical"})[route.system]||"Electrical";
  const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction,choices,...extra});
- return {title:"Diagnose "+fault.code+" · "+(dosing?"DEF dosing valve open circuit":family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:dosing?"def_doser_circuit":"component_circuit",routingVersion:4,faultGuidance:true,
+ return {title:"Diagnose "+fault.code+" · "+(dosing?(code==="P204713"?"DEF dosing valve open circuit":"DEF dosing valve circuit fault"):family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:dosing?"def_doser_circuit":"component_circuit",routingVersion:4,faultGuidance:true,
  caution:"Use the exact wiring diagram, shutdown procedure and OEM test limits. No guessed pins, resistance values, external power or bypasses. For hot or pressurized systems, follow safe shutdown and isolation. Do not road-test an unsafe vehicle.",
  ...(related?{sourceTitle:"DEF dosing valve circuit — public service references",sourceReference:"K25735323; Volvo RD17-040 (applicability confirmation required)"}:{}),
  relatedSources:related?[{title:"K25735323 · DEF sensor circuit may generate P204713",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10200965-0001.pdf",note:"Public 2021 service article; confirm applicability. Related sensor circuit issues can disrupt ACM communication and DEF pump operation."},{title:"Volvo RD17-040 · P2047-13 (US13–US20)",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173492-0001.pdf",note:"Volvo reference, not a Mack repair authorization. Connector, harness and dosing valve are possible causes; verify exact build."}]:[],
