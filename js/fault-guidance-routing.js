@@ -29,18 +29,76 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
  const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
  if(conflict)system="general";
- const failureMode=/\b(?:open circuit|circuit open|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range\/performance|rationality)\b/i.test(definition)?"plausibility":"unconfirmed";
+ const failureMode=/\b(?:open circuit|circuit open|circuit\/open|short circuit|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range\/performance|rationality)\b/i.test(definition)?"plausibility":"unconfirmed";
  return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,failureMode,fuelArchitecture:system==="fuel_supply"?(/\b(?:common rail|fuel rail|rail pressure)\b/i.test(definition)?"rail":/\b(?:low[ -]pressure fuel|fuel delivery pressure|fuel supply pressure)\b/i.test(definition)?"low_side":"unknown"):"",subsystem:system==="aftertreatment"&&(knownDefPressure||/\b(?:reductant|def|diesel exhaust fluid)\b.*\bpressure\b/i.test(description))?"def_pressure":""};
 }
 export function getDefPressureGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
- if(route.subsystem!=="def_pressure"||route.conflict)return null;
+ if(route.subsystem!=="def_pressure"||route.conflict||route.failureMode==="electrical"||route.failureMode==="communication")return null;
  return {title:"Diagnose "+String(fault.code||"")+" · DEF supply pressure",category:"Aftertreatment · DEF delivery",faultGuidance:true,system:"aftertreatment",subsystem:"def_pressure",routingVersion:2,caution:"Confirm exact OEM fault definition, architecture, approved DEF test and specifications. Never open a pressurized or hot system. Do not replace the pump from the code alone.",steps:[
  {id:"def_pressure_confirm",title:"Confirm DEF pressure fault",instruction:"Save the reporting controller scan. Confirm code status, related DEF supply, temperature, electrical and dosing faults, fluid level and the OEM test for this build.",choices:["Definition and applicable test confirmed","Related fault requires diagnosis first","Fault inactive or not reproduced","Definition or procedure unavailable"]},
  {id:"def_pressure_test",title:"Compare requested and actual DEF pressure",instruction:"Use the authorized OEM DEF pressure test. Observe requested and actual pressure during the prescribed build and hold conditions; record units, temperature and limits.",choices:["Pressure meets OEM criteria","Pressure builds slowly or fails to build","Pressure builds but cannot be maintained","Pressure reading implausible","Test incomplete"]},
  {id:"def_pressure_isolate",title:"Isolate DEF delivery or pressure feedback",instruction:"Follow the applicable OEM pinpoint test. Distinguish fluid condition or freezing, supply restriction, leakage, pump command and supply, and pressure-feedback accuracy. Use only documented test points and approved depressurization procedures.",choices:["Defect confirmed and corrected","Defect identified; repair pending","Cause remains unresolved","Procedure unavailable"]},
  {id:"def_pressure_verify",title:"Verify DEF pressure and original fault",instruction:"Repeat the authorized pressure test and original fault conditions where safe. Record before/after pressure, confirmed cause, repair and fresh scan. Do not force regeneration unless the OEM procedure authorizes it.",choices:["Cause and repair verified","Repair complete; verification pending","Cause remains unconfirmed"],terminal:true}
  ]};
+}
+
+// Circuit-specific guidance preserves the subsystem; never infer pinout or topology.
+export function getCircuitFaultGuidance(fault={},manufacturer=""){
+ const route=classifyFaultGuidanceSystem(fault,manufacturer);
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const dosing=code==="P204713"||code==="P2047";
+ if(route.conflict||(!dosing&&route.failureMode!=="electrical"))return null;
+ if(dosing&&route.system!=="aftertreatment")return null;
+ const component=dosing?"DEF dosing valve":"Indicated component";
+ const related=dosing&&/mack|volvo/i.test(manufacturer);
+ const family=dosing?"Aftertreatment · DEF dosing valve circuit":({aftertreatment:"Aftertreatment",fuel_supply:"Fuel system",cooling:"Cooling",lubrication:"Lubrication",drivetrain:"Drivetrain",braking:"Braking",wheel_speed:"Wheel speed",air_boost:"Air / boost",electrical:"Electrical"})[route.system]||"Electrical";
+ const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction,choices,...extra});
+ return {title:"Diagnose "+fault.code+" · "+(dosing?"DEF dosing valve open circuit":family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:dosing?"def_doser_circuit":"component_circuit",routingVersion:4,faultGuidance:true,
+ caution:"Use the exact wiring diagram, shutdown procedure and OEM test limits. No guessed pins, resistance values, external power or bypasses. For hot or pressurized systems, follow safe shutdown and isolation. Do not road-test an unsafe vehicle.",
+ relatedSources:related?[{title:"K25735323 · DEF sensor circuit may generate P204713",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10200965-0001.pdf",note:"Public 2021 service article; confirm applicability. Related sensor circuit issues can disrupt ACM communication and DEF pump operation."},{title:"Volvo RD17-040 · P2047-13 (US13–US20)",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173492-0001.pdf",note:"Volvo reference, not a Mack repair authorization. Connector, harness and dosing valve are possible causes; verify exact build."}]:[],
+ steps:[
+ step("confirm","Identify "+component.toLowerCase()+" circuit","Confirm the reporting controller, fault status, applicable component, wiring diagram and circuit architecture. Capture related faults and event data. Do not assume a simple coil or ground-switched output.",related?["Applicable circuit confirmed; no related sensor / communication pattern","Applicable circuit confirmed; related DEF sensor / communication pattern present","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]:["Applicable circuit and procedure confirmed","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]),
+ ...(related?[step("related","Check related DEF sensor circuit","If pump communication or temperature-sensor faults accompany P204713, check the applicable DEF sensor circuit, connectors and harness for chafing using K25735323 as an applicability-checked lead. Confirm ACM operation before isolating the dosing valve.",["Related circuit defect corrected","Related circuit tested; no defect found","Related fault unresolved","Applicable procedure unavailable"],{optional:true})]:[]),
+ step("inspect","Inspect "+component.toLowerCase()+" connector and harness","With the vehicle secured and system in the specified safe state, inspect terminal retention, corrosion, contamination and heat/chafe damage along the documented circuit. Use approved terminal tools.",["Connector or harness defect identified","No visible defect; continue circuit test","Inspection incomplete"]),
+ step("test","Test "+component.toLowerCase()+" circuit","Use the OEM pinpoint procedure. For a confirmed passive coil, isolate and de-energize before any specified coil resistance check. For smart or integrated electronics use their designated test instead. Check isolated harness continuity or shorts only as prescribed; confirm loaded supply/control using approved equipment. Record exact points and results.",["Component fails applicable isolated test","Harness or connector fails applicable test","Supply or control output fails applicable test","All applicable circuit tests pass","Test incomplete or architecture uncertain"]),
+ step("isolate","Localize and correct the proven circuit defect","Follow the supported branch from the failed measurement. Confirm component, terminal, harness or controller-side defect with the exact pinpoint test. Prove controller feeds, grounds, enable and circuit integrity before considering a driver fault.",["Defect confirmed and corrected","Defect confirmed; repair pending","Cause remains unresolved","Procedure unavailable"]),
+ step("retest","Repeat failed circuit test","Repeat the original failed measurement or related circuit test with the same applicable setup and operating conditions. Record before/after readings.",["Original failed test now meets OEM criteria","Original failure remains","Retest incomplete"]),
+ step("verify","Verify circuit operation and rescan",dosing?"Run the applicable authorized dosing functional test only after circuit integrity is confirmed. Verify the original fault conditions, fresh controller scan and proper operation. Do not force regeneration or assume clearing codes proves repair.":"Repeat the original operating conditions safely, perform the applicable functional test and rescan. Verify the fault does not return.",["Cause and repair verified","Fault remains or returns","Verification incomplete"],{terminal:true})
+ ]};
+}
+export function circuitFaultRecommendation(record,steps,step,choice){
+ const entries=record.entries||{}, norm=x=>String(x||"").trim().toLowerCase();
+ const hold=(reason,action)=>({stepId:step.id,state:"hold",reason,action});
+ const go=(id,reason)=>{const target=steps.find(s=>s.id==="circuit_"+id);return target?{stepId:target.id,state:"next",reason,action:target.instruction}:hold("Required step missing","Restore the applicable plan.");};
+ const c=norm(choice);
+ if(step.id==="circuit_confirm"){
+  if(c==="applicable circuit confirmed; related def sensor / communication pattern present")return go("related","Related DEF sensor or communication evidence requires review first.");
+  if(["applicable circuit confirmed; no related sensor / communication pattern","applicable circuit and procedure confirmed"].includes(c))return go("inspect","Applicable circuit identified.");
+ }
+ if(step.id==="circuit_related"){
+  if(c==="related circuit defect corrected")return go("retest","Related circuit correction recorded; verify the original failed test.");
+  if(c==="related circuit tested; no defect found")return go("inspect","Related circuit did not establish a cause.");
+ }
+ if(step.id==="circuit_inspect"){
+  if(c==="connector or harness defect identified")return go("isolate","Physical evidence identifies a circuit boundary.");
+  if(c==="no visible defect; continue circuit test")return go("test","Visual inspection alone cannot establish circuit integrity.");
+ }
+ if(step.id==="circuit_test"){
+  if(["component fails applicable isolated test","harness or connector fails applicable test","supply or control output fails applicable test"].includes(c))return go("isolate","Applicable circuit test failed; isolate the supported defect.");
+  if(c==="all applicable circuit tests pass")return hold("Circuit tests pass but the reported fault is unresolved.","Review intermittent conditions, terminal fit and related controller evidence; use the next applicable OEM test.");
+ }
+ if(step.id==="circuit_isolate"&&c==="defect confirmed and corrected")return go("retest","Physical correction recorded.");
+ const corrected=norm(entries.circuit_isolate?.choice)==="defect confirmed and corrected"||norm(entries.circuit_related?.choice)==="related circuit defect corrected";
+ if(step.id==="circuit_retest"){
+  if(c==="original failure remains")return go("inspect","Original fault persists; recheck circuit boundary and conditions.");
+  if(c==="original failed test now meets oem criteria"&&corrected)return go("verify","Failed test now passes after a recorded correction.");
+ }
+ if(step.id==="circuit_verify"){
+  if(c==="fault remains or returns")return go("inspect","Fault returned; continue isolation.");
+  if(c==="cause and repair verified"&&corrected&&norm(entries.circuit_retest?.choice)==="original failed test now meets oem criteria")return {stepId:step.id,state:"review",reason:"Correction and repeat-test observations recorded.",action:"Save physical cause, repair, actual readings and fresh scan."};
+ }
+ return hold("Circuit diagnosis or verification is incomplete.","Record the applicable test and actual observation. Do not infer a repair from a fault code or incomplete result.");
 }
 
 // Mack P016F00: CBR-aware common-rail fuel pressure guidance.
