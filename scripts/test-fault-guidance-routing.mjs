@@ -193,3 +193,41 @@ assert.equal(levelResolved.state,"review");assert.equal(levelResolved.verificati
 assert.equal(outcome("P203F00",[["level_fill","Normal low quantity corrected; no leak found"],["level_retest","Level agrees and original warning condition resolved"],["level_verify","Repair and original test verified"]]).state,"hold");
 const repaired=outcome("P056200",[["ecu_isolate","Defect confirmed and corrected"],["ecu_retest","Original voltage fault corrected; loaded tests pass"],["ecu_verify","Repair and original test verified"]]);
 assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible,true);
+
+const newGroups=[
+ ["wheel",["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7","P215A64"]],
+ ["network",["SPN639FMI2","U010087","U041500","PID84FMI9","PSID201FMI9","PSID204FMI9"]],
+ ["turbo",["P004607"]],["vcb",["P114000"]],["clutch",["P106063"]],["brake",["P105594"]]
+];
+for(const [prefix,codes] of newGroups)for(const code of codes){
+ const plan=getMackFunctionalFaultGuidance({code},"Mack");
+ assert.ok(plan,code);assert.equal(plan.routingVersion,7);
+ assert.equal(getMackFunctionalFaultGuidance({code},"Other"),null);
+ assert.equal(plan.steps[0].id,"functional_"+prefix+"_confirm");
+ for(const step of plan.steps){
+  assert.ok(renderTestVisual(step).includes('role="img"'),step.id+" visual");
+  for(const choice of step.choices){
+   const d=analyzeDiagnosticCase({workflowId:"fault_guidance_"+code,entries:{[step.id]:{choice}}},plan.steps).recommendation;
+   assert.ok(plan.steps.some(x=>x.id===d.stepId),code+" "+choice);
+   const route=step.transitions[choice];
+   if(typeof route==="object"||route.startsWith("review")||route.endsWith("_verify"))assert.equal(d.state,"hold",code+" "+choice);
+   else {assert.equal(d.state,"next",code+" "+choice);assert.equal(d.stepId,"functional_"+route,choice);}
+  }
+ }
+ const compare=plan.steps[1];
+ assert.equal(outcome(code,[[prefix+"_compare",compare.choices[0]]]).stepId,"functional_"+prefix+"_first");
+ assert.equal(outcome(code,[[prefix+"_compare",compare.choices[1]]]).stepId,"functional_"+prefix+"_second");
+ const repair=outcome(code,[[prefix+"_isolate","Defect confirmed and corrected"],[prefix+"_retest","Original condition meets applicable criteria"],[prefix+"_verify","Repair and original test verified"]]);
+ assert.equal(repair.state,"review",code);assert.equal(repair.verificationEligible,true);
+ if(plan.steps.some(s=>s.id==="functional_"+prefix+"_condition")){
+  const rows=[[prefix+"_condition","Normal operating condition confirmed; no defect found"],[prefix+"_retest","Original condition meets applicable criteria"]];
+  assert.equal(outcome(code,[...rows,[prefix+"_verify","Original condition resolved; no component defect established"]]).verificationEligible,false);
+  assert.equal(outcome(code,[...rows,[prefix+"_verify","Repair and original test verified"]]).state,"hold");
+ }
+}
+assert.match(getMackFunctionalFaultGuidance({code:"P1140-00"},"Mack").sourceUrl,/MC-10204031/);
+assert.match(getMackFunctionalFaultGuidance({code:"P106063"},"Mack").sourceUrl,/MC-10227191/);
+assert.match(getMackFunctionalFaultGuidance({code:"P105594"},"Mack").sourceUrl,/MC-10200806/);
+assert.match(getMackFunctionalFaultGuidance({code:"U041500"},"Mack").steps[1].instruction,/not necessarily a bus failure/);
+assert.match(getMackFunctionalFaultGuidance({code:"SPN792FMI7"},"Mack").steps[1].instruction,/wheel end/);
+assert.match(getMackFunctionalFaultGuidance({code:"PSID201FMI9"},"Mack").steps[0].instruction,/MID alone does not prove CAN/);
