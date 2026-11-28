@@ -113,7 +113,7 @@ try{
    await page.locator("#measurements").fill("B-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await page.locator("#returnToCase").click();
-   await title(".step-focus h2",/confirm.*check engine light|confirm.*complaint|confirm.*warning/i);
+   await title(".step-focus h2",/Verify the Check Engine Light and attach fault codes/i);
    await openFault("P0299");
    await title(".step-focus h2",/Establish when the fault sets/i);
    await dcc("Only under load",/Inspect air and exhaust path/i);
