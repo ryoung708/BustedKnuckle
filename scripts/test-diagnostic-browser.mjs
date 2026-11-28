@@ -114,7 +114,7 @@ try{
    await page.locator("#measurements").fill("A-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await openFault("P004607");
-   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Establish when the fault sets/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Identify turbo actuator/i);
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
    await dcc("Applicable definition and test procedure confirmed",/Compare commanded and actual turbo response/i);
    assert.equal(await page.locator("#measurements").inputValue(),"");
