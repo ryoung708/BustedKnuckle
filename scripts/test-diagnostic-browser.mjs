@@ -37,7 +37,7 @@ try{
    const box=await page.locator(selector).boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=viewport.width+1,"Control outside viewport: "+selector);
    await page.screenshot({path:"browser-evidence/"+name+"-"+label+".png"});
   }
-  async function dcc(choice,expected){await page.getByLabel(choice,{exact:true}).check();await page.locator("#next").click();await title(".step-focus h2",expected);}
+  async function dcc(choice,expected){await page.getByLabel(choice,{exact:true}).check();await page.locator("#next").click();await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",expected);}
   async function wh(index,expected){await page.locator('[data-observation="'+index+'"]').click();await page.locator("#nextStep").click();await title(".step-title",expected);}
   try{
    await page.goto(origin+"/diagnostics.html");
@@ -58,11 +58,11 @@ try{
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"}))await page.locator("#"+id).fill(value);
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
-   await title(".step-focus h2",/Scan all relevant/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Scan all relevant/i);
    await dcc("No relevant faults found",/start authorization/i);
    await screen("dcc-authorization",".choice-list");
    await page.locator("#next").click();
-   await title(".step-focus h2",/start authorization/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/start authorization/i);
    assert.ok(await page.getByText("Stage saved as incomplete.",{exact:false}).isVisible());
    await dcc("Start enable missing",/Isolate the start inhibit/i);
    await dcc("Inhibit cause corrected",/start authorization/i);
@@ -74,7 +74,7 @@ try{
    await page.reload();
    await page.locator(".library-panel > summary").click();
    await page.locator("[data-open]").first().click();
-   await title(".step-focus h2",/Confirm root cause/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Confirm root cause/i);
    await page.locator("[data-ik-handoff]").click();
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(await page.locator("#vin").inputValue(),"123456");
@@ -108,13 +108,13 @@ try{
    await page.locator("#start").click();
    const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
    await openFault("P0299");
-   await title(".step-focus h2",/Establish when the fault sets/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Establish when the fault sets/i);
    await dcc("Only under load",/Inspect air and exhaust path/i);
    await page.getByText("Add measurements (optional)",{exact:true}).click();
    await page.locator("#measurements").fill("A-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await openFault("P004607");
-   await title(".step-focus h2",/Establish when the fault sets/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Establish when the fault sets/i);
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
    await dcc("Only under load",/Inspect air and exhaust path/i);
    assert.equal(await page.locator("#measurements").inputValue(),"");
@@ -122,13 +122,13 @@ try{
    await page.locator("#measurements").fill("B-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await page.locator("#returnToCase").click();
-   await title(".step-focus h2",/Verify the Check Engine Light and attach fault codes/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Verify the Check Engine Light and attach fault codes/i);
    await openFault("P0299");
-   await title(".step-focus h2",/Establish when the fault sets/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Establish when the fault sets/i);
    await dcc("Only under load",/Inspect air and exhaust path/i);
    assert.equal(await page.locator("#measurements").inputValue(),"A-specific reading");
    await openFault("P20E8-00");
-   await title(".step-focus h2",/Confirm DEF pressure fault/i);
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Confirm DEF pressure fault/i);
    await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
    assert.equal(errors.length,0,errors.join("\\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
