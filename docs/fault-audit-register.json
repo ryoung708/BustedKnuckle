@@ -1767,6 +1767,18 @@
       "failureModeCandidate": "insufficient flow",
       "workflowTarget": "EGR valve response, flow restriction, differential pressure and temperature feedback",
       "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 55,
+      "code": "P208064",
+      "definitionFingerprint": "57ac0e0f",
+      "status": "triaged",
+      "componentCandidate": "EGT bank 1 sensor 1",
+      "failureModeCandidate": "signal plausibility",
+      "workflowTarget": "Exact Mack EGT sensor 1 plausibility, software and physical isolation",
+      "priority": "P0",
+      "testEvidence": "Exact-code, branch, visual and browser tests included; pending CI and independent technical/field validation."
     }
   ]
 }

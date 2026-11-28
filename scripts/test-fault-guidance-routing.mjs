@@ -271,3 +271,28 @@ assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_high_side_isolate:{c
 assert.equal(classifyFaultGuidanceSystem({code:"P0401-00"},"Mack").system,"egr");
 for(const make of ["Mack","Volvo"])for(const code of ["P0401","P040100","P0401-00"]){const plan=getMackFunctionalFaultGuidance({code},make);assert.equal(plan.subsystem,"egr_insufficient_flow");for(const step of plan.steps){assert.match(renderTestVisual(step),/role="img"/);assert.doesNotMatch(step.instruction,/PM sensor replacement/i);for(const choice of step.choices){const d=analyzeDiagnosticCase({entries:{[step.id]:{choice}}},plan.steps).recommendation;assert.ok(plan.steps.some(s=>s.id===d.stepId));}}}
 assert.equal(getDefPressureGuidance({code:"P20E8-13"},"Mack"),null);
+
+// Mack GDC21-011: exact EGT sensor 1 plausibility, not a short/open or generic suffix.
+import {interpretFaultCode as interpretEgt} from "../js/fault-interpreter.js";
+for(const code of ["P208064","P2080-64","P2080_64","P2080 64"]){
+ const definition=interpretEgt("Mack "+code);
+ assert.equal(definition.status,"source-referenced");
+ assert.match(definition.description,/bank 1 sensor 1.*plausibility/i);
+ assert.equal(classifyFaultGuidanceSystem({code},"Mack").system,"aftertreatment");
+ const plan=getMackFunctionalFaultGuidance({code},"Mack");
+ assert.equal(plan.subsystem,"egt1_plausibility");
+ for(const step of plan.steps)assert.match(renderTestVisual(step),/role="img"/);
+ const decide=(id,choice)=>analyzeDiagnosticCase({entries:{[id]:{choice}}},plan.steps).recommendation;
+ assert.equal(decide("functional_egt_confirm","Applicable definition and test procedure confirmed").stepId,"functional_egt_compare");
+ assert.equal(decide("functional_egt_compare","Applicable software or soak-time issue identified").stepId,"functional_egt_first");
+ assert.equal(decide("functional_egt_compare","Confirmed fault or abnormal EGT response requires physical testing").stepId,"functional_egt_second");
+ assert.equal(decide("functional_egt_compare","No abnormality established").state,"hold");
+ assert.equal(decide("functional_egt_verify","Repair and original test verified").state,"hold");
+ const evidence={functional_egt_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},functional_egt_retest:{choice:"Original condition meets applicable criteria",recordedAt:"2026-01-01T00:02:00Z"},functional_egt_verify:{choice:"Repair and original test verified",recordedAt:"2026-01-01T00:03:00Z"}};
+ assert.equal(analyzeDiagnosticCase({entries:evidence},plan.steps).recommendation.state,"review");
+}
+assert.notEqual(interpretEgt("Mack P2080-00").status,"source-referenced");
+assert.equal(interpretEgt("P2080").status,"standardized-obd");
+assert.equal(getMackFunctionalFaultGuidance({code:"P2080-00"},"Mack"),null);
+assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64"},"Volvo"),null);
+assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64",description:"Fuel rail pressure too low"},"Mack"),null);

@@ -1093,6 +1093,18 @@
       "source_title": "Mack/Volvo EMS software improvement list through June 2023, US21+OBD2020",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",
       "caution": "Confirm exact configuration and current EGR analysis operation. Insufficient flow is not proof of a failed EGR valve or cooler."
+    },
+    {
+      "code": "P208064",
+      "manufacturer": "Mack",
+      "controller": "EMS / verify reporting controller",
+      "engine_family": "Confirm installed engine",
+      "description": "Exhaust gas temperature sensor circuit range/performance, bank 1 sensor 1 — signal plausibility failure",
+      "vehicle_scope": "Mack GDC21-011: US13–US21 emissions. Historical K10136130 software condition applies only to specified US14+OBD13 and OBD15 configurations. Verify VIN, emissions, software and current OEM procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack GuardDog Connect GDC21-011 (December 1, 2021); GDC17-016; K10136130",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10206166-0001.pdf",
+      "caution": "Regeneration may be inhibited. Confirm software applicability and temperature plausibility, sensor placement, exhaust integrity and harness condition before condemning the sensor. Do not substitute P2080-00 or force regeneration."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
