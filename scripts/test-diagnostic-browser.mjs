@@ -103,7 +103,7 @@ try{
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#make").fill("Mack");
-   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513");
+   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513, P203F00, P114500, P056200, P117900");
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
    const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
@@ -148,6 +148,34 @@ try{
     await dcc("No visible defect; continue circuit test",/Test .* circuit/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),visual);
    }
+   for(const code of ["P203F00","P114500"]){
+    await openFault(code);await dcc("Definition and level-check procedure confirmed",/Compare actual DEF level/i);
+    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/physical DEF tank quantity/i);
+    await screen("dcc-"+code,".ik-test-visual");
+    await dcc("Actual level low and reported level agrees",/Restore DEF quantity/i);
+    await dcc("Normal low quantity corrected; no leak found",/Repeat physical level/i);
+    await dcc("Level agrees and original warning condition resolved",/Verify DEF level/i);
+    await dcc("Original condition resolved; no component defect established",/Verify DEF level/i);
+   }
+   await openFault("P056200");await dcc("Reporting ECU and applicable voltage test confirmed",/Check voltage at battery posts/i);
+   await dcc("Battery supply meets applicable criteria",/Measure voltage across ECU supply and return/i);
+   await dcc("Effective ECU voltage low with battery supply acceptable",/Measure loaded positive-side voltage drop/i);
+   assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/positive-side voltage drop/i);
+   await screen("dcc-ecu-positive-drop",".ik-test-visual");
+   await dcc("Positive feed drop acceptable",/Measure loaded ECU return voltage drop/i);
+   assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/return-side voltage drop/i);
+   await screen("dcc-ecu-return-drop",".ik-test-visual");
+   await dcc("Return drop excessive",/Correct the isolated ECU supply defect/i);
+   await dcc("Defect confirmed and corrected",/Repeat battery and ECU voltage checks/i);
+   await dcc("Original voltage fault corrected; loaded tests pass",/Verify ECU supply/i);
+   await openFault("P117900");await dcc("Applicable PTO and start-inhibit procedure confirmed",/Compare PTO request/i);
+   assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/actual PTO feedback/i);
+   await screen("dcc-pto-inhibit",".ik-test-visual");
+   await dcc("PTO legitimately active; start inhibited",/Disengage PTO using normal controls/i);
+   await dcc("PTO inactive and normal start restored",/Recheck PTO status/i);
+   await dcc("PTO status correct and normal start restored",/Verify starting behavior/i);
+   await dcc("Original condition resolved; no component defect established",/Verify starting behavior/i);
+   assert.equal(errors.length,0,errors.join("\\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
