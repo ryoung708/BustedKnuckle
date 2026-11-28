@@ -31,7 +31,17 @@ try{
   page.setDefaultTimeout(10000);
   async function title(selector,pattern){await page.locator(selector).waitFor({state:"visible"});assert.match(await page.locator(selector).innerText(),pattern);}
   async function screen(label,selector){
-   await page.locator(selector).scrollIntoViewIfNeeded();
+   // The case may rerender after async persistence; reacquire a detached visual.
+   // Retry only transient detach errors. Missing visuals and layout failures still fail.
+   for(let attempt=0;;attempt++){
+    try{
+     await page.locator(selector).waitFor({state:"visible"});
+     await page.locator(selector).scrollIntoViewIfNeeded();
+     break;
+    }catch(error){
+     if(attempt>=2||!/not attached|detached from the DOM/i.test(String(error)))throw error;
+    }
+   }
    const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,body:document.body.scrollWidth}));
    assert.ok(dimensions.body<=dimensions.viewport+2,JSON.stringify(dimensions));
    const box=await page.locator(selector).boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=viewport.width+1,"Control outside viewport: "+selector);
