@@ -156,3 +156,40 @@ for(const [code,subsystem,pattern] of [["P245213","dpf_pressure_sensor_circuit",
  assert.equal(direct.stepId,subsystem==="inlet_nox_sensor"?"circuit_isolate":"circuit_confirm");
  if(subsystem==="inlet_nox_sensor"){assert.match(plan.sourceUrl,/MC-10238787/);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,/Do not ohm-test/);}
 }
+
+import {getMackFunctionalFaultGuidance} from "../js/mack-functional-fault-guidance.js";
+import {renderTestVisual} from "../js/guided-test-library.js";
+const functionalCases=[
+ ["P203F00","def_level","level",/actual DEF level/i],
+ ["P1145-00","def_level","level",/actual DEF level/i],
+ ["P056200","ecu_supply","ecu",/battery posts/i],
+ ["P1179-00","pto_start_inhibit","pto",/PTO request/i]
+];
+for(const [code,subsystem,prefix,focus] of functionalCases){
+ const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.ok(plan,code);
+ assert.equal(plan.subsystem,subsystem);assert.match(plan.steps[1].title,focus);
+ assert.equal(getMackFunctionalFaultGuidance({code},"Other"),null);
+ for(const step of plan.steps){
+  assert.ok(renderTestVisual(step).includes('role="img"'),step.id+" visual");
+  for(const choice of step.choices){
+   const d=analyzeDiagnosticCase({workflowId:"fault_guidance_"+code,entries:{[step.id]:{choice}}},plan.steps).recommendation;
+   assert.ok(plan.steps.some(x=>x.id===d.stepId),code+" "+choice);
+   assert.ok(["next","hold","review"].includes(d.state),choice);
+   if(step.terminal)assert.notEqual(d.state,"review","No verification without documented correction and retest");
+   const route=step.transitions[choice];if(typeof route==="object")assert.equal(d.state,"hold",choice);
+  }
+ }
+}
+const outcome=(code,rows)=>{const p=getMackFunctionalFaultGuidance({code},"Mack");const entries=Object.fromEntries(rows.map(([id,choice],i)=>["functional_"+id,{choice,recordedAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()}]));return analyzeDiagnosticCase({workflowId:"fault_guidance_test",entries},p.steps).recommendation;};
+assert.equal(outcome("P203F00",[["level_compare","Actual level low and reported level agrees"]]).stepId,"functional_level_fill");
+assert.equal(outcome("P114500",[["level_compare","Actual level adequate but reported level low or invalid"]]).stepId,"functional_level_feedback");
+assert.equal(outcome("P056200",[["ecu_module","Effective ECU voltage low with battery supply acceptable"]]).stepId,"functional_ecu_supply_drop");
+assert.equal(outcome("P056200",[["ecu_supply_drop","Positive feed drop acceptable"]]).stepId,"functional_ecu_return_drop");
+assert.equal(outcome("P117900",[["pto_compare","PTO legitimately active; start inhibited"]]).stepId,"functional_pto_release");
+assert.equal(outcome("P117900",[["pto_compare","PTO commanded off but controller reports active"]]).stepId,"functional_pto_input");
+assert.equal(outcome("P117900",[["pto_compare","PTO inactive and start enabled; no-crank still present"]]).stepId,"functional_pto_handoff");
+const levelResolved=outcome("P203F00",[["level_fill","Normal low quantity corrected; no leak found"],["level_retest","Level agrees and original warning condition resolved"],["level_verify","Original condition resolved; no component defect established"]]);
+assert.equal(levelResolved.state,"review");assert.equal(levelResolved.verificationEligible,false);
+assert.equal(outcome("P203F00",[["level_fill","Normal low quantity corrected; no leak found"],["level_retest","Level agrees and original warning condition resolved"],["level_verify","Repair and original test verified"]]).state,"hold");
+const repaired=outcome("P056200",[["ecu_isolate","Defect confirmed and corrected"],["ecu_retest","Original voltage fault corrected; loaded tests pass"],["ecu_verify","Repair and original test verified"]]);
+assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible,true);
