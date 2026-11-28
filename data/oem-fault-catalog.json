@@ -1069,6 +1069,30 @@
       "controller": "Vehicle ECU (MID 144)",
       "report_status": "inactive",
       "occurrence_count": 5
+    },
+    {
+      "code": "P040100",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
+      "vehicle_scope": "Mack/Volvo EMS reference, US21+OBD2020; earlier VGT applications documented separately. Confirm current build, emissions and engine architecture.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo EMS software improvement list through June 2023, US21+OBD2020",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",
+      "caution": "Confirm exact configuration and current EGR analysis operation. Insufficient flow is not proof of a failed EGR valve or cooler."
+    },
+    {
+      "code": "P040100",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
+      "vehicle_scope": "Mack/Volvo EMS reference, US21+OBD2020; earlier VGT applications documented separately. Confirm current build, emissions and engine architecture.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo EMS software improvement list through June 2023, US21+OBD2020",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",
+      "caution": "Confirm exact configuration and current EGR analysis operation. Insufficient flow is not proof of a failed EGR valve or cooler."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."

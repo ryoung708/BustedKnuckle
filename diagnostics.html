@@ -262,7 +262,13 @@ $("work").addEventListener("click",async event=>{
   saveCurrent();renderWork();
  }
 });
+function correctLegacyEgrDefinition(fault,vehicle){
+ if(!fault||!/\b(?:mack|volvo)\b/i.test(vehicle?.make||"")||String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")!=="P040100"||!/particulate matter.*sensor/i.test(fault.description||""))return;
+ const corrected=interpretFaultCode(vehicle.make+" "+fault.code);if(corrected.status!=="source-referenced")return;
+ fault.previousDefinition||=fault.description;Object.assign(fault,{description:corrected.description,confidence:corrected.confidence,source:corrected.source,sourceUrl:corrected.sourceUrl});
+}
 function faultGuidancePlan(fault){
+ correctLegacyEgrDefinition(fault,active?.vehicle);
  const specific=getMackP205B64Guidance(fault,active?.vehicle);if(specific)return specific;const p016f=getP016F00Guidance(fault,active);if(p016f)return p016f;
  const functional=getMackFunctionalFaultGuidance(fault,active?.vehicle?.make);if(functional)return functional;
  const circuit=getCircuitFaultGuidance(fault,active?.vehicle?.make);if(circuit)return circuit;
@@ -335,6 +341,7 @@ function faultGuidancePlan(fault){
  ]};
 }
 function restoreFaultGuidanceFlows(session){
+ for(const entry of Object.values(session?.entries||{}))for(const fault of entry?.faultCodes||[])correctLegacyEgrDefinition(fault,session.vehicle);
  if(prepareFaultEvidence(session)&&session===active&&isFaultInvestigation(session))stepIndex=0;
  Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const specialized=fault&&(getMackP205B64Guidance(fault,session.vehicle)||getP016F00Guidance(fault,session));const corrected=specialized?.routingVersion?specialized:fault&&!specialized&&(getMackFunctionalFaultGuidance(fault,session.vehicle?.make)||getCircuitFaultGuidance(fault,session.vehicle?.make)||getDefPressureGuidance(fault,session.vehicle?.make));if(corrected&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
 }

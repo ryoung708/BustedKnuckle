@@ -26,8 +26,9 @@ export function parseFaultInput(raw) {
   const triple = value.match(/\b(\d{1,3})\s*[/, ]\s*(?:SPN\s*)?(\d{1,6})\s*[/, ]\s*(?:FMI\s*)?(\d{1,2})\b/i);
   const spnMatch = value.match(/SPN\s*[:#=-]?\s*(\d+)/i) || value.match(/\b(\d{1,6})\s*[,/ ]+\s*(?:FMI\s*)?(\d{1,2})\b/i);
   const fmiMatch = value.match(/FMI\s*[:#=-]?\s*(\d{1,2})/i);
-  const pCode = p ? p[0].split(/[-_ ]/)[0] : "";
-  const suffix = p && /[-_ ]/.test(p[0]) ? p[0].match(/[-_ ]([0-9A-F]{2})$/)?.[1] || "" : "";
+  const pToken = p ? normalize(p[0]) : "";
+  const pCode = pToken.slice(0,5);
+  const suffix = pToken.length===7?pToken.slice(5):"";
   const spn = triple ? Number(triple[2]) : (spnMatch ? Number(spnMatch[1]) : null);
   const fmi = triple ? Number(triple[3]) : (fmiMatch ? Number(fmiMatch[1]) : (spnMatch?.[2] ? Number(spnMatch[2]) : null));
   const sourceAddress = triple ? Number(triple[1]) : null;
@@ -58,8 +59,8 @@ function findOemRecord(raw, parsed) {
 function legacyMatch(parsed) {
   const entries = Object.entries(legacyLibrary);
   if (parsed.pCode) {
-    const target = normalize(parsed.pCode);
-    const found = entries.find(([key, record]) => normalize(key) === target || normalize(record.p_code) === target || (target.length === 5 && normalize(record.p_code).startsWith(target)));
+    const target = normalize(parsed.pCode+(parsed.pSuffix||""));
+    const found = entries.find(([key, record]) => normalize(key) === target || normalize(record.p_code) === target);
     if (found) return { id:found[0], record:found[1] };
   }
   if (parsed.spn !== null && parsed.fmi !== null) {
@@ -125,7 +126,9 @@ export function interpretFaultCode(raw) {
 
   if (parsed.pCode && parsed.pSuffix) {
     const legacy = legacyMatch(parsed);
-    if (legacy) return result("prototype-unverified",legacy.record.p_code||legacy.id,
+    // The prototype engine manifests establish only candidate Mack scope. Do not
+    // use these records for another manufacturer or without vehicle context.
+    if (legacy&&/\bmack\b/i.test(raw)) return result("prototype-unverified",legacy.record.p_code||legacy.id,
       legacy.record.description||"A matching prototype record exists but has no description.",
       parsed.fmi!==null?"FMI "+parsed.fmi+" — "+fmiMeaning:"Existing prototype library match",
       "Existing IronKnuckle prototype library; independent source not recorded.",

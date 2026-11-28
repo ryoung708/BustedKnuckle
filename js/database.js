@@ -16,15 +16,18 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_DMM", "TOOL_MACK_BO_BOX"]
   },
   "P0401_00": {
-    "spn": 3936, "fmi": 7, "p_code": "P0401-00",
-    "description": "Exhaust Particulate Matter (PM) Sensor - Conversion Tracking Performance Failure",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": 2659,
+    "fmi": 18,
+    "p_code": "P0401-00",
+    "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN ACTION: Particulate Matter (PM) sensor internal ceramic element cracked or soot-blinded. Standard action requires a PM Sensor replacement kit.",
-      "Moisture condensation forming in the tailpipe section causing cold-start sensor thermal shock.",
-      "Upstream engine oil consumption coating the PM sensing face plate."
+      "Restricted EGR cooler or flow path; confirm with the applicable flow test.",
+      "EGR valve movement, differential pressure sensing, temperature feedback or air-management discrepancy; isolate with the current OEM procedure."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [
+      "TOOL_DMM"
+    ]
   },
   "P0201_00": {
     "spn": 651, "fmi": 5, "p_code": "P0201-00",

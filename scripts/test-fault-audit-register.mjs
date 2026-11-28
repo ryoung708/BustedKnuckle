@@ -21,3 +21,19 @@ for(const path of paths){
 }
 assert.equal(seen.size,register.entries.length,"No duplicate or orphan review records");
 console.log("FAULT AUDIT REGISTER:",seen.size,"tracked; statuses",Object.fromEntries([...new Set(register.entries.map(x=>x.status))].map(s=>[s,register.entries.filter(x=>x.status===s).length])));
+
+import {globalFaultLibrary,faultCodeDatabase} from "../js/database.js";
+const legacy=read("docs/legacy-fault-audit-register.json");
+assert.equal(legacy.entries.length,Object.keys(globalFaultLibrary).length);
+for(const [key,row] of Object.entries(globalFaultLibrary)){
+ const tracked=legacy.entries.filter(x=>x.key===key);assert.equal(tracked.length,1,key);
+ assert.equal(tracked[0].definitionFingerprint,fingerprint(row),"Legacy source changed: "+key);
+}
+for(const [key,source] of [["engineManifests",faultCodeDatabase.engines],["symptomTrees",faultCodeDatabase.symptom_trees]]){
+ assert.equal(legacy[key].length,Object.keys(source).length,key);
+ for(const [id,row] of Object.entries(source)){
+  const tracked=legacy[key].filter(x=>x.key===id);assert.equal(tracked.length,1,id);
+  assert.equal(tracked[0].fingerprint,fingerprint(row),id+" source changed");
+ }
+}
+console.log("LEGACY AUDIT REGISTER:",legacy.entries.length,"prototype records;",legacy.engineManifests.length,"engine manifests;",legacy.symptomTrees.length,"symptom trees.");

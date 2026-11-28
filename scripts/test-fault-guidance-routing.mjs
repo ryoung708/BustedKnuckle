@@ -267,3 +267,7 @@ assert.match(getMackFunctionalFaultGuidance({code:"P008700"},"Mack").steps[1].in
 assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"hold");
 for(const step of p016f.steps)assert.match(renderTestVisual(step),/role="img"/,step.id);
 assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_high_side_isolate:{choice:"Specific high-pressure fault repaired"},p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"review");
+
+assert.equal(classifyFaultGuidanceSystem({code:"P0401-00"},"Mack").system,"egr");
+for(const make of ["Mack","Volvo"])for(const code of ["P0401","P040100","P0401-00"]){const plan=getMackFunctionalFaultGuidance({code},make);assert.equal(plan.subsystem,"egr_insufficient_flow");for(const step of plan.steps){assert.match(renderTestVisual(step),/role="img"/);assert.doesNotMatch(step.instruction,/PM sensor replacement/i);for(const choice of step.choices){const d=analyzeDiagnosticCase({entries:{[step.id]:{choice}}},plan.steps).recommendation;assert.ok(plan.steps.some(s=>s.id===d.stepId));}}}
+assert.equal(getDefPressureGuidance({code:"P20E8-13"},"Mack"),null);

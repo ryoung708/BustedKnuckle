@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "policy": "Inventory only; overlapping codes are not additional unique faults. Manifest references are historical claims, not verified applicability.",
+  "entries": [
+    {
+      "key": "P205B_64",
+      "code": "P205B-64",
+      "definitionFingerprint": "66ff38f5",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": true,
+      "priority": "P0",
+      "finding": "Prototype shorted-low wording differs from source-referenced Mack plausibility definition; structured scoped record takes precedence."
+    },
+    {
+      "key": "P0401_00",
+      "code": "P0401-00",
+      "definitionFingerprint": "17454171",
+      "status": "triaged",
+      "scope": "Corrected using Mack/Volvo public EMS reference and Mack FSB 293-027",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": true,
+      "priority": "P0",
+      "finding": "Removed incorrect PM sensor definition and replacement recommendation; SPN 2659 FMI 18 is historical equivalent per FSB 293-027."
+    },
+    {
+      "key": "P0201_00",
+      "code": "P0201-00",
+      "definitionFingerprint": "2c3f24e6",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P226E_00",
+      "code": "P226E-00",
+      "definitionFingerprint": "5f8ecf96",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P0046_00",
+      "code": "P0046-00",
+      "definitionFingerprint": "f7e56561",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P228F_00",
+      "code": "P228F-00",
+      "definitionFingerprint": "415e7435",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P20AA_00",
+      "code": "P20AA-00",
+      "definitionFingerprint": "fe74ecfa",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P1026_00",
+      "code": "P1026-00",
+      "definitionFingerprint": "07e43bfa",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P1031_00",
+      "code": "P1031-00",
+      "definitionFingerprint": "a71bd203",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P204B_00",
+      "code": "P204B-00",
+      "definitionFingerprint": "6d238e74",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P1496_00",
+      "code": "P1496-00",
+      "definitionFingerprint": "87f86ece",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P2080_00",
+      "code": "P2080-00",
+      "definitionFingerprint": "ec2f66e1",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P0108_00",
+      "code": "P0108-00",
+      "definitionFingerprint": "f342cb14",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P205C_00",
+      "code": "P205C-00",
+      "definitionFingerprint": "447dc014",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": true,
+      "priority": "P1"
+    },
+    {
+      "key": "P0263_00",
+      "code": "P0263-00",
+      "definitionFingerprint": "71c3d0e3",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P102A_00",
+      "code": "P102A-00",
+      "definitionFingerprint": "8995e54a",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P24A4_00",
+      "code": "P24A4-00",
+      "definitionFingerprint": "01711436",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P20E8_00",
+      "code": "P20E8-00",
+      "definitionFingerprint": "3188efa3",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "P0117_00",
+      "code": "P0117-00",
+      "definitionFingerprint": "a5cd1dc0",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    },
+    {
+      "key": "SPN_4364_FMI_18",
+      "code": "N/A",
+      "definitionFingerprint": "b4dfaed9",
+      "status": "queued",
+      "scope": "Legacy prototype; no independent OEM source recorded",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "us10_us14"
+        }
+      ],
+      "structuredCodeOverlap": false,
+      "priority": "P1"
+    }
+  ],
+  "engineManifests": [
+    {
+      "key": "mack_mp7",
+      "fingerprint": "6d45a228",
+      "count": 9,
+      "status": "queued"
+    },
+    {
+      "key": "mack_mp8",
+      "fingerprint": "533c241d",
+      "count": 18,
+      "status": "queued"
+    },
+    {
+      "key": "mack_mp10",
+      "fingerprint": "b57862a1",
+      "count": 7,
+      "status": "queued"
+    }
+  ],
+  "symptomTrees": [
+    {
+      "key": "cranks_no_start",
+      "fingerprint": "c8b7cb88",
+      "status": "queued",
+      "priority": "P0",
+      "finding": "Legacy fixed pressure/RPM limits or repair-order claims require source and runtime usage review."
+    },
+    {
+      "key": "progressive_power_loss",
+      "fingerprint": "79ff4004",
+      "status": "queued",
+      "priority": "P0",
+      "finding": "Legacy fixed pressure/RPM limits or repair-order claims require source and runtime usage review."
+    }
+  ]
+}

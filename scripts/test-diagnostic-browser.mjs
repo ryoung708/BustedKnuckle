@@ -255,6 +255,18 @@ try{
    await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
    await screen("dcc-p016f",".ik-test-visual");
    assert.equal(errors.length,0,errors.join("\\n"));
+   for(const make of ["Mack","Volvo"]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    await page.locator("#intakeFaultCodes").fill("P040100");
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+    await openFault("P040100");
+    await dcc("Applicable definition and test procedure confirmed",/Compare EGR command/i);
+    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/EGR valve/i);
+    await screen("dcc-"+make+"-EGR",".ik-test-visual");
+    await dcc("Valve response or physical EGR flow abnormal",/Isolate EGR valve response/i);
+   }
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
