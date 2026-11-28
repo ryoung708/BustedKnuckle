@@ -267,3 +267,6 @@ assert.match(getMackFunctionalFaultGuidance({code:"P008700"},"Mack").steps[1].in
 assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"hold");
 for(const step of p016f.steps)assert.match(renderTestVisual(step),/role="img"/,step.id);
 assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_high_side_isolate:{choice:"Specific high-pressure fault repaired"},p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"review");
+
+assert.equal(classifyFaultGuidanceSystem({code:"P0401-00"},"Mack").conflict,true);
+assert.equal(getDefPressureGuidance({code:"P20E8-13"},"Mack"),null);
