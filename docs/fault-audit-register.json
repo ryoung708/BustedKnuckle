@@ -106,44 +106,48 @@
       "row": 10,
       "code": "P056200",
       "definitionFingerprint": "31b829d9",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "ECU supply",
       "failureModeCandidate": "voltage below range",
       "workflowTarget": "loaded module power/ground",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 11,
       "code": "P245213",
       "definitionFingerprint": "20fbd566",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DPF pressure sensor",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "sensor architecture and circuit",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Merged PR #333 or #335; scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 12,
       "code": "P242A15",
       "definitionFingerprint": "93532708",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Exhaust temperature sensor",
       "failureModeCandidate": "short to battery or open",
       "workflowTarget": "sensor architecture and circuit",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Merged PR #333 or #335; scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 13,
       "code": "P204713",
       "definitionFingerprint": "c11717d6",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF injection valve",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "dosing circuit with related fault branch",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Merged PR #333 or #335; scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -227,44 +231,48 @@
       "row": 21,
       "code": "P220013",
       "definitionFingerprint": "41e27f81",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "NOx sensor bank 1 sensor 1",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "smart sensor architecture and power/network",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Merged PR #333 or #335; scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 22,
       "code": "P220513",
       "definitionFingerprint": "cd3c579e",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "NOx sensor gas inlet",
       "failureModeCandidate": "open circuit",
       "workflowTarget": "verify exact NOx definition and architecture",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "Merged PR #333 or #335; scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 23,
       "code": "P203F00",
       "definitionFingerprint": "499d3bd0",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF level",
       "failureModeCandidate": "low level",
       "workflowTarget": "actual fluid level versus reported value",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 24,
       "code": "P114500",
       "definitionFingerprint": "05604b23",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "DEF level",
       "failureModeCandidate": "moderately low",
       "workflowTarget": "actual fluid level versus reported value",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -326,11 +334,12 @@
       "row": 30,
       "code": "P117900",
       "definitionFingerprint": "c67fd74d",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Starter authorization",
       "failureModeCandidate": "PTO active inhibit",
       "workflowTarget": "PTO request/feedback and interlocks",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -480,11 +489,12 @@
       "row": 44,
       "code": "P117900",
       "definitionFingerprint": "31605cf3",
-      "status": "triaged",
+      "status": "implementation-tested",
       "componentCandidate": "Starter authorization",
       "failureModeCandidate": "PTO active inhibit",
       "workflowTarget": "PTO request/feedback and interlocks",
-      "priority": "P0"
+      "priority": "P0",
+      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
     },
     {
       "catalog": "data/oem-fault-catalog.json",

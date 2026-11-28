@@ -1,3 +1,4 @@
+import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence} from "./fault-evidence-scope.js";
 import {startingRecommendation,sensorRecommendation} from "./wiringhound-complaint-engine.js";
@@ -360,6 +361,7 @@ function powertrainRecommendation(record, steps) {
   const hold=(reason,action)=>({stepId:step.id,reason,action,state:"hold"});
   const next=steps[index+1];
   const go=(target,reason,action)=>({stepId:target.id,reason,action,state:"next"});
+  if(step.id.startsWith("functional_"))return functionalFaultRecommendation(record,steps,step,choice);
   if(step.id.startsWith("circuit_"))return circuitFaultRecommendation(record,steps,step,choice);
   if(step.id.startsWith("def_pressure_")){
     const target=id=>steps.find(x=>x.id===id);
@@ -1149,7 +1151,7 @@ function powertrainRecommendation(record, steps) {
   );
 }
 function recommendationFor(record, steps, system) {
-  if(steps.some(step=>step.id==="fault_confirm"||step.id==="def_pressure_confirm"||step.id==="circuit_confirm"))return powertrainRecommendation(record,steps);
+  if(steps.some(step=>step.id==="fault_confirm"||step.id==="def_pressure_confirm"||step.id==="circuit_confirm"||step.id.startsWith("functional_")))return powertrainRecommendation(record,steps);
   if(record.workflowId==="sensor_circuit") return sensorRecommendation(record,steps);
   if(record.workflowId==="starting_system") return startingRecommendation(record,steps);
   if (record.workflowId === "unexpected_shutdown") return shutdownRecommendation(record,steps);
@@ -1194,6 +1196,7 @@ export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {})
     recommendation:recommendation ? {
       stepId:recommendation.stepId,stepTitle:recommendation.title || current?.title || recommendation.stepId,
       reason:recommendation.reason,action:recommendation.action,state:recommendation.state || "next",
+      ...(typeof recommendation.verificationEligible==="boolean"?{verificationEligible:recommendation.verificationEligible}:{}),
       explanation:recommendationContext.explanation,latestFinding:recommendationContext.latestFinding,
       evidenceTrail:recommendationContext.evidenceTrail
     } : null,
