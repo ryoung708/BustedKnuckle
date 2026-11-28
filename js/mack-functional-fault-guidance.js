@@ -121,7 +121,7 @@ const brake={
 };
 const nextProfiles={};
 function addProfile(codes,p,prefix,title,overrides={}){
- for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure",egr:"Engine · EGR flow"})[prefix],routingVersion:7};}
+ for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure",egr:"Engine · EGR flow",egt:"Aftertreatment · EGT plausibility"})[prefix],routingVersion:7};}
 }
 addProfile(["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7"],wheel,"wheel",code=>"ABS "+code+" · verify controller-specific wheel channel",{
  SPN792FMI7:{checkTitle:"Inspect wheel-end response and compare wheel-speed data",check:"Confirm exact ECU-specific FMI 7 definition; inspect the indicated wheel end, tone ring, sensor seating and bearing condition using approved procedures. Compare signal under safely supported test conditions. Do not infer a network fault or universal gap."}
@@ -248,6 +248,27 @@ const egr=candidate("egr","egr_insufficient_flow","egr_flow","EGR flow","EGR sys
  sourceTitle:"Mack/Volvo EGR system analysis references",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",sourceReference:"June 2023 EMS improvement list; K52535491 (2019) describes earlier VGT-specific flow/valve/feedback diagnosis.",applicability:"Confirm actual engine and software. Historical K52535491 applies to specified US10–US17 VGT MP7/MP8 and Volvo 11L/13L configurations; Mack FSB 293-027 has narrow 2010–2013 build scope. Do not reuse historical numerical limits universally."
 });
 addProfile(["P040100","P0401"],egr,"egr","EGR flow insufficient");
+const egt1=candidate("aftertreatment","egt1_plausibility","egt1_plausibility","EGT plausibility","EGT sensor 1 operation",{
+ confirmTitle:"Confirm EGT sensor 1 and fault applicability",
+ confirm:"Record P2080-64 status, reporting controller, emissions and related EGT codes. Confirm bank 1 sensor 1 from the installed exhaust layout. Check current OEM software and service information, including K10136130 only on applicable US14+OBD13/OBD15 builds. Secure the truck; do not force regeneration.",
+ checkTitle:"Review software and compare EGT temperature plausibility",
+ check:"Review applicable software updates and PTT detailed Confirmed DTC status. If current OEM direction permits physical diagnosis, compare all applicable EGT and ambient readings under the prescribed cold-soak reference condition. Record actual readings, units and limits. Do not assume equal readings while the exhaust is hot.",
+ firstResult:"Applicable software or soak-time issue identified",
+ firstTitle:"Confirm and correct applicable software issue",
+ first:"Use current OEM service information to verify the calibration and prescribed update for the exact chassis. Have authorized personnel perform any required programming. If applicable K10136130 directs no repair for a non-confirmed code with current software, preserve scan evidence and follow the actual complaint. Do not replace parts for a software-related code.",
+ secondResult:"Confirmed fault or abnormal EGT response requires physical testing",
+ secondTitle:"Isolate sensor location, exhaust leakage or signal error",
+ second:"Allow exhaust to cool. Verify sensor 1 is in the documented position and its connector is correctly routed. Inspect exhaust integrity, relevant charge-air leakage where specified, terminals and heat/chafe damage. Use the OEM temperature-reference and sensor/circuit test for the installed technology. Never ohm-test an energized circuit. Prove the actual defect before replacement.",
+ repair:"Record and correct only the confirmed calibration, sensor placement, leakage, harness or EGT sensor defect using the applicable procedure. A code by itself is not proof of a failed sensor.",
+ retestTitle:"Repeat EGT plausibility check after correction",
+ retest:"Repeat the original approved cold-soak or other OEM temperature plausibility test under comparable conditions. Record fresh EGT and ambient values, fault status and relevant software evidence. Do not force a regeneration to clear a plausibility fault.",
+ verify:"Confirm the original monitor conditions and fresh fault status, including Confirmed DTC where applicable. Verify regeneration or dosing readiness only with the applicable safe OEM procedure. Keep an incomplete monitor or returning fault open.",
+ sourceTitle:"Mack GDC21-011 · EGT plausibility (December 2021)",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206166-0001.pdf",
+ sourceReference:"GDC17-016 identifies P2080-64 as signal plausibility. K10136130 (https://static.nhtsa.gov/odi/tsbs/2018/MC-10143853-9999.pdf) documents a scoped soak-time software condition.",
+ applicability:"GDC21-011 US13–US21 emissions. K10136130 only specified US14+OBD13 and OBD15 chassis. Confirm current VIN-specific direction; no historical numerical thresholds are assumed."
+});
+addProfile(["P208064"],egt1,"egt","EGT bank 1 sensor 1 plausibility");
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},
