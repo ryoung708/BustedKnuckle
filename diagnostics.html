@@ -82,7 +82,7 @@ import {mountVehicleArchitecturePanel} from "./js/vehicle-architecture-panel.js"
 import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHandoff} from "./js/diagnostic-handoff.js";
 import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} from "./js/vehicle-intake-prefill.js";
 import {renderTestVisual} from "./js/guided-test-library.js";
-import {getMackP205B64Guidance} from "./js/oem-fault-guidance.js";
+import {getMackP205B64Guidance,MACK_UQLS_YELLOW_CODES} from "./js/oem-fault-guidance.js";
 const $=id=>document.getElementById(id), STORE="ironknuckle.sessions.v1";
 let sessions=load(),active=null,stepIndex=0;
 bindVehicleIdentity();
@@ -136,8 +136,10 @@ function faultResearchMarkup(){
  const research=active.faultResearch?.[fault.id]||{};
  const normalizeFaultCode=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const isMackP016F=normalizeFaultCode(fault.code)==="P016F00"&&String(active?.vehicle?.make||"").toLowerCase().includes("mack");
- const primaryP016f=Object.values(active.entries||{}).flatMap(record=>Array.isArray(record?.faultCodes)?record.faultCodes:[]).filter(item=>["P016F00","P008700","P228F00","P009B13"].includes(normalizeFaultCode(item.code)));
- const statusEditor=isMackP016F?'<article class="case-card"><b>Confirm related fault status from the current scan</b>'+primaryP016f.map(item=>'<div class="field"><label>'+safe(item.code)+' · '+safe(item.controller||"Controller not specified")+'</label><select data-guided-fault-status="'+safe(item.id||"")+'"><option value="unknown" '+((item.status||"unknown")==="unknown"?"selected":"")+'>Unknown</option><option value="active" '+(item.status==="active"?"selected":"")+'>Active</option><option value="intermittent" '+(item.status==="intermittent"?"selected":"")+'>Intermittent</option><option value="inactive" '+(item.status==="inactive"?"selected":"")+'>Inactive / historic</option></select></div>').join("")+'<p class="small">Related fault statuses do not need to be marked active to continue. Confirm them only when choosing a related-code branch.</p></article>':"";
+ const isMackUqls=Object.hasOwn(MACK_UQLS_YELLOW_CODES,normalizeFaultCode(fault.code))&&String(active?.vehicle?.make||"").toLowerCase().includes("mack");
+ const relatedStatusCodes=isMackUqls?Object.keys(MACK_UQLS_YELLOW_CODES):["P016F00","P008700","P228F00","P009B13"];
+ const primaryP016f=Object.values(active.entries||{}).flatMap(record=>Array.isArray(record?.faultCodes)?record.faultCodes:[]).filter(item=>relatedStatusCodes.includes(normalizeFaultCode(item.code)));
+ const statusEditor=(isMackP016F||isMackUqls)?'<article class="case-card"><b>Confirm related fault status from the current scan</b>'+primaryP016f.map(item=>'<div class="field"><label>'+safe(item.code)+' · '+safe(item.controller||"Controller not specified")+'</label><select data-guided-fault-status="'+safe(item.id||"")+'"><option value="unknown" '+((item.status||"unknown")==="unknown"?"selected":"")+'>Unknown</option><option value="active" '+(item.status==="active"?"selected":"")+'>Active</option>'+(isMackUqls?'<option value="confirmed" '+(item.status==="confirmed"?"selected":"")+'>Confirmed (OEM status)</option>':"")+'<option value="intermittent" '+(item.status==="intermittent"?"selected":"")+'>Intermittent</option><option value="inactive" '+(item.status==="inactive"?"selected":"")+'>Inactive / historic</option></select></div>').join("")+'<p class="small">'+(isMackUqls?"Confirm the original scan status of the listed UQLS faults here. Preserve the separate repeat-test and post-repair scans in their test stages.":"Related fault statuses do not need to be marked active to continue. Confirm them only when choosing a related-code branch.")+'</p></article>':"";
  const relatedLinks=Array.isArray(flow.relatedSources)?flow.relatedSources.map(source=>'<li><a href="'+safe(source.url)+'" target="_blank" rel="noopener noreferrer">'+safe(source.title||"Open related OEM reference")+' ↗</a></li>').join(""):"";
  const sourceLinks=relatedLinks?'<ul>'+relatedLinks+'</ul>':(flow.sourceUrl?'<p><a class="btn" href="'+safe(flow.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Open original bulletin ↗</a></p>':"");
  const known=flow.sourceTitle?'<article class="case-card"><b>CODE-SPECIFIC OEM REFERENCES</b><p>'+safe(flow.sourceTitle)+'</p><p>'+safe(flow.sourceReference||"Source reference recorded in IronKnuckle")+'</p>'+(flow.applicability?'<p><b>Applicability:</b> '+safe(flow.applicability)+'</p>':'')+(flow.caution?'<p class="caution">'+safe(flow.caution)+'</p>':'')+sourceLinks+'<p class="small">These references are linked to this fault in IronKnuckle. Verify the VIN, emissions family, chassis variant, revision and exclusions before using a procedure.</p></article>':"";
@@ -207,7 +209,7 @@ $("work").addEventListener("change",event=>{
  const id=statusSelect.dataset.guidedFaultStatus;
  const fault=Object.values(active?.entries||{}).flatMap(record=>Array.isArray(record?.faultCodes)?record.faultCodes:[]).find(item=>item.id===id);
  if(!fault)return;
- fault.status=statusSelect.value;
+ fault.status=statusSelect.value;fault.statusObservedAt=new Date().toISOString();
  saveCurrent();
  renderWork();
 });
