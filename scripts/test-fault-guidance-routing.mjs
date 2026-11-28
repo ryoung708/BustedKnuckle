@@ -77,3 +77,30 @@ assert.equal(classifyFaultGuidanceSystem({code:"P20E8-00",description:"Fuel pres
 assert.equal(classifyFaultGuidanceSystem({code:"P20FF-00"},"Mack").system,"general");
 
 for(const code of ["SPN 638 FMI 9","SPN639 FMI 9","SPN 639 FMI 9","U0100","U0100-00"])assert.equal(classifyFaultGuidanceSystem({code},"Mack").system,"network",code);
+
+for(const [description,system] of [["Engine oil pressure too low","lubrication"],["Coolant pressure too low","cooling"],["Transmission pressure too low","drivetrain"],["Brake pressure too low","braking"]])assert.equal(classifyFaultGuidanceSystem({code:"P0000",description},"Mack").system,system);
+assert.equal(classifyFaultGuidanceSystem({code:"P0000",description:"Fuel rail pressure too low"},"Mack").fuelArchitecture,"rail");
+assert.equal(classifyFaultGuidanceSystem({code:"P0000",description:"Low Pressure Fuel System Pressure - Too Low"},"Mack").fuelArchitecture,"low_side");
+assert.equal(classifyFaultGuidanceSystem({code:"P0000",description:"DEF pump circuit open"},"Mack").failureMode,"electrical");
+const genericSteps=[
+{id:"fault_confirm",choices:["Active and repeatable","Inactive / historic only","Definition or applicability uncertain"]},
+{id:"fault_test",choices:["Abnormal result / discrepancy found","Test result within specification","Test not completed / information unavailable"]},
+{id:"fault_isolate",choices:["Fault isolated with repeatable evidence","Defect confirmed and corrected","No defect isolated yet"]},
+{id:"fault_verify",choices:["Cause and repair verified","Fault not currently present"],terminal:true}
+].map(x=>({...x,title:x.id}));
+for(const [id,choice,state,target] of [
+["fault_confirm","Active and repeatable","next","fault_test"],
+["fault_confirm","Inactive / historic only","hold","fault_confirm"],
+["fault_confirm","Definition or applicability uncertain","hold","fault_confirm"],
+["fault_test","Abnormal result / discrepancy found","next","fault_isolate"],
+["fault_test","Test result within specification","hold","fault_test"],
+["fault_test","Test not completed / information unavailable","hold","fault_test"],
+["fault_isolate","Fault isolated with repeatable evidence","hold","fault_isolate"],
+["fault_isolate","No defect isolated yet","hold","fault_isolate"],
+["fault_isolate","Defect confirmed and corrected","next","fault_verify"],
+["fault_verify","Cause and repair verified","hold","fault_verify"],
+["fault_verify","Fault not currently present","hold","fault_verify"]]){
+ const d=analyzeDiagnosticCase({workflowId:"fault_guidance_test",entries:{[id]:{choice}}},genericSteps).recommendation;
+ assert.equal(d.state,state,choice);assert.equal(d.stepId,target,choice);
+}
+assert.equal(analyzeDiagnosticCase({workflowId:"fault_guidance_test",entries:{fault_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:00:00Z"},fault_verify:{choice:"Cause and repair verified",recordedAt:"2026-01-01T00:01:00Z"}}},genericSteps).recommendation.state,"review");
