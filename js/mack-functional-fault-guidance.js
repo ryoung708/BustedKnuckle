@@ -121,7 +121,7 @@ const brake={
 };
 const nextProfiles={};
 function addProfile(codes,p,prefix,title,overrides={}){
- for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input"})[prefix],routingVersion:7};}
+ for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure"})[prefix],routingVersion:7};}
 }
 addProfile(["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7"],wheel,"wheel",code=>"ABS "+code+" · verify controller-specific wheel channel",{
  SPN792FMI7:{checkTitle:"Inspect wheel-end response and compare wheel-speed data",check:"Confirm exact ECU-specific FMI 7 definition; inspect the indicated wheel end, tone ring, sensor seating and bearing condition using approved procedures. Compare signal under safely supported test conditions. Do not infer a network fault or universal gap."}
@@ -138,6 +138,104 @@ addProfile(["P004607"],turbo,"turbo","Turbo boost control response");
 addProfile(["P114000"],vcb,"vcb","Compression brake oil-temperature condition");
 addProfile(["P106063"],clutch,"clutch","Clutch load protection event");
 addProfile(["P105594"],brake,"brake","Brake input / shift authorization");
+
+
+// Remaining case-derived Mack profiles. Controller and exact definition must be
+// confirmed from the current scan; historical case wording is not universal.
+const caseScope="Case-derived definition; confirm current reporting controller, exact subtype, VIN/build and authorized test before proceeding. No historical status, pinout or specification is assumed.";
+const candidate=(system,subsystem,visual,repairLabel,verifyLabel,p)=>({system,subsystem,visual,repairLabel,verifyLabel,applicability:caseScope,...p});
+const coolant=candidate("cooling","coolant_level","coolant_quantity","coolant-level","coolant level and cooling system",{
+ confirmTitle:"Confirm coolant level fault safely",confirm:"Confirm EMS P256000 definition, temperature and event history. If coolant is dangerously low or overheating is suspected, shut down safely. Never open a hot or pressurized cooling system.",
+ checkTitle:"Compare cold coolant level and reported level",check:"With system cooled and safely depressurized as specified, check actual reservoir level against the applicable marks. Compare scan status with actual level. Inspect for external loss and save temperature and level data.",
+ firstResult:"Actual coolant level below applicable limit",firstTitle:"Locate coolant loss or incorrect fill",first:"Check approved cold-system inspection and leak test. Use the specified pressure limit and equipment; investigate internal loss only with supporting evidence. Restore correct coolant after resolving the cause.",
+ secondResult:"Actual level correct but reported level incorrect",secondTitle:"Check coolant level sensor and input",second:"Identify installed sensor architecture. Compare actual level with sensor/input state using the approved test; inspect connector, wiring and documented supply/return as applicable.",
+ repair:"Correct the proven leak, fill issue or level-feedback defect using current service information. Use specified coolant and bleed procedure.",
+ retestTitle:"Recheck coolant level and reported status",retest:"After approved fill/bleed and safe operating checks, cool the system and repeat physical level and scan comparison. Verify no loss or overheating.",
+ verify:"Verify stable coolant quantity, correct indication and original conditions. Do not release a truck with unexplained coolant loss or overheating."
+});
+const idle=candidate("engine","idle_speed_control","idle_command","idle-control","idle speed",{
+ confirmTitle:"Confirm high-idle event and operating mode",confirm:"Confirm EMS P050700 and whether the engine is actually above requested idle. Secure truck in neutral, parking brake applied; verify PTO, regeneration, warm-up and remote idle requests. Do not run in an enclosed area.",
+ checkTitle:"Compare requested and actual engine speed",check:"Use approved stationary scan checks. Record commanded idle, actual rpm, pedal request, PTO/remote idle and relevant temperature/enable data. Distinguish requested high idle from uncontrolled speed.",
+ firstResult:"Actual rpm exceeds commanded rpm",firstTitle:"Isolate unintended engine-speed response",first:"Follow the exact engine procedure for speed feedback, fuel/air control and related faults. If unintended engine acceleration occurs, stop safely rather than continue testing.",
+ secondResult:"Commanded idle unexpectedly elevated",secondTitle:"Trace idle request and enable inputs",second:"Compare accelerator, cruise, PTO, remote throttle and aftertreatment requests with physical controls and source ECU data. Verify the actual request before checking its circuit.",
+ normal:"Authorized high-idle mode explains event; no abnormality",normalTitle:"Document authorized high-idle request",normalInstruction:"Confirm the mode and normal return to idle through approved controls; do not disable regeneration or PTO safeguards.",
+ repair:"Correct only the proven input, configuration, feedback or engine-control defect.",
+ retestTitle:"Repeat requested versus actual idle check",retest:"Repeat safe stationary checks with the relevant operating mode and verify requested and actual rpm agree within applicable criteria.",
+ verify:"Confirm original symptom resolved and applicable monitor status; preserve scan evidence."
+});
+function inputProfile(component,controller){
+ return candidate("electrical","driver_input","switch_state","driver-input",component+" operation",{
+ confirmTitle:"Identify "+component+" input and controller",confirm:"Confirm "+controller+" and exact code/FMI meaning in the current scan. Identify physical control, source module, signal architecture and receiving ECU; check related voltage or communication faults. Secure the vehicle; do not test cruise engagement on the road.",
+ checkTitle:"Compare "+component+" operation with scan input",check:"Operate the indicated control using approved stationary conditions. Compare physical position, source input and received command. Record both states, including release. A control-related code is not proof of a defective switch.",
+ firstResult:"Physical control or local input does not respond correctly",firstTitle:"Isolate the local "+component+" input",first:"Check movement/return, connector and applicable switch, multiplexed or smart-input tests. Isolate circuits before resistance tests; never jumper unknown inputs or probe restraint-system circuits.",
+ secondResult:"Local input correct but received command incorrect",secondTitle:"Trace source command to receiving module",second:"Check enable conditions and source/receiver parameter agreement. Confirm bus type and topology before network testing. Diagnose source data or communication boundary as supported.",
+ repair:"Repair only the confirmed input, connector, harness, communication or configuration defect. Follow any required setup and calibration.",
+ retestTitle:"Repeat "+component+" input and release check",retest:"Repeat approved stationary input tests and compare local and received states. Confirm no unintended actuation and record fresh scan.",
+ verify:"Verify the original control function safely and confirm required interlocks; do not bypass any input."
+ });
+}
+function loadProfile(component,mode,controller){
+ const shortHigh=mode==="high_voltage",over=mode==="overcurrent";
+ return candidate("electrical","load_circuit","load_boundary","load-circuit",component+" operation",{
+ confirmTitle:"Identify "+component+" circuit and fault subtype",confirm:"Confirm "+controller+" and exact PSID/FMI and output architecture from current OEM information. Identify conventional lamp/motor, LED or smart output, protection, command, feed and return. Do not apply external power or defeat protection.",
+ checkTitle:"Compare "+component+" command and electrical response",check:"Use approved stationary functional and circuit checks. Compare commanded state, actual load operation, driver protection status and documented voltage/current measurements. "+(shortHigh?"Check for unwanted voltage in the prescribed isolated state; do not assume high-side switching.":over?"Evaluate excessive current or short to return using the approved isolated circuit test; do not repeatedly reset protection.":"Check for absent current or open path using the approved load and feed/return test."),
+ firstResult:shortHigh?"Unexpected voltage present at documented test boundary":over?"Excess current or grounded path confirmed":"Load current absent or below applicable criteria",
+ firstTitle:shortHigh?"Isolate unintended supply or backfeed":over?"Isolate excessive current or shorted load":"Isolate open load or feed/return path",
+ first:"Follow the diagram and approved isolation sequence to distinguish the load from the harness and controller output. Use approved test equipment; de-energize and verify absence of voltage before continuity/resistance checks. Do not short or bypass terminals.",
+ secondResult:"Command or controller output does not follow request",secondTitle:"Check command, protection and module output",second:"Compare input request and driver status, prove module supplies/returns and applicable circuit integrity. A protected output does not prove a defective controller.",
+ repair:"Repair the confirmed load, terminal, wire, supply/return or command defect. Restore specified protection and routing; do not install higher-rated fuses.",
+ retestTitle:"Repeat "+component+" functional and circuit check",retest:"Repeat the failed test under applicable load and confirm correct operation in commanded on/off states. Check associated outputs and protection.",
+ verify:"Verify correct load function and fresh scan. For safety-critical lamps, verify operation before road use."
+ });
+}
+const brakeSource=candidate("braking","brake_signal_correlation","brake_interlock","brake-input","brake source agreement",{
+ confirmTitle:"Identify brake-source signal and reporting controller",confirm:"Confirm VECU P100D62 definition and all applicable brake-source inputs. Secure the vehicle. Do not road-test with a suspected braking defect.",
+ checkTitle:"Compare brake source signals at application and release",check:"Under approved stationary conditions compare actual brake application/release, relevant source parameters and receiver values. Identify which signal differs; use approved pressure checks where specified.",
+ firstResult:"Physical brake state and source signal disagree",firstTitle:"Isolate incorrect brake source input",first:"Use the actual brake-source architecture and approved pressure/switch/sensor test. Do not open a pressurized pneumatic circuit or bypass interlocks.",
+ secondResult:"Source signal correct but receiver comparison disagrees",secondTitle:"Compare source message and receiving input",second:"Verify source status, receiver parameter and update timing. Check correct bus and configuration rather than assuming a failed switch.",
+ repair:"Correct only the proven brake source, signal path or receiving-side defect using applicable procedures.",
+ retestTitle:"Repeat brake-source comparison",retest:"Recheck approved stationary application/release and source/receiver agreement, including relevant safety interlocks.",
+ verify:"Confirm brake operation and fresh scan; keep unresolved braking faults out of service."
+});
+const shutdown=candidate("electrical","ecu_shutdown_event","network_message","ECU shutdown","controller shutdown and wake-up",{
+ confirmTitle:"Confirm critical MSW or improper shutdown event",confirm:"Confirm MID144 PSID230 FMI9 definition for actual VECU/software. Review scan timestamps, key state, battery isolation history and other controller reset events. Do not infer a CAN failure or corrupt software from FMI9 alone.",
+ checkTitle:"Compare shutdown event, ECU supply and communication",check:"Use approved scan/event logging and voltage checks during normal key transitions. Compare source and receiver availability and documented VECU power/return. Do not intentionally interrupt power during programming or shutdown.",
+ firstResult:"Power interruption or reset confirmed",firstTitle:"Isolate VECU power or shutdown supply",first:"Check documented constant/switched feeds, return and disconnect timing under applicable load. Confirm shutdown requirements and related battery events.",firstVisual:"ecu_module_voltage",
+ secondResult:"Stable supply but repeated software or message event",secondTitle:"Review software and source-message evidence",second:"Confirm current software/calibration and service information. Diagnose actual source/receiver message boundary and related faults. Only authorized programming procedures; do not flash a module based solely on code.",
+ repair:"Correct the proven supply, timing, wiring or separately confirmed software/configuration issue.",
+ retestTitle:"Repeat approved shutdown and wake-up checks",retest:"Perform normal prescribed key-off and wake-up sequence. Confirm retained supply, communication and event status; record fresh scan.",
+ verify:"Verify no repeat event or unresolved loss of vehicle functions."
+});
+function fuelProfile(rail){
+ return candidate("fuel_supply",rail?"rail_pressure":"low_side_pressure","fuel_pressure_boundary","fuel-pressure",rail?"rail pressure":"fuel supply pressure",{
+ confirmTitle:rail?"Confirm rail-pressure fault and common-rail architecture":"Confirm low-pressure fuel supply fault",
+ confirm:"Confirm exact EMS code, fuel architecture, related fault status and applicable engine procedure. If P016F00/P009B13 or another OEM-directed priority fault is present, review its specific guidance first. Never loosen pressurized fuel lines.",
+ checkTitle:rail?"Compare requested and actual rail pressure":"Measure approved low-side fuel supply pressure",
+ check:rail?"For confirmed common rail, use approved scan data to compare requested and actual rail pressure under specified conditions. Confirm low-side supply meets the applicable procedure before high-pressure isolation. Record operating state and actual values.":"Use the OEM-designated low-pressure port or approved scan parameter and specified test conditions. Record units, actual pressure and applicable limit. Compare independent measurement to scan value when prescribed.",
+ firstResult:rail?"Rail pressure low and low-side supply abnormal":"Actual low-side pressure outside specification",
+ firstTitle:"Isolate low-pressure delivery",first:"Use the engine-specific sequence for fuel quality, supply restriction, air ingress, filter/seal integrity and supply-pump delivery. Do not assume the filter or pump has failed. Use approved test ports only.",
+ secondResult:rail?"Low-side supply passes but rail pressure or feedback abnormal":"Mechanical supply pressure normal but indicated value abnormal",
+ secondTitle:rail?"Isolate rail pressure control or feedback":"Isolate low-side pressure feedback",
+ second:rail?"Follow current common-rail pinpoint procedure for control, leakage and pressure feedback using approved equipment. Never open high-pressure lines. Confirm architecture before any test.":"Compare approved physical reading and sensor data. Verify documented sensor supply/return and feedback architecture before isolating a circuit or sensor defect.",
+ repair:"Repair only the confirmed delivery, control or feedback defect; follow prescribed fuel-system cleanliness, priming and leak checks.",
+ retestTitle:"Repeat original pressure test",retest:"Repeat the failed pressure/feedback measurement under equivalent safe conditions. Record before/after values and related active codes.",
+ verify:"Confirm original fault and symptom resolved under applicable conditions. A cleared code or one passing measurement is not proof of repair."
+ });
+}
+addProfile(["P256000"],coolant,"coolant","Coolant level low");
+addProfile(["P050700"],idle,"idle","Idle speed higher than expected");
+addProfile(["PSID40FMI7"],inputProfile("steering wheel button","LCM"),"input","Steering wheel button response");
+addProfile(["U104407","PPID1592FMI12"],inputProfile("cruise control panel","VECU / MID144 where applicable"),"input","Cruise control panel response");
+addProfile(["SID244FMI12"],inputProfile("cruise enable switch","VECU / MID144"),"input","Cruise enable switch");
+addProfile(["PSID33FMI12"],inputProfile("high/low beam switch","LCM / MID216"),"input","High/low beam command");
+addProfile(["PSID104"],loadProfile("washer pump","open","LCM"),"load","Washer pump low current / open");
+addProfile(["PSID10"],loadProfile("left brake lamp","overcurrent","LCM"),"load","Left brake lamp excessive current");
+addProfile(["PSID4FMI3"],loadProfile("right low beam","high_voltage","LCM"),"load","Right low-beam unexpected voltage");
+addProfile(["PSID14FMI3"],loadProfile("right-front turn signal","high_voltage","LCM"),"load","Right-front turn signal unexpected voltage");
+addProfile(["P100D62"],brakeSource,"brakeSource","Brake source signal correlation");
+addProfile(["PSID230FMI9"],shutdown,"shutdown","Critical MSW / improper shutdown");
+addProfile(["P008A00"],fuelProfile(false),"fuel","Low-pressure fuel supply");
+addProfile(["P008700"],fuelProfile(true),"fuel","Rail/system fuel pressure low");
 
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},

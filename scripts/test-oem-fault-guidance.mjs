@@ -6,7 +6,7 @@ assert.deepEqual(Object.keys(MACK_UQLS_YELLOW_CODES),codes);
 for (const code of codes) {
  const plan=getMackP205B64Guidance({code},{make:"Mack",model:"Anthem",year:"2022",emissions:"US17+OBD16"});
  assert.ok(plan,code+" should launch the Mack UQLS bulletin workflow");
- assert.equal(plan.steps.length,7);
+ assert.equal(plan.steps.length,8);
  assert.deepEqual(plan.relatedFaultCodes,codes);
  assert.match(plan.steps[0].instruction,new RegExp(code));
  assert.match(plan.steps[5].instruction,/ANY of the nine listed yellow UQLS faults/i);
@@ -49,7 +49,7 @@ const result=analyzeDiagnosticCase({...base,entries:{...base.entries,
  p205b_cycle:{choice:"Repeat sequence completed; one or more listed yellow UQLS faults returned active/confirmed"},
  p205b_result:{choice:"One or more listed yellow UQLS faults returned active/confirmed after repeat test"}
 }},steps);
-assert.equal(result.recommendation.state,"review");
+assert.equal(result.recommendation.state,"next");
 assert.match(result.recommendation.action,/Replace the DEF Level \/ UQLS sensor/i);
 assert.equal(result.recommendation.stepTitle,"Replace DEF Level / UQLS sensor");
 const exactUiChoice=analyzeDiagnosticCase({...base,entries:{...base.entries,
@@ -57,10 +57,11 @@ const exactUiChoice=analyzeDiagnosticCase({...base,entries:{...base.entries,
  p205b_cycle:{choice:"Repeat sequence completed; one or more listed yellow UQLS faults returned active/confirmed"},
  p205b_result:{choice:"The yellow faults returned"}
 }},steps);
-assert.equal(exactUiChoice.recommendation.state,"review");
+assert.equal(exactUiChoice.recommendation.state,"next");
 assert.equal(exactUiChoice.recommendation.stepTitle,"Replace DEF Level / UQLS sensor");
 assert.match(exactUiChoice.recommendation.action,/RECOMMENDATION: Replace the DEF Level \/ UQLS sensor/i);
-assert.match(exactUiChoice.recommendation.explanation,/RECOMMENDATION: Replace the DEF Level \/ UQLS sensor/i);
+assert.match(exactUiChoice.recommendation.explanation,/Verify completed UQLS repair/i);
+assert.equal(exactUiChoice.recommendation.verificationEligible,false);
 const noYellowReturn=analyzeDiagnosticCase({...base,entries:{...base.entries,
  ...completedPrerequisites,
  p205b_cycle:{choice:"Repeat sequence completed; none of the nine listed yellow UQLS faults returned active"},
@@ -69,3 +70,19 @@ const noYellowReturn=analyzeDiagnosticCase({...base,entries:{...base.entries,
 assert.equal(noYellowReturn.recommendation.state,"review");
 assert.match(noYellowReturn.recommendation.action,/Do not replace the UQLS/i);
 console.log("Mack CBR 2107-22 all-nine-code workflow tests passed.");
+
+import {renderTestVisual} from "../js/guided-test-library.js";
+for(const code of codes){
+ const plan=getMackP205B64Guidance({code},base.vehicle);
+ for(const step of plan.steps)assert.match(renderTestVisual(step),/role="img"/,code+" "+step.id);
+ const scan={faultCodes:[{code,status:"active",controller:"EMS"}]};
+ const prior={scan,...completedPrerequisites,p205b_cycle:{choice:"Repeat sequence completed; one or more listed yellow UQLS faults returned active/confirmed"},p205b_result:{choice:"One or more listed yellow UQLS faults returned active/confirmed after repeat test"}};
+ const decision=analyzeDiagnosticCase({...base,entries:prior},plan.steps).recommendation;
+ assert.equal(decision.stepId,"p205b_postrepair");assert.equal(decision.verificationEligible,false);
+ const verified=analyzeDiagnosticCase({...base,entries:{...prior,p205b_postrepair:{choice:"Authorized UQLS repair completed; fresh scan and prescribed verification pass"}}},plan.steps).recommendation;
+ assert.equal(verified.state,"review");assert.equal(verified.verificationEligible,true);
+ assert.equal(analyzeDiagnosticCase({...base,entries:{scan,p205b_postrepair:{choice:"Authorized UQLS repair completed; fresh scan and prescribed verification pass"}}},plan.steps).recommendation.state,"hold");
+ assert.equal(analyzeDiagnosticCase({...base,entries:{...prior,p205b_postrepair:{choice:"Repair pending or verification incomplete"}}},plan.steps).recommendation.state,"hold");
+}
+assert.equal(noYellowReturn.recommendation.verificationEligible,false);
+assert.equal(inactive.recommendation.verificationEligible,false);

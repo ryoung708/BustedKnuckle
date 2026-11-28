@@ -1016,6 +1016,11 @@ function powertrainRecommendation(record, steps) {
     if(/incomplete|specification unavailable|original fault conditions not reproduced/i.test(choice))
       return hold("The repaired low-side supply has not been verified under the original fault conditions.","Repeat the specified pressure test with the correct test equipment, operating conditions and engine-specific limit. Do not advance until the low-side result is conclusive.");
   }
+  if(step.id==="p016f_verify"){
+    const corrected=lower(entries.p016f_low_side_isolate?.choice)==="defect confirmed and corrected"&&lower(entries.p016f_low_side_retest?.choice)==="low-side pressure meets oem specification under the original fault conditions"||["specific high-pressure fault repaired","sensor circuit repaired"].includes(lower(entries.p016f_high_side_isolate?.choice))||lower(entries.p016f_confirm?.choice)==="both faults inactive after eprv repair; original conditions reproduced"&&lower(entries.p016f_eprv_retest?.choice)==="p009b inactive after repair; reassess p016f";
+    if(choice==="cause and repair verified under original conditions"&&corrected)return {stepId:step.id,state:"review",verificationEligible:true,reason:"Correction and original-condition verification recorded.",action:"Save measured before/after evidence, exact repair and fresh EMS scan."};
+    return hold("Fuel-pressure repair is not established or verified.","Document the confirmed correction and repeat the original pressure test before marking verified. Passing data alone is not proof of repair.");
+  }
   if(step.id==="p016f_high_side"){
     if(/actual rail pressure falls below commanded|cannot track target/.test(choice))
       return go(steps[index+1],"Actual rail pressure is not following the commanded target despite a verified low-side supply.","Continue with the OEM high-pressure pinpoint tests to distinguish pump output, metering/pressure control and injector/rail leakage. Do not replace a component from this discrepancy alone.");
@@ -1046,12 +1051,12 @@ function powertrainRecommendation(record, steps) {
   // Explicit branches for the Mack P205B64 applicability gate and final repeat test.
   // These decisions remain inside the shared recommendation engine.
   if(step.id==="p205b_applicability"){
-    if(/none of the listed yellow|inactive|historic/.test(choice)) return {
+    if(/none of the listed yellow|inactive|historic/.test(choice)) {if(hasActiveMackUqlsFault(record))return hold("Attached scan contradicts the no-active-fault observation.","Reconcile the current scan and selected status before continuing.");return {
       stepId:step.id,reason:"No listed yellow UQLS fault is active/confirmed.",
       action:"Do not troubleshoot or replace the UQLS under CBR 2107-22. Save the scan report and use applicable guided diagnostics for any green codes or other symptoms.",
-      state:"review"
-    };
-    if(/AN\(4\)|PR\(4\)|unknown|stop/.test(choice)) return hold(
+      state:"review",verificationEligible:false
+    };}
+    if(/an\(4\)|pr\(4\)|unknown|stop/.test(choice)) return hold(
       "The 2026 Mack CBR applicability has not been established or this variant is excluded.",
       "Stop this guided path. Confirm the VIN, exact chassis variant and emissions generation, then retrieve the applicable Mack procedure. Do not carry on with CBR 2107-22."
     );
@@ -1108,24 +1113,31 @@ function powertrainRecommendation(record, steps) {
     if(/^(?!.*\b(?:none|no|did not)\b).*(?:listed yellow UQLS faults returned active\/confirmed|yellow faults returned|yellow UQLS faults returned)/i.test(choice)){
       if(!returned) return {stepId:"p205b_cycle",reason:"The final selection says a yellow fault returned, but the recorded repeat-test result does not confirm that outcome.",action:"Reconcile the final scan with the repeat-test entry. Record each listed yellow code's actual active/confirmed status and select the matching final result.",state:"hold"};
       return {
-        stepId:step.id,title:"Replace DEF Level / UQLS sensor",
+        stepId:steps.some(s=>s.id==="p205b_postrepair")?"p205b_postrepair":step.id,title:"Replace DEF Level / UQLS sensor",
         reason:"One or more of the nine yellow UQLS faults returned after the prescribed repeat test.",
         action:"RECOMMENDATION: Replace the DEF Level / UQLS sensor. The Mack CBR 2107-22 replacement criteria are met because a listed yellow UQLS fault returned active/confirmed after the prescribed repeat checks. Confirm the VIN, chassis variant and emissions generation remain within the bulletin scope. Follow the current Mack Impact replacement procedure and TSB 258-040 for sensor replacement and wire routing. Save the before-and-after scan results. This is a bulletin-directed repair recommendation; verify the repair with the prescribed post-repair checks.",
-        state:"review"
+        state:steps.some(s=>s.id==="p205b_postrepair")?"next":"review",verificationEligible:false
       };
     }
     if(/none .*yellow.*faults.*returned|none of the nine listed yellow UQLS faults returned active|did not return active|yellow faults did not return/i.test(choice)){
       if(!noneReturned) return {stepId:"p205b_cycle",reason:"The final selection says no yellow faults returned, but the recorded repeat-test result reports an active/confirmed yellow fault.",action:"Reconcile the final selection with the fresh scan and repeat-test record. Do not suppress a returned active/confirmed fault.",state:"hold"};
       return {
         stepId:step.id,title:"No UQLS replacement indicated",reason:"None of the nine listed yellow UQLS faults returned active after the prescribed repeat test.",
-        action:"Do not replace the UQLS under this procedure. Save the final scan report and release/continue service according to the shop's verification process.",
-        state:"review"
+        action:"Do not replace the UQLS under this procedure. Save the final scan report and continue service according to the shop's verification process.",
+        state:"review",verificationEligible:false
       };
     }
     if(/uncertain|another fault/.test(choice)) return hold(
       "The repeat-test result is not conclusive.",
       "Do not replace the UQLS yet. Record the remaining active codes and repeat/complete the applicable diagnostic procedure."
     );
+  }
+  if(step.id==="p205b_postrepair"){
+    const previous={...entries};delete previous.p205b_postrepair;
+    const prior=powertrainRecommendation({...record,entries:previous},steps);
+    if(prior?.stepId!=="p205b_postrepair"||prior.state!=="next")return hold("The bulletin replacement decision is not established.","Complete the applicable UQLS checks and reconcile the repeat scan first.");
+    if(choice==="authorized uqls repair completed; fresh scan and prescribed verification pass")return {stepId:step.id,state:"review",verificationEligible:true,reason:"Authorized repair and fresh post-repair verification recorded.",action:"Document actual cause, repair and before/after scan."};
+    return hold("UQLS repair verification remains incomplete.","Complete the authorized repair and current OEM verification; diagnose remaining faults independently.");
   }
   if (!populated(entry.choice)) return hold(
     "Measurements or notes were saved without a selected observation.",

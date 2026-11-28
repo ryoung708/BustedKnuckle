@@ -208,6 +208,53 @@ try{
     await dcc("Original condition resolved; no component defect established",verify);
    }
    assert.equal(errors.length,0,errors.join("\\n"));
+   // Separate synthetic case for remaining Mack records. No live cloud data.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"}))await page.locator("#"+id).fill(value);
+   await page.locator("#intakeFaultCodes").fill("P256000, P050700, PSID40FMI7, U104407, PPID1592FMI12, SID244FMI12, PSID33FMI12, PSID104, PSID10, PSID4FMI3, PSID14FMI3, P100D62, PSID230FMI9, P008A00, P008700, P205B64, P016F00");
+   await page.locator("#workflow").selectOption("check_engine_light");
+   await page.locator("#start").click();
+   for(const [code,heading,choice,next] of [
+    ["P256000",/Compare cold coolant level/i,"Actual coolant level below applicable limit",/Locate coolant loss/i],
+    ["P050700",/Compare requested and actual engine speed/i,"Commanded idle unexpectedly elevated",/Trace idle request/i],
+    ["PSID40FMI7",/Compare steering wheel button operation/i,"Physical control or local input does not respond correctly",/Isolate the local steering wheel button/i],
+    ["U104407",/Compare cruise control panel operation/i,"Local input correct but received command incorrect",/Trace source command/i],
+    ["PPID1592FMI12",/Compare cruise control panel operation/i,"Physical control or local input does not respond correctly",/Isolate the local cruise control panel/i],
+    ["SID244FMI12",/Compare cruise enable switch operation/i,"Physical control or local input does not respond correctly",/Isolate the local cruise enable switch/i],
+    ["PSID33FMI12",/Compare high\/low beam switch operation/i,"Local input correct but received command incorrect",/Trace source command/i],
+    ["PSID104",/Compare washer pump command/i,"Load current absent or below applicable criteria",/Isolate open load/i],
+    ["PSID10",/Compare left brake lamp command/i,"Excess current or grounded path confirmed",/Isolate excessive current/i],
+    ["PSID4FMI3",/Compare right low beam command/i,"Unexpected voltage present at documented test boundary",/Isolate unintended supply/i],
+    ["PSID14FMI3",/Compare right-front turn signal command/i,"Unexpected voltage present at documented test boundary",/Isolate unintended supply/i],
+    ["P100D62",/Compare brake source signals/i,"Physical brake state and source signal disagree",/Isolate incorrect brake source/i],
+    ["PSID230FMI9",/Compare shutdown event/i,"Power interruption or reset confirmed",/Isolate VECU power/i],
+    ["P008A00",/Measure approved low-side fuel supply pressure/i,"Actual low-side pressure outside specification",/Isolate low-pressure delivery/i],
+    ["P008700",/Compare requested and actual rail pressure/i,"Low-side supply passes but rail pressure or feedback abnormal",/Isolate rail pressure control/i]
+   ]){
+    // PSID10 is also a prefix of PSID104; match the exact displayed code.
+    const row=page.locator(".case-fault-row").filter({has:page.getByText(code,{exact:true})});
+    await row.getByRole("button",{name:"OPEN",exact:true}).click();
+    await dcc("Applicable definition and test procedure confirmed",heading);
+    await screen("dcc-"+code,".ik-test-visual");
+    await dcc(choice,next);
+   }
+   await openFault("P205B64");
+   await page.locator("[data-guided-fault-status]").selectOption("active");
+   await dcc("At least one listed yellow UQLS fault active/confirmed and applicability verified",/Inspect the UQLS harness connectors/i);
+   await screen("dcc-uqls-connector",".ik-test-visual");
+   await dcc("No pin, wire, corrosion or moisture damage found",/Verify DEF quality/i);
+   await dcc("DEF quality acceptable per Mack specification",/Check the DEF tank for freezing/i);
+   await dcc("Tank is not frozen",/Verify DEF tank fill level/i);
+   await dcc("Tank adequately filled per Mack procedure",/Run the Mack repeat-fault check/i);
+   await dcc("Repeat sequence completed; one or more listed yellow UQLS faults returned active/confirmed",/Use the result to decide/i);
+   await dcc("One or more listed yellow UQLS faults returned active/confirmed after repeat test",/Verify completed UQLS repair/i);
+   await dcc("Repair pending or verification incomplete",/Verify completed UQLS repair/i);
+   await dcc("Authorized UQLS repair completed; fresh scan and prescribed verification pass",/Verify completed UQLS repair/i);
+   await openFault("P016F00");
+   await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
+   await screen("dcc-p016f",".ik-test-visual");
+   assert.equal(errors.length,0,errors.join("\\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
