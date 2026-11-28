@@ -43,3 +43,15 @@ export function prepareFaultEvidence(record){
  }
  return ambiguous;
 }
+
+// A revised test can retain its logical ID while changing its meaning.
+// Archive superseded readings; preserve scan references but never reuse results.
+export function archiveFaultPlanEntries(record,flowId,version){
+ const entries=record.entries||{},prefix=flowId+"::";
+ for(const key of Object.keys(entries)){
+  if(!key.startsWith(prefix))continue;
+  const base="superseded::"+String(version??"legacy")+"::"+key;
+  let archived=base,n=1;while(Object.hasOwn(entries,archived))archived=base+"::"+n++;
+  entries[archived]=entries[key];delete entries[key];
+ }
+}
