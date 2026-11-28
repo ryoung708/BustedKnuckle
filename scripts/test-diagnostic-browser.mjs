@@ -103,7 +103,7 @@ try{
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#make").fill("Mack");
-   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713");
+   await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513");
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
    const openFault=async code=>page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();
@@ -142,6 +142,12 @@ try{
    await dcc("Original failed test now meets OEM criteria",/Verify circuit operation and rescan/i);
    await dcc("Cause and repair verified",/Verify circuit operation and rescan/i);
    assert.equal(errors.length,0,errors.join("\\n"));
+   for(const [code,heading,visual] of [["P245213",/Identify DPF pressure sensor A circuit/i,/Reference \/ return/],["P242A15",/Identify EGT bank 1 sensor 3 circuit/i,/EGT sensor/],["P220013",/Identify inlet NOx sensor 1 circuit/i,/NOx sensing unit/],["P220513",/Identify inlet NOx sensor 1 circuit/i,/NOx sensing unit/]]){
+    await openFault(code);await title(".step-focus:not(#fault-research) h2",heading);
+    await dcc("Applicable circuit and procedure confirmed",/Inspect .* connector and harness/i);
+    await dcc("No visible defect; continue circuit test",/Test .* circuit/i);
+    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),visual);
+   }
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
