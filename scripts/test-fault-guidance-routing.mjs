@@ -139,3 +139,9 @@ for(const [id,choice,state,stepId] of transitions){const rec=analyzeDiagnosticCa
 const completedCircuit={circuit_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:00:00Z"},circuit_retest:{choice:"Original failed test now meets OEM criteria",recordedAt:"2026-01-01T00:01:00Z"}};
 assert.equal(analyzeDiagnosticCase({entries:completedCircuit},doser.steps).recommendation.stepId,"circuit_verify");
 assert.equal(analyzeDiagnosticCase({entries:{...completedCircuit,circuit_verify:{choice:"Cause and repair verified",recordedAt:"2026-01-01T00:02:00Z"}}},doser.steps).recommendation.state,"review");
+
+for(const code of ["P2037","P2038","P2039","P2040","P2041"])assert.equal(getDefPressureGuidance({code},""),null,code+" is not a DEF liquid pressure fault");
+for(const code of ["P2037","P2039","P2040","P2041","P2042","P2059","P2062","P0090","P0200"])assert.ok(getCircuitFaultGuidance({code},""),code+" should select an architecture-gated circuit path");
+for(const code of ["P2047","P2048","P2049","P2050","P2051","P2052"]){const plan=getCircuitFaultGuidance({code},"");assert.equal(plan.subsystem,"def_doser_circuit",code);assert.doesNotMatch(plan.title,/open circuit/i);assert.equal(plan.relatedSources.length,0);}
+assert.equal(classifyFaultGuidanceSystem({code:"P2038"},"").failureMode,"plausibility");
+assert.equal(getCircuitFaultGuidance({code:"P2038"},""),null);
