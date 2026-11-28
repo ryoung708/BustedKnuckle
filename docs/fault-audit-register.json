@@ -1745,6 +1745,28 @@
       "definitionFingerprint": "889ef75f",
       "status": "queued",
       "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 53,
+      "code": "P040100",
+      "definitionFingerprint": "bb72b40a",
+      "status": "triaged",
+      "componentCandidate": "EGR flow system",
+      "failureModeCandidate": "insufficient flow",
+      "workflowTarget": "EGR valve response, flow restriction, differential pressure and temperature feedback",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 54,
+      "code": "P040100",
+      "definitionFingerprint": "83e25502",
+      "status": "triaged",
+      "componentCandidate": "EGR flow system",
+      "failureModeCandidate": "insufficient flow",
+      "workflowTarget": "EGR valve response, flow restriction, differential pressure and temperature feedback",
+      "priority": "P0"
     }
   ]
 }
