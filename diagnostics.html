@@ -73,6 +73,7 @@ import {findSimilarDiagnosticCases} from "./js/diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./js/diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./js/fault-interpreter.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries} from "./js/fault-evidence-scope.js";
+import {getMackFunctionalFaultGuidance} from "./js/mack-functional-fault-guidance.js";
 import {classifyFaultGuidanceSystem,getP016F00Guidance,getDefPressureGuidance,getCircuitFaultGuidance} from "./js/fault-guidance-routing.js";
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates} from "./js/fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./js/fault-submissions.js";
@@ -261,6 +262,7 @@ $("work").addEventListener("click",async event=>{
 });
 function faultGuidancePlan(fault){
  const specific=getMackP205B64Guidance(fault,active?.vehicle);if(specific)return specific;const p016f=getP016F00Guidance(fault,active);if(p016f)return p016f;
+ const functional=getMackFunctionalFaultGuidance(fault,active?.vehicle?.make);if(functional)return functional;
  const circuit=getCircuitFaultGuidance(fault,active?.vehicle?.make);if(circuit)return circuit;
  const defPressure=getDefPressureGuidance(fault,active?.vehicle?.make);if(defPressure)return defPressure;
  const code=String(fault.code||"").toUpperCase(),manufacturer=String(active?.vehicle?.make||"").trim(),routing=classifyFaultGuidanceSystem(fault,manufacturer),description=String(fault.description||routing.description||"").toLowerCase(),controller=String(fault.controller||"");
@@ -332,7 +334,7 @@ function faultGuidancePlan(fault){
 }
 function restoreFaultGuidanceFlows(session){
  if(prepareFaultEvidence(session)&&session===active&&isFaultInvestigation(session))stepIndex=0;
- Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const specialized=fault&&(getMackP205B64Guidance(fault,session.vehicle)||getP016F00Guidance(fault,session));const corrected=fault&&!specialized&&(getCircuitFaultGuidance(fault,session.vehicle?.make)||getDefPressureGuidance(fault,session.vehicle?.make));if(corrected&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
+ Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const specialized=fault&&(getMackP205B64Guidance(fault,session.vehicle)||getP016F00Guidance(fault,session));const corrected=fault&&!specialized&&(getMackFunctionalFaultGuidance(fault,session.vehicle?.make)||getCircuitFaultGuidance(fault,session.vehicle?.make)||getDefPressureGuidance(fault,session.vehicle?.make));if(corrected&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
 }
 function caseFaultsMarkup(){
  const faults=Object.entries(active?.entries||{}).flatMap(([stepId,r])=>(r?.faultCodes||[]).map((fault,index)=>({fault,stepId,index})));
@@ -569,7 +571,7 @@ $("export").onclick=()=>download("ironknuckle-case-"+active.id+".json",exportSes
 if($("saveOutcome"))$("saveOutcome").onclick=()=>{
  const result={rootCause:$("rootCause").value.trim(),repairPerformed:$("repairPerformed").value.trim(),verification:$("verification").value};
  const brain=analyzeDiagnosticCase(active,flow.steps,{relatedCases:relatedDiagnosticCases()});
- if(result.verification==="verified"&&(!result.rootCause||!result.repairPerformed||(isFaultInvestigation(active)&&brain.recommendation?.state!=="review"))){result.verification="pending";$("verification").value="pending";alert("Record cause, repair and the applicable verification observation before marking verified.");}
+ if(result.verification==="verified"&&(!result.rootCause||!result.repairPerformed||(isFaultInvestigation(active)&&(brain.recommendation?.state!=="review"||brain.recommendation?.verificationEligible===false)))){result.verification="pending";$("verification").value="pending";alert("Record cause, repair and the applicable verification observation before marking verified.");}
  if(isFaultInvestigation(active)){active.guidedFaultOutcomes||={};active.guidedFaultOutcomes[active.workflowId]=result;active.status="in-progress";}else{Object.assign(active,result);active.status=result.verification==="verified"?"confirmed":result.verification==="unconfirmed"?"needs-more-evidence":"ready-for-review";}
  saveCurrent();alert(isFaultInvestigation(active)?"Fault outcome saved. The overall case remains open.":"Case outcome saved to the Diagnostic Case Library.");};
 $("openVault").onclick=()=>{document.body.classList.remove("case-active");$("cloudVaultPanel").open=true;$("cloudVaultPanel").scrollIntoView({behavior:"smooth",block:"start"})};
