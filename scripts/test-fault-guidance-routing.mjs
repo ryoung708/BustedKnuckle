@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { classifyFaultGuidanceSystem, getP016F00Guidance } from "../js/fault-guidance-routing.js";
+import { classifyFaultGuidanceSystem, getP016F00Guidance, getDefPressureGuidance } from "../js/fault-guidance-routing.js";
 import { analyzeDiagnosticCase } from "../js/diagnostic-brain.js";
 
 const lowPressure = classifyFaultGuidanceSystem({code:"P008A00",description:"Low Pressure Fuel System Pressure - Too Low, No additional information",controller:"EMS"},"Mack");
@@ -70,3 +70,8 @@ console.log("FAULT GUIDANCE ROUTING AND MACK P016F CBR TESTS PASSED");
 
 assert.ok(p016f.relatedSources.some(x=>x.url.includes("MC-10195320")));
 assert.ok(p016f.relatedSources.some(x=>x.url.includes("MC-10243451")));
+
+for(const code of ["P20E8","P20E8-00","P20E800"]){const fault={code,description:"Reductant Pressure Too Low - Mechanical Component Malfunction"};assert.equal(classifyFaultGuidanceSystem(fault,"Mack").system,"aftertreatment");const plan=getDefPressureGuidance(fault,"Mack");assert.ok(plan);assert.doesNotMatch(JSON.stringify(plan),/fuel filter|rail pressure|fuel supply/i);const base={workflowId:"fault_guidance_def",vehicle:{make:"Mack"}};for(const [id,choice,target] of [["def_pressure_confirm","Definition and applicable test confirmed","def_pressure_test"],["def_pressure_test","Pressure builds slowly or fails to build","def_pressure_isolate"],["def_pressure_isolate","Defect confirmed and corrected","def_pressure_test"]])assert.equal(analyzeDiagnosticCase({...base,entries:{[id]:{choice}}},plan.steps).recommendation.stepId,target);}
+for(const description of ["Engine oil pressure too low","Coolant pressure too low","Transmission pressure too low","Boost pressure too low","Brake pressure too low"])assert.notEqual(classifyFaultGuidanceSystem({code:"P0000",description},"Mack").system,"fuel_supply");
+assert.equal(classifyFaultGuidanceSystem({code:"P20E8-00",description:"Fuel pressure too low"},"Mack").conflict,true);
+assert.equal(classifyFaultGuidanceSystem({code:"P20FF-00"},"Mack").system,"general");
