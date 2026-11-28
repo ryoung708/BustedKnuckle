@@ -230,7 +230,7 @@ try {
   assert.match(diagnostics, /normalizeLegacyDcc=item=>normalizeDccSession\(item\)/);
   assert.match(diagnostics, /currentStep>=3\?currentStep\+2:currentStep/);
   assert.match(diagnostics, /step\.optional\?"OPTIONAL BRANCH"/);
-  assert.match(diagnostics, /requiredSteps\.filter\(s=>active\.entries\[s\.id\]\?\.choice\)/);
+  assert.match(diagnostics, /requiredSteps\.filter\(s=>active\.entries\[faultEntryKey\(active,s\.id\)\]\?\.choice\)/);
 
   // Public OEM source discovery must distinguish zero matches from provider failure and retain fallback diagnostics.
   const publicSearch = await readFile(join(root, "supabase/functions/public-oem-search/index.ts"), "utf8");
