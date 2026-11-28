@@ -92,6 +92,12 @@ try{
    await wh(0,/signal and scan data/i);
    await page.locator('[data-observation="-1"]').click();await page.locator("#nextStep").click();
    await title(".step-title",/signal and scan data/i);
+   await page.locator("#outcomeDetails > summary").click();
+   await page.locator("#rootCause").fill("Synthetic cause");
+   await page.locator("#repairPerformed").fill("Synthetic repair");
+   await page.locator("#verification").selectOption("verified");
+   await page.locator("#saveOutcome").click();
+   assert.equal(await page.locator("#verification").inputValue(),"pending","Do not mark untested repair verified");
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
@@ -104,6 +110,7 @@ try{
    await openFault("P0299");
    await title(".step-focus h2",/Establish when the fault sets/i);
    await dcc("Only under load",/Inspect air and exhaust path/i);
+   await page.getByText("Add measurements (optional)",{exact:true}).click();
    await page.locator("#measurements").fill("A-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await openFault("P004607");
@@ -111,6 +118,7 @@ try{
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
    await dcc("Only under load",/Inspect air and exhaust path/i);
    assert.equal(await page.locator("#measurements").inputValue(),"");
+   await page.getByText("Add measurements (optional)",{exact:true}).click();
    await page.locator("#measurements").fill("B-specific reading");
    await dcc("Abnormal result / discrepancy found",/Compare commanded and actual control/i);
    await page.locator("#returnToCase").click();
@@ -123,7 +131,7 @@ try{
    await title(".step-focus h2",/Confirm DEF pressure fault/i);
    await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
    assert.equal(errors.length,0,errors.join("\\n"));
-   console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation and sensor retest");
+   console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
  }
