@@ -267,3 +267,30 @@ assert.match(getMackFunctionalFaultGuidance({code:"P008700"},"Mack").steps[1].in
 assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"hold");
 for(const step of p016f.steps)assert.match(renderTestVisual(step),/role="img"/,step.id);
 assert.equal(analyzeDiagnosticCase({...pBase,entries:{p016f_high_side_isolate:{choice:"Specific high-pressure fault repaired"},p016f_verify:{choice:"Cause and repair verified under original conditions"}}},p016f.steps).recommendation.state,"review");
+
+// Exact Mack and Volvo EGR definitions, focused route, and original visual.
+import {interpretFaultCode as interpretEgrCode} from "../js/fault-interpreter.js";
+import {getMackFunctionalFaultGuidance as getSharedEgr, functionalFaultRecommendation as egrDecision} from "../js/mack-functional-fault-guidance.js";
+import {renderTestVisual as renderEgrVisual} from "../js/guided-test-library.js";
+for(const make of ["Mack","Volvo"]){
+ for(const code of ["P0401-00","P040100"]){
+  const definition=interpretEgrCode(make+" "+code);
+  assert.equal(definition.status,"source-referenced");
+  assert.match(definition.description,/EGR\) flow insufficient/i);
+  assert.equal(classifyFaultGuidanceSystem({code},make).system,"air_boost");
+  const plan=getSharedEgr({code},make);assert.ok(plan);assert.equal(plan.subsystem,"egr_flow");
+  const steps=plan.steps;const check=steps.find(s=>s.id==="functional_egr_compare");
+  for(const [choice,id] of [["Valve response or turbo-speed change abnormal","functional_egr_first"],["Valve and turbo response normal; flow feedback implausible","functional_egr_second"]]){
+   assert.equal(egrDecision({},steps,check,choice).stepId,id);
+  }
+  assert.equal(egrDecision({},steps,check,"No abnormality established").state,"hold");
+  const verify=steps.at(-1);
+  assert.equal(egrDecision({},steps,verify,"Repair and original test verified").state,"hold");
+  assert.match(renderEgrVisual(check),/Flow feedback/);
+ }
+ assert.equal(getSharedEgr({code:"P0402-00"},make),null);
+ assert.equal(getSharedEgr({code:"P0401-00",description:"DEF pressure too low"},make),null);
+}
+assert.equal(getSharedEgr({code:"P0401-00"},"Cummins"),null);
+assert.equal(interpretEgrCode("P0401").status,"standardized-obd");
+assert.equal(interpretEgrCode("P0401-00").status,"ambiguous-oem");
