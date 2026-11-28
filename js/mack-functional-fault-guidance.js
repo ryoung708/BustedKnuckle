@@ -121,7 +121,7 @@ const brake={
 };
 const nextProfiles={};
 function addProfile(codes,p,prefix,title,overrides={}){
- for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure"})[prefix],routingVersion:7};}
+ for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure",egr:"Engine · EGR flow"})[prefix],routingVersion:7};}
 }
 addProfile(["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7"],wheel,"wheel",code=>"ABS "+code+" · verify controller-specific wheel channel",{
  SPN792FMI7:{checkTitle:"Inspect wheel-end response and compare wheel-speed data",check:"Confirm exact ECU-specific FMI 7 definition; inspect the indicated wheel end, tone ring, sensor seating and bearing condition using approved procedures. Compare signal under safely supported test conditions. Do not infer a network fault or universal gap."}
@@ -237,6 +237,17 @@ addProfile(["PSID230FMI9"],shutdown,"shutdown","Critical MSW / improper shutdown
 addProfile(["P008A00"],fuelProfile(false),"fuel","Low-pressure fuel supply");
 addProfile(["P008700"],fuelProfile(true),"fuel","Rail/system fuel pressure low");
 
+const egr=candidate("egr","egr_insufficient_flow","egr_flow","EGR flow","EGR system operation",{
+ confirmTitle:"Confirm EGR flow fault and applicable test",confirm:"Confirm engine, emissions, VGT or turbo-compound architecture and current EMS software. Save related EGR, turbo and pressure/temperature sensor faults and event data. Use the current PTT EGR analysis procedure for the exact build. The June 2023 US21+OBD2020 article identifies operation 2939-08-03-03 for applicable updated software; do not assume it applies to every engine.",
+ checkTitle:"Compare EGR command, valve response and flow evidence",check:"With safe ventilation and vehicle secured, perform the authorized EGR system analysis. Record commanded and actual valve position, EGR differential pressure, EGR temperature and applicable turbo response. Use the specified operating conditions. Distinguish valve movement, actual flow and measurement plausibility.",
+ firstResult:"Valve response or physical EGR flow abnormal",firstTitle:"Isolate EGR valve response or restricted flow",first:"Use the applicable flow-test evidence to distinguish valve movement from a restriction in the cooler or flow passages. Inspect only with the engine safely shut down and cooled as required. Check venturi and sensing passages where applicable. Do not replace a cooler or valve from P0401 alone.",
+ secondResult:"Valve and physical flow response normal; feedback implausible",secondTitle:"Check EGR differential pressure and temperature feedback",second:"Inspect applicable sensing tubes and ports for obstruction, moisture or damage. Compare readings with the authorized reference test; confirm sensor technology and circuit integrity before replacing a sensor. Check current software/service information for false-code concerns.",
+ repair:"Correct the proven valve, flow restriction, sensing-path, circuit or separately confirmed calibration issue using current OEM service information. Do not disable or bypass EGR.",
+ retestTitle:"Repeat EGR system analysis",retest:"Repeat the applicable original test and operating conditions. Compare before/after valve response and flow evidence; capture a fresh scan.",
+ verify:"Verify EGR monitor completion and the original complaint under approved conditions. Keep unresolved faults open.",
+ sourceTitle:"Mack/Volvo EGR system analysis references",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",sourceReference:"June 2023 EMS improvement list; K52535491 (2019) describes earlier VGT-specific flow/valve/feedback diagnosis.",applicability:"Confirm actual engine and software. Historical K52535491 applies to specified US10–US17 VGT MP7/MP8 and Volvo 11L/13L configurations; Mack FSB 293-027 has narrow 2010–2013 build scope. Do not reuse historical numerical limits universally."
+});
+addProfile(["P040100","P0401"],egr,"egr","EGR flow insufficient");
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},
@@ -244,8 +255,9 @@ const profiles={
  P117900:{system:"electrical",subsystem:"pto_start_inhibit",steps:pto,title:"Starter inhibited — PTO active",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P117900 PTO-related starter deactivation, printed page 117.",applicability:"Confirm the actual chassis, PTO equipment, interlock logic and current service procedure."}
 };
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
- if(!/\bmack\b/i.test(manufacturer))return null;
- const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),p=profiles[code]||nextProfiles[code];
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code)))return null;
+ const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
  return {...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions}}))};
 }
