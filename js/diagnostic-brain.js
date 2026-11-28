@@ -1123,8 +1123,8 @@ function powertrainRecommendation(record, steps) {
       if(!noneReturned) return {stepId:"p205b_cycle",reason:"The final selection says no yellow faults returned, but the recorded repeat-test result reports an active/confirmed yellow fault.",action:"Reconcile the final selection with the fresh scan and repeat-test record. Do not suppress a returned active/confirmed fault.",state:"hold"};
       return {
         stepId:step.id,title:"No UQLS replacement indicated",reason:"None of the nine listed yellow UQLS faults returned active after the prescribed repeat test.",
-        action:"Do not replace the UQLS under this procedure. Save the final scan report and release/continue service according to the shop's verification process.",
-        state:"review"
+        action:"Do not replace the UQLS under this procedure. Save the final scan report and continue service according to the shop's verification process.",
+        state:"review",verificationEligible:false
       };
     }
     if(/uncertain|another fault/.test(choice)) return hold(
