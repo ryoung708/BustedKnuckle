@@ -1196,6 +1196,7 @@ export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {})
     recommendation:recommendation ? {
       stepId:recommendation.stepId,stepTitle:recommendation.title || current?.title || recommendation.stepId,
       reason:recommendation.reason,action:recommendation.action,state:recommendation.state || "next",
+      ...(typeof recommendation.verificationEligible==="boolean"?{verificationEligible:recommendation.verificationEligible}:{}),
       explanation:recommendationContext.explanation,latestFinding:recommendationContext.latestFinding,
       evidenceTrail:recommendationContext.evidenceTrail
     } : null,
