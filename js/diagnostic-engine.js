@@ -1,3 +1,4 @@
+import {faultEntryKey,scopeFaultEvidence} from "./fault-evidence-scope.js";
 // IronKnuckle Diagnostic Engine v1
 // Evidence-first workflow rules. This module never declares a component failed from
 // a single reading; vehicle-specific specifications and topology must be verified.
@@ -188,7 +189,7 @@ export function createSession(input={}) {
 export function recordStep(session, stepIndex, payload={}) {
   const flow=workflows[session.workflowId];
   if(!flow || !flow.steps[stepIndex]) throw new Error("Unknown diagnostic step.");
-  const stepId=flow.steps[stepIndex].id;
+  const stepId=faultEntryKey(session,flow.steps[stepIndex].id);
   const previous=session.entries[stepId]||{};
   session.entries[stepId] = {
     ...previous,
@@ -208,6 +209,7 @@ export function recordStep(session, stepIndex, payload={}) {
 export function evaluateSession(session) {
   const flow=workflows[session.workflowId];
   if(!flow) return {status:"incomplete",headline:"Workflow unavailable",nextActions:["Select a supported workflow."],cautions:[]};
+  session=scopeFaultEvidence(session,flow.steps);
   const completed=flow.steps.filter(step=>session.entries[step.id]?.choice);
   const requiredSteps=flow.steps.filter(step=>!step.optional);
   const completedRequired=requiredSteps.filter(step=>session.entries[step.id]?.choice);
