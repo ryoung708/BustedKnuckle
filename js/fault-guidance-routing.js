@@ -13,7 +13,7 @@ function classifyDescription(value){
  if(/\b(?:engine oil|lubrication|oil pressure)\b/.test(text))return "lubrication";
  if(/\b(?:engine coolant|coolant|cooling system)\b/.test(text))return "cooling";
  if(/\b(?:brake (?:application |air |sensing )?pressure|brake air|air brake|braking|brake system|abs|anti.?lock brake)\b/.test(text))return "braking";
- if(/\b(?:boost|turbo|intake|air flow|airflow|manifold)\b/.test(text))return "air_boost";
+ if(/\b(?:boost|underboost|overboost|turbo|turbocharger|supercharger|intake|air flow|airflow|manifold)\b/.test(text))return "air_boost";
  if(/\b(?:circuit|open circuit|short|voltage|electrical|sensor|battery potential|alternator current)\b/.test(text))return "electrical";
  return "general";
 }
