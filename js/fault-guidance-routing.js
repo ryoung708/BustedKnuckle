@@ -19,7 +19,8 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  const catalogSystem=classifyDescription(catalog.description);
  const suppliedSystem=classifyDescription(fault.description);
  const knownDefPressure=/^P20E8(?:[-_ ]?[0-9A-F]{2})?$/i.test(code);
- let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem;
+ const knownNetwork=/^(?:SPN\s*63[89](?:\s|$|\/)|U0[0-9A-F]{3}(?:[-_ ]?[0-9A-F]{2})?$)/i.test(code);
+ let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
  const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
  if(conflict)system="general";
  return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,subsystem:system==="aftertreatment"&&(knownDefPressure||/\b(?:reductant|def|diesel exhaust fluid)\b.*\bpressure\b/i.test(description))?"def_pressure":""};
