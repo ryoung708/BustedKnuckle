@@ -29,9 +29,9 @@
     {
       "key": "P0401_00",
       "code": "P0401-00",
-      "definitionFingerprint": "7da2acb5",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "17454171",
+      "status": "triaged",
+      "scope": "Corrected using Mack/Volvo public EMS reference and Mack FSB 293-027",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -46,9 +46,9 @@
           "emissions": "ghg17_plus"
         }
       ],
-      "structuredCodeOverlap": false,
+      "structuredCodeOverlap": true,
       "priority": "P0",
-      "finding": "Prototype PM-sensor definition conflicts with existing standardized P0401 EGR-flow reference; exact OEM suffix requires independent confirmation."
+      "finding": "Removed incorrect PM sensor definition and replacement recommendation; SPN 2659 FMI 18 is historical equivalent per FSB 293-027."
     },
     {
       "key": "P0201_00",
