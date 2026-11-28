@@ -3,17 +3,18 @@ import { interpretFaultCode } from "./fault-interpreter.js";
 // Identify the affected subsystem before interpreting the failure mode.
 // Pressure, low, intermittent and sensor alone do not identify a subsystem.
 function classifyDescription(value){
- const text=String(value||"").toLowerCase();
+ const text=String(value||"").toLowerCase().replace(/[-–—]/g," ");
  if(/\b(?:reductant|def|diesel exhaust fluid|doser|dosing|scr|nox|dpf|soot|after.?treatment|catalyst|particulate filter|exhaust gas temperature|egt)\b/.test(text))return "aftertreatment";
  if(/\b(?:fuel|fuel rail|common rail|rail pressure|injector)\b/.test(text)&&/\b(?:pressure|supply|delivery|pump|rail|metering)\b/.test(text))return "fuel_supply";
- if(/\b(?:wheel speed|abs|anti.?lock brake)\b/.test(text))return "wheel_speed";
- if(/\b(?:lost communication|data link|network communication|message timeout|abnormal update rate|communication fault)\b/.test(text))return "network";
+ if(/\b(?:lost communication|data link|network communication|message timeout|invalid data received from|communication fault)\b/.test(text))return "network";
+ if(/\bwheel speed\b/.test(text)&&!/\bwheel based vehicle speed\b/.test(text))return "wheel_speed";
+ if(/\b(?:engine|compression) brake\b|\bvcb\b/.test(text))return "general";
+ if(/\b(?:transmission|gearbox|clutch|drivetrain)\b/.test(text))return "drivetrain";
  if(/\b(?:engine oil|lubrication|oil pressure)\b/.test(text))return "lubrication";
  if(/\b(?:engine coolant|coolant|cooling system)\b/.test(text))return "cooling";
- if(/\b(?:transmission|gearbox|clutch|drivetrain)\b/.test(text))return "drivetrain";
- if(/\b(?:brake pressure|brake air|air brake|braking|brake system)\b/.test(text))return "braking";
+ if(/\b(?:brake (?:application |air |sensing )?pressure|brake air|air brake|braking|brake system|abs|anti.?lock brake)\b/.test(text))return "braking";
  if(/\b(?:boost|turbo|intake|air flow|airflow|manifold)\b/.test(text))return "air_boost";
- if(/\b(?:circuit|open circuit|short|voltage|electrical|sensor)\b/.test(text))return "electrical";
+ if(/\b(?:circuit|open circuit|short|voltage|electrical|sensor|battery potential|alternator current)\b/.test(text))return "electrical";
  return "general";
 }
 export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
