@@ -4,6 +4,7 @@ import { interpretFaultCode } from "./fault-interpreter.js";
 // Pressure, low, intermittent and sensor alone do not identify a subsystem.
 function classifyDescription(value){
  const text=String(value||"").toLowerCase().replace(/[-–—]/g," ");
+ if(/\b(?:egr|exhaust gas recirculation)\b/.test(text))return "egr";
  if(/\b(?:reductant|def|diesel exhaust fluid|doser|dosing|scr|nox|dpf|soot|after.?treatment|catalyst|particulate filter|exhaust gas temperature|egt)\b/.test(text))return "aftertreatment";
  if(/\b(?:fuel|fuel rail|common rail|rail pressure|injector)\b/.test(text)&&/\b(?:pressure|supply|delivery|pump|rail|metering)\b/.test(text))return "fuel_supply";
  if(/\b(?:lost communication|data link|network communication|message timeout|invalid data received from|communication fault)\b/.test(text))return "network";
@@ -27,7 +28,7 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  const knownDefPressure=/^P20E8(?:[-_ ]?00)?$/i.test(code);
  const knownNetwork=/^(?:SPN\s*63[89](?:\s|$|\/)|U0[0-9A-F]{3}(?:[-_ ]?[0-9A-F]{2})?$)/i.test(code);
  let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
- const conflict=catalog.status==="prototype-conflict"||(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
+ const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
  if(conflict)system="general";
  const failureMode=/\b(?:open circuit|circuit open|circuit\/open|short circuit|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range[\/ ](?:or )?performance|rationality)\b/i.test(definition)?"plausibility":/\bcircuit\b/i.test(definition)?"electrical":"unconfirmed";
  return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,failureMode,fuelArchitecture:system==="fuel_supply"?(/\b(?:common rail|fuel rail|rail pressure)\b/i.test(definition)?"rail":/\b(?:low[ -]pressure fuel|fuel delivery pressure|fuel supply pressure)\b/i.test(definition)?"low_side":"unknown"):"",subsystem:system==="aftertreatment"&&(knownDefPressure||(/\b(?:reductant|def|diesel exhaust fluid)(?: (?:supply|delivery|pump))? pressure\b/i.test(description)&&!/\b(?:sensor|circuit|air[ -]pressure)\b/i.test(description)))?"def_pressure":""};
