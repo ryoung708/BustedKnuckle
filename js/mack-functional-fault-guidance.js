@@ -60,7 +60,7 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const retest=step.id.includes("level_")?picked("level_retest","Level agrees and original warning condition resolved"):step.id.includes("ecu_")?picked("ecu_retest","Original voltage fault corrected; loaded tests pass"):picked("pto_retest","PTO status correct and normal start restored");
  if(route==="review-repair"||route==="review-condition"){
   if(!retest||(route==="review-repair"?!corrected:!normalCorrection))return hold("Record the supported correction and successful repeat test before closing.");
-  return {stepId:step.id,state:"review",reason:route==="review-repair"?"Repair and retest documented.":"Normal operating condition restored; no component failure proven.",action:route==="review-repair"?"Record cause, repair and before/after evidence.":"Record the resolved condition without marking a component repair verified."};
+  return {stepId:step.id,state:"review",verificationEligible:route==="review-repair",reason:route==="review-repair"?"Repair and retest documented.":"Normal operating condition restored; no component failure proven.",action:route==="review-repair"?"Record cause, repair and before/after evidence.":"Record the resolved condition without marking a component repair verified."};
  }
  if(route.endsWith("_verify")&&!corrected&&!normalCorrection)return hold("No correction has been recorded. Establish the cause or normal operating condition before verification.");
  const target=steps.find(s=>s.id==="functional_"+route);
