@@ -118,7 +118,7 @@ try{
    await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513, P203F00, P114500, P056200, P117900, SPN789FMI9, SPN790FMI9, SPN792FMI7, U041500, U010087, P114000, P106063, P105594");
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
-   const openFault=async code=>{const drawer=page.locator("#work .ik-case-context");if(!await drawer.evaluate(el=>el.open))await drawer.locator("> summary").click();await page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();};
+   const openFault=async code=>{const drawer=page.locator("#work .ik-case-context");if(!await drawer.evaluate(el=>el.open))await drawer.locator(":scope > summary").click();await page.locator(".case-fault-row").filter({hasText:code}).getByRole("button",{name:"OPEN",exact:true}).click();};
    await openFault("P0299");
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Establish when the fault sets/i);
    await dcc("Only under load",/Inspect air and exhaust path/i);
@@ -245,7 +245,7 @@ try{
     ["P008700",/Compare requested and actual rail pressure/i,"Low-side supply passes but rail pressure or feedback abnormal",/Isolate rail pressure control/i]
    ]){
     // PSID10 is also a prefix of PSID104; match the exact displayed code.
-    const drawer=page.locator("#work .ik-case-context");if(!await drawer.evaluate(el=>el.open))await drawer.locator("> summary").click();
+    const drawer=page.locator("#work .ik-case-context");if(!await drawer.evaluate(el=>el.open))await drawer.locator(":scope > summary").click();
     const row=page.locator(".case-fault-row").filter({has:page.getByText(code,{exact:true})});
     await row.getByRole("button",{name:"OPEN",exact:true}).click();
     await dcc("Applicable definition and test procedure confirmed",heading);
@@ -317,6 +317,8 @@ try{
    await openFault("P208064");
    assert.equal(await page.locator(".ik-case-tools").evaluate(el=>el.open),false);
    assert.equal(await page.locator("#work .ik-case-context").evaluate(el=>el.open),false);
+   assert.equal(await page.locator(".hero").isVisible(),false);
+   assert.ok(await page.locator("#work .step-focus:not(#fault-research) h2").evaluate(el=>el.getBoundingClientRect().top-document.querySelector("#work").getBoundingClientRect().top<360),"Current test heading must be near the start of the active workspace");
    await page.locator("#work .ik-case-context > summary").click();
    const faultRow=page.locator(".case-fault-row").filter({has:page.getByText("P208064",{exact:true})});
    assert.ok(await faultRow.locator("strong").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1&&el.scrollWidth<=el.clientWidth+1;}),"Fault code must fit on one line");
@@ -325,6 +327,7 @@ try{
    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/EGT sensor 1/i);
    await page.locator("#egt_ambient").fill("68");await page.locator("#egt_sensor1").fill("86");await page.locator("#egt_comparison").fill("70");
    await page.locator("#egtComparisonSensor").fill("EGT 2");
+   await page.locator("#egtReferenceCondition").fill("Synthetic reference condition");
    assert.match(await page.locator("#egtDifferences").innerText(),/18.0°F/);
    await page.locator("#egtUnit").selectOption("C");
    assert.equal(await page.locator("#egt_sensor1").inputValue(),"30");
@@ -332,7 +335,7 @@ try{
    await screen("dcc-P208064",".ik-egt-readings");
    await dcc("Confirmed fault or abnormal EGT response requires physical testing",/Isolate sensor location/i);
    const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.temperatureComparison).filter(Boolean));
-   assert.ok(stored.some(m=>m.unit==="C"&&m.sensor1===30&&m.ambient===20&&m.comparisonSensor==="EGT 2"),"Structured readings must persist with their original stage");
+   assert.ok(stored.some(m=>m.unit==="C"&&m.sensor1===30&&m.ambient===20&&m.comparisonSensor==="EGT 2"&&m.referenceCondition==="Synthetic reference condition"),"Structured readings must persist with their original stage");
    assert.equal(errors.length,0,errors.join("\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
