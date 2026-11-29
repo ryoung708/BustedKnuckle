@@ -273,7 +273,10 @@ try{
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
     await openFault("P040100");
     assert.equal(await page.locator(".ik-source-details").evaluate(el=>el.open),false);
-    assert.ok(await page.locator(".ik-action-list").isVisible());
+    assert.ok(await page.locator(".ik-action-list").first().isVisible());
+    assert.ok(await page.locator(".ik-step-reference").isVisible());
+    await page.locator(".ik-source-details > summary").click();
+    await page.locator(".ik-source-details > summary").click();
     assert.ok(await page.locator("#next").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".case-summary"))&Node.DOCUMENT_POSITION_FOLLOWING)));
     await dcc("Applicable definition and test procedure confirmed",/Compare EGR command/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/EGR valve/i);
