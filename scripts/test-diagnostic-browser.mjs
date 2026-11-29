@@ -272,6 +272,35 @@ try{
     await page.locator("#intakeFaultCodes").fill("P040100");
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
     await openFault("P040100");
+    assert.equal(await page.locator(".ik-source-details").evaluate(el=>el.open),false);
+    assert.ok(await page.locator(".ik-action-list").first().isVisible());
+    assert.ok(await page.locator(".ik-step-reference").isVisible());
+    await page.locator(".ik-source-details > summary").click();
+    if(make==="Mack"){
+     // Exercise an actual late source response while unsaved results are on screen.
+     let finishSearch,notifyStarted;
+     const pending=new Promise(resolve=>{finishSearch=resolve;});
+     const started=new Promise(resolve=>{notifyStarted=resolve;});
+     await page.route("**/public-oem-search",async route=>{
+      const headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type"};
+      if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+      notifyStarted();await pending;
+      return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({results:[],searchStatus:"no-results",searchedAt:new Date().toISOString()})});
+     });
+     await page.locator("#retryFaultSourceSearch").click();
+     await started;
+     await page.getByText("Add measurements (optional)",{exact:true}).click();
+     await page.locator("#measurements").fill("Unsaved EGR reading");
+     await page.getByLabel("Applicable definition and test procedure confirmed",{exact:true}).check();
+     finishSearch();
+     await page.getByText("The search providers returned no indexed matches. Zero results do not mean no bulletin exists.",{exact:true}).waitFor({state:"visible"});
+     assert.equal(await page.locator("#measurements").inputValue(),"Unsaved EGR reading");
+     assert.equal(await page.getByLabel("Applicable definition and test procedure confirmed",{exact:true}).isChecked(),true);
+     await page.unroute("**/public-oem-search");
+     await page.getByText("Add measurements (optional)",{exact:true}).click();
+    }
+    await page.locator(".ik-source-details > summary").click();
+    assert.ok(await page.locator("#next").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".case-summary"))&Node.DOCUMENT_POSITION_FOLLOWING)));
     await dcc("Applicable definition and test procedure confirmed",/Compare EGR command/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/EGR valve/i);
     await screen("dcc-"+make+"-EGR",".ik-test-visual");
