@@ -51,11 +51,11 @@ export function convertEgtReading(value,from,to){
 export function renderEgtMeasurementPanel(step={},measurements={}){
  if(step.visualType!=="egt1_plausibility"||!["functional_egt_compare","functional_egt_retest"].includes(step.id))return "";
  const data=measurements.temperatureComparison||{},unit=data.unit==="C"?"C":"F";
- return '<section class="ik-egt-readings" aria-label="EGT temperature readings"><h3>Record scan-tool temperatures</h3><p class="small">Use the applicable reference condition. Enter only readings you actually measured.</p><div class="ik-egt-unit"><label for="egtUnit">Temperature unit</label><select id="egtUnit"><option value="F" '+(unit==="F"?"selected":"")+'>°F</option><option value="C" '+(unit==="C"?"selected":"")+'>°C</option></select></div>'+egtFields.map(([id,label])=>'<div class="ik-egt-field"><label for="egt_'+id+'">'+label+'</label><input id="egt_'+id+'" type="number" step="any" inputmode="decimal" value="'+esc(finiteReading(data[id])??"")+'" placeholder="Not measured"></div>').join("")+'<div class="field"><label for="egtComparisonSensor">Comparison sensor ID / location</label><input id="egtComparisonSensor" value="'+esc(data.comparisonSensor||"")+'" placeholder="As shown in scan tool"></div><div id="egtDifferences" class="ik-egt-differences" aria-live="polite"></div><p class="small">Differences are not an automatic pass/fail. Use the current OEM tolerance and test conditions.</p></section>';
+ return '<section class="ik-egt-readings" aria-label="EGT temperature readings"><h3>Record scan-tool temperatures</h3><p class="small">Use the applicable reference condition. Enter only readings you actually measured.</p><div class="ik-egt-unit"><label for="egtUnit">Temperature unit</label><select id="egtUnit"><option value="F" '+(unit==="F"?"selected":"")+'>°F</option><option value="C" '+(unit==="C"?"selected":"")+'>°C</option></select></div>'+egtFields.map(([id,label])=>'<div class="ik-egt-field"><label for="egt_'+id+'">'+label+'</label><input id="egt_'+id+'" type="number" step="any" inputmode="decimal" value="'+esc(finiteReading(data[id])??"")+'" placeholder="Not measured"></div>').join("")+'<div class="field"><label for="egtComparisonSensor">Comparison sensor ID / location</label><input id="egtComparisonSensor" value="'+esc(data.comparisonSensor||"")+'" placeholder="As shown in scan tool"></div><div class="field"><label for="egtReferenceCondition">Reference test condition / OEM specification used</label><input id="egtReferenceCondition" value="'+esc(data.referenceCondition||"")+'" placeholder="Cold soak duration, key state, tolerance reference"></div><div id="egtDifferences" class="ik-egt-differences" aria-live="polite"></div><p class="small">Differences are not an automatic pass/fail. Use the current OEM tolerance and test conditions.</p></section>';
 }
 function getEgtValues(root){
  const unit=root.querySelector("#egtUnit");if(!unit)return null;
- return {unit:unit.value,...Object.fromEntries(egtFields.map(([id])=>[id,finiteReading(root.querySelector("#egt_"+id).value)])),comparisonSensor:root.querySelector("#egtComparisonSensor").value.trim()};
+ return {unit:unit.value,...Object.fromEntries(egtFields.map(([id])=>[id,finiteReading(root.querySelector("#egt_"+id).value)])),comparisonSensor:root.querySelector("#egtComparisonSensor").value.trim(),referenceCondition:root.querySelector("#egtReferenceCondition").value.trim()};
 }
 export function bindEgtMeasurementPanel(root){
  const unit=root.querySelector("#egtUnit");if(!unit)return;
@@ -68,10 +68,11 @@ export function bindEgtMeasurementPanel(root){
 }
 export function readEgtMeasurements(root,manual){
  const data=getEgtValues(root);if(!data)return manual;
- if(egtFields.every(([id])=>data[id]===null)&&!data.comparisonSensor)return manual;
+ if(egtFields.every(([id])=>data[id]===null)&&!data.comparisonSensor&&!data.referenceCondition)return manual;
  const original=manual&&typeof manual==="object"&&!Array.isArray(manual)?manual:{actual:String(manual??"")};
  const manualActual=String(original.actual??"");
  const values=egtFields.filter(([id])=>data[id]!==null).map(([id,label])=>label+": "+data[id]+" °"+data.unit);
  if(data.comparisonSensor)values.push("Comparison sensor: "+data.comparisonSensor);
+ if(data.referenceCondition)values.push("Reference condition: "+data.referenceCondition);
  return {...original,manualActual,temperatureComparison:data,actual:[manualActual,values.join("; ")].filter(Boolean).join("\n")};
 }
