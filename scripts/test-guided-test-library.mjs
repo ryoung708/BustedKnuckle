@@ -39,3 +39,8 @@ assert.equal(renderTestVisual({id:"sensor_identity"},"sensor_circuit"),"");
 assert.doesNotMatch(JSON.stringify(getGuidedTest({id:"load"},"general_electrical")),/lamp commanded|command lamp|lamp specification|lamp type/i);
 assert.match(getGuidedTest({id:"load"},"light_inop").conditions,/lamp/i);
 assert.notEqual(getGuidedTest({id:"airfuel"},"engine_power_loss").objective,getGuidedTest({id:"airfuel"},"unknown").objective);
+
+import {actionSentences,renderActionList,renderStepActions} from "../js/diagnostic-presentation.js";
+assert.deepEqual(actionSentences("Measure 0.5 V. Never probe an energized circuit."),["Measure 0.5 V.","Never probe an energized circuit."]);
+assert.match(renderActionList("<script>alert(1)</script>"),/&lt;script&gt;/);
+assert.match(renderStepActions({id:"functional_egr_confirm",visualType:"egr_flow",instruction:"Full original instruction."}),/Full original instruction/);
