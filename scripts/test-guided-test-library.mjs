@@ -44,3 +44,11 @@ import {actionSentences,renderActionList,renderStepActions} from "../js/diagnost
 assert.deepEqual(actionSentences("Measure 0.5 V. Never probe an energized circuit."),["Measure 0.5 V.","Never probe an energized circuit."]);
 assert.match(renderActionList("<script>alert(1)</script>"),/&lt;script&gt;/);
 assert.match(renderStepActions({id:"functional_egr_confirm",visualType:"egr_flow",instruction:"Full original instruction."}),/Full original instruction/);
+
+import {egtTemperatureDifferences,convertEgtReading,renderEgtMeasurementPanel} from "../js/diagnostic-presentation.js";
+assert.deepEqual(egtTemperatureDifferences({ambient:0,sensor1:"10",comparison:""}),{ambient:10,comparison:null});
+assert.deepEqual(egtTemperatureDifferences({ambient:"",sensor1:"",comparison:0}),{ambient:null,comparison:null});
+assert.equal(convertEgtReading(68,"F","C"),"20");
+assert.equal(convertEgtReading("", "F","C"),"");
+assert.equal(renderEgtMeasurementPanel({id:"functional_egt_confirm",visualType:"egt1_plausibility"}),"");
+assert.match(renderEgtMeasurementPanel({id:"functional_egt_compare",visualType:"egt1_plausibility"},{temperatureComparison:{comparisonSensor:"<script>"}}),/&lt;script&gt;/);
