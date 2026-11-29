@@ -62,3 +62,29 @@
 .ik-guided #next,.ik-guided #nextStep{min-height:48px;font-size:15px}
 .ik-guided main{overflow-wrap:anywhere;min-width:0}
 @media(max-width:680px){.ik-guided .guided-test-grid{grid-template-columns:1fr}.ik-guided #next,.ik-guided #nextStep{width:100%}.ik-guided .two{grid-template-columns:1fr}.ik-guided .workspace-head{flex-wrap:wrap}}
+
+/* Diagnostic-first active workspace: case context never competes with the test. */
+.ik-guided.case-active .hero{padding:10px 0 8px}
+.ik-guided.case-active .hero h1{font-size:clamp(17px,2vw,22px);margin:4px 0;line-height:1.2}
+.ik-guided.case-active .hero p,.ik-guided.case-active .hero .beta{display:none}
+.ik-guided .ik-global-safety{margin:6px 0 10px;padding:0 10px}
+.ik-guided .ik-global-safety summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.ik-guided .ik-global-safety p{margin:0 0 10px}
+.ik-guided .ik-vehicle-strip{font-size:13px;color:var(--muted);line-height:1.4;margin-bottom:8px}
+.ik-guided .ik-test-counter{font-size:12px;color:var(--amber);font-weight:800;margin:8px 0}
+.ik-guided .ik-fault-heading{padding:10px 12px;margin:8px 0 12px;background:#0d131a;border-color:var(--line)}
+.ik-guided .ik-fault-heading h2{font-size:20px;margin:2px 0}
+.ik-guided .ik-fault-heading>p{font-size:14px;margin:4px 0 8px}
+.ik-guided .ik-source-details{margin:4px 0 0}
+.ik-guided .ik-source-details>summary{font-size:13px;min-height:44px}
+.ik-guided .ik-action-list{margin:8px 0 4px;padding-left:22px;font-size:15px;line-height:1.5;color:var(--text)}
+.ik-guided .ik-action-list li{padding-left:3px;margin:6px 0}
+.ik-guided .ik-action-list li::marker{color:var(--amber);font-weight:800}
+.ik-guided .ik-primary-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:10px 0 16px}
+.ik-guided .ik-primary-actions .btn{min-height:48px}
+.ik-guided .ik-secondary-actions{margin:12px 0;display:flex;flex-wrap:wrap}
+.ik-guided.case-active .case-summary{margin-top:12px;border-color:var(--line);background:#11171e}
+.ik-guided .ik-case-context{margin:14px 0;border:1px solid var(--line);border-radius:9px;padding:0 10px}
+.ik-guided .ik-test-visual{margin:12px 0}
+.ik-guided .ik-test-visual svg{max-width:560px}
+@media(max-width:680px){.ik-guided.case-active .hero .eyebrow{display:none}.ik-guided.case-active .hero{padding:8px 0}.ik-guided.case-active #work,.ik-guided.case-active #workspace{padding:10px}.ik-guided .ik-action-list{font-size:15px}.ik-guided .ik-primary-actions .primary{width:100%}}
