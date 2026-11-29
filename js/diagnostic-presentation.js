@@ -23,8 +23,55 @@ const egrActions={
  functional_egr_retest:["Repeat the original approved test under comparable conditions.","Record before/after flow evidence, valve response and a fresh scan."],
  functional_egr_verify:["Confirm the EGR monitor completed and the original complaint is resolved.","Keep returning faults or incomplete verification open."]
 };
+const egtActions={
+ functional_egt_confirm:["Save the scan and related EGT codes. Identify sensor 1 from the applicable exhaust layout.","Check emissions and software applicability in OEM references.","Secure the truck. Do not force regeneration."],
+ functional_egt_compare:["Check applicable software and Confirmed DTC status first.","When physical diagnosis is appropriate, cold-soak as specified and record temperatures below.","Compare against the applicable OEM limits; hot exhaust readings need not agree."],
+ functional_egt_first:["Confirm the exact calibration and current OEM software direction.","If directed, have authorized personnel perform the update. Do not replace a sensor for a software issue.","If OEM directs no repair, retain the scan and investigate the actual complaint."],
+ functional_egt_second:["Let the exhaust cool. Confirm sensor identity, placement and connector routing.","Inspect for leakage, terminal damage, heat or chafing.","Use the documented sensor technology and test points. Never resistance-test an energized circuit."],
+ functional_egt_isolate:["Correct only the demonstrated calibration, installation, leakage, harness or sensor defect.","Follow the applicable OEM repair procedure."],
+ functional_egt_retest:["Repeat the approved original test under comparable conditions.","Record fresh temperatures, fault status and any software evidence. Do not force regeneration."],
+ functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
+};
 export function renderStepActions(step={}){
- const short=egrActions[step.id];
- if(!short||step.visualType!=="egr_flow")return renderActionList(step.instruction??step.copy);
+ const short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:null;
+ if(!short)return renderActionList(step.instruction??step.copy);
  return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
+}
+
+const egtFields=[["ambient","Ambient reference"],["sensor1","EGT sensor 1"],["comparison","Comparison EGT sensor"]];
+const finiteReading=value=>value!==null&&value!==undefined&&String(value).trim()!==""&&Number.isFinite(Number(value))?Number(value):null;
+export function egtTemperatureDifferences(values={}){
+ const a=finiteReading(values.ambient),s=finiteReading(values.sensor1),b=finiteReading(values.comparison);
+ return {ambient:a===null||s===null?null:Math.abs(s-a),comparison:b===null||s===null?null:Math.abs(s-b)};
+}
+export function convertEgtReading(value,from,to){
+ const n=finiteReading(value);if(n===null)return "";
+ return String(Number((from===to?n:to==="C"?(n-32)*5/9:n*9/5+32).toFixed(2)));
+}
+export function renderEgtMeasurementPanel(step={},measurements={}){
+ if(step.visualType!=="egt1_plausibility"||!["functional_egt_compare","functional_egt_retest"].includes(step.id))return "";
+ const data=measurements.temperatureComparison||{},unit=data.unit==="C"?"C":"F";
+ return '<section class="ik-egt-readings" aria-label="EGT temperature readings"><h3>Record scan-tool temperatures</h3><p class="small">Use the applicable reference condition. Enter only readings you actually measured.</p><div class="ik-egt-unit"><label for="egtUnit">Temperature unit</label><select id="egtUnit"><option value="F" '+(unit==="F"?"selected":"")+'>°F</option><option value="C" '+(unit==="C"?"selected":"")+'>°C</option></select></div>'+egtFields.map(([id,label])=>'<div class="ik-egt-field"><label for="egt_'+id+'">'+label+'</label><input id="egt_'+id+'" type="number" step="any" inputmode="decimal" value="'+esc(finiteReading(data[id])??"")+'" placeholder="Not measured"></div>').join("")+'<div class="field"><label for="egtComparisonSensor">Comparison sensor ID / location</label><input id="egtComparisonSensor" value="'+esc(data.comparisonSensor||"")+'" placeholder="As shown in scan tool"></div><div id="egtDifferences" class="ik-egt-differences" aria-live="polite"></div><p class="small">Differences are not an automatic pass/fail. Use the current OEM tolerance and test conditions.</p></section>';
+}
+function getEgtValues(root){
+ const unit=root.querySelector("#egtUnit");if(!unit)return null;
+ return {unit:unit.value,...Object.fromEntries(egtFields.map(([id])=>[id,finiteReading(root.querySelector("#egt_"+id).value)])),comparisonSensor:root.querySelector("#egtComparisonSensor").value.trim()};
+}
+export function bindEgtMeasurementPanel(root){
+ const unit=root.querySelector("#egtUnit");if(!unit)return;
+ let previous=unit.value;
+ const refresh=()=>{const data=getEgtValues(root),delta=egtTemperatureDifferences(data),fmt=n=>n===null?"—":n.toFixed(1)+"°"+data.unit;
+ root.querySelector("#egtDifferences").innerHTML='<div><span>Sensor 1 vs. ambient</span><strong>'+fmt(delta.ambient)+'</strong></div><div><span>Sensor 1 vs. comparison</span><strong>'+fmt(delta.comparison)+'</strong></div>';};
+ for(const [id] of egtFields)root.querySelector("#egt_"+id).addEventListener("input",refresh);
+ unit.addEventListener("change",()=>{for(const [id] of egtFields){const input=root.querySelector("#egt_"+id);input.value=convertEgtReading(input.value,previous,unit.value);}previous=unit.value;refresh();});
+ refresh();
+}
+export function readEgtMeasurements(root,manual){
+ const data=getEgtValues(root);if(!data)return manual;
+ if(egtFields.every(([id])=>data[id]===null)&&!data.comparisonSensor)return manual;
+ const original=manual&&typeof manual==="object"&&!Array.isArray(manual)?manual:{actual:String(manual??"")};
+ const manualActual=String(original.actual??"");
+ const values=egtFields.filter(([id])=>data[id]!==null).map(([id,label])=>label+": "+data[id]+" °"+data.unit);
+ if(data.comparisonSensor)values.push("Comparison sensor: "+data.comparisonSensor);
+ return {...original,manualActual,temperatureComparison:data,actual:[manualActual,values.join("; ")].filter(Boolean).join("\n")};
 }
