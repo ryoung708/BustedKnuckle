@@ -1,0 +1,981 @@
+{
+  "version": 1,
+  "scope": "All Mack-tagged structured OEM source rows plus all 20 legacy prototype records in repository; duplicate source records retained. Not an OEM certification or a live private case-vault audit.",
+  "standard": [
+    "Exact code and controller scope",
+    "Actionable test and safety boundary",
+    "Stage-specific readings, conditions and source limits",
+    "Useful original visual; verify actual vehicle layout",
+    "Result-driven routing and repair retest",
+    "Desktop/mobile acceptance",
+    "Independent source and field validation"
+  ],
+  "structured": [
+    {
+      "row": 1,
+      "code": "P204364",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Aftertreatment Reagent Tank Temperature Sensor Stuck, Signal plausibility failure",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 2,
+      "code": "P205C00",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Aftertreatment Reagent Tank Temperature, Short Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 3,
+      "code": "P205A13",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Reductant Tank Temperature Sensor, Open Circuit",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 4,
+      "code": "P206B64",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Reductant Quality Sensor, Range/Performance",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 5,
+      "code": "P206C00",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Reductant Quality Sensor, Short Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 6,
+      "code": "P206A13",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Reductant Quality Sensor, Open Circuit",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 7,
+      "code": "P203C00",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Aftertreatment Reagent Level, Short Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 8,
+      "code": "P203A13",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Reductant Level Sensor \"A\", Open Circuit",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 9,
+      "code": "P205B64",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Reductant Tank Temperature Sensor, Circuit Range/Performance",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "uqls",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 10,
+      "code": "P056200",
+      "controller": "EMS",
+      "description": "ECU battery potential below range",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "ecu",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 11,
+      "code": "P245213",
+      "controller": "EMS / after-treatment",
+      "description": "DPF pressure sensor A circuit open",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "dpf",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 12,
+      "code": "P242A15",
+      "controller": "EMS / after-treatment",
+      "description": "Exhaust gas temperature sensor bank 1 sensor 3 circuit — short to battery or open",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "egtCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 13,
+      "code": "P204713",
+      "controller": "EMS / after-treatment",
+      "description": "Reductant injection valve control circuit open",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "doser",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 14,
+      "code": "SPN790FMI9",
+      "controller": "Brake controller, SA 11",
+      "description": "Wheel speed axle 1 right — abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "wheel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 15,
+      "code": "SPN791FMI9",
+      "controller": "Brake controller, SA 11",
+      "description": "Wheel speed axle 2 left — abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "wheel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 16,
+      "code": "SPN792FMI10",
+      "controller": "Brake controller, SA 11",
+      "description": "Wheel speed axle 2 right — abnormal rate of change",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "wheel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 17,
+      "code": "SPN639FMI2",
+      "controller": "Vehicle network / controller as reported",
+      "description": "SAE J1939 Data Link 1 — data erratic, intermittent or incorrect",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 18,
+      "code": "SPN792FMI7",
+      "controller": "Brake controller, SA 11",
+      "description": "Mechanical system not responding or out of adjustment",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "wheel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 19,
+      "code": "SPN789FMI9",
+      "controller": "Brake controller, SA 11",
+      "description": "Wheel speed axle 1 left — abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "wheel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 20,
+      "code": "P004607",
+      "controller": "EMS",
+      "description": "Turbocharger boost control A — range/performance or mechanical failure",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "turbo",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 21,
+      "code": "P220013",
+      "controller": "EMS / after-treatment",
+      "description": "NOx sensor bank 1 sensor 1 circuit open",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "nox",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 22,
+      "code": "P220513",
+      "controller": "EMS / after-treatment",
+      "description": "NOx sensor gas inlet open circuit",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "nox",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 23,
+      "code": "P203F00",
+      "controller": "EMS / after-treatment",
+      "description": "Reductant level low",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "level",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 24,
+      "code": "P114500",
+      "controller": "EMS / after-treatment",
+      "description": "Reductant level moderately low",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "level",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 25,
+      "code": "P114000",
+      "controller": "EMS",
+      "description": "Volvo Compression Brake (VCB) control oil temperature too low",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "vcb",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 26,
+      "code": "P215A64",
+      "controller": "EMS / vehicle controls",
+      "description": "Vehicle speed / wheel speed correlation — plausibility failure",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "speed",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 27,
+      "code": "P256000",
+      "controller": "EMS",
+      "description": "Engine coolant level low",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "coolant",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 28,
+      "code": "U041500",
+      "controller": "VECU / vehicle controls",
+      "description": "Invalid data received from ABS control module",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 29,
+      "code": "P050700",
+      "controller": "EMS",
+      "description": "Idle RPM higher than expected",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "idle",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 30,
+      "code": "P117900",
+      "controller": "EMS / vehicle controls",
+      "description": "Starter motor deactivated — PTO active",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "pto",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 31,
+      "code": "PID84FMI9",
+      "controller": "MID 140",
+      "description": "Vehicle speed — abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 32,
+      "code": "PSID40FMI7",
+      "controller": "LCM",
+      "description": "Steering wheel button — mechanical system not responding properly",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "input",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 33,
+      "code": "PSID104",
+      "controller": "LCM",
+      "description": "Washer pump current below normal / open circuit",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "load",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 34,
+      "code": "PSID10",
+      "controller": "LCM",
+      "description": "Left brake lamp current above normal / grounded circuit",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "load",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 35,
+      "code": "PSID4FMI3",
+      "controller": "LCM",
+      "description": "Right low-beam voltage above normal / shorted to high voltage",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "load",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 36,
+      "code": "U010087",
+      "controller": "VECU",
+      "description": "Lost communication with EMS / missing message",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 37,
+      "code": "U104407",
+      "controller": "VECU",
+      "description": "Cruise control panel — mechanical failure",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "input",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 38,
+      "code": "P100D62",
+      "controller": "VECU",
+      "description": "Brake source signal — implausible compare failure",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "brakeSource",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 39,
+      "code": "PSID14FMI3",
+      "controller": "LCM",
+      "description": "Right-front turn signal lamp voltage above normal / shorted to high voltage",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "load",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 40,
+      "code": "P114000",
+      "controller": "EMS",
+      "description": "Mack/Volvo Compression Brake (VCB) Control Oil Temperature Too Low, No additional information",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "vcb",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 41,
+      "code": "P008A00",
+      "controller": "EMS",
+      "description": "Low Pressure Fuel System Pressure - Too Low, No additional information",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "lowFuel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 42,
+      "code": "P008700",
+      "controller": "EMS",
+      "description": "Fuel Rail/System Pressure - Too Low Bank 1, No additional information",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "rail",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 43,
+      "code": "P016F00",
+      "controller": "EMS",
+      "description": "Closed Loop Fuel Pressure Control At Limit - Pressure Too Low",
+      "definitionConfidence": "public-oem-reference",
+      "measurementProfile": "p016f",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 44,
+      "code": "P117900",
+      "controller": "EMS",
+      "description": "Starter Motor Deactivated - PTO Active, No additional information",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "pto",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 45,
+      "code": "PSID201FMI9",
+      "controller": "Gear Selector ECU (MID 223)",
+      "description": "Data link, MID144, FMI 9: Abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 46,
+      "code": "PSID204FMI9",
+      "controller": "Light Control Module (MID 216)",
+      "description": "Data link, MID136, FMI 9: Abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 47,
+      "code": "PSID33FMI12",
+      "controller": "Light Control Module (MID 216)",
+      "description": "Switch, high or low beam control, FMI 12: Faulty device or component",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "input",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 48,
+      "code": "P106063",
+      "controller": "Transmission ECU (TECU)",
+      "description": "Clutch Plate Load, Circuit/component protection time-out",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "clutch",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 49,
+      "code": "P105594",
+      "controller": "Transmission ECU (TECU)",
+      "description": "Brake Switch Status, Unexpected operation",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "brake",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 50,
+      "code": "SID244FMI12",
+      "controller": "Vehicle ECU (MID 144)",
+      "description": "CC enable switch, FMI 12: Faulty device or component",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "input",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 51,
+      "code": "PPID1592FMI12",
+      "controller": "Vehicle ECU (MID 144)",
+      "description": "Cruise Control panel, FMI 12: Faulty device or component",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "input",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 52,
+      "code": "PSID230FMI9",
+      "controller": "Vehicle ECU (MID 144)",
+      "description": "Critical MSW Error or Improper Shutdown, FMI 9: Abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "shutdown",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 53,
+      "code": "P040100",
+      "controller": "Engine control module (EMS)",
+      "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "egr",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 55,
+      "code": "P208064",
+      "controller": "EMS / verify reporting controller",
+      "description": "Exhaust gas temperature sensor circuit range/performance, bank 1 sensor 1 — signal plausibility failure",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "egt",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    }
+  ],
+  "legacy": [
+    {
+      "key": "P205B_64",
+      "code": "P205B-64",
+      "definitionFingerprint": "66ff38f5",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Prototype shorted-low wording differs from source-referenced Mack plausibility definition; structured scoped record takes precedence."
+    },
+    {
+      "key": "P0401_00",
+      "code": "P0401-00",
+      "definitionFingerprint": "17454171",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Removed incorrect PM sensor definition and replacement recommendation; SPN 2659 FMI 18 is historical equivalent per FSB 293-027."
+    },
+    {
+      "key": "P0201_00",
+      "code": "P0201-00",
+      "definitionFingerprint": "2c3f24e6",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P226E_00",
+      "code": "P226E-00",
+      "definitionFingerprint": "5f8ecf96",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P0046_00",
+      "code": "P0046-00",
+      "definitionFingerprint": "f7e56561",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P228F_00",
+      "code": "P228F-00",
+      "definitionFingerprint": "415e7435",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P20AA_00",
+      "code": "P20AA-00",
+      "definitionFingerprint": "fe74ecfa",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P1026_00",
+      "code": "P1026-00",
+      "definitionFingerprint": "07e43bfa",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P1031_00",
+      "code": "P1031-00",
+      "definitionFingerprint": "a71bd203",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P204B_00",
+      "code": "P204B-00",
+      "definitionFingerprint": "6d238e74",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P1496_00",
+      "code": "P1496-00",
+      "definitionFingerprint": "87f86ece",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P2080_00",
+      "code": "P2080-00",
+      "definitionFingerprint": "ec2f66e1",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P0108_00",
+      "code": "P0108-00",
+      "definitionFingerprint": "f342cb14",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp7",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P205C_00",
+      "code": "P205C-00",
+      "definitionFingerprint": "447dc014",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P0263_00",
+      "code": "P0263-00",
+      "definitionFingerprint": "71c3d0e3",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P102A_00",
+      "code": "P102A-00",
+      "definitionFingerprint": "8995e54a",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P24A4_00",
+      "code": "P24A4-00",
+      "definitionFingerprint": "01711436",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P20E8_00",
+      "code": "P20E8-00",
+      "definitionFingerprint": "3188efa3",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        },
+        {
+          "engine": "mack_mp10",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "P0117_00",
+      "code": "P0117-00",
+      "definitionFingerprint": "a5cd1dc0",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "ghg17_plus"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    },
+    {
+      "key": "SPN_4364_FMI_18",
+      "code": "N/A",
+      "definitionFingerprint": "b4dfaed9",
+      "manifestReferences": [
+        {
+          "engine": "mack_mp8",
+          "emissions": "us10_us14"
+        }
+      ],
+      "status": "unverified-definition-review-required",
+      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+    }
+  ]
+}
