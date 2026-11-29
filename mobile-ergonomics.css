@@ -128,3 +128,5 @@
  .ik-guided.case-active .choice{padding:10px;font-size:15px;line-height:1.35}
  .ik-guided.case-active .details-card>summary{letter-spacing:.02em;font-size:13px;line-height:1.4}
 }
+
+@media(max-width:680px){.ik-guided.case-active #fault-research>.eyebrow{display:none}.ik-guided.case-active .ik-fault-heading>p{margin-bottom:5px}.ik-guided.case-active .stephead{margin-bottom:6px}.ik-guided.case-active .ik-source-details>summary{min-height:44px}.ik-guided.case-active .ik-nav-menu[open]{max-width:50%}.ik-guided.case-active .ik-nav-links{flex-direction:column}.ik-guided .ik-egt-unit label,.ik-guided .ik-egt-field label{line-height:1.35}}
