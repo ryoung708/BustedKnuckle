@@ -11,6 +11,7 @@ const f=(id,label,unit)=>({id,label,unit});
 const volts=(id,label)=>f(id,label,"V");
 const drop=(id,label)=>f(id,label,"V");
 const profiles={
+ electronic_actuator:{actuator_integrated:[volts("supply","Supply at documented actuator points"),volts("return","Return measurement (specified method)")],actuator_direct:[volts("supply","Documented supply voltage"),volts("control","Control voltage only where specified"),f("coilResistance","Isolated passive coil resistance only if specified","Ω")],actuator_external_isolate:[volts("supply","Documented supply voltage"),volts("return","Return measurement (specified method)")]},
  smart_sensor:{smart_supply:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")],smart_supply_isolate:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")]},
  sensor_circuit:{
  sensor_supply:[volts("supply","Supply to documented return"),volts("return","Return measurement (specified method)")],
@@ -76,6 +77,6 @@ export function bindElectricalReadings(root,workflow,step,onSave){
 }
 
 export function electricalEvidenceSummary(evidence){
- const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:"Bus resistance"};
- return Object.entries(evidence?.values||{}).filter(([k,v])=>Object.hasOwn(labels,k)&&typeof v==="number"&&Number.isFinite(v)).map(([k,v])=>labels[k]+": "+v+" "+(k==="resistance"?"Ω":"V")).join("; ");
+ const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:"Bus resistance",coilResistance:"Isolated coil resistance"};
+ return Object.entries(evidence?.values||{}).filter(([k,v])=>Object.hasOwn(labels,k)&&typeof v==="number"&&Number.isFinite(v)).map(([k,v])=>labels[k]+": "+v+" "+(["resistance","coilResistance"].includes(k)?"Ω":"V")).join("; ");
 }
