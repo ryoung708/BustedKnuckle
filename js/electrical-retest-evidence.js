@@ -1,7 +1,7 @@
 import {electricalReadingFields} from "./electrical-measurement-evidence.js";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number=x=>String(x??"").trim()!==""&&Number.isFinite(Number(x))?Number(x):null;
-const terminal={sensor_circuit:"sensor_review",smart_sensor:"smart_verify",starting_system:"start_verify",power_loss:"verify",j1939_network:"verify",light_inop:"verify",general_electrical:"verify"};
+const terminal={sensor_circuit:"sensor_review",smart_sensor:"smart_verify",electronic_actuator:"actuator_verify",starting_system:"start_verify",power_loss:"verify",j1939_network:"verify",light_inop:"verify",general_electrical:"verify"};
 export function retestCandidates(record,steps,current){
  if(terminal[record?.workflowId]!==current?.id)return [];
  return steps.filter(s=>s.id!==current.id).flatMap(s=>{
