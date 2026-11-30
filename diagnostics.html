@@ -271,6 +271,8 @@ $("work").addEventListener("click",async event=>{
  }
 });
 function correctLegacyEgrDefinition(fault,vehicle){
+ if(fault&&/\bmack\b/i.test(vehicle?.make||"")){const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");const old=String(fault.description||"");if((code==="P24A400"&&/particulate matter|PM\s+sensor/i.test(old))||(code==="P205B64"&&/shorted? low|signal missing/i.test(old))){const corrected=interpretFaultCode(vehicle.make+" "+fault.code);if(corrected.status==="source-referenced"){fault.previousDefinition||=old;Object.assign(fault,{description:corrected.description,confidence:corrected.confidence,source:corrected.source,sourceUrl:corrected.sourceUrl});}}}
+
  if(!fault||!/\b(?:mack|volvo)\b/i.test(vehicle?.make||"")||String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")!=="P040100"||!/particulate matter.*sensor/i.test(fault.description||""))return;
  const corrected=interpretFaultCode(vehicle.make+" "+fault.code);if(corrected.status!=="source-referenced")return;
  fault.previousDefinition||=fault.description;Object.assign(fault,{description:corrected.description,confidence:corrected.confidence,source:corrected.source,sourceUrl:corrected.sourceUrl});
