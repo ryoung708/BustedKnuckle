@@ -76,5 +76,6 @@ assert.match(JSON.stringify(focus),/P0117-00/);
 assert.equal(isValidHandoff({...focus,focus:{...focus.focus,workflow:"light_inop"}},"wiringhound",1001),false);
 assert.equal(createFocusedDiagnosticHandoff(focusedCase,{id:"functional_mapHigh_compare"},1000),null);
 assert.equal(focusedWiringTarget({make:"Volvo"},{code:"P010800"},{id:"functional_mapHigh_first"}),null);
-assert.equal(focusedWiringTarget({make:"Mack"},{code:"P220013"},{id:"circuit_test"}),null,"Smart NOx sensor must not route to analog sensor testing");
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P220013"},{id:"circuit_test"}).workflow,"smart_sensor","Smart NOx sensor must not route to analog sensor testing");
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P220513"},{id:"circuit_test"}).workflow,"smart_sensor");
 assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004600"},{id:"functional_turbo_first"}),null);
