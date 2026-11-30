@@ -73,3 +73,8 @@ export function bindElectricalReadings(root,workflow,step,onSave){
  panel.addEventListener("input",event=>{if(event.target.id.startsWith("ikLimit")&&event.target.id!=="ikLimitConfirmed")panel.querySelector("#ikLimitConfirmed").checked=false;refresh();});
  panel.addEventListener("change",()=>{refresh();onSave?.();});refresh();
 }
+
+export function electricalEvidenceSummary(evidence){
+ const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:"Bus resistance"};
+ return Object.entries(evidence?.values||{}).filter(([k,v])=>Object.hasOwn(labels,k)&&typeof v==="number"&&Number.isFinite(v)).map(([k,v])=>labels[k]+": "+v+" "+(k==="resistance"?"Ω":"V")).join("; ");
+}
