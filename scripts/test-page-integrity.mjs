@@ -88,7 +88,9 @@ try {
     "Recommendation evidence must retain the measurement-validation caution");
 
   // Fault codes entered on the intake form must be seeded into the first step of the new case.
-  assert.match(diagnostics, /const intakeCodes=\$\("intakeFaultCodes"\)\.value\.split/);
+  assert.match(diagnostics, /const intakeCodes=plan\.codes/);
+  assert.match(diagnostics, /startRecommendedFault/);
+  assert.match(diagnostics, /launchFaultGuidanceFor\(row\.stepId,row\.index\)/);
   assert.match(diagnostics, /active\.entries\[firstStep\.id\]=\{choice:"",measurements:\{\},notes:"Fault codes entered during investigation intake\."/);
   assert.match(diagnostics, /faultCodes:intakeCodes\.map\(code=>\(\{id:/);
 
