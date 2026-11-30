@@ -1189,6 +1189,42 @@
       "source_title": "Mack GDC18-061 and KC-740 / M-258-041A",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10173164-0001.pdf",
       "caution": "Not a standalone catalyst or NOx sensor replacement instruction. Verify DEF quality/delivery, sensor readiness, exhaust integrity and applicable monitor conditions. No automatic SPN 4364 FMI 18 crosswalk."
+    },
+    {
+      "code": "P20DC00",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Stuck Closed",
+      "vehicle_scope": "Mack GR report; published AHI guide covers US10+OBD13 and newer as of December 2021. Confirm actual VIN, installed AHI and current PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo Aftertreatment Hydrocarbon Injector (AHI) Troubleshooting Guide, December 2021, pp. 1–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10206242-0001.pdf",
+      "caution": "Fuel supply and AHI module are the indicated boundaries; not DEF dosing. Confirm active/confirmed status and fuel delivery first; no automatic module or nozzle replacement. Technician-supplied 2021 Mack GR PTT DTC report, exported 2026-11-30; vehicle clock 2021-07-19. Historical case evidence; not current status or universal definition."
+    },
+    {
+      "code": "SPN5891FMI3",
+      "manufacturer": "Mack",
+      "controller": "Transmission #1 (SA 3)",
+      "engine_family": "Confirm transmission model and controller software",
+      "description": "Voltage above normal or shorted to high source",
+      "vehicle_scope": "2021 Mack GR case only; SPN component identity is not established by the supplied report. Confirm exact transmission and OEM SPN definition before electrical testing.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied 2021 Mack GR PTT DTC report, exported 2026-11-30; vehicle clock 2021-07-19. Historical case evidence; not current status or universal definition.",
+      "source_url": "",
+      "caution": "FMI 3 is a failure-mode description, not a component identification. No assumed sensor, actuator, pinout, voltage or resistance specification."
+    },
+    {
+      "code": "PSID200FMI9",
+      "manufacturer": "Mack",
+      "controller": "Vehicle ECU (MID 144)",
+      "engine_family": "Confirm VECU/EMS configuration",
+      "description": "Data link, MID128, FMI 9: Abnormal update rate",
+      "vehicle_scope": "2021 Mack GR report; receiver MID144 and source MID128. Confirm controller software, actual bus and topology for the VIN before tests.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied 2021 Mack GR PTT DTC report, exported 2026-11-30; vehicle clock 2021-07-19. Historical case evidence; not current status or universal definition.",
+      "source_url": "",
+      "caution": "Missing or delayed EMS data does not prove a CAN wiring fault. Verify source ECU supply, local data and actual network type before physical tests."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."

@@ -86,3 +86,8 @@ assert.equal(saved.reviewStatus,"pending-review");
 assert.equal(getFaultSubmissionCount(storage),1);
 assert.match(exportFaultSubmissions(storage),/fault-definition-submissions/);
 console.log("FAULT CATALOG AND SUBMISSION TESTS PASSED");
+
+for(const [input,description] of [["Mack P20DC-00",/Fuel Supply Control Stuck Closed/i],["Mack SPN 5891 FMI 3",/Voltage above normal/i],["Mack PSID 200 FMI 9",/MID128/i]]){const r=interpretFaultCode(input);assert.match(r.description,description,input);assert.ok(["source-referenced","case-derived-unverified"].includes(r.status));}
+assert.equal(interpretFaultCode("Mack 3/5891/3").status,"case-derived-unverified");
+assert.equal(interpretFaultCode("SPN 5891 FMI 3").status,"manufacturer-required");
+assert.notEqual(interpretFaultCode("Mack SPN 5891 FMI 4").status,"case-derived-unverified");

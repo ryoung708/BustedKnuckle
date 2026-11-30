@@ -742,6 +742,42 @@
       "visualReview": "original conceptual SCR test diagram; installed layout unverified",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 63,
+      "code": "P20DC00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Stuck Closed",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiFuel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual boundary diagram added; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 64,
+      "code": "SPN5891FMI3",
+      "controller": "Transmission #1 (SA 3)",
+      "description": "Voltage above normal or shorted to high source",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "transHigh",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual boundary diagram added; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 65,
+      "code": "PSID200FMI9",
+      "controller": "Vehicle ECU (MID 144)",
+      "description": "Data link, MID128, FMI 9: Abnormal update rate",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "network",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual boundary diagram added; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
