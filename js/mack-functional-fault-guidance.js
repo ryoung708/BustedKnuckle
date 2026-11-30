@@ -48,7 +48,7 @@ function focused(prefix,p){
   "Test incomplete or unsafe":stop(missing)
  });
  return [
- stage(id("confirm"),p.confirmTitle,p.confirm,p.visual,{"Applicable definition and test procedure confirmed":id("compare"),"Definition, configuration or safe setup uncertain":stop(missing)}),
+ stage(id("confirm"),p.confirmTitle,p.confirm,p.confirmVisual||p.visual,p.initialFindings||{"Applicable definition and test procedure confirmed":id("compare"),"Definition, configuration or safe setup uncertain":stop(missing)}),
  check,
  stage(id("first"),p.firstTitle,p.first,p.firstVisual||p.visual,{"Defect identified by applicable tests":id("isolate"),"First boundary passes; second boundary needs testing":id("second"),"Cause unresolved or test incomplete":stop(missing)},{optional:true}),
  stage(id("second"),p.secondTitle,p.second,p.secondVisual||p.visual,{"Defect identified by applicable tests":id("isolate"),"Cause remains unresolved":stop("Continue applicable OEM pinpoint testing; do not infer a failed component."),"Test incomplete":stop(missing)},{optional:true}),
@@ -208,8 +208,10 @@ const shutdown=candidate("electrical","ecu_shutdown_event","network_message","EC
 });
 function fuelProfile(rail){
  return candidate("fuel_supply",rail?"rail_pressure":"low_side_pressure","fuel_pressure_boundary","fuel-pressure",rail?"rail pressure":"fuel supply pressure",{
- confirmTitle:rail?"Confirm rail-pressure fault and common-rail architecture":"Confirm low-pressure fuel supply fault",
- confirm:"Confirm exact EMS code, fuel architecture, related fault status and applicable engine procedure. If P016F00/P009B13 or another OEM-directed priority fault is present, review its specific guidance first. Never loosen pressurized fuel lines.",
+ confirmTitle:rail?"Confirm rail-pressure fault and common-rail architecture":"Inspect the fuel supply",
+ confirmVisual:rail?"fuel_pressure_boundary":"fuel_supply_inspection",
+ initialFindings:rail?undefined:{"Filter, contamination or supply-line concern found":"fuel_first","No visible supply issues found":"fuel_compare","Unable to inspect; scan data available":"fuel_compare","Unsafe to inspect":stop("Secure the vehicle and correct unsafe conditions before testing.")},
+ confirm:rail?"Confirm common-rail architecture before high-pressure testing. Review applicable active priority faults. Never loosen pressurized fuel lines.":"With engine off and vehicle secured, check fuel level, filter service history, accessible supply lines for leaks or damage, and visible contamination. Review attached active fuel faults. Never loosen pressurized fuel lines.",
  checkTitle:rail?"Compare requested and actual rail pressure":"Measure approved low-side fuel supply pressure",
  check:rail?"For confirmed common rail, use approved scan data to compare requested and actual rail pressure under specified conditions. Confirm low-side supply meets the applicable procedure before high-pressure isolation. Record operating state and actual values.":"Use the OEM-designated low-pressure port or approved scan parameter and specified test conditions. Record units, actual pressure and applicable limit. Compare independent measurement to scan value when prescribed.",
  firstResult:rail?"Rail pressure low and low-side supply abnormal":"Actual low-side pressure outside specification",
