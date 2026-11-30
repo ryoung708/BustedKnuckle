@@ -1129,6 +1129,30 @@
       "source_title": "Mack/Volvo CBR-126 v5; Mack FSB 284-064",
       "source_url": "https://static.oemdtc.com/NHTSA-PDFs/MC-11029445-0001.pdf",
       "caution": "Not a PM sensor self-regeneration fault. Do not force regeneration with excessive soot or unresolved inhibit/safety conditions; follow OEM soot-load service direction."
+    },
+    {
+      "code": "P103100",
+      "manufacturer": "Mack",
+      "controller": "EMS (verify reporting controller)",
+      "engine_family": "Verify installed engine",
+      "description": "Particulate matter sensor — clogged tip",
+      "vehicle_scope": "Public PM guide US14+OBD16 and newer; KC-274 vertical SCR, US17+OBD16/18 common-rail software review. Confirm current VIN-specific applicability.",
+      "confidence": "source-referenced",
+      "source_title": "PM sensor troubleshooting guide (2022), Mack KC-274 / K00527512 (2021)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10208579-0001.pdf",
+      "caution": "Not an EMS 5 V reference fault. Check the applicable software direction before sensor replacement. PM sensor is a smart sensor; no internal resistance or guessed pin tests."
+    },
+    {
+      "code": "P102600",
+      "manufacturer": "Mack",
+      "controller": "EMS (verify reporting controller)",
+      "engine_family": "Confirm engine/calibration",
+      "description": "Cold-start cylinder 5 injector offset learning — maximum limit reached",
+      "vehicle_scope": "Group 28 Troubleshooting 2022, printed pages 189–190; exact code also listed in Mack MP8 2017–2020 secondary reference. Exact engine/calibration applicability remains to be confirmed.",
+      "confidence": "source-referenced",
+      "source_title": "Group 28 Troubleshooting, public NHTSA manufacturer communication 10217012",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217012-0001.pdf",
+      "caution": "Not a valve-timing solenoid fault. Learning offset alone does not establish a failed injector. Confirm prerequisites, load and cylinder contribution using current PTT."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."

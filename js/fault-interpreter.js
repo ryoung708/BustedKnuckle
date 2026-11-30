@@ -64,7 +64,7 @@ function legacyMatch(parsed) {
     if (found) return { id:found[0], record:found[1] };
   }
   if (parsed.spn !== null && parsed.fmi !== null) {
-    const matches = entries.filter(([, record]) => Number(record.spn) === parsed.spn && Number(record.fmi) === parsed.fmi);
+    const matches = entries.filter(([, record]) => record.spn!=null && record.fmi!=null && Number(record.spn) === parsed.spn && Number(record.fmi) === parsed.fmi);
     if (matches.length === 1) return { id:matches[0][0], record:matches[0][1] };
   }
   return null;

@@ -299,6 +299,41 @@ nextProfiles.P228F00.category="Engine · fuel pressure control";
 nextProfiles.P24A400.category="Aftertreatment · DPF soot";
 nextProfiles.P228F00.routingVersion=9;
 nextProfiles.P24A400.routingVersion=9;
+const pmTip=candidate("aftertreatment","pm_tip","pm_sensor_tip","PM sensor","PM sensor monitor",{
+ confirmTitle:"Check PM sensor code and applicable software",
+ confirm:"Save P1031-00 and related P24DA, supply, communication and DPF faults, including the Confirmed flag. Identify emissions and SCR layout. For vertical SCR common-rail US17+OBD16/18, review KC-274 before sensor replacement. Cool exhaust before handling.",
+ checkTitle:"Review software status and PM sensor evidence",
+ check:"For the applicable KC-274 configuration, check current applicability of PI0883 first; if not applicable, review FSB 284-067. Record EMS/ACM calibration, active and confirmed status, related faults and sensor readiness. If software is current or outside that scope, use the current PM sensor troubleshooting procedure. Resolve relevant supply or communication faults separately.",
+ firstResult:"Applicable software correction required",firstTitle:"Complete the authorized software direction",
+ first:"Have qualified personnel perform only current applicable OEM programming with approved equipment and stable power. Save programming evidence and fresh scan. Continue separate diagnosis if other issues remain.",
+ secondResult:"Software direction resolved; PM fault or related evidence requires testing",secondTitle:"Inspect PM sensor installation and supporting circuits",
+ second:"With exhaust cool, inspect mounting/orientation and connector/harness condition. For repeated failures, review applicable water-ingress service direction. Use documented smart-sensor supply and communication tests for related faults. Do not probe internal sensing elements or cut the harness. Apply the current OEM active/confirmed replacement direction only after software and applicability checks.",
+ repair:"Complete only supported software, installation, wiring or OEM-directed sensor repair. Handle the fragile sensor carefully; use correct orientation and approved procedure. Do not lubricate tip or threads.",
+ retestTitle:"Repeat the PM sensor evaluation",retest:"Capture a fresh scan and verify sensor readiness, original monitor and related codes according to the applicable procedure. A cleared scan or incomplete monitor is not a pass.",
+ verify:"Confirm original complaint and PM monitor result. Investigate separate derate or related faults independently; keep uncompleted monitoring open.",
+ sourceTitle:"Mack KC-274 and PM sensor troubleshooting guide",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10188130-0001.pdf",sourceReference:"KC-274 / K00527512; PM guide February 2022 https://static.nhtsa.gov/odi/tsbs/2022/MC-10208579-0001.pdf",applicability:"KC-274 vertical SCR US17+OBD16/18 common rail; general PM guide US14+OBD16 and newer. Verify current build and service direction."
+});
+const injectorOffset=candidate("fuel_supply","injector_offset","injector_balance","cylinder contribution","cold-start injector learning",{
+ confirmTitle:"Check cylinder 5 cold-start learning conditions",
+ confirm:"Save P1026-00 event data and related codes. Confirm exact engine, calibration, cylinder numbering and applicable PTT monitor. Record soak duration, temperature, engine speed and PTO/load state. Historical Group 28 requires a prior engine-off period and stable stationary operation; do not apply its numerical conditions universally.",
+ checkTitle:"Compare cylinder 5 contribution and learning data",
+ check:"Use approved cold-start monitor and cylinder contribution test. Record cylinder 5 learning offset, comparison cylinder data, engine speed, temperature, PTO/load state and related codes. Check prerequisites and fuel supply evidence. Offset alone does not establish injector failure.",
+ firstResult:"Monitor conditions or shared fuel/load evidence abnormal",firstTitle:"Isolate shared delivery or operating condition",
+ first:"Check applicable fuel quality, delivery and load evidence; resolve relevant prerequisite faults with their own procedures. Verify stable conditions before repeating the learning assessment. Never loosen a pressurized fuel line.",
+ secondResult:"Conditions valid; cylinder 5 contribution remains abnormal",secondTitle:"Isolate cylinder 5 contribution fault",
+ second:"Use applicable PTT contribution, electrical and mechanical pinpoint tests to distinguish injector, wiring and cylinder mechanical condition. Use documented test points and approved equipment. Do not energize or resistance-test an unknown injector circuit or infer replacement from offset alone.",
+ repair:"Correct only the supported fuel/load, electrical, injector or mechanical defect using current OEM procedure. Perform required coding or calibration only as authorized.",
+ retestTitle:"Repeat the cold-start contribution test",retest:"Recreate applicable monitor conditions after required soak. Record fresh cylinder 5 offset, comparison data and monitor status. Do not mark verified before the monitor completes.",
+ verify:"Confirm original symptom and cold-start monitor completion; save fresh scan. Returning fault or incomplete monitor remains open.",
+ sourceTitle:"Group 28 Troubleshooting (2022)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10217012-0001.pdf",sourceReference:"Printed pp. 189–190; exact P102600 monitor definition. Secondary Mack MP8 list corroborates code; no universal numerical limits copied.",applicability:"Confirm exact engine and calibration in current OEM information."
+});
+addProfile(["P103100"],pmTip,"pmTip","PM sensor clogged tip");
+addProfile(["P102600"],injectorOffset,"injectorOffset","Cylinder 5 cold-start injector learning");
+nextProfiles.P103100.category="Aftertreatment · PM sensor";
+nextProfiles.P102600.category="Engine · cylinder contribution";
+nextProfiles.P103100.routingVersion=10;
+nextProfiles.P102600.routingVersion=10;
+const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},
@@ -308,6 +343,7 @@ const profiles={
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code)))return null;
+ if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
  return {...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions}}))};

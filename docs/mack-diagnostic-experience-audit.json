@@ -682,6 +682,30 @@
       "visualReview": "conceptual test visual; vehicle-specific quality review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 58,
+      "code": "P103100",
+      "controller": "EMS (verify reporting controller)",
+      "description": "Particulate matter sensor — clogged tip",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "pmTip",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "original conceptual test visual; installed layout unverified",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 59,
+      "code": "P102600",
+      "controller": "EMS (verify reporting controller)",
+      "description": "Cold-start cylinder 5 injector offset learning — maximum limit reached",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "injectorOffset",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "original conceptual test visual; installed layout unverified",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
@@ -743,7 +767,7 @@
     {
       "key": "P226E_00",
       "code": "P226E-00",
-      "definitionFingerprint": "5f8ecf96",
+      "definitionFingerprint": "6268596d",
       "manifestReferences": [
         {
           "engine": "mack_mp10",
@@ -751,7 +775,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "No reliable Mack exact-code reference located; removed unsubstantiated DPF pressure classification and crosswalk."
     },
     {
       "key": "P0046_00",
@@ -815,7 +839,7 @@
     {
       "key": "P1026_00",
       "code": "P1026-00",
-      "definitionFingerprint": "07e43bfa",
+      "definitionFingerprint": "87a2f95a",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -826,21 +850,21 @@
           "emissions": "ghg17_plus"
         }
       ],
-      "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Group 28 printed pp. 189–190 establishes cylinder 5 cold-start offset learning, not valve timing. Exact calibration scope pending."
     },
     {
       "key": "P1031_00",
       "code": "P1031-00",
-      "definitionFingerprint": "a71bd203",
+      "definitionFingerprint": "5170d298",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
           "emissions": "ghg17_plus"
         }
       ],
-      "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Public guide and KC-274 establish PM tip fault, not 5 V supply. Removed unsupported crosswalk and replacement advice."
     },
     {
       "key": "P204B_00",
@@ -858,7 +882,7 @@
     {
       "key": "P1496_00",
       "code": "P1496-00",
-      "definitionFingerprint": "87f86ece",
+      "definitionFingerprint": "e34e9217",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -870,7 +894,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "No reliable Mack exact-code definition located; removed unsubstantiated EGR actuator classification and crosswalk."
     },
     {
       "key": "P2080_00",
@@ -935,7 +959,7 @@
     {
       "key": "P102A_00",
       "code": "P102A-00",
-      "definitionFingerprint": "8995e54a",
+      "definitionFingerprint": "2f415085",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -943,7 +967,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Secondary reference https://repair.diesellaptops.com/mack-mp8-2017-2020-fault-code-list/ suggests cold-start injection quantity, not post-filter pressure. Primary exact-code confirmation unavailable; do not borrow P027E00."
     },
     {
       "key": "P24A4_00",

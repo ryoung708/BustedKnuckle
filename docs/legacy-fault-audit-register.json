@@ -68,9 +68,9 @@
     {
       "key": "P226E_00",
       "code": "P226E-00",
-      "definitionFingerprint": "5f8ecf96",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "6268596d",
+      "status": "triaged",
+      "scope": "Unverified exact Mack definition; unsafe legacy advice removed",
       "manifestReferences": [
         {
           "engine": "mack_mp10",
@@ -78,7 +78,8 @@
         }
       ],
       "structuredCodeOverlap": false,
-      "priority": "P1"
+      "priority": "P1",
+      "finding": "No reliable Mack exact-code reference located; removed unsubstantiated DPF pressure classification and crosswalk."
     },
     {
       "key": "P0046_00",
@@ -149,9 +150,9 @@
     {
       "key": "P1026_00",
       "code": "P1026-00",
-      "definitionFingerprint": "07e43bfa",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "87a2f95a",
+      "status": "triaged",
+      "scope": "Source-referenced exact code; applicability and field validation pending",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -162,23 +163,25 @@
           "emissions": "ghg17_plus"
         }
       ],
-      "structuredCodeOverlap": false,
-      "priority": "P1"
+      "structuredCodeOverlap": true,
+      "priority": "P1",
+      "finding": "Group 28 printed pp. 189–190 establishes cylinder 5 cold-start offset learning, not valve timing. Exact calibration scope pending."
     },
     {
       "key": "P1031_00",
       "code": "P1031-00",
-      "definitionFingerprint": "a71bd203",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "5170d298",
+      "status": "triaged",
+      "scope": "Source-referenced exact code; applicability and field validation pending",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
           "emissions": "ghg17_plus"
         }
       ],
-      "structuredCodeOverlap": false,
-      "priority": "P1"
+      "structuredCodeOverlap": true,
+      "priority": "P1",
+      "finding": "Public guide and KC-274 establish PM tip fault, not 5 V supply. Removed unsupported crosswalk and replacement advice."
     },
     {
       "key": "P204B_00",
@@ -198,9 +201,9 @@
     {
       "key": "P1496_00",
       "code": "P1496-00",
-      "definitionFingerprint": "87f86ece",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "e34e9217",
+      "status": "triaged",
+      "scope": "Unverified exact Mack definition; unsafe legacy advice removed",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -212,7 +215,8 @@
         }
       ],
       "structuredCodeOverlap": false,
-      "priority": "P1"
+      "priority": "P1",
+      "finding": "No reliable Mack exact-code definition located; removed unsubstantiated EGR actuator classification and crosswalk."
     },
     {
       "key": "P2080_00",
@@ -285,9 +289,9 @@
     {
       "key": "P102A_00",
       "code": "P102A-00",
-      "definitionFingerprint": "8995e54a",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "2f415085",
+      "status": "triaged",
+      "scope": "Unverified exact Mack definition; unsafe legacy advice removed",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -295,7 +299,8 @@
         }
       ],
       "structuredCodeOverlap": false,
-      "priority": "P1"
+      "priority": "P1",
+      "finding": "Secondary reference https://repair.diesellaptops.com/mack-mp8-2017-2020-fault-code-list/ suggests cold-start injection quantity, not post-filter pressure. Primary exact-code confirmation unavailable; do not borrow P027E00."
     },
     {
       "key": "P24A4_00",

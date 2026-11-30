@@ -54,13 +54,17 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P040100": "egr",
   "P208064": "egt",
   "P228F00": "regulator",
-  "P24A400": "soot"
+  "P24A400": "soot",
+  "P103100":"pmTip",
+  "P102600":"injectorOffset"
 });
 const fields=(...labels)=>labels;
 const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
 const rail=fields("Requested rail pressure","Actual rail pressure");
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const profiles={
+ pmTip:{functional_pmTip_compare:fields("EMS calibration","ACM calibration","Applicable campaign / bulletin status","Active / Confirmed PM DTC","Related codes / sensor readiness"),functional_pmTip_retest:fields("Fresh PM fault status","Sensor readiness","Monitor completion")},
+ injectorOffset:{functional_injectorOffset_compare:fields("Cylinder 5 learning offset","Comparison cylinder readings","Engine speed / temperature","Soak duration","PTO/load state"),functional_injectorOffset_retest:fields("Cylinder 5 learning offset","Comparison cylinder readings","Monitor completion / conditions")},
  regulator:{functional_regulator_compare:fields("Low-side fuel pressure","Requested rail pressure","Actual rail pressure","Regulator learning / command"),functional_regulator_retest:fields("Low-side fuel pressure","Requested rail pressure","Actual rail pressure","Regulator learning / command")},
  soot:{functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Regeneration history / inhibit"),functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Regeneration inhibit / monitor status")},
  uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},

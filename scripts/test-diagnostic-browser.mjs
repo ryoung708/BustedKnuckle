@@ -356,6 +356,24 @@ try{
     const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
     assert.ok(readings.some(r=>Object.values(r.values).includes("Synthetic reading")));
    }
+   for(const [code,heading,choice,next] of [
+    ["P103100",/Review software status and PM sensor evidence/i,"Applicable software correction required",/Complete the authorized software direction/i],
+    ["P102600",/Compare cylinder 5 contribution and learning data/i,"Conditions valid; cylinder 5 contribution remains abnormal",/Isolate cylinder 5 contribution fault/i]
+   ]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    await page.locator("#intakeFaultCodes").fill(code);
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+    await openFault(code);
+    await dcc("Applicable definition and test procedure confirmed",heading);
+    assert.ok(await page.locator(".ik-test-visual svg").isVisible());
+    await page.locator("#mackReading0").fill("Synthetic "+code);
+    await screen("dcc-"+code,".ik-mack-readings");
+    await dcc(choice,next);
+    const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
+    assert.ok(readings.some(r=>Object.values(r.values).includes("Synthetic "+code)));
+   }
    assert.equal(errors.length,0,errors.join("\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
