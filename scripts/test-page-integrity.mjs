@@ -157,7 +157,8 @@ try {
     "The CEL intake must allow all scan codes to be attached before opening one code-specific path");
   assert.match(diagnostics, /data-diagnose-fault/,
     "Each attached CEL fault must remain individually openable for guided diagnostics");
-  assert.ok(diagnostics.includes("split(/[;,\\n]+/)"),"Intake must split fault codes on commas, semicolons and newlines");
+  const {parseFaultIntake}=await import(pathToFileURL(join(root,"js/dcc-fault-queue.js")).href);
+  assert.deepEqual(parseFaultIntake("P20EE00;P204713, P040100\nSPN 639 FMI 2").codes,["P20EE00","P204713","P040100","SPN 639 FMI 2"],"Intake must recognize multiple codes and preserve SPN/FMI identity");
   const routingText=await readFile(join(root,"js/fault-guidance-routing.js"),"utf8");
   assert.ok(routingText.includes("SPN\\s*63[89]"),"Canonical SPN classification must accept whitespace before 638/639");
   assert.match(diagnostics,/routing\.system==="network"/,"DCC must use the canonical network classification");
