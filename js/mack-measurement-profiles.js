@@ -56,13 +56,19 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P228F00": "regulator",
   "P24A400": "soot",
   "P103100":"pmTip",
-  "P102600":"injectorOffset"
+  "P102600":"injectorOffset",
+  "P010800":"mapHigh",
+  "P011700":"ectLow",
+  "P20E800":"defPressure"
 });
 const fields=(...labels)=>labels;
 const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
 const rail=fields("Requested rail pressure","Actual rail pressure");
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const profiles={
+ mapHigh:{functional_mapHigh_compare:fields("MAP absolute pressure","Barometric reference pressure","Documented supply voltage (V)","Return measurement","Signal voltage (V)"),functional_mapHigh_retest:fields("MAP absolute pressure","Barometric reference pressure","Repeat electrical reading")},
+ ectLow:{functional_ectLow_compare:fields("Scan coolant temperature","Ambient / comparison temperature","Signal voltage (V)","Return measurement","Isolated resistance if authorized"),functional_ectLow_retest:fields("Scan coolant temperature","Reference temperature","Repeat electrical reading")},
+ defPressure:{def_pressure_test:fields("Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature"),def_pressure_verify:fields("Repeat requested DEF pressure","Repeat actual DEF pressure","Fresh scan / monitor status")},
  pmTip:{functional_pmTip_compare:fields("EMS calibration","ACM calibration","Applicable campaign / bulletin status","Active / Confirmed PM DTC","Related codes / sensor readiness"),functional_pmTip_retest:fields("Fresh PM fault status","Sensor readiness","Monitor completion")},
  injectorOffset:{functional_injectorOffset_compare:fields("Cylinder 5 learning offset","Comparison cylinder readings","Engine speed / temperature","Soak duration","PTO/load state"),functional_injectorOffset_retest:fields("Cylinder 5 learning offset","Comparison cylinder readings","Monitor completion / conditions")},
  regulator:{functional_regulator_compare:fields("Low-side fuel pressure","Requested rail pressure","Actual rail pressure","Regulator learning / command"),functional_regulator_retest:fields("Low-side fuel pressure","Requested rail pressure","Actual rail pressure","Regulator learning / command")},
