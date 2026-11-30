@@ -81,3 +81,8 @@ assert.deepEqual(electricalReadingFields("sensor_circuit",{id:"sensor_identity"}
 assert.equal(renderElectricalReadings("unknown",{id:"sensor_supply"}),"");
 assert.match(renderElectricalReadings("sensor_circuit",{id:"sensor_supply"},{electricalEvidence:{limit:{source:"<script>"}}}),/&lt;script&gt;/);
 assert.match(renderTestVisual({id:"load"},"general_electrical"),/Conceptual loaded circuit/);
+
+import {recordedVehicleMarkup} from "../js/recorded-vehicle-markup.js";
+assert.match(recordedVehicleMarkup({engine:"MP8",emissions:"US17",vinLast6:"123456"}),/Emissions: US17/);
+assert.match(recordedVehicleMarkup({engine:"<script>"}),/&lt;script&gt;/);
+assert.match(recordedVehicleMarkup({engine:"MP8"}),/Missing: emissions, VIN ending/);
