@@ -97,3 +97,5 @@ const rc=retestCandidates(rr,ss,ss[1]);assert.equal(rc.length,2);assert.equal(rc
 assert.match(renderTestVisual({id:"actuator_response"},"electronic_actuator"),/Conceptual actuator command and response/);
 assert.equal(electricalReadingFields("electronic_actuator",{id:"actuator_integrated"}).some(f=>f.unit==="Ω"),false);
 assert.equal(electricalReadingFields("electronic_actuator",{id:"actuator_direct"}).some(f=>f.id==="coilResistance"),true);
+
+const archivedActuator={workflowId:"electronic_actuator",entries:{actuator_integrated:{measurements:{},priorObservations:[{measurements:{electricalEvidence:{values:{supply:9}}},recordedAt:"2026-01-01"}]}}};const actuatorRetest=retestCandidates(archivedActuator,[{id:"actuator_integrated",title:"Supply"},{id:"actuator_verify",title:"Verify"}],{id:"actuator_verify"});assert.equal(actuatorRetest[0].key,"actuator_integrated:supply:prior:0");assert.equal(actuatorRetest[0].value,9);
