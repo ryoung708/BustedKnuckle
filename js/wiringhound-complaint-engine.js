@@ -112,3 +112,15 @@ export function actuatorRecommendation(record,steps=actuatorSteps){
  const next=steps.find(x=>x.id===target);
  return next?{stepId:next.id,state:"next",reason:choice,action:next.copy}:hold(choice||"Select the actual observation.");
 }
+
+ // A changed architecture or a fresh failed test must not reuse stale downstream
+ // passing observations. Preserve readings and notes as historical evidence.
+export function invalidateActuatorObservations(record,stageId,choice){
+ const entries=record.entries||{};
+ let clear=[];
+ if(stageId==="actuator_identity")clear=["actuator_integrated","actuator_direct","actuator_external_isolate","actuator_response","actuator_component","actuator_verify"];
+ if(["actuator_integrated","actuator_direct"].includes(stageId))clear=["actuator_external_isolate","actuator_response","actuator_component","actuator_verify"];
+ if(stageId==="actuator_response")clear=["actuator_component","actuator_verify"];
+ if(["actuator_component","actuator_external_isolate"].includes(stageId)&&/corrected/i.test(choice))clear=["actuator_integrated","actuator_direct","actuator_response","actuator_verify"];
+ for(const id of clear){const e=entries[id];if(!e)continue;if(e.choice){e.priorObservations=Array.isArray(e.priorObservations)?e.priorObservations:[];e.priorObservations.push({choice:e.choice,measurements:JSON.parse(JSON.stringify(e.measurements||{})),recordedAt:e.updatedAt||""});}e.choice="";e.completed=false;}
+}
