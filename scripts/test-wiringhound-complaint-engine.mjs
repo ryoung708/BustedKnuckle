@@ -27,3 +27,6 @@ for(const [index,step] of smartSensorSteps.entries()){assert.equal(smartSensorRe
 const ready={smart_identity:{choice:smartSensorSteps[0].choices[0]},smart_supply:{choice:smartSensorSteps[1].choices[0]},smart_communication:{choice:smartSensorSteps[3].choices[2]},smart_verify:{choice:smartSensorSteps.at(-1).choices[0]}};
 assert.equal(smartSensorRecommendation({currentStep:6,entries:ready}).state,"review");
 assert.equal(smartSensorRecommendation({currentStep:6,entries:{...ready,smart_supply:{choice:"Test incomplete"}}}).state,"hold");
+
+assert.equal(classifyComplaint("NOx sensor communication loss").id,"smart_sensor");
+assert.equal(classifyComplaint("Multiple controllers offline with NOx sensor communication loss").id,"j1939_network");
