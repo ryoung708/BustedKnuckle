@@ -271,7 +271,11 @@ try{
     const drawer=page.locator("#work .ik-case-context");if(!await drawer.evaluate(el=>el.open))await drawer.locator(":scope > summary").click();
     const row=page.locator(".case-fault-row").filter({has:page.getByText(code,{exact:true})});
     await row.getByRole("button",{name:"OPEN",exact:true}).click();
-    await dcc("Applicable definition and test procedure confirmed",heading);
+    if(code==="P008A00"){
+     await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Inspect the fuel supply/i);
+     await screen("dcc-P008A00-inspection",".ik-test-visual");
+     await dcc("No visible supply issues found",heading);
+    }else await dcc("Applicable definition and test procedure confirmed",heading);
     await screen("dcc-"+code,".ik-test-visual");
     await dcc(choice,next);
    }
