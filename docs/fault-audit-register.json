@@ -1863,6 +1863,42 @@
       "workflowTarget": "Focused SCR system evidence and retest",
       "priority": "P0",
       "testEvidence": "Mack GDC18-061 and M-258-041A source pages visually reviewed; release and field validation pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 63,
+      "code": "P20DC00",
+      "definitionFingerprint": "c9fcc955",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply and module",
+      "failureModeCandidate": "stuck closed",
+      "workflowTarget": "ahiFuel focused evidence and retest",
+      "priority": "P0",
+      "testEvidence": "Source-specific candidate guidance and regression assertions submitted; CI, technical and field validation pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 64,
+      "code": "SPN5891FMI3",
+      "definitionFingerprint": "6f4eba74",
+      "status": "triaged",
+      "componentCandidate": "Unidentified transmission circuit",
+      "failureModeCandidate": "voltage high / short to high",
+      "workflowTarget": "transHigh focused evidence and retest",
+      "priority": "P1",
+      "testEvidence": "Source-specific candidate guidance and regression assertions submitted; CI, technical and field validation pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 65,
+      "code": "PSID200FMI9",
+      "definitionFingerprint": "9266eee3",
+      "status": "triaged",
+      "componentCandidate": "VECU receiver / EMS source",
+      "failureModeCandidate": "abnormal update rate",
+      "workflowTarget": "network focused evidence and retest",
+      "priority": "P1",
+      "testEvidence": "Source-specific candidate guidance and regression assertions submitted; CI, technical and field validation pending."
     }
   ]
 }
