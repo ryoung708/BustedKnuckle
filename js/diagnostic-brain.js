@@ -2,7 +2,7 @@ import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence} from "./fault-evidence-scope.js";
-import {startingRecommendation,sensorRecommendation} from "./wiringhound-complaint-engine.js";
+import {startingRecommendation,sensorRecommendation,smartSensorRecommendation} from "./wiringhound-complaint-engine.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
 // Evidence-first rules only. Cross-system cues are prompts to investigate, never causal diagnoses.
@@ -39,7 +39,7 @@ function hasActiveMackUqlsFault(record = {}) {
   );
 }
 const electricalWorkflowIds = new Set([
-  "sensor_circuit","starting_system","j1939_network","j1939_dropout","light_inop","general_electrical",
+  "sensor_circuit","smart_sensor","starting_system","j1939_network","j1939_dropout","light_inop","general_electrical",
   "short_ground","short_power","open_circuit","voltage_drop","intermittent","power_loss"
 ]);
 const electricalTerms = /\b(j1939|can\s*(?:bus|high|low|h|l)|data.?link|communication dropout|controller offline|voltage drop|short to ground|short to power|open circuit|high resistance|harness|connector|power feed|ground path|electrical fault)\b/i;
@@ -1166,6 +1166,7 @@ function powertrainRecommendation(record, steps) {
 function recommendationFor(record, steps, system) {
   if(steps.some(step=>step.id==="fault_confirm"||step.id==="def_pressure_confirm"||step.id==="circuit_confirm"||step.id.startsWith("functional_")))return powertrainRecommendation(record,steps);
   if(record.workflowId==="sensor_circuit") return sensorRecommendation(record,steps);
+  if(record.workflowId==="smart_sensor") return smartSensorRecommendation(record,steps);
   if(record.workflowId==="starting_system") return startingRecommendation(record,steps);
   if (record.workflowId === "unexpected_shutdown") return shutdownRecommendation(record,steps);
   if (system === "electrical") return recommendNextStep(record, steps);

@@ -11,6 +11,7 @@ const f=(id,label,unit)=>({id,label,unit});
 const volts=(id,label)=>f(id,label,"V");
 const drop=(id,label)=>f(id,label,"V");
 const profiles={
+ smart_sensor:{smart_supply:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")],smart_supply_isolate:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")]},
  sensor_circuit:{
  sensor_supply:[volts("supply","Supply to documented return"),volts("return","Return measurement (specified method)")],
  sensor_supply_isolate:[volts("supply","Supply to documented return"),volts("return","Return measurement (specified method)")],
