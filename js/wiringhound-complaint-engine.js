@@ -122,5 +122,5 @@ export function invalidateActuatorObservations(record,stageId,choice){
  if(["actuator_integrated","actuator_direct"].includes(stageId))clear=["actuator_external_isolate","actuator_response","actuator_component","actuator_verify"];
  if(stageId==="actuator_response")clear=["actuator_component","actuator_verify"];
  if(["actuator_component","actuator_external_isolate"].includes(stageId)&&/corrected/i.test(choice))clear=["actuator_integrated","actuator_direct","actuator_response","actuator_verify"];
- for(const id of clear){const e=entries[id];if(!e)continue;if(e.choice){e.priorObservations=Array.isArray(e.priorObservations)?e.priorObservations:[];e.priorObservations.push({choice:e.choice,measurements:JSON.parse(JSON.stringify(e.measurements||{})),recordedAt:e.updatedAt||""});}e.choice="";e.completed=false;}
+ for(const id of clear){const e=entries[id];if(!e)continue;if(e.choice||Object.keys(e.measurements||{}).length){e.priorObservations=Array.isArray(e.priorObservations)?e.priorObservations:[];e.priorObservations.push({choice:e.choice||"",measurements:JSON.parse(JSON.stringify(e.measurements||{})),recordedAt:e.updatedAt||""});}e.choice="";e.completed=false;e.measurements={};}
 }
