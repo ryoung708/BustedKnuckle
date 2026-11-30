@@ -139,3 +139,5 @@
 .ik-electrical-readings{border:1px solid var(--line,#314252);border-radius:10px;padding:12px;margin:12px 0;background:rgba(90,110,130,.06)}.ik-electrical-readings h3{margin:0 0 8px;font-size:16px}.ik-electrical-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,112px) 24px;gap:8px;align-items:center;margin:8px 0;font-size:14px}.ik-electrical-field input,.ik-limit-details input[type=number]{width:100%;min-width:0;min-height:44px;font-size:16px}.ik-limit-details{margin-top:12px}.ik-limit-range{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ik-limit-details output{display:block;font-weight:700;overflow-wrap:anywhere;margin:8px 0}
 
 .ik-recorded-vehicle{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:12px;line-height:1.4;margin:0 0 8px;overflow-wrap:anywhere}.ik-recorded-vehicle small{flex-basis:100%;opacity:.8}
+
+.ik-retest-panel{border:1px solid var(--line,#314252);border-radius:10px;padding:12px;margin:12px 0}.ik-retest-panel input,.ik-retest-panel select{min-height:44px;font-size:16px;max-width:100%;min-width:0}.ik-retest-panel output{display:block;font-weight:700;overflow-wrap:anywhere;margin:8px 0}
