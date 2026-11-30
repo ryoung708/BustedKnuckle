@@ -60,3 +60,5 @@ for(const [index,row] of mackRows.entries()){
 }
 for(const row of legacy.entries){const item=premium.legacy.find(x=>x.key===row.key);assert.ok(item);assert.equal(item.definitionFingerprint,row.definitionFingerprint);}
 console.log("MACK EXPERIENCE AUDIT:",mackRows.length,"source rows;",new Set(mackRows.map(r=>r.code)).size,"distinct codes;",legacy.entries.length,"legacy rows separately tracked.");
+
+assert.ok(legacy.entries.every(e=>e.status!=="queued"),"All current legacy entries must have an explicit initial triage");
