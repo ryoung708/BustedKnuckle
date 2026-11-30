@@ -333,7 +333,43 @@ nextProfiles.P103100.category="Aftertreatment · PM sensor";
 nextProfiles.P102600.category="Engine · cylinder contribution";
 nextProfiles.P103100.routingVersion=10;
 nextProfiles.P102600.routingVersion=10;
-const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00"]);
+const mapHigh=candidate("air_boost","map_signal_high","map_pressure_test","MAP circuit","MAP/barometric pressure feedback",{
+ confirmTitle:"Identify the MAP/barometric pressure sensor circuit",
+ confirm:"Save exact EMS scan, pressure and reference-voltage faults. With engine stopped, identify the actual pressure sensor, reference circuit, return and signal architecture from current service information. Secure the vehicle and avoid hot or moving parts.",
+ checkTitle:"Compare engine-off pressure and sensor circuit readings",
+ check:"At the approved key-on engine-off condition, compare MAP with the applicable barometric reference using the same absolute pressure units. For a documented powered analog sensor, measure supply and signal to documented sensor return with approved breakout equipment. Record actual values and applicable limits. A high signal is not proof of excessive boost.",
+ firstResult:"Supply, return or shared reference abnormal",firstTitle:"Isolate sensor supply or return",
+ first:"Check related reference faults and approved loaded supply/return measurements. Isolate the affected branch using the actual wiring diagram. Never jumper the reference to battery or ground.",
+ secondResult:"Supply and return meet criteria; signal or pressure data abnormal",secondTitle:"Separate sensor signal fault from pressure feedback",
+ second:"Compare signal at the sensor and controller using the documented procedure; isolate wiring only in the prescribed de-energized state. Inspect connector, sensing port and signal path; compare an approved known pressure reference when specified. Prove sensor or wiring fault before repair.",
+ repair:"Repair only the proven reference, return, signal, connector or sensor defect with approved service procedure.",
+ retestTitle:"Repeat engine-off pressure and electrical comparison",
+ retest:"Repeat the original measurement at comparable conditions. Record MAP, barometric reference, supply, return and signal evidence. Verify the original fault condition under safe applicable operation.",
+ verify:"Confirm valid pressure readings and completed monitor, original complaint and fresh scan. Do not close if the code returns or monitor is incomplete.",
+ sourceTitle:"Group 28 Troubleshooting (2022)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"Printed page 151, exact P010800 circuit-high definition; no universal terminal or voltage copied.",applicability:"Confirm exact Mack engine and calibration; secondary Mack MP8 code list corroborates definition."
+});
+const ectLow=candidate("cooling","ect_signal_low","ect_reference_test","coolant temperature circuit","coolant temperature feedback",{
+ confirmTitle:"Identify coolant temperature sensor and safe test conditions",
+ confirm:"Save EMS scan, event temperature and related supply or temperature codes. Confirm actual sensor technology, diagram and current procedure. Let engine cool before handling; never open a hot pressurized cooling system. A circuit-low code is not a low coolant-temperature diagnosis.",
+ checkTitle:"Compare cold-soak temperature and electrical evidence",
+ check:"Use approved cold-soak reference conditions. Compare indicated coolant temperature with ambient and other applicable temperature channels. Check signal and documented return using the specified key state and approved test points. For a documented passive sensor only, use the isolated resistance/temperature chart if the procedure requires it. Never resistance-test an energized circuit.",
+ firstResult:"Return, wiring or shared circuit evidence abnormal",firstTitle:"Isolate the coolant sensor circuit",
+ first:"Use the documented circuit and safe isolation sequence to distinguish short to return, connector damage, shared return or input fault. Do not bridge sensor terminals or apply external power.",
+ secondResult:"Circuit supply/return conditions valid; temperature or sensor response implausible",secondTitle:"Compare sensor response against known temperature",
+ second:"Use the applicable reference-temperature and sensor test. For passive technology, measure resistance only after verified safe isolation; for powered sensors use its documented signal method. Prove the sensor or wiring defect before replacement.",
+ repair:"Correct only the confirmed circuit, connector or sensor defect. Follow approved coolant handling, filling and leak checks if the system is opened.",
+ retestTitle:"Repeat coolant temperature and circuit check",
+ retest:"Repeat original reference comparison and applicable electrical test. Record actual readings and monitor status; do not infer a pass from clearing the fault.",
+ verify:"Verify normal temperature feedback, original concern and fresh scan after applicable monitor completion. Do not return an overheating vehicle to service.",
+ sourceTitle:"Group 28 Troubleshooting (2022)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"Printed page 40, exact P011700 circuit-low definition; no universal terminal or voltage copied.",applicability:"Confirm exact Mack engine and calibration; secondary Mack MP8 code list corroborates definition."
+});
+addProfile(["P010800"],mapHigh,"mapHigh","MAP/barometric pressure circuit high");
+addProfile(["P011700"],ectLow,"ectLow","Coolant temperature sensor circuit low");
+nextProfiles.P010800.category="Engine · MAP pressure feedback";
+nextProfiles.P011700.category="Engine · coolant temperature circuit";
+nextProfiles.P010800.routingVersion=11;
+nextProfiles.P011700.routingVersion=11;
+const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},
