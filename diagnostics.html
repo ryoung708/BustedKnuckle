@@ -85,6 +85,7 @@ import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} f
 import {renderTestVisual} from "./js/guided-test-library.js";
 import {renderStepActions,renderEgtMeasurementPanel,bindEgtMeasurementPanel,readEgtMeasurements} from "./js/diagnostic-presentation.js";
 import {renderMackMeasurements,readMackMeasurements,bindMackMeasurements} from "./js/mack-measurement-profiles.js";
+import {recordedVehicleMarkup} from "./js/recorded-vehicle-markup.js";
 import {getMackP205B64Guidance,MACK_UQLS_YELLOW_CODES} from "./js/oem-fault-guidance.js";
 const $=id=>document.getElementById(id), STORE="ironknuckle.sessions.v1";
 let sessions=load(),active=null,stepIndex=0;
@@ -389,7 +390,7 @@ function renderWork(){
  const existingMeasurements=entry.measurements||{};
  const measurementText=typeof existingMeasurements==="string"?existingMeasurements:(existingMeasurements.manualActual??(existingMeasurements.actual||existingMeasurements.raw||(Object.keys(existingMeasurements).length?JSON.stringify(existingMeasurements,null,2):"")));
  $("work").innerHTML=
- '<div class="ik-vehicle-strip">'+safe(vehicle)+'</div>'+
+ '<div class="ik-vehicle-strip">'+safe(vehicle)+'</div>'+recordedVehicleMarkup(active.vehicle)+
  '<div class="stephead"><div><div class="eyebrow">'+safe(flow.category)+'</div><div class="step-status '+(entry.choice?"":"pending")+'">'+(entry.choice?"RESULT RECORDED":"CURRENT TEST · ACTION REQUIRED")+'</div></div><span class="counter">'+(step.optional?"OPTIONAL BRANCH":"STEP "+(requiredSteps.findIndex(item=>item.id===step.id)+1)+" / "+requiredSteps.length)+'</span></div>'+
  faultResearchMarkup()+
  '<section class="step-focus"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2>'+safe(step.title)+'</h2>'+renderTestVisual(step,active.workflowId)+renderStepActions(step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
