@@ -63,3 +63,18 @@ assert.equal(isValidHandoff(intakeTransfer,"wiringhound",1001),true);
 assert.equal(isValidHandoff(intakeTransfer,"dcc",1001),false);
 assert.equal(isValidHandoff(intakeTransfer,"wiringhound",601001),false);
 assert.match(handoffReferenceMarkup(intakeTransfer),/Source: unsaved intake/);
+
+import {createFocusedDiagnosticHandoff} from "../js/diagnostic-handoff.js";
+import {focusedWiringTarget} from "../js/focused-electrical-handoff.js";
+const focusedCase={...handoffCase,workflowId:"fault_guidance_m",activeFaultId:"m",guidedFaultFlows:{fault_guidance_m:{faultGuidance:true,steps:[{id:"functional_mapHigh_first",title:"Isolate sensor supply or return"}]}},entries:{codes:{faultCodes:[{id:"m",code:"P0108-00",status:"active"}]}, "fault_guidance_m::functional_mapHigh_compare":{choice:"Supply abnormal",measurements:{actual:"M-specific reading"}}, "fault_guidance_other::functional_mapHigh_compare":{choice:"Other fault",measurements:{actual:"Other reading"},faultCodes:[{id:"other",code:"P0117-00"}]}}};
+const focus=createFocusedDiagnosticHandoff(focusedCase,{id:"functional_mapHigh_first"},1000);
+assert.equal(focus.focus.workflow,"sensor_circuit");
+assert.equal(isValidHandoff(focus,"wiringhound",1001),true);
+assert.match(JSON.stringify(focus),/M-specific reading/);
+assert.doesNotMatch(JSON.stringify(focus),/Other reading/);
+assert.match(JSON.stringify(focus),/P0117-00/);
+assert.equal(isValidHandoff({...focus,focus:{...focus.focus,workflow:"light_inop"}},"wiringhound",1001),false);
+assert.equal(createFocusedDiagnosticHandoff(focusedCase,{id:"functional_mapHigh_compare"},1000),null);
+assert.equal(focusedWiringTarget({make:"Volvo"},{code:"P010800"},{id:"functional_mapHigh_first"}),null);
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P220013"},{id:"circuit_test"}),null,"Smart NOx sensor must not route to analog sensor testing");
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004600"},{id:"functional_turbo_first"}),null);
