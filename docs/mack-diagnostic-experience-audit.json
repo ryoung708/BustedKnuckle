@@ -706,6 +706,30 @@
       "visualReview": "original conceptual test visual; installed layout unverified",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 60,
+      "code": "P010800",
+      "controller": "EMS (verify reporting controller)",
+      "description": "Manifold absolute pressure / barometric pressure sensor circuit high",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "mapHigh",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual sensor test, installed layout unverified",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 61,
+      "code": "P011700",
+      "controller": "EMS (verify reporting controller)",
+      "description": "Engine coolant temperature sensor circuit low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ectLow",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual sensor test, installed layout unverified",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
