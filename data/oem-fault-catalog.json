@@ -1153,6 +1153,30 @@
       "source_title": "Group 28 Troubleshooting, public NHTSA manufacturer communication 10217012",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217012-0001.pdf",
       "caution": "Not a valve-timing solenoid fault. Learning offset alone does not establish a failed injector. Confirm prerequisites, load and cylinder contribution using current PTT."
+    },
+    {
+      "code": "P010800",
+      "manufacturer": "Mack",
+      "controller": "EMS (verify reporting controller)",
+      "engine_family": "Confirm exact engine/calibration",
+      "description": "Manifold absolute pressure / barometric pressure sensor circuit high",
+      "vehicle_scope": "Exact code in Group 28 Troubleshooting (2022), printed page 151; corroborated by Mack MP8 secondary code list. Verify VIN-specific circuit and calibration before testing.",
+      "confidence": "source-referenced",
+      "source_title": "Group 28 Troubleshooting, NHTSA manufacturer communication 10225625",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",
+      "caution": "No universal terminal numbers, voltages or resistance limits. Verify actual sensor architecture and approved test points."
+    },
+    {
+      "code": "P011700",
+      "manufacturer": "Mack",
+      "controller": "EMS (verify reporting controller)",
+      "engine_family": "Confirm exact engine/calibration",
+      "description": "Engine coolant temperature sensor circuit low",
+      "vehicle_scope": "Exact code in Group 28 Troubleshooting (2022), printed page 40; corroborated by Mack MP8 secondary code list. Verify VIN-specific circuit and calibration before testing.",
+      "confidence": "source-referenced",
+      "source_title": "Group 28 Troubleshooting, NHTSA manufacturer communication 10225625",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",
+      "caution": "No universal terminal numbers, voltages or resistance limits. Verify actual sensor architecture and approved test points."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
