@@ -5,8 +5,10 @@ const terminal={sensor_circuit:"sensor_review",smart_sensor:"smart_verify",elect
 export function retestCandidates(record,steps,current){
  if(terminal[record?.workflowId]!==current?.id)return [];
  return steps.filter(s=>s.id!==current.id).flatMap(s=>{
- const e=record.entries?.[s.id],values=e?.measurements?.electricalEvidence?.values||{};
- return electricalReadingFields(record.workflowId,s).filter(f=>typeof values[f.id]==="number"&&Number.isFinite(values[f.id])).map(f=>({key:s.id+":"+f.id,stage:s.id,title:s.title,metric:f.id,label:f.label,unit:f.unit,value:values[f.id],recordedAt:e.updatedAt||"",condition:e.measurements?.electricalEvidence?.limit?.condition||e.measurements?.condition||"",testPoints:e.measurements?.testPoints||""}));
+ const e=record.entries?.[s.id];if(!e)return [];
+ const snapshots=[{suffix:"",measurements:e.measurements,recordedAt:e.updatedAt},...(Array.isArray(e.priorObservations)?e.priorObservations:[]).map((p,i)=>({...p,suffix:":prior:"+i}))];
+ return snapshots.flatMap(p=>{const values=p.measurements?.electricalEvidence?.values||{};
+ return electricalReadingFields(record.workflowId,s).filter(f=>typeof values[f.id]==="number"&&Number.isFinite(values[f.id])).map(f=>({key:s.id+":"+f.id+p.suffix,stage:s.id,title:s.title+(p.suffix?" (earlier attempt)":""),metric:f.id,label:f.label,unit:f.unit,value:values[f.id],recordedAt:p.recordedAt||"",condition:p.measurements?.electricalEvidence?.limit?.condition||p.measurements?.condition||"",testPoints:p.measurements?.testPoints||""}));});
  });
 }
 export function retestDifference(baseline,repeat,condition,confirmed){
