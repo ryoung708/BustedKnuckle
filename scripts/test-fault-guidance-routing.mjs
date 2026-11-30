@@ -296,3 +296,5 @@ assert.equal(interpretEgt("P2080").status,"standardized-obd");
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-00"},"Mack"),null);
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64"},"Volvo"),null);
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64",description:"Fuel rail pressure too low"},"Mack"),null);
+
+for(const [code,subsystem,first] of [["P228F00","regulator_learning","Low-side delivery or applicable filter/vent defect established"],["P24A400","dpf_soot","Valid pressure/soot evidence indicates restriction or excessive soot"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;assert.equal(result.stepId,step.id.replace("_compare","_first"));}
