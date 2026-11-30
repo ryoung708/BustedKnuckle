@@ -778,7 +778,7 @@
     {
       "key": "P0201_00",
       "code": "P0201-00",
-      "definitionFingerprint": "2c3f24e6",
+      "definitionFingerprint": "87ee8bf0",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -786,7 +786,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Base-code injector candidate only. MC-10169014-9999 documents other injector subtypes; do not substitute them."
     },
     {
       "key": "P226E_00",
@@ -804,7 +804,7 @@
     {
       "key": "P0046_00",
       "code": "P0046-00",
-      "definitionFingerprint": "f7e56561",
+      "definitionFingerprint": "d4d04195",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -820,7 +820,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Historical V-MAC documentation describes base P0046. Exact -00 is not interchangeable with existing P0046-07."
     },
     {
       "key": "P228F_00",
@@ -842,7 +842,7 @@
     {
       "key": "P20AA_00",
       "code": "P20AA-00",
-      "definitionFingerprint": "fe74ecfa",
+      "definitionFingerprint": "eb634a18",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -858,7 +858,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Secondary Mack MP8 2014–2016 and 2017–2020 lists identify reductant injection air-pressure control valve stuck open, not dosing valve stuck closed. Confirm installed system."
     },
     {
       "key": "P1026_00",
@@ -893,7 +893,7 @@
     {
       "key": "P204B_00",
       "code": "P204B-00",
-      "definitionFingerprint": "6d238e74",
+      "definitionFingerprint": "47a9fd9f",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -901,7 +901,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Secondary Mack MP8 2017–2020 list labels it reagent pump orifice blockage, not erratic pressure feedback; historical base-code wording differs. Primary exact-code confirmation needed."
     },
     {
       "key": "P1496_00",
@@ -940,7 +940,7 @@
     {
       "key": "P0108_00",
       "code": "P0108-00",
-      "definitionFingerprint": "f342cb14",
+      "definitionFingerprint": "d90c8ea0",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -951,8 +951,8 @@
           "emissions": "ghg17_plus"
         }
       ],
-      "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Group 28 printed p.151; secondary Mack MP8 2021–2025 list corroborates. No universal pinout or SPN mapping."
     },
     {
       "key": "P205C_00",
@@ -970,7 +970,7 @@
     {
       "key": "P0263_00",
       "code": "P0263-00",
-      "definitionFingerprint": "71c3d0e3",
+      "definitionFingerprint": "2ac2521b",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -978,7 +978,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Generic cylinder 1 contribution candidate; exact Mack suffix and calibration not verified. Do not infer mechanical injector failure."
     },
     {
       "key": "P102A_00",
@@ -1009,7 +1009,7 @@
     {
       "key": "P20E8_00",
       "code": "P20E8-00",
-      "definitionFingerprint": "3188efa3",
+      "definitionFingerprint": "020f11a8",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -1021,20 +1021,20 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Mack TT-007-2015 covers base P20E8; KC-2165 documents P20E8-92, not -00. Existing conditional DEF pressure workflow requires exact definition and procedure confirmation."
     },
     {
       "key": "P0117_00",
       "code": "P0117-00",
-      "definitionFingerprint": "a5cd1dc0",
+      "definitionFingerprint": "a3b8187d",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
           "emissions": "ghg17_plus"
         }
       ],
-      "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Group 28 printed p.40; secondary Mack MP8 2021–2025 list corroborates. No universal pinout or SPN mapping."
     },
     {
       "key": "SPN_4364_FMI_18",
