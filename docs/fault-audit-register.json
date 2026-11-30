@@ -1803,6 +1803,30 @@
       "workflowTarget": "soot focused evidence path",
       "priority": "P0",
       "testEvidence": "Exact source and focused plan added; pending CI and independent field review."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 58,
+      "code": "P103100",
+      "definitionFingerprint": "6851dad7",
+      "status": "triaged",
+      "componentCandidate": "PM sensor tip",
+      "failureModeCandidate": "clogged tip",
+      "workflowTarget": "pmTip focused evidence path",
+      "priority": "P0",
+      "testEvidence": "Public source reviewed; exact workflow and CI coverage submitted. Current VIN-specific technical and field validation pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 59,
+      "code": "P102600",
+      "definitionFingerprint": "28b56462",
+      "status": "triaged",
+      "componentCandidate": "Cylinder 5 cold-start injector learning",
+      "failureModeCandidate": "maximum offset learning",
+      "workflowTarget": "injectorOffset focused evidence path",
+      "priority": "P0",
+      "testEvidence": "Public source reviewed; exact workflow and CI coverage submitted. Current VIN-specific technical and field validation pending."
     }
   ]
 }
