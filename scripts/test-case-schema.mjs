@@ -79,3 +79,8 @@ assert.equal(focusedWiringTarget({make:"Volvo"},{code:"P010800"},{id:"functional
 assert.equal(focusedWiringTarget({make:"Mack"},{code:"P220013"},{id:"circuit_test"}).workflow,"smart_sensor","Smart NOx sensor must not route to analog sensor testing");
 assert.equal(focusedWiringTarget({make:"Mack"},{code:"P220513"},{id:"circuit_test"}).workflow,"smart_sensor");
 assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004600"},{id:"functional_turbo_first"}),null);
+
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_turbo_first"}).workflow,"electronic_actuator");
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P204713"},{id:"circuit_test"}).workflow,"electronic_actuator");
+assert.equal(focusedWiringTarget({make:"Volvo"},{code:"P204713"},{id:"circuit_test"}),null);
+assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_turbo_second"}),null);
