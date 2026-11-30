@@ -1,3 +1,4 @@
+import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence} from "./fault-evidence-scope.js";
@@ -79,7 +80,7 @@ function summarizeEvidence(entries = {}) {
   const observed = rows.filter(row => populated(row.choice));
   const measured = rows.filter(row => {
     const m = row.measurements || {};
-    return [m.actual,m.testPoints,m.condition,m.canH,m.canL,m.voltage,m.resistance]
+    return [m.actual,m.testPoints,m.condition,m.canH,m.canL,m.voltage,m.resistance,electricalEvidenceSummary(m.electricalEvidence)]
       .some(populated);
   });
   const notes = rows.filter(row => populated(row.notes));
@@ -99,7 +100,7 @@ function recommendationEvidence(record = {}, steps = [], recommendation = {}) {
     const step = steps.find(item => item.id === stepId);
     const measurements = entry?.measurements || {};
     const faultCodes = Array.isArray(entry?.faultCodes) ? entry.faultCodes : [];
-    const actual = clean(measurements.actual);
+    const actual = [clean(measurements.actual),electricalEvidenceSummary(measurements.electricalEvidence)].filter(Boolean).join("; ");
     const condition = clean(measurements.condition);
     const testPoints = clean(measurements.testPoints);
     const notes = clean(entry?.notes);
