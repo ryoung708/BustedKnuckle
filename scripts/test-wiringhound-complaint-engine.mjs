@@ -30,3 +30,22 @@ assert.equal(smartSensorRecommendation({currentStep:6,entries:{...ready,smart_su
 
 assert.equal(classifyComplaint("NOx sensor communication loss").id,"smart_sensor");
 assert.equal(classifyComplaint("Multiple controllers offline with NOx sensor communication loss").id,"j1939_network");
+
+import {actuatorSteps,actuatorRecommendation} from "../js/wiringhound-complaint-engine.js";
+assert.equal(classifyComplaint("VGT actuator command response abnormal").id,"electronic_actuator");
+assert.equal(classifyComplaint("DEF dosing valve circuit open").id,"electronic_actuator");
+assert.equal(classifyComplaint("Multiple controllers offline with turbo actuator communication").id,"j1939_network");
+assert.equal(classifyComplaint("Low boost").id,"general_electrical");
+const ai={actuator_identity:{choice:actuatorSteps[0].choices[0]}},ad={actuator_identity:{choice:actuatorSteps[0].choices[1]}};
+const route=(index,choice,entries={})=>actuatorRecommendation({currentStep:index,entries:{...entries,[actuatorSteps[index].id]:{choice}}},actuatorSteps);
+assert.equal(route(0,actuatorSteps[0].choices[0]).stepId,"actuator_integrated");
+assert.equal(route(0,actuatorSteps[0].choices[1]).stepId,"actuator_direct");
+assert.equal(route(2,actuatorSteps[2].choices[0],ai).state,"hold");
+assert.equal(route(1,actuatorSteps[1].choices[0],ad).state,"hold");
+assert.equal(route(3,actuatorSteps[3].choices[0],ai).stepId,"actuator_integrated");
+assert.equal(route(3,actuatorSteps[3].choices[0],ad).stepId,"actuator_direct");
+assert.equal(route(4,actuatorSteps[4].choices[0],ai).state,"hold");
+assert.equal(route(6,actuatorSteps[6].choices[0],ai).state,"hold");
+const ar={...ai,actuator_integrated:{choice:actuatorSteps[1].choices[0]},actuator_response:{choice:actuatorSteps[4].choices[0]}};
+assert.equal(route(6,actuatorSteps[6].choices[0],ar).state,"review");
+assert.equal(route(6,actuatorSteps[6].choices[1],ar).stepId,"actuator_identity");
