@@ -1779,6 +1779,30 @@
       "workflowTarget": "Exact Mack EGT sensor 1 plausibility, software and physical isolation",
       "priority": "P0",
       "testEvidence": "Exact-code, branch, visual and browser tests included; pending CI and independent technical/field validation."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 56,
+      "code": "P228F00",
+      "definitionFingerprint": "8dff7ca1",
+      "status": "triaged",
+      "componentCandidate": "Fuel pressure regulator learning",
+      "failureModeCandidate": "learning limit high",
+      "workflowTarget": "regulator focused evidence path",
+      "priority": "P0",
+      "testEvidence": "Exact source and focused plan added; pending CI and independent field review."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 57,
+      "code": "P24A400",
+      "definitionFingerprint": "53758632",
+      "status": "triaged",
+      "componentCandidate": "DPF soot accumulation",
+      "failureModeCandidate": "excessive soot",
+      "workflowTarget": "soot focused evidence path",
+      "priority": "P0",
+      "testEvidence": "Exact source and focused plan added; pending CI and independent field review."
     }
   ]
 }
