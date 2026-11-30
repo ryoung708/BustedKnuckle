@@ -52,13 +52,17 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P105594": "brake",
   "PSID230FMI9": "shutdown",
   "P040100": "egr",
-  "P208064": "egt"
+  "P208064": "egt",
+  "P228F00": "regulator",
+  "P24A400": "soot"
 });
 const fields=(...labels)=>labels;
 const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
 const rail=fields("Requested rail pressure","Actual rail pressure");
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const profiles={
+ regulator:{functional_regulator_compare:fields("Low-side fuel pressure","Requested rail pressure","Actual rail pressure","Regulator learning / command"),functional_regulator_retest:fields("Low-side fuel pressure","Requested rail pressure","Actual rail pressure","Regulator learning / command")},
+ soot:{functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Regeneration history / inhibit"),functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Regeneration inhibit / monitor status")},
  uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},
  ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:voltage},
  dpf:{circuit_test:fields("Documented supply voltage (V)","Documented return reading","Signal reading","Applied reference pressure, if specified"),circuit_retest:fields("Original failed check","Repeat measurement")},
