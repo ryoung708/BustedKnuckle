@@ -33,6 +33,10 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
+ functional_mapHigh_confirm:["Save the EMS scan and related reference-voltage faults.","Identify the actual pressure sensor and its supply, return and signal architecture.","Secure the truck and use approved test points."],
+ functional_mapHigh_compare:["At the specified engine-off condition, compare MAP with barometric pressure in matching absolute units.","For a documented analog sensor, record supply, return and signal readings.","High signal does not establish excessive boost."],
+ functional_ectLow_confirm:["Save fault and related temperature/supply codes.","Identify sensor technology and circuit.","Cool the engine; never open a hot pressurized system."],
+ functional_ectLow_compare:["Compare coolant and applicable reference temperatures under approved cold-soak conditions.","Record documented signal and return readings.","Use isolated resistance tests only for a documented passive sensor."],
  functional_pmTip_confirm:["Save P1031 and related codes with the Confirmed flag.","Check emissions and SCR layout. Review applicable KC-274 software before replacement.","Cool exhaust before handling."],
  functional_pmTip_compare:["For the applicable KC-274 configuration, check PI0883 first, then FSB 284-067 if needed.","Record EMS/ACM calibration, code status and sensor readiness.","Use current PM troubleshooting if software is current or scope differs."],
  functional_injectorOffset_confirm:["Save event data and related codes.","Confirm engine, cylinder numbering and applicable cold-start monitor.","Record soak, temperature, engine speed and PTO/load state."],
