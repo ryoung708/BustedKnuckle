@@ -1851,6 +1851,18 @@
       "workflowTarget": "ectLow focused measurement workflow",
       "priority": "P1",
       "testEvidence": "Exact definition source and focused plan; release and VIN-specific review pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 62,
+      "code": "P20EE00",
+      "definitionFingerprint": "9c644cbc",
+      "status": "triaged",
+      "componentCandidate": "SCR conversion efficiency",
+      "failureModeCandidate": "efficiency below threshold",
+      "workflowTarget": "Focused SCR system evidence and retest",
+      "priority": "P0",
+      "testEvidence": "Mack GDC18-061 and M-258-041A source pages visually reviewed; release and field validation pending."
     }
   ]
 }

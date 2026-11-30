@@ -369,7 +369,28 @@ nextProfiles.P010800.category="Engine · MAP pressure feedback";
 nextProfiles.P011700.category="Engine · coolant temperature circuit";
 nextProfiles.P010800.routingVersion=11;
 nextProfiles.P011700.routingVersion=11;
-const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00"]);
+const scrEfficiency=candidate("aftertreatment","scr_efficiency","scr_efficiency_compare","SCR system","SCR conversion efficiency",{
+ confirmTitle:"Check SCR monitor status and related faults",
+ confirm:"Save the full scan, event conditions and active/confirmed status. Identify EATS layout, emissions and build date. Resolve applicable NOx sensor, temperature, dosing and supply faults before judging conversion. Secure vehicle; no forced regeneration or emissions bypass.",
+ checkTitle:"Compare SCR conversion and DEF delivery evidence",
+ check:"Run the applicable approved SCR/aftertreatment analysis only under its required conditions. Record inlet and outlet NOx, readiness, exhaust temperature, DEF quality and commanded/actual dosing or the authorized delivery-test result. Inspect for exhaust leakage and relevant engine/aftertreatment faults. Compare with the OEM test verdict; transient ppm values alone do not establish catalyst efficiency.",
+ firstResult:"DEF quality, delivery or deposit evidence abnormal",firstTitle:"Isolate DEF delivery or crystallization",
+ first:"Use the applicable DEF sample and dosing quantity test; inspect for leakage or deposits after safe cooldown and isolation. For substantial deposits in a confirmed one-box build from November 2018 through December 2020, check current applicability of M-258-041A. Do not apply its repair to other configurations. Do not force regeneration without current authorization.",
+ secondResult:"DEF supply meets criteria; NOx or conversion evidence abnormal",secondTitle:"Validate NOx data and SCR monitor inputs",
+ second:"Confirm inlet/outlet sensor identity, readiness and applicable plausibility tests, temperature and exhaust integrity. Use the current SCR efficiency test after prerequisite faults are corrected. Only consider catalyst service when the applicable OEM assessment establishes a catalyst defect; do not replace NOx sensors or catalyst solely from this code.",
+ repair:"Correct the supported fluid, delivery, leakage, sensor, calibration or catalyst defect using current authorized instructions. Retain the evidence that established the cause.",
+ retestTitle:"Repeat the original SCR assessment",
+ retest:"Repeat the approved assessment under comparable required conditions; save fresh NOx, temperature, dosing evidence, monitor status and scan. A cleared DTC or incomplete monitor is not verification.",
+ verify:"Confirm original complaint and applicable SCR monitor completed. Keep unresolved derate, returning faults or incomplete tests open.",
+ sourceTitle:"Mack GDC18-061 and KC-740 / M-258-041A",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf",
+ sourceReference:"GDC18-061 exact P20EE-00: https://static.nhtsa.gov/odi/tsbs/2020/MC-10173164-0001.pdf. M-258-041A: one-box SCR, specified build dates and substantial crystallization.",
+ applicability:"GDC18-061 US17–US20; KC-740 US17+OBD2019 and newer. M-258-041A specific November 2018–December 2020 one-box build scope. Confirm VIN and current OEM direction. No SPN/FMI equivalence inferred."
+});
+addProfile(["P20EE00"],scrEfficiency,"scrEfficiency","SCR NOx conversion efficiency below threshold");
+nextProfiles.P20EE00.category="Aftertreatment · SCR efficiency";
+nextProfiles.P20EE00.routingVersion=12;
+const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00","P208000","SPN4364FMI18"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},

@@ -151,15 +151,16 @@ export const globalFaultLibrary = {
     "source_note": "No reliable Mack exact-code definition located; removed unsubstantiated EGR actuator classification and crosswalk."
   },
   "P2080_00": {
-    "spn": 3242, "fmi": 2, "p_code": "P2080-00",
-    "description": "Exhaust Gas Temperature (EGT) Sensor 1 Circuit (DPF Inlet) - Range/Performance Failure",
-    "shared_circuits": ["aftertreatment_temp_loop"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P2080-00",
+    "description": "Exact Mack P2080-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: EGT sensor tip coated or heavily glazed by upstream unburned fuel from a leaking 7th injector/hydrocarbon valve.",
-      "Sensor wire lead thermal fatigue or fracture inside the mineral-insulated metal shielding jacket near the exhaust manifold tube.",
-      "High resistance or loose pins inside the intermediate chassis breakout harness barrel connector block."
+      "Confirm exact suffix and sensor identity from the scan. P2080-64 has a separate source-referenced workflow; do not substitute it."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Mack GDC17-016 and K10136130 support P2080-64, not exact -00. Removed unsupported DPF inlet assignment, SPN/FMI crosswalk and repair advice."
   },
   "P0108_00": {
     "spn": null,
@@ -174,15 +175,16 @@ export const globalFaultLibrary = {
     "source_note": "Group 28 printed p.151; secondary Mack MP8 2021–2025 list corroborates. No universal pinout or SPN mapping."
   },
   "P205C_00": {
-    "spn": 4354, "fmi": 4, "p_code": "P205C-00",
-    "description": "Reductant Tank Temperature Sensor Circuit - Voltage Below Normal or Shorted Low",
-    "shared_circuits": ["def_tank_bus"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P205C-00",
+    "description": "Aftertreatment Reagent Tank Temperature, Short Circuit Low",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Internal heating element or temperature thermistor circuit failure inside the combined DEF pickup tank unit module.",
-      "DEF tank harness layout rub point: Wiring loom rubbing raw against the sharp upper edges of the aluminum fuel tank support brackets.",
-      "Moisture tracking or road salt bridging pins inside the intermediate 4-pin tank connector shell casing."
+      "Apply the current scoped UQLS diagnostic path, including connector inspection and repeat-fault assessment. Do not infer internal heater or thermistor failure from the code alone."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "CBR 2107-22 (January 2026) page 4 confirms exact P205C00 short circuit low. Removed speculative heater/thermistor advice and unverified SPN mapping."
   },
   "P0263_00": {
     "spn": null,
@@ -246,15 +248,16 @@ export const globalFaultLibrary = {
     "source_note": "Group 28 printed p.40; secondary Mack MP8 2021–2025 list corroborates. No universal pinout or SPN mapping."
   },
   "SPN_4364_FMI_18": {
-    "spn": 4364, "fmi": 18, "p_code": "N/A",
-    "description": "SCR Catalyst NOx Conversion Efficiency Low - Legacy Unit Layout",
-    "shared_circuits": ["scr_efficiency_loop"],
+    "spn": 4364,
+    "fmi": 18,
+    "p_code": "N/A",
+    "description": "SCR NOx conversion efficiency low — Mack controller applicability unverified",
+    "shared_circuits": [],
     "common_causes": [
-      "DEF dosing valve face-plugged or crystalized loop restrictions.",
-      "Biased upstream Exhaust NOx sensor reading out of calibration tracking profiles.",
-      "Exhaust flex pipe leakage upstream of the SCR catalyst inlet box shroud joints."
+      "Save source address, reporting ECU, exact SPN/FMI and actual engine. Verify its definition and approved SCR assessment. Do not assume a catalyst failure or equate this code to P20EE-00."
     ],
-    "required_tools": ["TOOL_DEF_REFRACTOMETER", "TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Public Detroit and International documents establish their own SPN 4364 FMI 18 usage; Mack-specific exact controller mapping not established. Mack P20EE-00 separately documented in GDC18-061. Retain native SPN/FMI, no inferred P-code."
   },
       // ========================================================
   // IRONKNUCKLE DIAGNOSTICS // DATABASE.JS SECTION 4 OF 4  
