@@ -143,6 +143,8 @@ try{
    await openFault("P20E8-00");
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Confirm DEF pressure fault/i);
    await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   assert.ok(await page.locator(".ik-mack-readings").isVisible());
+   assert.ok(await page.locator(".ik-test-visual svg").isVisible());
    assert.equal(errors.length,0,errors.join("\\n"));
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
@@ -358,7 +360,9 @@ try{
    }
    for(const [code,heading,choice,next] of [
     ["P103100",/Review software status and PM sensor evidence/i,"Applicable software correction required",/Complete the authorized software direction/i],
-    ["P102600",/Compare cylinder 5 contribution and learning data/i,"Conditions valid; cylinder 5 contribution remains abnormal",/Isolate cylinder 5 contribution fault/i]
+    ["P102600",/Compare cylinder 5 contribution and learning data/i,"Conditions valid; cylinder 5 contribution remains abnormal",/Isolate cylinder 5 contribution fault/i],
+    ["P010800",/Compare engine-off pressure and sensor circuit readings/i,"Supply, return or shared reference abnormal",/Isolate sensor supply or return/i],
+    ["P011700",/Compare cold-soak temperature and electrical evidence/i,"Circuit supply/return conditions valid; temperature or sensor response implausible",/Compare sensor response against known temperature/i]
    ]){
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
