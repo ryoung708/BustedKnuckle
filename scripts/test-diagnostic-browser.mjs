@@ -492,6 +492,29 @@ try{
     assert.equal(await page.locator("#observation").inputValue(),"");
     assert.ok(await page.locator(".ik-retest-panel").isVisible());
    }
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
+   await page.locator("#intakeFaultCodes").fill("P20EE-00, P204713\nP056200 P20EE00");
+   assert.equal(await page.locator(".ik-plan-row").count(),3);
+   assert.match(await page.locator("#startRecommendedFault").innerText(),/P056200/);
+   await page.locator('[data-intake-status="P056200"]').selectOption("inactive");
+   assert.match(await page.locator("#startRecommendedFault").innerText(),/P204713/);
+   await page.locator('[data-intake-status="P20EE00"]').selectOption("active");
+   await page.locator('[data-intake-status="P204713"]').selectOption("active");
+   assert.match(await page.locator("#startRecommendedFault").innerText(),/P204713/);
+   await screen("dcc-fault-queue","#intakeFaultPlan");
+   await page.locator('[data-intake-launch="P20EE00"]').click();
+   await title(".step-focus:not(#fault-research) h2",/Check SCR monitor status/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/M-258-041A/);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/K65527708/);
+   await dcc("Applicable definition and test procedure confirmed",/Compare SCR conversion and DEF delivery evidence/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/2589-08-03-05/);
+   await screen("dcc-step-bulletins",".ik-step-bulletins");
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),3);
+   await openFault("P204713");
+   await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
    assert.equal(errors.length,0,errors.join("\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
