@@ -90,6 +90,6 @@ assert.match(recordedVehicleMarkup({engine:"MP8"}),/Missing: emissions, VIN endi
 assert.match(renderStepActions({id:"functional_ecu_module",instruction:"Full original module instruction."}),/Full original module instruction/);
 
 import {retestCandidates,retestDifference,renderRetestEvidence} from "../js/electrical-retest-evidence.js";
-const rr={workflowId:"smart_sensor",entries:{smart_supply:{updatedAt:"2026-01-01",measurements:{electricalEvidence:{values:{supply:10,return:0}}}},unrelated:{measurements:{electricalEvidence:{values:{supply:99}}}}};
+const rr={workflowId:"smart_sensor",entries:{smart_supply:{updatedAt:"2026-01-01",measurements:{electricalEvidence:{values:{supply:10,return:0}}}},unrelated:{measurements:{electricalEvidence:{values:{supply:99}}}}}};
 const ss=[{id:"smart_supply",title:"Supply"},{id:"smart_verify",title:"Repeat"}];
 const rc=retestCandidates(rr,ss,ss[1]);assert.equal(rc.length,2);assert.equal(rc[0].value,10);assert.deepEqual(retestDifference(rc[0],"12","same points and load",true),{before:10,after:12,change:2,unit:"V"});assert.equal(retestDifference(rc[0],"12","",true),null);assert.equal(retestDifference(rc[0],"12","same points",false),null);assert.equal(retestDifference(rc[0],"","same points",true),null);assert.equal(retestCandidates(rr,ss,ss[0]).length,0);assert.match(renderRetestEvidence(rr,ss,ss[1]),/Earlier test and reading/);assert.match(renderTestVisual({id:"smart_supply"},"smart_sensor"),/No internal resistance/);
