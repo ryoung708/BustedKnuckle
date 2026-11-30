@@ -69,3 +69,22 @@ assert.equal(compareMackReadings(rp,{"Requested rail pressure":"100 MPa","Actual
 const rpm=mackComparisonConfig({code:"P050700"},compareVehicle,{id:"functional_idle_compare"});
 assert.deepEqual(compareMackReadings(rpm,{"Requested idle (rpm)":"600","Actual idle (rpm)":"650"},true),{difference:50,unit:"rpm"});
 assert.match(renderMackMeasurements(compareFault,compareVehicle,compareStep,{mackTestEvidence:{values:vals,comparison:{sameCondition:true}}}),/id="mackComparable" checked/);
+
+import {evaluateRecordedLimit,electricalReadingFields,renderElectricalReadings} from "../js/electrical-measurement-evidence.js";
+const limitExample={reading:0.3,upper:0.2,source:"Synthetic example",condition:"Synthetic load and point",confirmed:true};
+assert.equal(evaluateRecordedLimit(limitExample).relation,"above");
+assert.equal(evaluateRecordedLimit({...limitExample,reading:0.2}).relation,"within");
+assert.equal(evaluateRecordedLimit({...limitExample,reading:0,lower:0.1}).relation,"below");
+for(const patch of [{confirmed:false},{source:""},{condition:""},{reading:""},{upper:"bad"},{lower:0.4},{upper:"",lower:""}])assert.equal(evaluateRecordedLimit({...limitExample,...patch}),null);
+assert.equal(electricalReadingFields("j1939_network",{id:"resistance"})[0].unit,"Ω");
+assert.deepEqual(electricalReadingFields("sensor_circuit",{id:"sensor_identity"}),[]);
+assert.equal(renderElectricalReadings("unknown",{id:"sensor_supply"}),"");
+assert.match(renderElectricalReadings("sensor_circuit",{id:"sensor_supply"},{electricalEvidence:{limit:{source:"<script>"}}}),/&lt;script&gt;/);
+assert.match(renderTestVisual({id:"load"},"general_electrical"),/Conceptual loaded circuit/);
+
+import {recordedVehicleMarkup} from "../js/recorded-vehicle-markup.js";
+assert.match(recordedVehicleMarkup({engine:"MP8",emissions:"US17",vinLast6:"123456"}),/Emissions: US17/);
+assert.match(recordedVehicleMarkup({engine:"<script>"}),/&lt;script&gt;/);
+assert.match(recordedVehicleMarkup({engine:"MP8"}),/Missing: emissions, VIN ending/);
+
+assert.match(renderStepActions({id:"functional_ecu_module",instruction:"Full original module instruction."}),/Full original module instruction/);

@@ -1,3 +1,4 @@
+import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
 // Exact Mack catalog profiles only. Measurements support technician observations, never infer a pass/fail.
 const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 export const MACK_MEASUREMENT_PROFILES=Object.freeze({
@@ -150,7 +151,13 @@ export function compareMackReadings(config,values={},sameCondition=false){
 const comparisonUnit=u=>({"v":"V","kpa":"kPa","mpa":"MPa","°c":"°C","°f":"°F"}[u]||u);
 export function mackComparisonMarkup(config,existing={}){
  if(!config)return "";
- return '<div class="ik-reading-comparison"><b>'+esc(config.label)+'</b><label class="ik-comparison-check"><input type="checkbox" id="mackComparable" '+(existing.sameCondition===true?"checked":"")+'> Same test condition, units and measurement basis</label><p class="small">For percentages, the result is percentage points. Enter units with readings unless the field specifies them.</p><output id="mackComparisonResult" aria-live="polite">Enter comparable readings.</output><p class="small">Calculated difference only; compare with the current applicable OEM tolerance. Your observation determines the next step.</p></div>';
+ return '<div class="ik-reading-comparison"><b>'+esc(config.label)+'</b><label class="ik-comparison-check"><input type="checkbox" id="mackComparable" '+(existing.sameCondition===true?"checked":"")+'> Same test condition, units and measurement basis</label><p class="small">For percentages, the result is percentage points. Enter units with readings unless the field specifies them.</p><output id="mackComparisonResult" aria-live="polite">Enter comparable readings.</output><p class="small">Calculated difference only; compare with the current applicable OEM tolerance. Your observation determines the next step.</p><details class="ik-limit-details" '+(existing.limit?.source?"open":"")+'><summary>Compare difference with my OEM tolerance (optional)</summary><p class="small">Use the displayed difference unit, including percentage points. No built-in OEM limit.</p><div class="field"><label for="mackDiffMax">Maximum permitted difference</label><input id="mackDiffMax" type="number" min="0" step="any" value="'+esc(existing.limit?.upper??"")+'"></div><div class="field"><label for="mackDiffUnit">Difference unit</label><select id="mackDiffUnit"><option value="">Select unit</option>'+config.units.map(u=>'<option value="'+esc(u)+'" '+(existing.limit?.unit===u?"selected":"")+'>'+esc(u==="%"?"percentage points":comparisonUnit(u))+'</option>').join("")+'</select></div><div class="field"><label for="mackDiffSource">OEM source / revision</label><input id="mackDiffSource" value="'+esc(existing.limit?.source||"")+'"></div><label class="ik-comparison-check"><input id="mackDiffConfirmed" type="checkbox" '+(existing.limit?.confirmed?"checked":"")+'> I confirmed the tolerance applies to this vehicle, test condition and unit.</label><output id="mackDiffAssessment" aria-live="polite"></output></details></div>';
+}
+function readDifferenceLimit(panel,result){
+ const get=id=>panel.querySelector("#"+id);
+ const limit={upper:get("mackDiffMax")?.value||"",unit:get("mackDiffUnit")?.value||"",source:get("mackDiffSource")?.value.trim()||"",condition:get("mackTestCondition")?.value.trim()||"",confirmed:!!get("mackDiffConfirmed")?.checked,origin:"technician-entered"};
+ const assessment=result&&limit.unit===result.unit&&limit.upper!==""&&Number(limit.upper)>=0?evaluateRecordedLimit({...limit,reading:result.difference}):null;
+ return {limit,assessment};
 }
 export function bindMackMeasurements(root,fault,vehicle,step){
  const config=mackComparisonConfig(fault,vehicle,step),panel=root.querySelector(".ik-mack-readings");
@@ -159,8 +166,10 @@ export function bindMackMeasurements(root,fault,vehicle,step){
   const values=Object.fromEntries([...panel.querySelectorAll("[data-mack-reading]")].map(el=>[el.dataset.mackReading,el.value]));
   const result=compareMackReadings(config,values,panel.querySelector("#mackComparable").checked);
   panel.querySelector("#mackComparisonResult").textContent=result?"Difference: "+result.difference+" "+(result.unit==="%"?"percentage points":comparisonUnit(result.unit)):"Enter numeric readings with matching units and confirm comparable conditions.";
+  const assessment=readDifferenceLimit(panel,result).assessment;
+  panel.querySelector("#mackDiffAssessment").textContent=assessment?(assessment.relation==="above"?"Above":"Within")+" your entered tolerance.":"Enter a matching-unit tolerance, source and test condition; confirm applicability.";
  };
- panel.addEventListener("input",refresh);panel.addEventListener("change",refresh);refresh();
+ panel.addEventListener("input",event=>{if(["mackDiffMax","mackDiffUnit","mackDiffSource","mackTestCondition","mackTestSpec"].includes(event.target.id))panel.querySelector("#mackDiffConfirmed").checked=false;refresh();});panel.addEventListener("change",refresh);refresh();
 }
 
 export function renderMackMeasurements(fault,vehicle,step,measurements={}){
@@ -178,6 +187,7 @@ export function readMackMeasurements(root,manual,fault,vehicle,step){
  const manualActual=String(original.actual??"");
  const actual=[manualActual,...Object.entries(values).map(([label,value])=>label+": "+value),condition&&"Condition / point: "+condition,specification&&"Specification / reference: "+specification].filter(Boolean).join("\n");
  const config=mackComparisonConfig(fault,vehicle,step),sameCondition=!!panel.querySelector("#mackComparable")?.checked;
- const comparison=config?{sameCondition,...(compareMackReadings(config,values,sameCondition)||{})}:undefined;
+ const result=compareMackReadings(config,values,sameCondition);
+ const comparison=config?{sameCondition,...(result||{}),...readDifferenceLimit(panel,result)}:undefined;
  return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(comparison?{comparison}:{})}};
 }

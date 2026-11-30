@@ -33,6 +33,15 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
+ functional_ecu_confirm:["Save controller, key state and event data.","Identify the actual ECU power and return paths.","If ACM voltage and smart-sensor communication faults coexist, check GDC21-001 applicability."],
+ functional_ecu_battery:["Confirm battery configuration and condition.","Measure directly at the battery-bank posts under the specified load, including the event if safe.","Evaluate battery and charging condition against current service criteria."],
+ functional_ecu_module:["Measure across documented ECU feed and return with the specified load present.","Record simultaneous battery-post voltage and ECU-reported voltage.","Use approved breakout tools and compare against the applicable limit."],
+ functional_ecu_supply_drop:["Measure from the documented source to ECU positive feed under specified load.","If excessive, divide the feed into safe accessible segments.","Record measured drop and applicable maximum."],
+ functional_ecu_return_drop:["Measure from documented ECU return to battery negative under specified load.","Check individual return paths where required.","Never bypass the return or measure resistance on an energized circuit."],
+ functional_mapHigh_first:["Check related reference faults and loaded supply/return readings.","Isolate the affected branch using its actual wiring diagram.","Never jumper the reference to battery or ground."],
+ functional_mapHigh_second:["Compare documented sensor and controller signal points under the same conditions.","Inspect connector, sensing port and signal path; use approved reference pressure if specified.","Isolate wiring only in the prescribed de-energized state; prove the defect."],
+ functional_ectLow_first:["Use the documented circuit and safe isolation sequence.","Check for short to return, connector damage, shared return or input fault.","Do not bridge terminals or apply external power."],
+ functional_ectLow_second:["Compare sensor response at a known temperature using the applicable procedure.","Test passive resistance only after safe isolation; use the documented signal method for powered sensors.","Prove sensor or wiring defect before replacement."],
  functional_scrEfficiency_confirm:["Save the scan and active/confirmed status.","Identify emissions and EATS layout; address applicable NOx, dosing and temperature prerequisites.","Secure the truck; no forced regeneration without authorization."],
  functional_scrEfficiency_compare:["Run the applicable approved SCR analysis.","Record inlet/outlet NOx, readiness, temperature and DEF quality/delivery.","Check exhaust integrity and use the OEM verdict, not isolated ppm readings."],
  functional_mapHigh_confirm:["Save the EMS scan and related reference-voltage faults.","Identify the actual pressure sensor and its supply, return and signal architecture.","Secure the truck and use approved test points."],
