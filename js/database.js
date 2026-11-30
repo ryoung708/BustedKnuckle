@@ -43,14 +43,16 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_DMM", "TOOL_PIN_TENSION_KIT"]
   },
   "P226E_00": {
-    "spn": 3251, "fmi": 2, "p_code": "P226E-00",
-    "description": "DPF Particulate Filter Differential Pressure - Data Erratic or Out of Range",
-    "shared_circuits": ["turbo_boost_loop"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P226E-00",
+    "description": "Exact Mack P226E-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: High torque load duty cycles splitting metal DPF differential sensing tubes near the exhaust manifold vault.",
-      "DPF delta pressure sensor sensor internal element failing under high exhaust heat load conditions."
+      "Preserve the scan and reporting controller. Obtain the exact OEM definition before choosing a test."
     ],
-    "required_tools": ["TOOL_DMM", "TOOL_PRESSURE_MANOMETER"]
+    "required_tools": [],
+    "source_note": "No reliable Mack exact-code reference located; removed unsubstantiated DPF pressure classification and crosswalk."
   },
   "P0046_00": {
     "spn": 641, "fmi": 7, "p_code": "P0046-00",
@@ -92,24 +94,30 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_DEF_VOLUME_TESTER", "TOOL_DEF_REFRACTOMETER"]
   },
   "P1026_00": {
-    "spn": 3659, "fmi": 5, "p_code": "P1026-00",
-    "description": "Engine Variable Valve Timing Control Solenoid (Booster Valve) - Open Circuit",
-    "shared_circuits": ["valve_cover_loom"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P1026-00",
+    "description": "Cold-start cylinder 5 injector offset learning — maximum limit reached",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Internal brake assembly/rocker control valve (Rocker Arm Shaft Solenoid) harness wire break right at the solenoid connector tail under the valve cover.",
-      "Oil intrusion bridging the pins inside the internal pass-through connector housing terminal block."
+      "Confirm applicable cold-start monitor conditions and cylinder 5 learning data.",
+      "Isolate load, fuel delivery or cylinder contribution abnormalities using applicable PTT tests."
     ],
-    "required_tools": ["TOOL_DMM", "TOOL_PIN_TENSION_KIT"]
+    "required_tools": [],
+    "source_note": "Group 28 printed pp. 189–190 establishes cylinder 5 cold-start offset learning, not valve timing. Exact calibration scope pending."
   },
   "P1031_00": {
-    "spn": 3511, "fmi": 4, "p_code": "P1031-00",
-    "description": "Sensor Supply Voltage #2 Circuit (EMS 5V Ref B) - Voltage Below Normal / Shorted Low",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P1031-00",
+    "description": "Particulate matter sensor — clogged tip",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Variable Geometry Turbocharger (VGT) actuator internal 5V circuit shorted to ground internally.",
-      "EGR Valve position sensor harness rubbed raw against the hot metal EGR crossover pipe shield casting."
+      "Review the current applicable PM sensor and software direction.",
+      "Evaluate active/confirmed status, sensor installation and related supply or communication faults."
     ],
-    "required_tools": ["TOOL_DMM", "TOOL_MACK_BO_BOX"]
+    "required_tools": [],
+    "source_note": "Public guide and KC-274 establish PM tip fault, not 5 V supply. Removed unsupported crosswalk and replacement advice."
   },
   "P204B_00": {
     "spn": 4331, "fmi": 2, "p_code": "P204B-00",
@@ -127,15 +135,16 @@ export const globalFaultLibrary = {
   // GLOBAL REGISTER FAULT REGISTRY POOL MASTER STORAGE - PART C   
   // ========================================================
   "P1496_00": {
-    "spn": 2791, "fmi": 7, "p_code": "P1496-00",
-    "description": "EGR Valve Actuator - Mechanism Performance / Response Sluggish or Stuck",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P1496-00",
+    "description": "Exact Mack P1496-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Heavy soot carbon loading binding the internal exhaust gas butterfly shaft mechanism.",
-      "Internal sector gear fracture or motor winding burning up inside the electronic EGR valve actuator housing assembly.",
-      "Coolant tracking internally across the actuator electrical pins due to a leaking internal actuator housing gasket."
+      "Preserve the scan and reporting controller. Obtain the exact OEM definition before choosing a test."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "No reliable Mack exact-code definition located; removed unsubstantiated EGR actuator classification and crosswalk."
   },
   "P2080_00": {
     "spn": 3242, "fmi": 2, "p_code": "P2080-00",
@@ -182,15 +191,16 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_PIN_TENSION_KIT", "TOOL_DMM"]
   },
   "P102A_00": {
-    "spn": 3480, "fmi": 16, "p_code": "P102A-00",
-    "description": "Fuel Pressure After Fuel Filter - Data Valid But Below Normal Range - Moderately Severe",
-    "shared_circuits": ["low_pressure_fuel"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P102A-00",
+    "description": "Exact Mack P102A-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL SHOP FIX: Primary water separator or secondary fuel filter elements plugged. Always replace filters before checking fuel lines.",
-      "Air induction sucking past a cracked or distorted primary fuel filter clear bowl seal gasket track.",
-      "Gear-driven low pressure transfer pump internal gear face clearance out of spec, losing priming volume."
+      "Secondary Mack MP8 list suggests cold-start fuel quantity below expectation. Confirm exact calibration and definition in current OEM information."
     ],
-    "required_tools": ["TOOL_FUEL_PRESS_KIT", "TOOL_SIGHT_GLASS"]
+    "required_tools": [],
+    "source_note": "Secondary reference https://repair.diesellaptops.com/mack-mp8-2017-2020-fault-code-list/ suggests cold-start injection quantity, not post-filter pressure. Primary exact-code confirmation unavailable; do not borrow P027E00."
   },
   "P24A4_00": {
     "spn": null,
