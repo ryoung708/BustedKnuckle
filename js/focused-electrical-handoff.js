@@ -3,7 +3,7 @@
 const codeOf=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const analog={P010800:["functional_mapHigh_first","functional_mapHigh_second"],P245213:["circuit_inspect","circuit_test","circuit_isolate"]};
 const lighting={PSID10:["functional_load_first","functional_load_second"],PSID4FMI3:["functional_load_first","functional_load_second"],PSID14FMI3:["functional_load_first","functional_load_second"]};
-const power={P056200:["functional_ecu_module","functional_ecu_supply_drop","functional_ecu_return_drop"],P204713:["circuit_inspect","circuit_test","circuit_isolate"],PSID104:["functional_load_first","functional_load_second"],PSID230FMI9:["functional_shutdown_first"],P004607:["functional_turbo_first"]};
+const power={P056200:["functional_ecu_module","functional_ecu_supply_drop","functional_ecu_return_drop"],PSID104:["functional_load_first","functional_load_second"],PSID230FMI9:["functional_shutdown_first"]};
 const network={SPN639FMI2:["functional_network_second"],U010087:["functional_network_second"],PSID201FMI9:["functional_network_second"],PSID204FMI9:["functional_network_second"]};
 export function focusedWiringTarget(vehicle,fault,step){
  if(!/\bmack\b/i.test(vehicle?.make||""))return null;
