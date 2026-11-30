@@ -730,6 +730,18 @@
       "visualReview": "conceptual sensor test, installed layout unverified",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 62,
+      "code": "P20EE00",
+      "controller": "EMS / verify reporting controller",
+      "description": "SCR NOx catalyst efficiency below threshold, bank 1",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "scrEfficiency",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "original conceptual SCR test diagram; installed layout unverified",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
@@ -923,7 +935,7 @@
     {
       "key": "P2080_00",
       "code": "P2080-00",
-      "definitionFingerprint": "ec2f66e1",
+      "definitionFingerprint": "af0992b1",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -935,7 +947,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Mack GDC17-016 and K10136130 support P2080-64, not exact -00. Removed unsupported DPF inlet assignment, SPN/FMI crosswalk and repair advice."
     },
     {
       "key": "P0108_00",
@@ -957,7 +969,7 @@
     {
       "key": "P205C_00",
       "code": "P205C-00",
-      "definitionFingerprint": "447dc014",
+      "definitionFingerprint": "56df69ac",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -965,7 +977,7 @@
         }
       ],
       "status": "structured-exact-match-takes-precedence",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "CBR 2107-22 (January 2026) page 4 confirms exact P205C00 short circuit low. Removed speculative heater/thermistor advice and unverified SPN mapping."
     },
     {
       "key": "P0263_00",
@@ -1039,7 +1051,7 @@
     {
       "key": "SPN_4364_FMI_18",
       "code": "N/A",
-      "definitionFingerprint": "b4dfaed9",
+      "definitionFingerprint": "d037c608",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -1047,7 +1059,7 @@
         }
       ],
       "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "note": "Public Detroit and International documents establish their own SPN 4364 FMI 18 usage; Mack-specific exact controller mapping not established. Mack P20EE-00 separately documented in GDC18-061. Retain native SPN/FMI, no inferred P-code."
     }
   ]
 }
