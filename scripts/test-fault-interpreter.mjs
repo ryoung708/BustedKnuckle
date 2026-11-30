@@ -128,3 +128,9 @@ assert.doesNotMatch(interpretFaultCode("Mack P24A4-00").description,/PM sensor/i
 
 for(const [code,pattern] of [["P1031-00",/particulate matter.*clogged tip/i],["P1026-00",/cylinder 5.*offset learning/i]]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,pattern);}
 for(const code of ["P226E-00","P1496-00","P102A-00"]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"prototype-unverified");assert.match(r.description,/not verified/i);}
+
+assert.equal(interpretFaultCode("Mack P20EE-00").status,"source-referenced");
+assert.match(interpretFaultCode("Mack P20EE-00").description,/SCR NOx catalyst efficiency/i);
+assert.equal(interpretFaultCode("Mack P2080-00").status,"prototype-unverified");
+assert.match(interpretFaultCode("Mack P2080-00").description,/not verified/i);
+assert.notEqual(interpretFaultCode("Mack SPN 4364 FMI 18").status,"source-referenced");
