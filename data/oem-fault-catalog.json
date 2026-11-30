@@ -1105,6 +1105,30 @@
       "source_title": "Mack GuardDog Connect GDC21-011 (December 1, 2021); GDC17-016; K10136130",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10206166-0001.pdf",
       "caution": "Regeneration may be inhibited. Confirm software applicability and temperature plausibility, sensor placement, exhaust integrity and harness condition before condemning the sensor. Do not substitute P2080-00 or force regeneration."
+    },
+    {
+      "code": "P228F00",
+      "manufacturer": "Mack",
+      "controller": "EMS (verify reporting controller)",
+      "engine_family": "MP7 / MP8 common rail",
+      "description": "Fuel pressure regulator 1 learning limit exceeded — too high",
+      "vehicle_scope": "K40914241: listed 2018–2020 MP7/MP8, US17+OBD16/18/19 common-rail configurations; K01029637 covers listed 2018+ common-rail builds. Verify exact build and current procedure.",
+      "confidence": "source-referenced",
+      "source_title": "K40914241 and K01029637 · Mack common-rail fuel system",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10170139-9999.pdf",
+      "caution": "A high learned correction is not proof of high actual rail pressure or regulator failure. Never open pressurized fuel lines."
+    },
+    {
+      "code": "P24A400",
+      "manufacturer": "Mack",
+      "controller": "EMS (verify reporting controller)",
+      "engine_family": "Verify installed engine",
+      "description": "Diesel particulate filter restriction — excessive soot accumulation, bank 1",
+      "vehicle_scope": "Exact code in CBR-126 (2018–2019 US17+OBD2016/18); earlier P24A4 definition also in FSB 284-064 for specified 2015 builds. Verify exact engine, software and emissions. Do not extrapolate software fixes.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo CBR-126 v5; Mack FSB 284-064",
+      "source_url": "https://static.oemdtc.com/NHTSA-PDFs/MC-11029445-0001.pdf",
+      "caution": "Not a PM sensor self-regeneration fault. Do not force regeneration with excessive soot or unresolved inhibit/safety conditions; follow OEM soot-load service direction."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
