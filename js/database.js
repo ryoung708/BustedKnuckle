@@ -32,15 +32,16 @@ export const globalFaultLibrary = {
     ]
   },
   "P0201_00": {
-    "spn": 651, "fmi": 5, "p_code": "P0201-00",
-    "description": "Cylinder 1 Electronic Injector Circuit - Open Circuit / Low Current Flow",
-    "shared_circuits": ["valve_cover_loom"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P0201-00",
+    "description": "Exact Mack P0201-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Under-valve-cover electronic injector harness pins oil-soaked or losing pin tension.",
-      "Pass-through harness connector block terminal pins corroded at the cylinder head vault wall.",
-      "Internal solenoid coil insulation layer shorted inside the fuel injector assembly."
+      "Obtain the exact OEM definition and controller before choosing a fault-specific test. Continue independent symptom diagnosis if needed."
     ],
-    "required_tools": ["TOOL_DMM", "TOOL_PIN_TENSION_KIT"]
+    "required_tools": [],
+    "source_note": "Base-code injector candidate only. MC-10169014-9999 documents other injector subtypes; do not substitute them."
   },
   "P226E_00": {
     "spn": null,
@@ -55,15 +56,16 @@ export const globalFaultLibrary = {
     "source_note": "No reliable Mack exact-code reference located; removed unsubstantiated DPF pressure classification and crosswalk."
   },
   "P0046_00": {
-    "spn": 641, "fmi": 7, "p_code": "P0046-00",
-    "description": "Turbocharger Variable Geometry Actuator (VGT) Control Circuit - Performance Failure",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P0046-00",
+    "description": "Exact Mack P0046-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Mechanical VGT sector arm actuator lever binding or locking up due to heavy exhaust soot and carbon packing.",
-      "Internal sector gear teeth stripped or worn out inside the electronic VGT actuator gear drive housing.",
-      "Actuator wire bundle pigtail linkage rubbed raw against the coolant return tube structural framework."
+      "Obtain the exact OEM definition and controller before choosing a fault-specific test. Continue independent symptom diagnosis if needed."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Historical V-MAC documentation describes base P0046. Exact -00 is not interchangeable with existing P0046-07."
   },
     // ========================================================
   // IRONKNUCKLE DIAGNOSTICS // DATABASE.JS SECTION 2 OF 4  
@@ -83,15 +85,16 @@ export const globalFaultLibrary = {
     "source_note": "Exact code confirmed in K40914241 and K01029637; removed unsupported SPN/FMI crosswalk and speculative component replacement advice."
   },
   "P20AA_00": {
-    "spn": 5246, "fmi": 7, "p_code": "P20AA-00",
-    "description": "Reductant Dosing Valve Circuit - Performance Malfunction or Stuck Closed",
-    "shared_circuits": ["scr_efficiency_loop"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P20AA-00",
+    "description": "Exact Mack P20AA-00 definition not independently verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: DEF injector face plate completely blocked with solid DEF crust or hard carbon exhaust deposits.",
-      "DEF pressure line linking line pinched, kinked, or crushed behind the transmission harness mounting tray.",
-      "Internal solenoid mechanical coil binding or opening up inside the DEF doser nozzle unit itself."
+      "Obtain the exact OEM definition and controller before choosing a fault-specific test. Continue independent symptom diagnosis if needed."
     ],
-    "required_tools": ["TOOL_DEF_VOLUME_TESTER", "TOOL_DEF_REFRACTOMETER"]
+    "required_tools": [],
+    "source_note": "Secondary Mack MP8 2014–2016 and 2017–2020 lists identify reductant injection air-pressure control valve stuck open, not dosing valve stuck closed. Confirm installed system."
   },
   "P1026_00": {
     "spn": null,
@@ -120,15 +123,16 @@ export const globalFaultLibrary = {
     "source_note": "Public guide and KC-274 establish PM tip fault, not 5 V supply. Removed unsupported crosswalk and replacement advice."
   },
   "P204B_00": {
-    "spn": 4331, "fmi": 2, "p_code": "P204B-00",
-    "description": "Reductant Pressure Sensor Circuit - Erratic, Intermittent, or Incorrect Signal",
-    "shared_circuits": ["def_pump_bus"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P204B-00",
+    "description": "Exact Mack P204B-00 definition not independently verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL SHOP FIX: DEF pump internal ceramic pressure sensor element cracked due to trapped freezing fluid/moisture expansion.",
-      "Debris or crystallized DEF particles restriction inside the main pump filter element cartridge loop.",
-      "Harness pins corroded or pushed out inside the main 12-pin DEF pump assembly electrical connector housing."
+      "Obtain the exact OEM definition and controller before choosing a fault-specific test. Continue independent symptom diagnosis if needed."
     ],
-    "required_tools": ["TOOL_DMM", "TOOL_DEF_VOLUME_TESTER"]
+    "required_tools": [],
+    "source_note": "Secondary Mack MP8 2017–2020 list labels it reagent pump orifice blockage, not erratic pressure feedback; historical base-code wording differs. Primary exact-code confirmation needed."
   },
       // ========================================================
   // IRONKNUCKLE DIAGNOSTICS // DATABASE.JS SECTION 3 OF 4  
@@ -158,15 +162,16 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_DMM"]
   },
   "P0108_00": {
-    "spn": 102, "fmi": 3, "p_code": "P0108-00",
-    "description": "Boost Pressure Sensor Circuit - Voltage Above Normal or Shorted High",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P0108-00",
+    "description": "Manifold absolute pressure / barometric pressure sensor circuit high",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL SHOP FIX: Intake manifold pressure (boost) sensor sensing port completely plugged solid with thick carbon/EGR soot mud.",
-      "5V reference circuit shorted to the signal return line inside the sensor harness trunk wrapper near the intake horn.",
-      "Internal sensor circuit board failure due to constant engine vibration harmonics."
+      "Compare key-on engine-off pressure with the applicable barometric reference. Verify supply, return and signal using approved test points."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Group 28 printed p.151; secondary Mack MP8 2021–2025 list corroborates. No universal pinout or SPN mapping."
   },
   "P205C_00": {
     "spn": 4354, "fmi": 4, "p_code": "P205C-00",
@@ -180,15 +185,16 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_DMM"]
   },
   "P0263_00": {
-    "spn": 5214, "fmi": 7, "p_code": "P0263-00",
-    "description": "Cylinder 1 Contribution/Balance Fault - Mechanical Component Failure",
-    "shared_circuits": ["low_pressure_fuel"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P0263-00",
+    "description": "Exact Mack P0263-00 definition not verified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: High-pressure common rail fuel injector internal nozzle tip spray holes partially blocked or carbonized.",
-      "Cylinder allocation balancing values failing due to mechanical valvetrain adjustment dropouts.",
-      "Combustion gas blowing past the copper injector sleeve sealing washer face down into the fuel galley rail channel."
+      "Obtain the exact OEM definition and controller before choosing a fault-specific test. Continue independent symptom diagnosis if needed."
     ],
-    "required_tools": ["TOOL_PIN_TENSION_KIT", "TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Generic cylinder 1 contribution candidate; exact Mack suffix and calibration not verified. Do not infer mechanical injector failure."
   },
   "P102A_00": {
     "spn": null,
@@ -216,26 +222,28 @@ export const globalFaultLibrary = {
     "source_note": "Corrected PM-sensor misclassification using CBR-126 and FSB 284-064; removed unsupported SPN/FMI crosswalk."
   },
   "P20E8_00": {
-    "spn": 4334, "fmi": 18, "p_code": "P20E8-00",
-    "description": "Reductant Pressure Too Low - Mechanical Component Malfunction",
-    "shared_circuits": ["def_pump_bus"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P20E8-00",
+    "description": "Reductant pressure too low — exact Mack suffix unverified",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL SHOP FIX: Main air extraction block valve or internal check valve leaking pressure straight back to the tank reservoir lines.",
-      "DEF tank suction line internal wall collapsed or drawing air at the quick-disconnect lock collar interface.",
-      "DEF dosing fluid filter completely plugged with solid contaminants or crystallized chemical salts."
+      "Confirm exact controller definition and authorized DEF pressure test. Compare commanded and actual pressure; verify fluid, supply, leakage and feedback."
     ],
-    "required_tools": ["TOOL_DEF_VOLUME_TESTER", "TOOL_DEF_REFRACTOMETER"]
+    "required_tools": [],
+    "source_note": "Mack TT-007-2015 covers base P20E8; KC-2165 documents P20E8-92, not -00. Existing conditional DEF pressure workflow requires exact definition and procedure confirmation."
   },
   "P0117_00": {
-    "spn": 110, "fmi": 4, "p_code": "P0117-00",
-    "description": "Engine Coolant Temperature (ECT) Sensor Circuit - Voltage Below Normal or Shorted Low",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P0117-00",
+    "description": "Engine coolant temperature sensor circuit low",
+    "shared_circuits": [],
     "common_causes": [
-      "ECT sensor wiring loom rubbed raw against the sharp radius corner of the thermostat housing casting frame block.",
-      "Internal short to sensor body ground inside the thermistor probe assembly casing.",
-      "Corrosion track bridging pins inside the main engine block coolant temp sensor breakout plug body."
+      "Compare cold-soak coolant temperature with reference temperatures. Isolate sensor or wiring using actual circuit and temperature-dependent specification."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Group 28 printed p.40; secondary Mack MP8 2021–2025 list corroborates. No universal pinout or SPN mapping."
   },
   "SPN_4364_FMI_18": {
     "spn": 4364, "fmi": 18, "p_code": "N/A",
