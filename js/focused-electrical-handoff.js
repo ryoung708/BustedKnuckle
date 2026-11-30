@@ -10,7 +10,8 @@ export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
  if(!code||!id)return null;
  let workflow="",label="",reason="";
- if(analog[code]?.includes(id)){workflow="sensor_circuit";label="Sensor circuit";reason="Confirm sensor architecture, then test documented supply, return and signal.";}
+ if(["P220013","P220513"].includes(code)&&["circuit_inspect","circuit_test","circuit_isolate"].includes(id)){workflow="smart_sensor";label="Smart sensor electronics";reason="Confirm inlet NOx identity and current service direction. Test only documented external power, return and interface; do not test internal sensing elements.";}
+ else if(analog[code]?.includes(id)){workflow="sensor_circuit";label="Sensor circuit";reason="Confirm sensor architecture, then test documented supply, return and signal.";}
  else if(lighting[code]?.includes(id)){workflow="light_inop";label="Lighting circuit";reason="Trace the indicated lamp command, protection and loaded circuit. Do not assume a failed lamp.";}
  else if(power[code]?.includes(id)){workflow="general_electrical";label="General electrical";reason="Identify the actual circuit architecture; isolate documented feeds, returns or control path. Do not substitute generic load tests for smart-device procedures.";}
  else if(network[code]?.includes(id)){workflow="j1939_network";label="J1939 network";reason="Use only if the affected bus is confirmed J1939 and local source data are valid. A message fault alone is not a bus failure.";}
