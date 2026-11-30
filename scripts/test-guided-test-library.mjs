@@ -86,3 +86,5 @@ import {recordedVehicleMarkup} from "../js/recorded-vehicle-markup.js";
 assert.match(recordedVehicleMarkup({engine:"MP8",emissions:"US17",vinLast6:"123456"}),/Emissions: US17/);
 assert.match(recordedVehicleMarkup({engine:"<script>"}),/&lt;script&gt;/);
 assert.match(recordedVehicleMarkup({engine:"MP8"}),/Missing: emissions, VIN ending/);
+
+assert.match(renderStepActions({id:"functional_ecu_module",instruction:"Full original module instruction."}),/Full original module instruction/);
