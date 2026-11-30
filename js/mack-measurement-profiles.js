@@ -106,13 +106,70 @@ export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  return profiles[MACK_MEASUREMENT_PROFILES[code]]?.[step?.id]||[];
 }
+// Arithmetic only. Exact known comparable fields, explicit matching units, no
+// automatic pass/fail or cross-unit assumptions. User confirms common conditions.
+const pair=(first,second,label,units,defaultUnit="")=>({first,second,label,units,defaultUnit});
+const pressureUnits=["psi","kpa","mpa","bar"];
+const pressurePair=pair("Requested rail pressure","Actual rail pressure","Rail pressure difference",pressureUnits);
+const egrPair=pair("Commanded EGR valve position","Actual EGR valve position","EGR position difference",["%"]);
+const turboPair=pair("Commanded actuator position","Actual actuator position","Actuator position difference",["%","deg"]);
+const comparisons={
+ functional_fuel_compare:pressurePair,functional_fuel_retest:pressurePair,
+ p016f_high_side:pressurePair,p016f_high_side_isolate:pressurePair,
+ functional_regulator_compare:pressurePair,functional_regulator_retest:pressurePair,
+ functional_egr_compare:egrPair,functional_egr_retest:egrPair,
+ functional_turbo_compare:turboPair,functional_turbo_retest:turboPair,
+ def_pressure_test:pair("Requested DEF pressure","Actual DEF pressure","DEF pressure difference",pressureUnits),
+ def_pressure_verify:pair("Repeat requested DEF pressure","Repeat actual DEF pressure","DEF pressure difference",pressureUnits),
+ functional_idle_compare:pair("Requested idle (rpm)","Actual idle (rpm)","Idle speed difference",["rpm"],"rpm"),
+ functional_idle_retest:pair("Requested idle (rpm)","Actual idle (rpm)","Idle speed difference",["rpm"],"rpm"),
+ functional_ecu_module:pair("Battery-post voltage (V)","Effective ECU voltage (V)","Battery-to-ECU voltage difference",["v"],"v"),
+ functional_ecu_retest:pair("Battery-post voltage (V)","Effective ECU voltage (V)","Battery-to-ECU voltage difference",["v"],"v"),
+ functional_mapHigh_compare:pair("MAP absolute pressure","Barometric reference pressure","Engine-off absolute pressure difference",pressureUnits),
+ functional_mapHigh_retest:pair("MAP absolute pressure","Barometric reference pressure","Engine-off absolute pressure difference",pressureUnits),
+ functional_ectLow_compare:pair("Scan coolant temperature","Ambient / comparison temperature","Temperature difference",["°c","°f"]),
+ functional_ectLow_retest:pair("Scan coolant temperature","Reference temperature","Temperature difference",["°c","°f"])
+};
+function parseReading(raw,config){
+ const match=String(raw??"").trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zA-Z%°]*)$/);
+ if(!match)return null;
+ const value=Number(match[1]),unit=(match[2]||config.defaultUnit).toLowerCase();
+ return Number.isFinite(value)&&config.units.includes(unit)?{value,unit}:null;
+}
+export function mackComparisonConfig(fault,vehicle,step){
+ const config=comparisons[step?.id],labels=mackMeasurementFields(fault,vehicle,step);
+ return config&&labels.includes(config.first)&&labels.includes(config.second)?config:null;
+}
+export function compareMackReadings(config,values={},sameCondition=false){
+ if(!config||!sameCondition)return null;
+ const a=parseReading(values[config.first],config),b=parseReading(values[config.second],config);
+ if(!a||!b||a.unit!==b.unit)return null;
+ const delta=Math.abs(a.value-b.value);
+ return Number.isFinite(delta)?{difference:Number(delta.toFixed(6)),unit:a.unit}:null;
+}
+const comparisonUnit=u=>({"v":"V","kpa":"kPa","mpa":"MPa","°c":"°C","°f":"°F"}[u]||u);
+export function mackComparisonMarkup(config,existing={}){
+ if(!config)return "";
+ return '<div class="ik-reading-comparison"><b>'+esc(config.label)+'</b><label class="ik-comparison-check"><input type="checkbox" id="mackComparable" '+(existing.sameCondition===true?"checked":"")+'> Same test condition, units and measurement basis</label><p class="small">For percentages, the result is percentage points. Enter units with readings unless the field specifies them.</p><output id="mackComparisonResult" aria-live="polite">Enter comparable readings.</output><p class="small">Calculated difference only; compare with the current applicable OEM tolerance. Your observation determines the next step.</p></div>';
+}
+export function bindMackMeasurements(root,fault,vehicle,step){
+ const config=mackComparisonConfig(fault,vehicle,step),panel=root.querySelector(".ik-mack-readings");
+ if(!config||!panel)return;
+ const refresh=()=>{
+  const values=Object.fromEntries([...panel.querySelectorAll("[data-mack-reading]")].map(el=>[el.dataset.mackReading,el.value]));
+  const result=compareMackReadings(config,values,panel.querySelector("#mackComparable").checked);
+  panel.querySelector("#mackComparisonResult").textContent=result?"Difference: "+result.difference+" "+(result.unit==="%"?"percentage points":comparisonUnit(result.unit)):"Enter numeric readings with matching units and confirm comparable conditions.";
+ };
+ panel.addEventListener("input",refresh);panel.addEventListener("change",refresh);refresh();
+}
+
 export function renderMackMeasurements(fault,vehicle,step,measurements={}){
  const labels=mackMeasurementFields(fault,vehicle,step);
  if(!labels.length)return "";
  const existing=measurements.mackTestEvidence||{},values=existing.values||{};
- return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div><p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
+ return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>'+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
 }
-export function readMackMeasurements(root,manual){
+export function readMackMeasurements(root,manual,fault,vehicle,step){
  const panel=root.querySelector(".ik-mack-readings");if(!panel)return manual;
  const values=Object.fromEntries([...panel.querySelectorAll("[data-mack-reading]")].map(el=>[el.dataset.mackReading,el.value.trim()]).filter(([,value])=>value!==""));
  const condition=panel.querySelector("#mackTestCondition").value.trim(),specification=panel.querySelector("#mackTestSpec").value.trim();
@@ -120,5 +177,7 @@ export function readMackMeasurements(root,manual){
  const original=manual&&typeof manual==="object"&&!Array.isArray(manual)?manual:{actual:String(manual??"")};
  const manualActual=String(original.actual??"");
  const actual=[manualActual,...Object.entries(values).map(([label,value])=>label+": "+value),condition&&"Condition / point: "+condition,specification&&"Specification / reference: "+specification].filter(Boolean).join("\n");
- return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification}};
+ const config=mackComparisonConfig(fault,vehicle,step),sameCondition=!!panel.querySelector("#mackComparable")?.checked;
+ const comparison=config?{sameCondition,...(compareMackReadings(config,values,sameCondition)||{})}:undefined;
+ return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(comparison?{comparison}:{})}};
 }
