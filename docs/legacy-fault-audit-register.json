@@ -225,9 +225,9 @@
     {
       "key": "P2080_00",
       "code": "P2080-00",
-      "definitionFingerprint": "ec2f66e1",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "af0992b1",
+      "status": "triaged",
+      "scope": "Exact Mack definition or controller mapping unverified; speculative advice removed",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -239,7 +239,8 @@
         }
       ],
       "structuredCodeOverlap": false,
-      "priority": "P1"
+      "priority": "P1",
+      "finding": "Mack GDC17-016 and K10136130 support P2080-64, not exact -00. Removed unsupported DPF inlet assignment, SPN/FMI crosswalk and repair advice."
     },
     {
       "key": "P0108_00",
@@ -264,9 +265,9 @@
     {
       "key": "P205C_00",
       "code": "P205C-00",
-      "definitionFingerprint": "447dc014",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "56df69ac",
+      "status": "triaged",
+      "scope": "Source-referenced exact code; applicability and field validation pending",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -274,7 +275,8 @@
         }
       ],
       "structuredCodeOverlap": true,
-      "priority": "P1"
+      "priority": "P1",
+      "finding": "CBR 2107-22 (January 2026) page 4 confirms exact P205C00 short circuit low. Removed speculative heater/thermistor advice and unverified SPN mapping."
     },
     {
       "key": "P0263_00",
@@ -363,9 +365,9 @@
     {
       "key": "SPN_4364_FMI_18",
       "code": "N/A",
-      "definitionFingerprint": "b4dfaed9",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "d037c608",
+      "status": "triaged",
+      "scope": "Exact Mack definition or controller mapping unverified; speculative advice removed",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
@@ -373,7 +375,8 @@
         }
       ],
       "structuredCodeOverlap": false,
-      "priority": "P1"
+      "priority": "P1",
+      "finding": "Public Detroit and International documents establish their own SPN 4364 FMI 18 usage; Mack-specific exact controller mapping not established. Mack P20EE-00 separately documented in GDC18-061. Retain native SPN/FMI, no inferred P-code."
     }
   ],
   "engineManifests": [
