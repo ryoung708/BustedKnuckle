@@ -187,7 +187,7 @@ try{
    for(const code of ["P203F00","P114500"]){
     await openFault(code);await dcc("Definition and level-check procedure confirmed",/Compare actual DEF level/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/physical DEF tank quantity/i);
-    await screen("dcc-"+code,".ik-test-visual");
+    await screen("dcc-"+code,["P008A00","P008700"].includes(code)?'[data-illustration="fuel-system"]':".ik-test-visual");
     await dcc("Actual level low and reported level agrees",/Restore DEF quantity/i);
     await dcc("Normal low quantity corrected; no leak found",/Repeat physical level/i);
     await dcc("Level agrees and original warning condition resolved",/Verify DEF level/i);
@@ -273,7 +273,7 @@ try{
     await row.getByRole("button",{name:"OPEN",exact:true}).click();
     if(code==="P008A00"){
      await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Inspect the fuel supply/i);
-     await screen("dcc-P008A00-inspection",".ik-test-visual");
+     await screen("dcc-P008A00-inspection","[data-illustration=\"fuel-system\"]");
      await dcc("No visible supply issues found",heading);
     }else await dcc("Applicable definition and test procedure confirmed",heading);
     await screen("dcc-"+code,".ik-test-visual");
