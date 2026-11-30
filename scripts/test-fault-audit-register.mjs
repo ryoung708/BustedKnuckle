@@ -37,3 +37,26 @@ for(const [key,source] of [["engineManifests",faultCodeDatabase.engines],["sympt
  }
 }
 console.log("LEGACY AUDIT REGISTER:",legacy.entries.length,"prototype records;",legacy.engineManifests.length,"engine manifests;",legacy.symptomTrees.length,"symptom trees.");
+
+import {getMackFunctionalFaultGuidance} from "../js/mack-functional-fault-guidance.js";
+import {getMackP205B64Guidance} from "../js/oem-fault-guidance.js";
+import {getP016F00Guidance,getCircuitFaultGuidance} from "../js/fault-guidance-routing.js";
+import {renderTestVisual} from "../js/guided-test-library.js";
+import {renderEgtMeasurementPanel} from "../js/diagnostic-presentation.js";
+import {MACK_MEASUREMENT_PROFILES,mackMeasurementFields,renderMackMeasurements} from "../js/mack-measurement-profiles.js";
+const premium=read("docs/mack-diagnostic-experience-audit.json");
+const mackRows=read("data/oem-fault-catalog.json").records.map((row,i)=>({...row,row:i+1})).filter(r=>r.manufacturer==="Mack");
+assert.equal(premium.structured.length,mackRows.length);
+assert.equal(premium.legacy.length,legacy.entries.length);
+for(const [index,row] of mackRows.entries()){
+ const audit=premium.structured[index];assert.equal(audit.row,row.row);assert.equal(audit.code,row.code);assert.equal(audit.controller,row.controller);assert.equal(audit.description,row.description);assert.equal(audit.definitionConfidence,row.confidence);
+ assert.equal(audit.measurementProfile,MACK_MEASUREMENT_PROFILES[row.code]);
+ const fault={code:row.code},vehicle={make:"Mack"},plan=getMackP205B64Guidance(fault,vehicle)||getP016F00Guidance(fault,{vehicle})||getMackFunctionalFaultGuidance(fault,"Mack")||getCircuitFaultGuidance(fault,"Mack");
+ assert.ok(plan?.steps?.length,"Missing exact Mack guidance: "+row.code);
+ assert.ok(plan.steps.some(s=>mackMeasurementFields(fault,vehicle,s).length||renderEgtMeasurementPanel(s)),"No structured measurement stage: "+row.code);
+ for(const step of plan.steps){assert.ok(step.instruction&&step.choices?.length,row.code+" "+step.id);assert.match(renderTestVisual(step),/role="img"/,row.code+" "+step.id);}
+ const measured=plan.steps.find(s=>mackMeasurementFields(fault,vehicle,s).length);
+ if(measured){assert.match(renderMackMeasurements(fault,vehicle,measured),/Record actual test readings/);assert.deepEqual(mackMeasurementFields(fault,{make:"Volvo"},measured),[]);}
+}
+for(const row of legacy.entries){const item=premium.legacy.find(x=>x.key===row.key);assert.ok(item);assert.equal(item.definitionFingerprint,row.definitionFingerprint);}
+console.log("MACK EXPERIENCE AUDIT:",mackRows.length,"source rows;",new Set(mackRows.map(r=>r.code)).size,"distinct codes;",legacy.entries.length,"legacy rows separately tracked.");

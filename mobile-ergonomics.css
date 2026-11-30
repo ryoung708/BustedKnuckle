@@ -130,3 +130,5 @@
 }
 
 @media(max-width:680px){.ik-guided.case-active #fault-research>.eyebrow{display:none}.ik-guided.case-active .ik-fault-heading>p{margin-bottom:5px}.ik-guided.case-active .stephead{margin-bottom:6px}.ik-guided.case-active .ik-source-details>summary{min-height:44px}.ik-guided.case-active .ik-nav-menu[open]{max-width:50%}.ik-guided.case-active .ik-nav-links{flex-direction:column}.ik-guided .ik-egt-unit label,.ik-guided .ik-egt-field label{line-height:1.35}}
+
+.ik-guided .ik-mack-readings{padding:12px;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#101922}.ik-guided .ik-mack-readings h3{margin:0 0 6px;font-size:16px}.ik-guided .ik-mack-readings .field input{min-height:44px;font-size:16px}.ik-guided .ik-mack-readings .field label{font-size:12px;letter-spacing:.02em}

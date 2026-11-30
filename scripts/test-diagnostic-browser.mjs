@@ -305,9 +305,11 @@ try{
     await page.locator(".ik-source-details > summary").click();
     assert.ok(await page.locator("#next").evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".case-summary"))&Node.DOCUMENT_POSITION_FOLLOWING)));
     await dcc("Applicable definition and test procedure confirmed",/Compare EGR command/i);
+    if(make==="Mack"){await page.locator("#mackReading0").fill("35%");await page.locator("#mackReading1").fill("32%");await page.locator("#mackTestCondition").fill("Synthetic stationary test");await screen("dcc-EGR-readings",".ik-mack-readings");}else assert.equal(await page.locator(".ik-mack-readings").count(),0);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/EGR valve/i);
     await screen("dcc-"+make+"-EGR",".ik-test-visual");
     await dcc("Valve response or physical EGR flow abnormal",/Isolate EGR valve response/i);
+    if(make==="Mack"){const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));assert.ok(readings.some(r=>r.values["Commanded EGR valve position"]==="35%"&&r.condition==="Synthetic stationary test"));}
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});

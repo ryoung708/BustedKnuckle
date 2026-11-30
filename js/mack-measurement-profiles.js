@@ -1,0 +1,108 @@
+// Exact Mack catalog profiles only. Measurements support technician observations, never infer a pass/fail.
+const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+export const MACK_MEASUREMENT_PROFILES=Object.freeze({
+  "P204364": "uqls",
+  "P205C00": "uqls",
+  "P205A13": "uqls",
+  "P206B64": "uqls",
+  "P206C00": "uqls",
+  "P206A13": "uqls",
+  "P203C00": "uqls",
+  "P203A13": "uqls",
+  "P205B64": "uqls",
+  "P056200": "ecu",
+  "P245213": "dpf",
+  "P242A15": "egtCircuit",
+  "P204713": "doser",
+  "SPN790FMI9": "wheel",
+  "SPN791FMI9": "wheel",
+  "SPN792FMI10": "wheel",
+  "SPN792FMI7": "wheel",
+  "SPN789FMI9": "wheel",
+  "SPN639FMI2": "network",
+  "U041500": "network",
+  "PID84FMI9": "network",
+  "U010087": "network",
+  "PSID201FMI9": "network",
+  "PSID204FMI9": "network",
+  "P004607": "turbo",
+  "P220013": "nox",
+  "P220513": "nox",
+  "P203F00": "level",
+  "P114500": "level",
+  "P114000": "vcb",
+  "P215A64": "speed",
+  "P256000": "coolant",
+  "P050700": "idle",
+  "P117900": "pto",
+  "PSID40FMI7": "input",
+  "U104407": "input",
+  "PSID33FMI12": "input",
+  "SID244FMI12": "input",
+  "PPID1592FMI12": "input",
+  "PSID104": "load",
+  "PSID10": "load",
+  "PSID4FMI3": "load",
+  "PSID14FMI3": "load",
+  "P100D62": "brakeSource",
+  "P008A00": "lowFuel",
+  "P008700": "rail",
+  "P016F00": "p016f",
+  "P106063": "clutch",
+  "P105594": "brake",
+  "PSID230FMI9": "shutdown",
+  "P040100": "egr",
+  "P208064": "egt"
+});
+const fields=(...labels)=>labels;
+const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
+const rail=fields("Requested rail pressure","Actual rail pressure");
+const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
+const profiles={
+ uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},
+ ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:voltage},
+ dpf:{circuit_test:fields("Documented supply voltage (V)","Documented return reading","Signal reading","Applied reference pressure, if specified"),circuit_retest:fields("Original failed check","Repeat measurement")},
+ egtCircuit:{circuit_test:fields("EGT sensor 3 temperature","Reference temperature","Authorized isolated resistance or signal reading, if applicable"),circuit_retest:fields("Original failed measurement","Repeat measurement")},
+ doser:{circuit_test:fields("Authorized circuit measurement","Actual valve circuit response"),circuit_retest:fields("Original failed measurement","Repeat measurement")},
+ nox:{circuit_test:fields("Documented supply / return reading","Inlet sensor communication / status","Applicable network test result"),circuit_retest:fields("Sensor readiness","Fresh communication / fault status")},
+ wheel:{functional_wheel_compare:fields("Affected wheel channel","Affected wheel speed / signal","Comparison channel and speed / signal"),functional_wheel_retest:fields("Affected channel","Repeat wheel speed / signal","Comparison channel and speed / signal")},
+ speed:{functional_wheel_compare:fields("Vehicle-speed parameter","ABS source wheel-speed data","Receiving ECU vehicle-speed data"),functional_wheel_retest:fields("Vehicle-speed parameter","Repeat ABS source data","Receiving ECU data")},
+ network:{functional_network_compare:fields("Source controller / local parameter","Receiver controller / received value","Message status / timestamp"),functional_network_retest:fields("Source local parameter","Received value","Fresh message status")},
+ turbo:{functional_turbo_compare:fields("Commanded actuator position","Actual actuator position","Boost reading"),functional_turbo_retest:fields("Commanded actuator position","Actual actuator position","Boost reading")},
+ level:{functional_level_compare:fields("Actual DEF quantity / level","Reported DEF level"),functional_level_retest:fields("Actual DEF quantity / level","Reported DEF level")},
+ vcb:{functional_vcb_compare:fields("Oil temperature","Engine-brake request","Enable / inhibit status"),functional_vcb_retest:fields("Oil temperature","Engine-brake request","Enable / inhibit status")},
+ coolant:{functional_coolant_compare:fields("Actual cold coolant level","Reported coolant level status","Coolant temperature"),functional_coolant_retest:fields("Actual cold coolant level","Reported coolant level status")},
+ idle:{functional_idle_compare:fields("Requested idle (rpm)","Actual idle (rpm)","Pedal / PTO / remote-idle request"),functional_idle_retest:fields("Requested idle (rpm)","Actual idle (rpm)")},
+ pto:{functional_pto_compare:fields("PTO request","PTO feedback","Neutral state","Starter authorization"),functional_pto_retest:fields("PTO feedback","Starter authorization","Normal start result")},
+ input:{functional_input_compare:fields("Physical control state","Source ECU input","Received command"),functional_input_retest:fields("Physical control state","Source ECU input","Received command")},
+ load:{functional_load_compare:fields("Commanded load state","Actual load operation","Driver protection status","Authorized voltage / current reading"),functional_load_retest:fields("Commanded load state","Actual load operation","Repeat authorized electrical measurement")},
+ brakeSource:{functional_brakeSource_compare:fields("Actual brake application / release","Source brake parameter","Receiving ECU brake parameter"),functional_brakeSource_retest:fields("Actual brake state","Source brake parameter","Received brake parameter")},
+ brake:{functional_brake_compare:fields("Pedal state","Brake input state","Shift authorization"),functional_brake_retest:fields("Brake input state","Transmission authorization")},
+ lowFuel:{functional_fuel_compare:pressure,functional_fuel_retest:pressure},
+ rail:{functional_fuel_compare:rail,functional_fuel_retest:rail},
+ p016f:{p016f_low_side:pressure,p016f_low_side_isolate:pressure,p016f_low_side_retest:pressure,p016f_high_side:rail,p016f_high_side_isolate:rail},
+ clutch:{functional_clutch_compare:fields("Starting gear","Vehicle load","Clutch response / event data"),functional_clutch_retest:fields("Starting gear","Vehicle load","Repeat clutch response")},
+ shutdown:{functional_shutdown_compare:fields("Key-transition / shutdown event","Documented ECU supply / return reading","Source / receiver availability"),functional_shutdown_retest:fields("Normal key-transition result","Repeat supply / return reading","Fresh communication status")},
+ egr:{functional_egr_compare:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response"),functional_egr_retest:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response")}
+};
+export function mackMeasurementFields(fault,vehicle,step){
+ if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
+ const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ return profiles[MACK_MEASUREMENT_PROFILES[code]]?.[step?.id]||[];
+}
+export function renderMackMeasurements(fault,vehicle,step,measurements={}){
+ const labels=mackMeasurementFields(fault,vehicle,step);
+ if(!labels.length)return "";
+ const existing=measurements.mackTestEvidence||{},values=existing.values||{};
+ return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div><p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
+}
+export function readMackMeasurements(root,manual){
+ const panel=root.querySelector(".ik-mack-readings");if(!panel)return manual;
+ const values=Object.fromEntries([...panel.querySelectorAll("[data-mack-reading]")].map(el=>[el.dataset.mackReading,el.value.trim()]).filter(([,value])=>value!==""));
+ const condition=panel.querySelector("#mackTestCondition").value.trim(),specification=panel.querySelector("#mackTestSpec").value.trim();
+ if(!Object.keys(values).length&&!condition&&!specification)return manual;
+ const original=manual&&typeof manual==="object"&&!Array.isArray(manual)?manual:{actual:String(manual??"")};
+ const manualActual=String(original.actual??"");
+ const actual=[manualActual,...Object.entries(values).map(([label,value])=>label+": "+value),condition&&"Condition / point: "+condition,specification&&"Specification / reference: "+specification].filter(Boolean).join("\n");
+ return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification}};
+}
