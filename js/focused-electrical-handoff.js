@@ -1,0 +1,42 @@
+// Only recommend existing workflows from exact Mack fault + current test.
+// No topology, terminal assignment or receiving observation is inferred.
+const codeOf=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const analog={P010800:["functional_mapHigh_first","functional_mapHigh_second"],P245213:["circuit_inspect","circuit_test","circuit_isolate"]};
+const lighting={PSID10:["functional_load_first","functional_load_second"],PSID4FMI3:["functional_load_first","functional_load_second"],PSID14FMI3:["functional_load_first","functional_load_second"]};
+const power={P056200:["functional_ecu_module","functional_ecu_supply_drop","functional_ecu_return_drop"],P204713:["circuit_inspect","circuit_test","circuit_isolate"],PSID104:["functional_load_first","functional_load_second"],PSID230FMI9:["functional_shutdown_first"],P004607:["functional_turbo_first"]};
+const network={SPN639FMI2:["functional_network_second"],U010087:["functional_network_second"],PSID201FMI9:["functional_network_second"],PSID204FMI9:["functional_network_second"]};
+export function focusedWiringTarget(vehicle,fault,step){
+ if(!/\bmack\b/i.test(vehicle?.make||""))return null;
+ const code=codeOf(fault?.code),id=String(step?.id||"");
+ if(!code||!id)return null;
+ let workflow="",label="",reason="";
+ if(analog[code]?.includes(id)){workflow="sensor_circuit";label="Sensor circuit";reason="Confirm sensor architecture, then test documented supply, return and signal.";}
+ else if(lighting[code]?.includes(id)){workflow="light_inop";label="Lighting circuit";reason="Trace the indicated lamp command, protection and loaded circuit. Do not assume a failed lamp.";}
+ else if(power[code]?.includes(id)){workflow="general_electrical";label="General electrical";reason="Identify the actual circuit architecture; isolate documented feeds, returns or control path. Do not substitute generic load tests for smart-device procedures.";}
+ else if(network[code]?.includes(id)){workflow="j1939_network";label="J1939 network";reason="Use only if the affected bus is confirmed J1939 and local source data are valid. A message fault alone is not a bus failure.";}
+ else if(code==="P117900"&&id==="functional_pto_handoff"){workflow="starting_system";label="Starting system";reason="Start enable is established but starter engagement is not. Reconfirm symptom and interlocks; never bypass.";}
+ return workflow?{code,stepId:id,workflow,label,reason}:null;
+}
+export function focusedHandoffContext(record,step){
+ if(!record?.activeFaultId||!record?.guidedFaultFlows?.[record.workflowId]?.faultGuidance)return null;
+ const flow=record.guidedFaultFlows[record.workflowId];
+ const current=flow.steps?.find(s=>s.id===step?.id);
+ if(!current)return null;
+ const fault=Object.values(record.entries||{}).flatMap(e=>e?.faultCodes||[]).find(f=>f.id===record.activeFaultId);
+ const target=focusedWiringTarget(record.vehicle,fault,current);
+ return target?{...target,reportedCode:String(fault.code||""),controller:String(fault.controller||""),status:String(fault.status||"unknown"),stepTitle:String(current.title||"")}:null;
+}
+export function scopeFocusedHandoff(record,context){
+ const entries={},prefix=record.workflowId+"::";
+ for(const [key,entry] of Object.entries(record.entries||{})){
+  if(key.startsWith(prefix))entries[key]=entry;
+  else if(Array.isArray(entry?.faultCodes)&&entry.faultCodes.length)entries["scan_reference::"+key]={faultCodes:entry.faultCodes};
+ }
+ // Scan context is retained, but other fault tests and their notes are excluded.
+ return {...record,entries};
+}
+export function focusedHandoffMarkup(record,step){
+ const context=focusedHandoffContext(record,step);if(!context)return "";
+ const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ return '<section class="ik-focused-handoff"><button type="button" class="btn" data-ik-handoff data-ik-focused-handoff>Continue in WiringHound · '+esc(context.label)+'</button><p class="small">Transfer saved '+esc(context.reportedCode)+' findings and select the suggested workflow. '+esc(context.reason)+'</p></section>';
+}
