@@ -293,7 +293,7 @@ for(const code of ["P208064","P2080-64","P2080_64","P2080 64"]){
 }
 assert.notEqual(interpretEgt("Mack P2080-00").status,"source-referenced");
 assert.equal(interpretEgt("P2080").status,"standardized-obd");
-assert.equal(getMackFunctionalFaultGuidance({code:"P2080-00"},"Mack"),null);
+assert.equal(getMackFunctionalFaultGuidance({code:"P2080-00"},"Mack").steps[0].id,"functional_legacy_definition");
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64"},"Volvo"),null);
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64",description:"Fuel rail pressure too low"},"Mack"),null);
 
@@ -305,3 +305,14 @@ for(const code of ["P226E00","P149600","P102A00"]){const plan=getMackFunctionalF
 for(const [code,subsystem,choice,target] of [["P010800","map_signal_high","Supply, return or shared reference abnormal","first"],["P011700","ect_signal_low","Circuit supply/return conditions valid; temperature or sensor response implausible","second"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(choice));assert.match(renderTestVisual(step),/role="img"/);assert.equal(analyzeDiagnosticCase({entries:{[step.id]:{choice}}},plan.steps).recommendation.stepId,step.id.replace("_compare","_"+target));}
 for(const code of ["P020100","P026300","P004600","P204B00","P20AA00"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
 assert.equal(getMackFunctionalFaultGuidance({code:"P004607"},"Mack").subsystem,"turbo_actuator_control");
+
+const scrPlan=getMackFunctionalFaultGuidance({code:"P20EE-00"},"Mack");
+assert.equal(scrPlan.subsystem,"scr_efficiency");
+assert.equal(getMackFunctionalFaultGuidance({code:"P20EE-00"},"Volvo"),null);
+const scrCompare=scrPlan.steps.find(s=>s.id==="functional_scrEfficiency_compare");
+assert.match(renderTestVisual(scrCompare),/Inlet NOx/);
+for(const [choice,target] of [["DEF quality, delivery or deposit evidence abnormal","first"],["DEF supply meets criteria; NOx or conversion evidence abnormal","second"]]){
+ assert.equal(analyzeDiagnosticCase({entries:{[scrCompare.id]:{choice}}},scrPlan.steps).recommendation.stepId,"functional_scrEfficiency_"+target);
+}
+for(const code of ["P208000","SPN4364FMI18"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
+assert.equal(getMackFunctionalFaultGuidance({code:"P208064"},"Mack").subsystem,"egt1_plausibility");
