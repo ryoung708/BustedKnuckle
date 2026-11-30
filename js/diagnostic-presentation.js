@@ -32,8 +32,14 @@ const egtActions={
  functional_egt_retest:["Repeat the approved original test under comparable conditions.","Record fresh temperatures, fault status and any software evidence. Do not force regeneration."],
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
+const legacyRepairActions={
+ functional_regulator_confirm:["Save EMS scan and event data. Confirm common-rail build and current PTT.","Check related P0087-00 and P016F-00; verify K01029637 scope if applicable.","Never open pressurized fuel lines."],
+ functional_regulator_compare:["Use the approved low-side pressure test under fault conditions.","Record requested and actual rail pressure and regulator learning data.","If the code combination qualifies, inspect the tank vent and secondary-filter lip seal. A learning limit does not prove regulator failure."],
+ functional_soot_confirm:["Save soot estimate, pressure/temperature faults and regeneration history.","Check inhibit status, emissions, engine architecture and software.","Do not force regeneration or exceed OEM soot-load restrictions."],
+ functional_soot_compare:["Use the applicable safe DPF assessment.","Record soot estimate, differential pressure, engine state and exhaust temperature.","Validate pressure feedback and sensing passages; check regeneration inhibit history."]
+};
 export function renderStepActions(step={}){
- const short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:null;
+ const short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
  if(!short)return renderActionList(step.instruction??step.copy);
  return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
 }

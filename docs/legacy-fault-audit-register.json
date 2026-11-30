@@ -5,9 +5,9 @@
     {
       "key": "P205B_64",
       "code": "P205B-64",
-      "definitionFingerprint": "66ff38f5",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "4b0b8137",
+      "status": "triaged",
+      "scope": "Source-referenced exact Mack code; applicability and independent field validation pending",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -24,7 +24,7 @@
       ],
       "structuredCodeOverlap": true,
       "priority": "P0",
-      "finding": "Prototype shorted-low wording differs from source-referenced Mack plausibility definition; structured scoped record takes precedence."
+      "finding": "Corrected short-low prototype wording against structured P205B64 and CBR 2107-22; removed unsupported SPN/FMI mapping and replacement advice."
     },
     {
       "key": "P0401_00",
@@ -106,9 +106,9 @@
     {
       "key": "P228F_00",
       "code": "P228F-00",
-      "definitionFingerprint": "415e7435",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "93261782",
+      "status": "triaged",
+      "scope": "Source-referenced exact Mack code; applicability and independent field validation pending",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -119,8 +119,9 @@
           "emissions": "ghg17_plus"
         }
       ],
-      "structuredCodeOverlap": false,
-      "priority": "P1"
+      "structuredCodeOverlap": true,
+      "priority": "P1",
+      "finding": "Exact code confirmed in K40914241 and K01029637; removed unsupported SPN/FMI crosswalk and speculative component replacement advice."
     },
     {
       "key": "P20AA_00",
@@ -299,17 +300,18 @@
     {
       "key": "P24A4_00",
       "code": "P24A4-00",
-      "definitionFingerprint": "01711436",
-      "status": "queued",
-      "scope": "Legacy prototype; no independent OEM source recorded",
+      "definitionFingerprint": "7b8275a7",
+      "status": "triaged",
+      "scope": "Source-referenced exact Mack code; applicability and independent field validation pending",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
           "emissions": "ghg17_plus"
         }
       ],
-      "structuredCodeOverlap": false,
-      "priority": "P1"
+      "structuredCodeOverlap": true,
+      "priority": "P1",
+      "finding": "Corrected PM-sensor misclassification using CBR-126 and FSB 284-064; removed unsupported SPN/FMI crosswalk."
     },
     {
       "key": "P20E8_00",

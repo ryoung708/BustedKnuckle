@@ -269,6 +269,36 @@ const egt1=candidate("aftertreatment","egt1_plausibility","egt1_plausibility","E
  applicability:"GDC21-011 US13–US21 emissions. K10136130 only specified US14+OBD13 and OBD15 chassis. Confirm current VIN-specific direction; no historical numerical thresholds are assumed."
 });
 addProfile(["P208064"],egt1,"egt","EGT bank 1 sensor 1 plausibility");
+const regulator=candidate("fuel_supply","regulator_learning","fuel_pressure_boundary","fuel-control","fuel pressure control",{
+ confirmTitle:"Confirm common-rail regulator learning fault",
+ confirm:"Save the EMS scan and event data. Identify common-rail MP7/MP8, VIN/build, emissions and current PTT. Check P0087-00 and P016F-00; if present with P228F-00, verify K01029637 applicability. A high learned correction does not mean actual rail pressure is high. Never open pressurized lines.",
+ checkTitle:"Compare fuel supply and rail-pressure evidence",
+ check:"Use the current OEM fuel-system procedure. Check low-side supply at the approved test point under fault conditions; record requested and actual rail pressure, and available regulator learning/control parameters. For an applicable K01029637 code combination inspect the vent filter, connections and secondary filter seal, documenting required evidence. Never infer a regulator failure from the learning code alone.",
+ firstResult:"Low-side delivery or applicable filter/vent defect established",firstTitle:"Isolate the fuel supply defect",first:"Use the applicable low-side pinpoint sequence to establish the restriction, air ingress, filter seal or delivery defect. Document the applicable K01029637 inspections and eService evidence when directed. A visual inspection alone is not a pressure test.",
+ secondResult:"Low-side supply meets criteria; regulator learning or rail feedback abnormal",secondTitle:"Isolate rail control or feedback",second:"Follow current common-rail PTT guided diagnosis for regulator learning, pressure generation, leakage and feedback. Use approved scan data and equipment; never loosen pressurized lines. Prove the defect before repair.",
+ repair:"Correct only the supported fuel delivery, control or feedback defect with the approved procedure and cleanliness precautions.",
+ retestTitle:"Repeat fuel pressure and learning checks",retest:"Repeat the failed tests under comparable approved conditions. Record low-side, commanded and actual rail pressure and applicable learning status.",
+ verify:"Confirm original symptom, monitor conditions and fresh scan. Keep incomplete learning or returning faults open.",
+ sourceTitle:"K40914241 / K01029637 · Mack common-rail fuel system",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10170139-9999.pdf",sourceReference:"K01029637: https://static.nhtsa.gov/odi/tsbs/2018/MC-10152942-9999.pdf",applicability:"Historical listed 2018–2020 MP7/MP8 common-rail configurations; confirm current VIN-specific instructions."
+});
+const soot=candidate("aftertreatment","dpf_soot","dpf_soot_compare","DPF soot cause","DPF soot monitor",{
+ confirmTitle:"Check DPF soot status and regeneration restrictions",
+ confirm:"Secure truck in an approved area. Save EMS/ACM scan, soot estimate, pressure/temperature faults, regeneration history and inhibit status. Confirm emissions, VGT or turbo-compound architecture and applicable software. Do not force regeneration or operate beyond OEM soot-load restrictions.",
+ checkTitle:"Compare soot estimate with DPF pressure evidence",
+ check:"Use the current OEM DPF assessment at the specified safe conditions. Record soot estimate, differential pressure, exhaust flow/engine state, temperature, regeneration history and inhibit reason. Validate pressure feedback and sensing passages before interpreting restriction. Use current soot service limits, not generic thresholds.",
+ firstResult:"Valid pressure/soot evidence indicates restriction or excessive soot",firstTitle:"Find the cause of excessive soot or failed regeneration",first:"Review failed regeneration reasons, air-management faults, exhaust leakage and applicable software. Follow current OEM soot-load service direction; approved off-vehicle service may be required. Do not command regeneration until the OEM procedure explicitly permits it.",
+ secondResult:"Pressure feedback, soot estimate or event evidence inconsistent",secondTitle:"Validate DPF pressure and soot-monitor inputs",second:"Verify pressure sensor reference, sensing passages and temperature data using the approved safe checks. Review the applicable software, including historical intake-throttle icing concerns in CBR-126 only for matching configurations. Do not condemn the PM sensor or DPF from this code alone.",
+ repair:"Correct only the supported cause and follow the OEM soot-load service procedure; never bypass emissions controls or reset soot estimates without authorized completed service.",
+ retestTitle:"Repeat the applicable DPF assessment",retest:"Record fresh pressure, soot estimate, inhibit and fault status after authorized correction under comparable approved conditions.",
+ verify:"Confirm soot monitor and original complaint resolved under approved conditions. Do not return an unsafe truck to service; keep incomplete monitors open.",
+ sourceTitle:"Mack/Volvo CBR-126 v5 · EMS software",sourceUrl:"https://static.oemdtc.com/NHTSA-PDFs/MC-11029445-0001.pdf",sourceReference:"Mack FSB 284-064 identifies P24A4 as excessive DPF soot: https://static.nhtsa.gov/odi/tsbs/2018/MC-10142682-9999.pdf",applicability:"CBR-126 historical MY2018–2019 US17+OBD2016/18 scope. FSB 284-064 specified OBD2015 builds. Verify current vehicle-specific direction."
+});
+addProfile(["P228F00"],regulator,"regulator","Fuel regulator learning limit high");
+addProfile(["P24A400"],soot,"soot","DPF soot accumulation too high");
+nextProfiles.P228F00.category="Engine · fuel pressure control";
+nextProfiles.P24A400.category="Aftertreatment · DPF soot";
+nextProfiles.P228F00.routingVersion=9;
+nextProfiles.P24A400.routingVersion=9;
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
  P114500:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level moderately low",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P114500 level-monitor definition, printed page 111. Do not borrow calibration limits or the P203F00 bulletin scope.",applicability:"Verify exact engine/calibration. This reference does not establish Mack VIN-specific applicability."},

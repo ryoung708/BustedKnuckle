@@ -658,13 +658,37 @@
       "visualReview": "existing visual retained; component/test-point quality review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 56,
+      "code": "P228F00",
+      "controller": "EMS (verify reporting controller)",
+      "description": "Fuel pressure regulator 1 learning limit exceeded — too high",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "regulator",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual test visual; vehicle-specific quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 57,
+      "code": "P24A400",
+      "controller": "EMS (verify reporting controller)",
+      "description": "Diesel particulate filter restriction — excessive soot accumulation, bank 1",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "soot",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual test visual; vehicle-specific quality review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
     {
       "key": "P205B_64",
       "code": "P205B-64",
-      "definitionFingerprint": "66ff38f5",
+      "definitionFingerprint": "4b0b8137",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -680,7 +704,7 @@
         }
       ],
       "status": "structured-exact-match-takes-precedence",
-      "note": "Prototype shorted-low wording differs from source-referenced Mack plausibility definition; structured scoped record takes precedence."
+      "note": "Corrected short-low prototype wording against structured P205B64 and CBR 2107-22; removed unsupported SPN/FMI mapping and replacement advice."
     },
     {
       "key": "P0401_00",
@@ -753,7 +777,7 @@
     {
       "key": "P228F_00",
       "code": "P228F-00",
-      "definitionFingerprint": "415e7435",
+      "definitionFingerprint": "93261782",
       "manifestReferences": [
         {
           "engine": "mack_mp7",
@@ -764,8 +788,8 @@
           "emissions": "ghg17_plus"
         }
       ],
-      "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Exact code confirmed in K40914241 and K01029637; removed unsupported SPN/FMI crosswalk and speculative component replacement advice."
     },
     {
       "key": "P20AA_00",
@@ -924,15 +948,15 @@
     {
       "key": "P24A4_00",
       "code": "P24A4-00",
-      "definitionFingerprint": "01711436",
+      "definitionFingerprint": "7b8275a7",
       "manifestReferences": [
         {
           "engine": "mack_mp8",
           "emissions": "ghg17_plus"
         }
       ],
-      "status": "unverified-definition-review-required",
-      "note": "Do not promote historical prototype wording, SPN crosswalk or replacement claims without exact OEM evidence."
+      "status": "structured-exact-match-takes-precedence",
+      "note": "Corrected PM-sensor misclassification using CBR-126 and FSB 284-064; removed unsupported SPN/FMI crosswalk."
     },
     {
       "key": "P20E8_00",

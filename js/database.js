@@ -5,15 +5,17 @@
 
 export const globalFaultLibrary = {
   "P205B_64": {
-    "spn": 3515, "fmi": 4, "p_code": "P205B-64",
-    "description": "Reductant (DEF) Tank Temperature Sensor Circuit - Signal Missing / Shorted Low",
-    "shared_circuits": ["circuit_5v_ems", "def_tank_bus"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P205B-64",
+    "description": "Reductant Tank Temperature Sensor, Circuit Range/Performance",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL BULLETIN NOTE: Internal circuit failure inside the DEF Level/Temp sensor assembly. High-probability replacement target.",
-      "SERVICE ALERT: Corroded pins at the primary DEF tank multi-pin connector plug. ALWAYS install the updated OEM harness connector pigtail kit when replacing the sensor.",
-      "DEF tank wiring loom rubbed raw against the sub-frame chassis mounting brackets."
+      "Confirm actual fluid conditions, connector condition and applicable UQLS bulletin before isolating a defect.",
+      "Use the applicable repeat-fault check; do not replace the UQLS on the original code alone."
     ],
-    "required_tools": ["TOOL_DMM", "TOOL_MACK_BO_BOX"]
+    "required_tools": [],
+    "source_note": "Corrected short-low prototype wording against structured P205B64 and CBR 2107-22; removed unsupported SPN/FMI mapping and replacement advice."
   },
   "P0401_00": {
     "spn": 2659,
@@ -66,15 +68,17 @@ export const globalFaultLibrary = {
   // GLOBAL REGISTER FAULT REGISTRY POOL MASTER STORAGE - PART B   
   // ========================================================
   "P228F_00": {
-    "spn": 5418, "fmi": 15, "p_code": "P228F-00",
-    "description": "Fuel Pressure Regulator 1 Exceeded Learning Limits - Too High",
-    "shared_circuits": ["low_pressure_fuel"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P228F-00",
+    "description": "Fuel pressure regulator 1 learning limit exceeded — too high",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL SHOP FIX: Mechanical fuel overflow valve (PRV) mounted on the fuel gallery has a weakened internal spring or debris on the seat.",
-      "High-pressure common rail fuel control actuator (FCA/MPROP) sticking or responding sluggishly.",
-      "Internal bypass leakage inside one or more high-pressure electronic fuel injectors."
+      "Review applicable common-rail fuel pressure procedure and related codes.",
+      "For a qualifying combination, inspect the fuel tank vent and secondary filter seal per K01029637; do not infer a failed regulator."
     ],
-    "required_tools": ["TOOL_FUEL_PRESS_KIT", "TOOL_SIGHT_GLASS"]
+    "required_tools": [],
+    "source_note": "Exact code confirmed in K40914241 and K01029637; removed unsupported SPN/FMI crosswalk and speculative component replacement advice."
   },
   "P20AA_00": {
     "spn": 5246, "fmi": 7, "p_code": "P20AA-00",
@@ -189,15 +193,17 @@ export const globalFaultLibrary = {
     "required_tools": ["TOOL_FUEL_PRESS_KIT", "TOOL_SIGHT_GLASS"]
   },
   "P24A4_00": {
-    "spn": 3936, "fmi": 18, "p_code": "P24A4-00",
-    "description": "Particulate Matter (PM) Sensor Regeneration Incomplete - Soot Accumulation Failure",
-    "shared_circuits": ["circuit_5v_ems"],
+    "spn": null,
+    "fmi": null,
+    "p_code": "P24A4-00",
+    "description": "Diesel particulate filter restriction — excessive soot accumulation, bank 1",
+    "shared_circuits": [],
     "common_causes": [
-      "CRITICAL PATTERN: Downstream PM sensor face heavily masked with heavy soot due to an upstream micro-crack split inside the DPF ceramic brick filter core.",
-      "The PM sensor internal heating element failed, preventing the module from completing its self-cleaning burn off routine.",
-      "Frequent short-trip operational duty cycles preventing the exhaust system from sustaining required catalyst threshold temperatures."
+      "Compare soot estimate, differential pressure and regeneration history using applicable OEM tests.",
+      "Check relevant pressure feedback, air-management and software evidence before deciding on DPF service."
     ],
-    "required_tools": ["TOOL_DMM"]
+    "required_tools": [],
+    "source_note": "Corrected PM-sensor misclassification using CBR-126 and FSB 284-064; removed unsupported SPN/FMI crosswalk."
   },
   "P20E8_00": {
     "spn": 4334, "fmi": 18, "p_code": "P20E8-00",
