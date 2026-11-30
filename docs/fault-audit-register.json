@@ -1827,6 +1827,30 @@
       "workflowTarget": "injectorOffset focused evidence path",
       "priority": "P0",
       "testEvidence": "Public source reviewed; exact workflow and CI coverage submitted. Current VIN-specific technical and field validation pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 60,
+      "code": "P010800",
+      "definitionFingerprint": "69fef9e6",
+      "status": "triaged",
+      "componentCandidate": "MAP/barometric pressure",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "mapHigh focused measurement workflow",
+      "priority": "P1",
+      "testEvidence": "Exact definition source and focused plan; release and VIN-specific review pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 61,
+      "code": "P011700",
+      "definitionFingerprint": "c1b102d9",
+      "status": "triaged",
+      "componentCandidate": "Coolant temperature",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "ectLow focused measurement workflow",
+      "priority": "P1",
+      "testEvidence": "Exact definition source and focused plan; release and VIN-specific review pending."
     }
   ]
 }
