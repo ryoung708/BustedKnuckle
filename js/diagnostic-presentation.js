@@ -33,6 +33,10 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
+ functional_pmTip_confirm:["Save P1031 and related codes with the Confirmed flag.","Check emissions and SCR layout. Review applicable KC-274 software before replacement.","Cool exhaust before handling."],
+ functional_pmTip_compare:["For the applicable KC-274 configuration, check PI0883 first, then FSB 284-067 if needed.","Record EMS/ACM calibration, code status and sensor readiness.","Use current PM troubleshooting if software is current or scope differs."],
+ functional_injectorOffset_confirm:["Save event data and related codes.","Confirm engine, cylinder numbering and applicable cold-start monitor.","Record soak, temperature, engine speed and PTO/load state."],
+ functional_injectorOffset_compare:["Run the approved cylinder contribution and learning check.","Compare cylinder 5 with the other applicable channels.","Check monitor prerequisites and shared fuel/load evidence before replacing parts."],
  functional_regulator_confirm:["Save EMS scan and event data. Confirm common-rail build and current PTT.","Check related P0087-00 and P016F-00; verify K01029637 scope if applicable.","Never open pressurized fuel lines."],
  functional_regulator_compare:["Use the approved low-side pressure test under fault conditions.","Record requested and actual rail pressure and regulator learning data.","If the code combination qualifies, inspect the tank vent and secondary-filter lip seal. A learning limit does not prove regulator failure."],
  functional_soot_confirm:["Save soot estimate, pressure/temperature faults and regeneration history.","Check inhibit status, emissions, engine architecture and software.","Do not force regeneration or exceed OEM soot-load restrictions."],
