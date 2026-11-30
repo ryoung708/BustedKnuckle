@@ -7,6 +7,7 @@ export function classifyComplaint(complaint="") {
     return {id:"power_loss",label:"Complete / intermittent vehicle power loss",reason:"The complaint describes a broad or intermittent loss of vehicle electrical power."};
   if(matches(/no[ -]?crank|will not crank|won\x27t crank|starter|slow crank|no[ -]?start|will not start|won\x27t start/)) return {id:"starting_system",label:"Starting system",reason:"Distinguish starter engagement, cranking speed and engine no-start."};
   if(!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:smart sensor|nox sensor|particulate matter sensor|pm sensor|intelligent sensor).{0,45}(?:communication|offline|data.?link|power supply|electrical|circuit|not responding)|(?:communication|offline|data.?link|power supply|electrical).{0,45}(?:smart sensor|nox sensor|particulate matter sensor|pm sensor)/))return {id:"smart_sensor",label:"Smart sensor / electronics",reason:"Confirm the integrated sensor, documented power/return and actual communication architecture before testing."};
+  if(!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:vgt|turbo(?:charger)? actuator|def dos(?:er|ing valve)|reductant dosing valve|electronic actuator).{0,55}(?:circuit|electrical|control|command|response|communication|not responding|open|short)|(?:circuit|electrical|control|command|response|communication|open|short).{0,55}(?:vgt|turbo(?:charger)? actuator|def dos(?:er|ing valve)|reductant dosing valve|electronic actuator)/))return {id:"electronic_actuator",label:"Electronic actuator / dosing control",reason:"Identify the actual actuator and distinguish the documented electrical control from mechanical or fluid response."};
   if(matches(/j1939|can\s*(bus|high|low|h|l)|data.?link|communication loss|network dropout|controllers? offline/))
     return {id:"j1939_network",label:"J1939 communication / network",reason:"The complaint mentions data-link communication or controller availability."};
   if(matches(/(?:sensor|transducer).{0,45}(?:circuit|reference|signal|voltage|ground|open|short)|(?:reference voltage|sensor ground|sensor signal|sensor circuit)/)) return {id:"sensor_circuit",label:"Sensor circuit",reason:"Identify sensor architecture, then test supply, return and signal without guessing pinouts."};
@@ -83,4 +84,43 @@ export function smartSensorRecommendation(record,steps=smartSensorSteps){
   if(!valid)return {stepId:"smart_verify",state:"hold",reason:"Required smart-sensor prerequisite evidence is incomplete.",action:"Reconfirm the documented architecture, power/return, communication and original symptom before verification."};
  }
  return result;
+}
+
+export const actuatorSteps=[
+ stage("actuator_identity","Identify actuator and actual control architecture","Save the exact code, controller, event data and related supply, sensor or network faults. Identify the actual VGT actuator or dosing valve, operating principle and current OEM procedure. Secure the truck, cool hot components and follow applicable pressure isolation. Do not force movement, apply external power or bypass emissions controls.",["Integrated electronic actuator and procedure confirmed","Direct-controlled actuator and procedure confirmed","Architecture or procedure unknown"],["actuator_integrated","actuator_direct","hold"]),
+ stage("actuator_integrated","Check integrated actuator power, return and interface","Use approved breakout equipment at documented points and conditions. Record supply, return, command availability and interface status. Establish the actual protocol before testing; no generic CAN resistance or internal motor resistance. Do not energize a disconnected actuator.",["Power, return and interface meet applicable criteria","External power, return or interface abnormal","Test incomplete"],["actuator_response","actuator_external_isolate","hold"]),
+ stage("actuator_direct","Check documented direct-control circuit","Identify the actual driver type, supply, return and command method. Use the specified loaded voltage or waveform test. Only for a confirmed passive coil, perform an OEM-specified isolated resistance check after safe de-energization. Never jumper a driver, apply battery voltage or use resistance on an energized circuit.",["Direct-control circuit meets applicable criteria","External circuit or driver command abnormal","Isolated component test abnormal","Test incomplete"],["actuator_response","actuator_external_isolate","actuator_component","hold"]),
+ stage("actuator_external_isolate","Isolate the external electrical fault","Trace the specific failed check using the actual diagram. Verify protection, terminals, supply/return, enable and command or interface as applicable. Prove the external defect before repair; never infer a failed ECU from an output reading alone.",["External defect corrected","Cause not isolated","Procedure unavailable"],["repeat_electrical","hold","hold"]),
+ stage("actuator_response","Compare authorized command with actual response","Use only the applicable OEM functional test and required safe conditions. For VGT record command, actual position and applicable boost response. For dosing record command and approved delivery-test evidence; do not equate electrical command with fluid delivery. No forced regeneration, unapproved sweeps or manual forcing.",["Command and applicable actual response meet criteria; original concern resolved","Command present; actual response abnormal","Command or enable missing","Test incomplete"],["actuator_verify","actuator_component","repeat_electrical","hold"]),
+ stage("actuator_component","Separate actuator failure from mechanical or fluid-path fault","Follow the applicable OEM component and mechanical or delivery test. For VGT distinguish actuator, linkage, vane mechanism and air-path feedback without forcing vanes or adjusting stops. For dosing use approved depressurization, fluid delivery and valve tests; never open a hot or pressurized system. Correct only the demonstrated cause, including required installation or calibration.",["Supported defect corrected using current OEM procedure","Cause remains unresolved","Required procedure unavailable"],["repeat_electrical","hold","hold"]),
+ stage("actuator_verify","Repeat original actuator checks and verify","Repeat the original electrical and authorized functional checks at comparable approved conditions. Save actual command and response, completed monitor and fresh scan. Confirm original complaint; do not infer a repair from a cleared code or incomplete monitor.",["Repair verified under original conditions","Symptom remains or fault returns","Verification incomplete"],["review","actuator_identity","hold"])
+].map(s=>({...s,kicker:"ELECTRONIC ACTUATOR"}));
+export function actuatorRecommendation(record,steps=actuatorSteps){
+ const s=steps[record.currentStep||0]||steps[0],entries=record.entries||{},choice=entries[s.id]?.choice;
+ const integrated=entries.actuator_identity?.choice===actuatorSteps[0].choices[0],direct=entries.actuator_identity?.choice===actuatorSteps[0].choices[1];
+ let target=s.targets[s.choices.indexOf(choice)];
+ const hold=(reason)=>({stepId:s.id,state:"hold",reason,action:"Complete the documented applicable test and record the observed result."});
+ if(s.id!=="actuator_identity"&&!integrated&&!direct)return hold("Actuator architecture is not established.");
+ if((s.id==="actuator_integrated"&&!integrated)||(s.id==="actuator_direct"&&!direct))return hold("This test does not match the confirmed actuator architecture.");
+ const electricalPass=integrated?entries.actuator_integrated?.choice===actuatorSteps[1].choices[0]:entries.actuator_direct?.choice===actuatorSteps[2].choices[0];
+ if(s.id==="actuator_response"&&!electricalPass)return hold("Applicable electrical checks are incomplete.");
+ if(target==="repeat_electrical")target=integrated?"actuator_integrated":"actuator_direct";
+ if(target==="review"){
+  if(!electricalPass||entries.actuator_response?.choice!==actuatorSteps[4].choices[0])return hold("Electrical and functional verification prerequisites are incomplete.");
+  return {stepId:s.id,state:"review",reason:"Original actuator checks verified.",action:"Document cause, repair and evidence."};
+ }
+ const next=steps.find(x=>x.id===target);
+ return next?{stepId:next.id,state:"next",reason:choice,action:next.copy}:hold(choice||"Select the actual observation.");
+}
+
+ // A changed architecture or a fresh failed test must not reuse stale downstream
+ // passing observations. Preserve readings and notes as historical evidence.
+export function invalidateActuatorObservations(record,stageId,choice){
+ const entries=record.entries||{};
+ let clear=[];
+ if(stageId==="actuator_identity")clear=["actuator_integrated","actuator_direct","actuator_external_isolate","actuator_response","actuator_component","actuator_verify"];
+ if(["actuator_integrated","actuator_direct"].includes(stageId))clear=["actuator_external_isolate","actuator_response","actuator_component","actuator_verify"];
+ if(stageId==="actuator_response")clear=["actuator_component","actuator_verify"];
+ if(["actuator_component","actuator_external_isolate"].includes(stageId)&&/corrected/i.test(choice))clear=["actuator_integrated","actuator_direct","actuator_response","actuator_verify"];
+ for(const id of clear){const e=entries[id];if(!e)continue;if(e.choice||Object.keys(e.measurements||{}).length){e.priorObservations=Array.isArray(e.priorObservations)?e.priorObservations:[];e.priorObservations.push({choice:e.choice||"",measurements:JSON.parse(JSON.stringify(e.measurements||{})),recordedAt:e.updatedAt||""});}e.choice="";e.completed=false;e.measurements={};}
 }

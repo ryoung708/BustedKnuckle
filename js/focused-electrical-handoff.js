@@ -10,7 +10,8 @@ export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
  if(!code||!id)return null;
  let workflow="",label="",reason="";
- if(["P220013","P220513"].includes(code)&&["circuit_inspect","circuit_test","circuit_isolate"].includes(id)){workflow="smart_sensor";label="Smart sensor electronics";reason="Confirm inlet NOx identity and current service direction. Test only documented external power, return and interface; do not test internal sensing elements.";}
+ if((code==="P004607"&&id==="functional_turbo_first")||(code==="P204713"&&["circuit_inspect","circuit_test","circuit_isolate"].includes(id))){workflow="electronic_actuator";label="Electronic actuator";reason="Confirm actual actuator architecture and applicable procedure. Separate documented electrical control from mechanical or fluid response; no external power or unapproved activation.";}
+ else if(["P220013","P220513"].includes(code)&&["circuit_inspect","circuit_test","circuit_isolate"].includes(id)){workflow="smart_sensor";label="Smart sensor electronics";reason="Confirm inlet NOx identity and current service direction. Test only documented external power, return and interface; do not test internal sensing elements.";}
  else if(analog[code]?.includes(id)){workflow="sensor_circuit";label="Sensor circuit";reason="Confirm sensor architecture, then test documented supply, return and signal.";}
  else if(lighting[code]?.includes(id)){workflow="light_inop";label="Lighting circuit";reason="Trace the indicated lamp command, protection and loaded circuit. Do not assume a failed lamp.";}
  else if(power[code]?.includes(id)){workflow="general_electrical";label="General electrical";reason="Identify the actual circuit architecture; isolate documented feeds, returns or control path. Do not substitute generic load tests for smart-device procedures.";}

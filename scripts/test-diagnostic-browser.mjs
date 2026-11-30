@@ -470,6 +470,28 @@ try{
    await page.locator("#saveStep").click();
    const retest=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.retestEvidence).filter(Boolean));
    assert.ok(retest.some(x=>x.baseline.value===10&&x.comparison?.after===12&&x.comparison?.change===2));
+   for(const [complaint,architecture,heading] of [["VGT actuator command response abnormal",0,/Check integrated actuator power/i],["DEF dosing valve circuit open",1,/Check documented direct-control circuit/i]]){
+    await page.goto(origin+"/wiringhound.html");
+    await page.locator('#workflowSelect option[value="electronic_actuator"]').waitFor({state:"attached"});
+    await page.locator("#make").fill("Mack");
+    await page.locator("#complaint").fill(complaint);
+    await page.locator("#workflowSelect").selectOption("auto");
+    await page.locator("#startCase").click();
+    await title(".step-title",/Identify actuator and actual control architecture/i);
+    await wh(architecture,heading);
+    assert.equal(await page.locator("#ikElectrical_coilResistance").count(),architecture===1?1:0);
+    await page.locator("#ikElectrical_supply").fill("12");
+    await screen("wh-actuator-"+architecture,".ik-electrical-readings");
+    await wh(1,/Isolate the external electrical fault/i);
+    await wh(0,heading);
+    await wh(0,/Compare authorized command with actual response/i);
+    await wh(1,/Separate actuator failure from mechanical or fluid-path fault/i);
+    await wh(0,heading);
+    await wh(0,/Compare authorized command with actual response/i);
+    await wh(0,/Repeat original actuator checks and verify/i);
+    assert.equal(await page.locator("#observation").inputValue(),"");
+    assert.ok(await page.locator(".ik-retest-panel").isVisible());
+   }
    assert.equal(errors.length,0,errors.join("\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}

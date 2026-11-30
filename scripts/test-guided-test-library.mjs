@@ -93,3 +93,9 @@ import {retestCandidates,retestDifference,renderRetestEvidence} from "../js/elec
 const rr={workflowId:"smart_sensor",entries:{smart_supply:{updatedAt:"2026-01-01",measurements:{electricalEvidence:{values:{supply:10,return:0}}}},unrelated:{measurements:{electricalEvidence:{values:{supply:99}}}}}};
 const ss=[{id:"smart_supply",title:"Supply"},{id:"smart_verify",title:"Repeat"}];
 const rc=retestCandidates(rr,ss,ss[1]);assert.equal(rc.length,2);assert.equal(rc[0].value,10);assert.deepEqual(retestDifference(rc[0],"12","same points and load",true),{before:10,after:12,change:2,unit:"V"});assert.equal(retestDifference(rc[0],"12","",true),null);assert.equal(retestDifference(rc[0],"12","same points",false),null);assert.equal(retestDifference(rc[0],"","same points",true),null);assert.equal(retestCandidates(rr,ss,ss[0]).length,0);assert.match(renderRetestEvidence(rr,ss,ss[1]),/Earlier test and reading/);assert.match(renderTestVisual({id:"smart_supply"},"smart_sensor"),/No internal resistance/);
+
+assert.match(renderTestVisual({id:"actuator_response"},"electronic_actuator"),/Conceptual actuator command and response/);
+assert.equal(electricalReadingFields("electronic_actuator",{id:"actuator_integrated"}).some(f=>f.unit==="Ω"),false);
+assert.equal(electricalReadingFields("electronic_actuator",{id:"actuator_direct"}).some(f=>f.id==="coilResistance"),true);
+
+const archivedActuator={workflowId:"electronic_actuator",entries:{actuator_integrated:{measurements:{},priorObservations:[{measurements:{electricalEvidence:{values:{supply:9}}},recordedAt:"2026-01-01"}]}}};const actuatorRetest=retestCandidates(archivedActuator,[{id:"actuator_integrated",title:"Supply"},{id:"actuator_verify",title:"Verify"}],{id:"actuator_verify"});assert.equal(actuatorRetest[0].key,"actuator_integrated:supply:prior:0");assert.equal(actuatorRetest[0].value,9);
