@@ -125,3 +125,6 @@ assert.equal(interpretFaultCode("P0401").status,"standardized-obd");
 
 for(const [code,pattern] of [["P228F-00",/regulator.*learning/i],["P24A4-00",/particulate filter.*soot/i]]){assert.equal(interpretFaultCode("Mack "+code).status,"source-referenced");assert.match(interpretFaultCode("Mack "+code).description,pattern);assert.notEqual(interpretFaultCode("Volvo "+code).status,"source-referenced");}
 assert.doesNotMatch(interpretFaultCode("Mack P24A4-00").description,/PM sensor/i);
+
+for(const [code,pattern] of [["P1031-00",/particulate matter.*clogged tip/i],["P1026-00",/cylinder 5.*offset learning/i]]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,pattern);}
+for(const code of ["P226E-00","P1496-00","P102A-00"]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"prototype-unverified");assert.match(r.description,/not verified/i);}
