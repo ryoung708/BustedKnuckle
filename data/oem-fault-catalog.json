@@ -1177,6 +1177,18 @@
       "source_title": "Group 28 Troubleshooting, NHTSA manufacturer communication 10225625",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",
       "caution": "No universal terminal numbers, voltages or resistance limits. Verify actual sensor architecture and approved test points."
+    },
+    {
+      "code": "P20EE00",
+      "manufacturer": "Mack",
+      "controller": "EMS / verify reporting controller",
+      "engine_family": "Verify installed engine and EATS",
+      "description": "SCR NOx catalyst efficiency below threshold, bank 1",
+      "vehicle_scope": "GDC18-061 US17–US20; KC-740 US17+OBD2019 and newer refers to M-258-041A for specified one-box builds November 2018–December 2020 with substantial crystallization. Confirm actual VIN, build date, system and current direction.",
+      "confidence": "source-referenced",
+      "source_title": "Mack GDC18-061 and KC-740 / M-258-041A",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10173164-0001.pdf",
+      "caution": "Not a standalone catalyst or NOx sensor replacement instruction. Verify DEF quality/delivery, sensor readiness, exhaust integrity and applicable monitor conditions. No automatic SPN 4364 FMI 18 crosswalk."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
