@@ -33,6 +33,8 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
+ functional_scrEfficiency_confirm:["Save the scan and active/confirmed status.","Identify emissions and EATS layout; address applicable NOx, dosing and temperature prerequisites.","Secure the truck; no forced regeneration without authorization."],
+ functional_scrEfficiency_compare:["Run the applicable approved SCR analysis.","Record inlet/outlet NOx, readiness, temperature and DEF quality/delivery.","Check exhaust integrity and use the OEM verdict, not isolated ppm readings."],
  functional_mapHigh_confirm:["Save the EMS scan and related reference-voltage faults.","Identify the actual pressure sensor and its supply, return and signal architecture.","Secure the truck and use approved test points."],
  functional_mapHigh_compare:["At the specified engine-off condition, compare MAP with barometric pressure in matching absolute units.","For a documented analog sensor, record supply, return and signal readings.","High signal does not establish excessive boost."],
  functional_ectLow_confirm:["Save fault and related temperature/supply codes.","Identify sensor technology and circuit.","Cool the engine; never open a hot pressurized system."],
