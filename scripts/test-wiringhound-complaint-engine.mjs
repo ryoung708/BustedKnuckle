@@ -52,3 +52,5 @@ assert.equal(route(6,actuatorSteps[6].choices[1],ar).stepId,"actuator_identity")
 
 import {invalidateActuatorObservations} from "../js/wiringhound-complaint-engine.js";
 const stale={entries:{actuator_integrated:{choice:"Power, return and interface meet applicable criteria",measurements:{actual:"12 V"}},actuator_response:{choice:"Command and applicable actual response meet criteria; original concern resolved"},actuator_verify:{choice:"Repair verified under original conditions",completed:true}}};invalidateActuatorObservations(stale,"actuator_component","Supported defect corrected using current OEM procedure");assert.equal(stale.entries.actuator_integrated.choice,"");assert.equal(stale.entries.actuator_verify.completed,false);assert.equal(stale.entries.actuator_integrated.priorObservations[0].measurements.actual,"12 V");
+
+assert.deepEqual(stale.entries.actuator_integrated.measurements,{});
