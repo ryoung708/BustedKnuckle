@@ -362,7 +362,8 @@ try{
     ["P103100",/Review software status and PM sensor evidence/i,"Applicable software correction required",/Complete the authorized software direction/i],
     ["P102600",/Compare cylinder 5 contribution and learning data/i,"Conditions valid; cylinder 5 contribution remains abnormal",/Isolate cylinder 5 contribution fault/i],
     ["P010800",/Compare engine-off pressure and sensor circuit readings/i,"Supply, return or shared reference abnormal",/Isolate sensor supply or return/i],
-    ["P011700",/Compare cold-soak temperature and electrical evidence/i,"Circuit supply/return conditions valid; temperature or sensor response implausible",/Compare sensor response against known temperature/i]
+    ["P011700",/Compare cold-soak temperature and electrical evidence/i,"Circuit supply/return conditions valid; temperature or sensor response implausible",/Compare sensor response against known temperature/i],
+    ["P20EE00",/Compare SCR conversion and DEF delivery evidence/i,"DEF quality, delivery or deposit evidence abnormal",/Isolate DEF delivery or crystallization/i]
    ]){
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
