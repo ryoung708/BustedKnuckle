@@ -31,3 +31,48 @@ export function rankFaults(items,vehicle={}){
 export function collectCaseFaults(record){
  return Object.entries(record?.entries||{}).filter(([k])=>!k.startsWith("superseded::")&&!k.startsWith("scan_reference::")).flatMap(([stepId,e])=>(e?.faultCodes||[]).map((fault,index)=>({fault,stepId,index,verified:record.guidedFaultOutcomes?.["fault_guidance_"+String(fault.id||"").replace(/[^a-z0-9]+/gi,"_")]?.verification==="verified"})));
 }
+
+ // Explicit pairwise hypotheses, never inferred from a prefix or transitive link.
+const correlationRules=[
+ {codes:["P220013","P220513"],kind:"shared-inspection",title:"Possible shared inlet NOx inspection",reason:"Both exact Mack workflows identify inlet NOx sensor 1. Confirm sensor identity and procedure; verify each fault separately."},
+ {codes:["P204713","P20EE00"],kind:"prerequisite",title:"DEF dosing circuit before SCR assessment",reason:"Confirm applicability and DEF delivery before judging SCR. An independent SCR failure remains possible."},
+ {codes:["P220013","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
+ {codes:["P220513","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."}
+];
+const currentStatus=f=>["active","confirmed"].includes(f?.status);
+const controllerKey=f=>String(f?.controller||"").trim().toUpperCase();
+const flowKey=f=>"fault_guidance_"+String(f.id||"").replace(/[^a-z0-9]+/gi,"_");
+const mackVehicle=v=>String(v?.make||"").trim().toLowerCase()==="mack";
+export function correlateFaults(items,vehicle={}){
+ if(!mackVehicle(vehicle))return [];
+ const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
+ return correlationRules.flatMap(rule=>{
+  const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
+  const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
+  if(first.length!==1||second.length!==1)return [];
+  const a=first[0].fault,b=second[0].fault;
+  return [{...rule,faults:[a,b],status:currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
+ });
+}
+// Reference only: no result copying, stage skipping or automatic verification.
+export function sharedInspectionReference(record,step){
+ if(!mackVehicle(record?.vehicle)||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||step?.id!=="circuit_inspect"||record.repairPerformed||record.previousCaseOutcome?.repairPerformed)return null;
+ const items=collectCaseFaults(record);
+ const target=items.find(x=>x.fault.id===record.activeFaultId);
+ if(!target||target.verified||!target.fault.id||record.workflowId!==flowKey(target.fault)||!currentStatus(target.fault)||!controllerKey(target.fault))return null;
+ const pair=correlateFaults(items,record.vehicle).find(x=>x.kind==="shared-inspection"&&x.status==="current"&&x.faults.some(f=>f.id===target.fault.id));
+ if(!pair)return null;
+ const source=pair.faults.find(f=>f.id!==target.fault.id);
+ if(!source?.id||flowKey(source)===record.workflowId||controllerKey(source)!==controllerKey(target.fault))return null;
+ const sourceId=flowKey(source),targetId=record.workflowId,flows=record.guidedFaultFlows||{},entries=record.entries||{};
+ const a=flows[sourceId],b=flows[targetId],prior=a?.steps?.find(s=>s.id===step.id);
+ if(!a?.faultGuidance||!b?.faultGuidance||a.subsystem!=="inlet_nox_sensor"||b.subsystem!==a.subsystem||a.routingVersion!==5||b.routingVersion!==5||!prior||JSON.stringify(prior)!==JSON.stringify(step)||!b.steps.some(s=>JSON.stringify(s)===JSON.stringify(step)))return null;
+ if(entries[targetId+"::"+step.id]?.choice)return null;
+ if(Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return null;
+ if(Object.entries(entries).some(([key,e])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::")&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice))return null;
+ const validConfirm=e=>["Applicable circuit and procedure confirmed","Current OEM internal-failure direction confirmed; active or confirmed fault documented"].includes(e?.choice);
+ if(!validConfirm(entries[sourceId+"::circuit_confirm"])||!validConfirm(entries[targetId+"::circuit_confirm"]))return null;
+ const entry=entries[sourceId+"::"+step.id];
+ if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!String(entry.notes||"").trim()||!Number.isFinite(Date.parse(entry.recordedAt)))return null;
+ return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.recordedAt};
+}
