@@ -70,7 +70,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "U02A200":"network",
   "SPN792FMI9":"wheel",
   "SPN1043FMI2":"absSupply",
-  "P113713":"load",
+  "P113713":"oilThermostat",
   "B100213":"gps",
   "U000188":"network",
   "PSID230FMI5":"shutdown"
@@ -80,6 +80,7 @@ const pressure=fields("Actual low-side fuel pressure","Applicable low-side press
 const rail=fields("Requested rail pressure","Actual rail pressure");
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const profiles={
+ oilThermostat:{functional_load_compare:fields("Isolated solenoid resistance (ohms)"),functional_load_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_load_second:fields("Fuse supply voltage (V)","Solenoid supply voltage (V)","Isolated control wire continuity"),functional_load_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
  gps:{functional_network_compare:fields("GPS reception / antenna status","Antenna type / approved cable check","TGW supply / input evidence"),functional_network_retest:fields("Repeat GPS reception","Antenna status","Fresh TGW fault status")},
  absSupply:{functional_network_compare:fields("ABS internal supply status","Documented external feed reading","Documented return reading"),functional_network_retest:fields("Repeat supply status","Repeat feed / return reading","Fresh ABS fault status")},
  ahiFuel:{functional_ahiFuel_compare:fields("Actual fuel supply pressure / applicable limit","Fuel contamination / filter condition","AHI command and actual response"),functional_ahiFuel_retest:fields("Repeat fuel supply reading","Repeat AHI response","Fresh EMS status / monitor")},

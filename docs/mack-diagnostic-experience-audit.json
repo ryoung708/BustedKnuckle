@@ -845,9 +845,9 @@
       "controller": "EMS",
       "description": "Oil Thermostat, Circuit open",
       "definitionConfidence": "case-derived-unverified",
-      "measurementProfile": "load",
+      "measurementProfile": "oilThermostat",
       "implementation": "measurement-capture-added-pending-ci",
-      "visualReview": "Shared visual; component-specific review outstanding",
+      "visualReview": "Original simplified reference from technician-supplied schematic; applicability and temperature verification outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
