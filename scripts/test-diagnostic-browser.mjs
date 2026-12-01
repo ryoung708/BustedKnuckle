@@ -503,6 +503,9 @@ try{
    await page.locator('[data-intake-status="P20EE00"]').selectOption("active");
    await page.locator('[data-intake-status="P204713"]').selectOption("active");
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P204713/);
+   await page.locator("#intakeFaultPlan .ik-fault-correlation summary").click();
+   assert.match(await page.locator("#intakeFaultPlan .ik-fault-correlation").innerText(),/DEF dosing circuit before SCR assessment/);
+   assert.match(await page.locator("#intakeFaultPlan .ik-fault-correlation").innerText(),/independent SCR failure/);
    await screen("dcc-fault-queue","#intakeFaultPlan");
    await page.locator('[data-intake-launch="P20EE00"]').click();
    await title(".step-focus:not(#fault-research) h2",/Check SCR monitor status/i);
