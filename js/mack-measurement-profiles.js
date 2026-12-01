@@ -64,13 +64,24 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P20EE00":"scrEfficiency",
   "P20DC00":"ahiFuel",
   "SPN5891FMI3":"transHigh",
-  "PSID200FMI9":"network"
+  "PSID200FMI9":"network",
+  "U114600":"network",
+  "U010000":"network",
+  "U02A200":"network",
+  "SPN792FMI9":"wheel",
+  "SPN1043FMI2":"absSupply",
+  "P113713":"load",
+  "B100213":"gps",
+  "U000188":"network",
+  "PSID230FMI5":"shutdown"
 });
 const fields=(...labels)=>labels;
 const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
 const rail=fields("Requested rail pressure","Actual rail pressure");
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const profiles={
+ gps:{functional_network_compare:fields("GPS reception / antenna status","Antenna type / approved cable check","TGW supply / input evidence"),functional_network_retest:fields("Repeat GPS reception","Antenna status","Fresh TGW fault status")},
+ absSupply:{functional_network_compare:fields("ABS internal supply status","Documented external feed reading","Documented return reading"),functional_network_retest:fields("Repeat supply status","Repeat feed / return reading","Fresh ABS fault status")},
  ahiFuel:{functional_ahiFuel_compare:fields("Actual fuel supply pressure / applicable limit","Fuel contamination / filter condition","AHI command and actual response"),functional_ahiFuel_retest:fields("Repeat fuel supply reading","Repeat AHI response","Fresh EMS status / monitor")},
  transHigh:{functional_transHigh_compare:fields("Exact transmission component / source definition","Documented test points / specified limit","Actual authorized electrical reading"),functional_transHigh_retest:fields("Identified circuit / test condition","Repeat electrical reading","Fresh SA 3 fault status")},
  scrEfficiency:{functional_scrEfficiency_compare:fields("Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness / stability","SCR temperature","DEF quality / concentration","Commanded dosing / actual approved delivery result"),functional_scrEfficiency_retest:fields("Inlet NOx (ppm)","Outlet NOx (ppm)","SCR temperature","Repeat dosing / monitor result")},
