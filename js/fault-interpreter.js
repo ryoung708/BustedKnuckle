@@ -22,7 +22,7 @@ export function parseFaultInput(raw) {
     sourceAddress:null, proprietaryType:proprietary[1].toUpperCase(),
     proprietaryNumber:Number(proprietary[2])
   };
-  const p = value.match(/\b[PU][0-9A-F]{4}(?:[-_ ]?[0-9A-F]{2})?\b/);
+  const p = value.match(/\b[PBCU][0-9A-F]{4}(?:[-_ ]?[0-9A-F]{2})?\b/);
   const triple = value.match(/\b(\d{1,3})\s*[/, ]\s*(?:SPN\s*)?(\d{1,6})\s*[/, ]\s*(?:FMI\s*)?(\d{1,2})\b/i);
   const spnMatch = value.match(/SPN\s*[:#=-]?\s*(\d+)/i) || value.match(/\b(\d{1,6})\s*[,/ ]+\s*(?:FMI\s*)?(\d{1,2})\b/i);
   const fmiMatch = value.match(/FMI\s*[:#=-]?\s*(\d{1,2})/i);
@@ -78,7 +78,7 @@ export function interpretFaultCode(raw) {
   const parsed = parseFaultInput(raw);
   if (!parsed) return result("empty","Enter a fault code","Enter a generic OBD-II code, an SPN, or an SPN/FMI pair.","","","");
   const partial = normalize(raw);
-  if (/^[PU][0-9A-F]{0,3}$/.test(partial)) return result("incomplete","Keep typing the fault code","This looks like the beginning of an OBD / OEM P-code, not a complete fault code yet.","Enter the full code before checking the catalog.","","");
+  if (/^[PBCU][0-9A-F]{0,3}$/.test(partial)) return result("incomplete","Keep typing the fault code","This looks like the beginning of an OBD / OEM P-code, not a complete fault code yet.","Enter the full code before checking the catalog.","","");
   const fmiMeaning = parsed.fmi !== null ? (FMI_MEANINGS[String(parsed.fmi)] || "No generic FMI explanation is available in this reference.") : "";
   const oemMatch = findOemRecord(raw, parsed);
   if (oemMatch.ambiguous) return result("ambiguous-oem","Multiple OEM definitions match this code",
