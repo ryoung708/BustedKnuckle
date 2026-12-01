@@ -99,3 +99,19 @@ assert.equal(electricalReadingFields("electronic_actuator",{id:"actuator_integra
 assert.equal(electricalReadingFields("electronic_actuator",{id:"actuator_direct"}).some(f=>f.id==="coilResistance"),true);
 
 const archivedActuator={workflowId:"electronic_actuator",entries:{actuator_integrated:{measurements:{},priorObservations:[{measurements:{electricalEvidence:{values:{supply:9}}},recordedAt:"2026-01-01"}]}}};const actuatorRetest=retestCandidates(archivedActuator,[{id:"actuator_integrated",title:"Supply"},{id:"actuator_verify",title:"Verify"}],{id:"actuator_verify"});assert.equal(actuatorRetest[0].key,"actuator_integrated:supply:prior:0");assert.equal(actuatorRetest[0].value,9);
+
+import {parseFaultIntake,rankFaults,collectCaseFaults} from "../js/dcc-fault-queue.js";
+import {stepBulletins,renderStepBulletins} from "../js/dcc-step-bulletins.js";
+assert.deepEqual(parseFaultIntake("P20EE-00, P204713\nSPN 639 FMI 2 P20EE00; P0401-00"),{codes:["P20EE-00","P204713","SPN 639 FMI 2","P0401-00"],unrecognized:[]});
+assert.deepEqual(parseFaultIntake("P20EE\nP20EE00; bogus").unrecognized,["bogus"]);
+assert.equal(parseFaultIntake("P20EE P20EE00").codes.length,2);
+assert.deepEqual(parseFaultIntake("PSID104, PSID4FMI3, SPN789FMI9").codes,["PSID104","PSID4FMI3","SPN789FMI9"]);
+const queue=["P20EE00","P204713","P056200","P040100"].map(code=>({fault:{code,status:"active"}}));
+assert.deepEqual(rankFaults(queue,{make:"Mack"}).map(x=>x.fault.code),["P056200","P204713","P040100","P20EE00"]);
+assert.deepEqual(rankFaults(queue,{make:"Volvo"}).map(x=>x.fault.code),queue.map(x=>x.fault.code));
+assert.equal(rankFaults([{fault:{code:"P056200",status:"inactive"}},...queue.slice(0,1)],{make:"Mack"})[0].fault.code,"P20EE00");
+assert.equal(collectCaseFaults({entries:{scan:{faultCodes:[{id:"a",code:"P20EE00"}]},"superseded::old":{faultCodes:[{id:"b",code:"P056200"}]}}}).length,1);
+const scrRefs=stepBulletins({code:"P20EE-00"},{make:"Mack"},{id:"functional_scrEfficiency_compare"});
+assert.equal(scrRefs.length,3);assert.ok(scrRefs.some(x=>x.id==="M-258-041A"));assert.match(renderStepBulletins({code:"P20EE00"},{make:"Mack"},{id:"functional_scrEfficiency_compare"}),/2589-08-03-05/);
+assert.deepEqual(stepBulletins({code:"P20EE"},{make:"Mack"},{id:"functional_scrEfficiency_compare"}),[]);
+assert.deepEqual(stepBulletins({code:"P20EE00"},{make:"Volvo"},{id:"functional_scrEfficiency_compare"}),[]);
