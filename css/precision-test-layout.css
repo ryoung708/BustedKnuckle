@@ -1,0 +1,11 @@
+/* Shared guided-test presentation; no diagnostic state changes. */
+.ik-guided .step-focus h2,#workspace .step-title{line-height:1.18;overflow-wrap:anywhere;letter-spacing:-.02em}
+.ik-guided .step-focus .ik-test-visual,#workspace .ik-test-visual{margin:12px 0;max-width:100%;min-width:0}
+.ik-guided .step-focus .ik-test-visual svg,#workspace .ik-test-visual svg{display:block;max-width:100%;height:auto}
+.ik-guided .choice:focus-within,#workspace .ik-observation:focus-visible{outline:3px solid #ffb34d;outline-offset:2px}
+.ik-guided .choice,#workspace .ik-observation{overflow-wrap:anywhere;line-height:1.4;min-height:48px}
+@media(max-width:600px){
+ .ik-guided .step-focus h2,#workspace .step-title{font-size:clamp(20px,5.5vw,26px)}
+ .ik-guided .step-focus .case-card{padding:12px}
+ .ik-guided .choice,#workspace .ik-observation{font-size:15px}
+}
