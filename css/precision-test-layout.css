@@ -9,3 +9,8 @@
  .ik-guided .step-focus .case-card{padding:12px}
  .ik-guided .choice,#workspace .ik-observation{font-size:15px}
 }
+
+/* Diagnostic tools prioritize intake and testing over marketing-scale headings. */
+.ik-forged-header + .hero{padding:14px 0 12px;gap:10px}
+.ik-forged-header + .hero h1{font-size:clamp(23px,3vw,32px);line-height:1.15;margin:5px 0;letter-spacing:-.035em}
+@media(max-width:600px){.ik-forged-header + .hero{padding:12px 0 10px}.ik-forged-header + .hero h1{font-size:24px}}
