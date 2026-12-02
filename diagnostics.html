@@ -121,6 +121,15 @@ $("readIntakeReport").addEventListener("click",async()=>{
 });
 $("intakeReportReview").addEventListener("click",event=>{
  if(event.target.id!=="applyIntakeReport")return;
+ const selectedRows=[...$("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")];
+ const seenReportKeys=new Set();
+ for(const el of selectedRows){
+ const row=intakeReportCandidates[Number(el.dataset.intakeReportIndex)],key=faultKey(row?.code);
+ if(seenReportKeys.has(key)){$("intakeReportStatus").textContent="Multiple rows share a fault code. Current intake supports one investigation per code; select one controller row and investigate the other separately. No rows were added.";return;}
+ seenReportKeys.add(key);
+ const prior=intakeReportEvidence.get(key),controller=el.closest("fieldset").querySelector('[data-report-field="controller"]').value.trim();
+ if(prior&&String(prior.controller||"").toUpperCase()!==controller.toUpperCase()){$("intakeReportStatus").textContent="A different controller is already recorded for this code. Investigate the second controller separately; existing evidence was preserved.";return;}
+ }
  const selected=[...$("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")].map(el=>intakeReportCandidates[Number(el.dataset.intakeReportIndex)]?.code).filter(Boolean);
  if(!selected.length){$("intakeReportStatus").textContent="Select the codes you confirmed.";return;}
  for(const el of $("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")){

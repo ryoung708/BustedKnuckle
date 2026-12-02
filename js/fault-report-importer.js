@@ -10,9 +10,11 @@ export function parseFaultReportText(text){
  const add=(code,codeType,line)=>{
   const normalized=normalizeCode(code);if(!normalized)return;
   const description=line.toUpperCase().replace(String(code).toUpperCase(),"").replace(/^[\s|,:;\-]+|[\s|,:;\-]+$/g,"").trim();
-  const prior=found.get(normalized);
+  const controller=parseReportRowEvidence(line).controller;
+  const identity=normalized+"|"+controller.toUpperCase();
+  const prior=found.get(identity);
   if(prior){if(description.length>prior.description.length)prior.description=description;return;}
-  found.set(normalized,{code:String(code).toUpperCase().replace(/\s+/g," ").trim(),codeType,description,sourceLine:line.slice(0,240)});
+  found.set(identity,{controller,code:String(code).toUpperCase().replace(/\s+/g," ").trim(),codeType,description,sourceLine:line.slice(0,240)});
  };
  for(const line of lines){
   let match;
