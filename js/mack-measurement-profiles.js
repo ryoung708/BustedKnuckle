@@ -176,7 +176,32 @@ function readDifferenceLimit(panel,result){
  const assessment=result&&limit.unit===result.unit&&limit.upper!==""&&Number(limit.upper)>=0?evaluateRecordedLimit({...limit,reading:result.difference}):null;
  return {limit,assessment};
 }
+export function assessSolenoidResistance(raw,confirmed=false){
+ if(!confirmed)return null;
+ const match=String(raw??"").trim().match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:ohms?|Ω)?$/i);
+ if(!match)return null;
+ const value=Number(match[1]);if(!Number.isFinite(value))return null;
+ return {value,relation:value<6.5?"below":value>11.5?"above":"within"};
+}
+function resistanceLabel(fault,vehicle,step){
+ return mackMeasurementFields(fault,vehicle,step).find(label=>/isolated solenoid resistance \(ohms\)/i.test(label));
+}
+function resistanceMarkup(fault,vehicle,step){
+ if(!resistanceLabel(fault,vehicle,step))return "";
+ return '<section class="ik-reading-comparison"><b>Reference resistance: 6.5–11.5 Ω</b><p class="small">Technician-supplied reference, not a universal limit. Confirm applicable configuration and test temperature.</p><label class="ik-comparison-check"><input type="checkbox" id="ikResistanceConfirmed"> I confirmed the reference applies and the component is isolated and de-energized.</label><output id="ikResistanceResult" aria-live="polite">Confirm applicability and enter resistance.</output></section>';
+}
+function resistanceAssessment(panel,label){
+ if(!label)return null;
+ const field=[...panel.querySelectorAll("[data-mack-reading]")].find(el=>el.dataset.mackReading===label);
+ return assessSolenoidResistance(field?.value,!!panel.querySelector("#ikResistanceConfirmed")?.checked&&!!panel.querySelector("#mackTestCondition")?.value.trim());
+}
 export function bindMackMeasurements(root,fault,vehicle,step){
+ const resistancePanel=root.querySelector(".ik-mack-readings"),label=resistanceLabel(fault,vehicle,step);
+ if(label&&resistancePanel?.querySelector("#ikResistanceConfirmed")){
+ const refreshResistance=()=>{const result=resistanceAssessment(resistancePanel,label);resistancePanel.querySelector("#ikResistanceResult").textContent=result?(result.relation==="within"?"Within confirmed reference range. Continue circuit testing.":"Outside confirmed reference range. Repeat measurement before condemning the component."):"Confirm applicability, record test conditions and enter resistance in ohms.";};
+ resistancePanel.addEventListener("input",event=>{if(["mackTestCondition","mackTestSpec"].includes(event.target.id))resistancePanel.querySelector("#ikResistanceConfirmed").checked=false;refreshResistance();});resistancePanel.addEventListener("change",refreshResistance);refreshResistance();
+ }
+
  const config=mackComparisonConfig(fault,vehicle,step),panel=root.querySelector(".ik-mack-readings");
  if(!config||!panel)return;
  const refresh=()=>{
@@ -193,7 +218,7 @@ export function renderMackMeasurements(fault,vehicle,step,measurements={}){
  const labels=mackMeasurementFields(fault,vehicle,step);
  if(!labels.length)return "";
  const existing=measurements.mackTestEvidence||{},values=existing.values||{};
- return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>'+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
+ return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>'+resistanceMarkup(fault,vehicle,step)+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
 }
 export function readMackMeasurements(root,manual,fault,vehicle,step){
  const panel=root.querySelector(".ik-mack-readings");if(!panel)return manual;
@@ -206,5 +231,5 @@ export function readMackMeasurements(root,manual,fault,vehicle,step){
  const config=mackComparisonConfig(fault,vehicle,step),sameCondition=!!panel.querySelector("#mackComparable")?.checked;
  const result=compareMackReadings(config,values,sameCondition);
  const comparison=config?{sameCondition,...(result||{}),...readDifferenceLimit(panel,result)}:undefined;
- return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(comparison?{comparison}:{})}};
+ return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(comparison?{comparison}:{}),...(resistanceAssessment(panel,resistanceLabel(fault,vehicle,step))?{resistanceAssessment:resistanceAssessment(panel,resistanceLabel(fault,vehicle,step)),resistanceReference:"Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician"}:{})}};
 }
