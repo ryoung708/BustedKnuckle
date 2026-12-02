@@ -1,6 +1,7 @@
 // Cross-workspace reference snapshot. No original case mutation, automatic pass,
 // attachment copying, URL disclosure, or new database permissions.
 import {focusedHandoffContext,scopeFocusedHandoff,focusedWiringTarget} from "./focused-electrical-handoff.js";
+import {renderTestVisual} from "./guided-test-library.js";
 const KEY="ironknuckle.diagnostic-handoff.v1";
 const TTL=10*60*1000;
 const APPS=["dcc","wiringhound"];
@@ -61,10 +62,15 @@ export function matchesHandoffVehicle(handoff,record){
  const a=identity(handoff?.vehicle),b=identity(record?.vehicle);
  return Object.keys(a).every(k=>!a[k]||a[k].toLowerCase()===b[k].toLowerCase());
 }
+export function handoffCircuitReference(ref){
+ if(ref?.source!=="dcc"||ref?.target!=="wiringhound"||!ref.focus||!validFocus(ref))return "";
+ if(ref.focus.code!=="P113713"||ref.focus.stepId!=="functional_load_second"||String(ref.vehicle?.year)!=="2016")return "";
+ return '<section class="case-card"><b>Oil thermostat reference circuit</b><p class="small">2016 reference configuration only. Verify installed circuit and service information before testing. This is not a VIN-verified schematic.</p>'+renderTestVisual({id:"functional_load_second",visualType:"oil_thermostat_reference"})+'</section>';
+}
 export function handoffReferenceMarkup(ref){
  if(!ref||!APPS.includes(ref.source)||!Array.isArray(ref.rows))return "";
  const rows=ref.rows.filter(row=>row&&typeof row==="object").map(row=>'<article class="case-card"><b>'+esc(row.stage)+'</b>'+(row.observation?'<p>Recorded observation: '+esc(row.observation)+'</p>':"")+(Array.isArray(row.measurements)?row.measurements.filter(pair=>Array.isArray(pair)&&pair.length===2).map(([k,v])=>'<p>'+esc(k)+': '+esc(v)+'</p>').join(""):"")+(row.notes?'<p>Notes: '+esc(row.notes)+'</p>':"")+(Array.isArray(row.faults)?row.faults.filter(f=>f&&typeof f==="object").map(f=>'<p>Previous scan: '+esc(f.code)+' · '+esc(f.controller)+' · '+esc(f.status||"unknown")+'</p>').join(""):"")+(row.attachmentCount?'<p>Files remain in the original case.</p>':"")+'</article>').join("");
- return '<details class="details-card"><summary>Transferred findings — '+esc(label(ref.source))+'</summary><p class="small">Reference only. Reconfirm applicability, current fault status and test conditions. No receiving-workflow tests have been marked complete. '+(ref.sourceCaseId?'Source case: '+esc(ref.sourceCaseId):'Source: unsaved intake.')+'</p>'+(ref.focus?'<p><b>Focused fault:</b> '+esc(ref.focus.reportedCode)+' · '+esc(ref.focus.stepTitle)+' · Suggested path: '+esc(ref.focus.label)+'</p>':"")+rows+'</details>';
+ return '<details class="details-card"><summary>Transferred findings — '+esc(label(ref.source))+'</summary><p class="small">Reference only. Reconfirm applicability, current fault status and test conditions. No receiving-workflow tests have been marked complete. '+(ref.sourceCaseId?'Source case: '+esc(ref.sourceCaseId):'Source: unsaved intake.')+'</p>'+(ref.focus?'<p><b>Focused fault:</b> '+esc(ref.focus.reportedCode)+' · '+esc(ref.focus.stepTitle)+' · Suggested path: '+esc(ref.focus.label)+'</p>':"")+handoffCircuitReference(ref)+rows+'</details>';
 }
 export function bindHandoffSender(source,getRecord,getStep){
  document.addEventListener("click",event=>{
