@@ -57,7 +57,9 @@ export function correlateFaults(items,vehicle={}){
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(first.length!==1||second.length!==1)return [];
   const a=first[0].fault,b=second[0].fault;
-  return [{...rule,faults:[a,b],status:currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
+  if(rule.kind==="shared-inspection"&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
+  const identityConfirmed=rule.kind!=="shared-inspection"||Boolean(controllerKey(a)&&controllerKey(a)===controllerKey(b));
+  return [{...rule,faults:[a,b],status:identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
 }
 // Reference only: no result copying, stage skipping or automatic verification.
