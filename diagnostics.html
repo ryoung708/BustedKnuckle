@@ -45,7 +45,7 @@
 <p class="small" id="vehicleIdentityStatus" aria-live="polite">Vehicle identity is optional at intake. Add the truck and engine details you know.</p><div class="small" id="vehiclePrefillStatus" hidden></div><button class="btn" type="button" id="clearVehiclePrefill" hidden>Clear prefilled vehicle</button>
 <section class="ik-architecture-panel" id="vehicleArchitecturePanel" aria-label="Vehicle electrical architecture"></section></section><section class="ik-intake-group"><h3>2 · Faults or symptoms</h3>
 <div class="field"><label for="complaint">Customer complaint / symptoms</label><textarea id="complaint" placeholder="What is the truck doing? When does it happen?"></textarea></div>
-<div class="field"><label for="intakeFaultCodes">Fault code(s) (optional)</label><textarea id="intakeFaultCodes" rows="3" autocomplete="off" placeholder="P20EE-00&#10;P2047-13&#10;SPN 639 FMI 2"></textarea><p class="small">Paste exact codes, separated by spaces, commas or new lines. Review their status below.</p><div id="intakeFaultPlan" aria-live="polite"></div></div>
+<div class="field"><label for="intakeFaultCodes">Fault code(s) (optional)</label><textarea id="intakeFaultCodes" rows="3" autocomplete="off" placeholder="P20EE-00&#10;P2047-13&#10;SPN 639 FMI 2"></textarea><p class="small">Paste exact codes, separated by spaces, commas or new lines. Review their status below.</p><details class="ik-intake-report"><summary>Import scan report (PDF, photo or text)</summary><div class="field"><label for="intakeReportFile">Choose report</label><input type="file" id="intakeReportFile" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.json"></div><button type="button" class="btn" id="readIntakeReport">Read report</button><p class="small" id="intakeReportStatus" aria-live="polite">Use a report with customer identifiers removed. Review all detected codes before adding.</p><div id="intakeReportReview"></div></details><div id="intakeFaultPlan" aria-live="polite"></div></div>
 <div class="field"><label for="workflow">Diagnostic path</label><select id="workflow"><option value="auto">Automatic — build path from complaint</option></select><p class="small workflow-recommendation" id="workflowRecommendation" aria-live="polite">Enter the customer complaint and IronKnuckle will recommend a focused diagnostic path. You can override it when needed.</p></div>
 <section class="similar-cases" id="similarCases" aria-live="polite" hidden><div class="similar-cases-head"><h3>SIMILAR SAVED CASES</h3><span class="similar-cases-count" id="similarCasesCount"></span></div><div class="similar-case-list" id="similarCasesList"></div><p class="similar-case-note">References from your local and private cloud case libraries. Similarity is a starting point—not proof of the same failure or repair.</p></section>
 
@@ -102,6 +102,30 @@ function relatedDiagnosticCases(){let saved=[];try{const value=JSON.parse(localS
 function persist(){localStorage.setItem(STORE,JSON.stringify(sessions));renderHistory()}
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const intakeStatuses=new Map();
+let intakeReportCandidates=[];
+$("readIntakeReport").addEventListener("click",async()=>{
+ const file=$("intakeReportFile").files[0],button=$("readIntakeReport"),status=$("intakeReportStatus"),review=$("intakeReportReview");
+ if(!file){status.textContent="Choose a report first.";return;}
+ if(file.size>25*1024*1024){status.textContent="Choose a report under 25 MB.";return;}
+ button.disabled=true;review.replaceChildren();intakeReportCandidates=[];
+ try{
+ const result=await extractFaultReport(file,{onProgress:message=>status.textContent=message});
+ intakeReportCandidates=parseFaultReportText(result.text).filter(row=>{const parsed=parseFaultIntake(row.code);return parsed.codes.length===1&&!parsed.unrecognized.length;});
+ status.textContent=intakeReportCandidates.length+" candidate codes. Compare against the original report; controller and status are not inferred. If the same code appears under multiple controllers, investigate separately.";
+ review.innerHTML=intakeReportCandidates.map((row,i)=>'<label class="ik-comparison-check"><input type="checkbox" data-intake-report-index="'+i+'"> '+safe(row.code)+'</label>').join("")+(intakeReportCandidates.length?'<button type="button" class="btn" id="applyIntakeReport">Add selected codes</button>':"");
+ }catch(error){status.textContent="Unable to read report: "+String(error.message||error);}
+ finally{button.disabled=false;$("intakeReportFile").value="";}
+});
+$("intakeReportReview").addEventListener("click",event=>{
+ if(event.target.id!=="applyIntakeReport")return;
+ const selected=[...$("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")].map(el=>intakeReportCandidates[Number(el.dataset.intakeReportIndex)]?.code).filter(Boolean);
+ if(!selected.length){$("intakeReportStatus").textContent="Select the codes you confirmed.";return;}
+ const field=$("intakeFaultCodes"),existing=parseFaultIntake(field.value),keys=new Set(existing.codes.map(faultKey)),added=selected.filter(code=>!keys.has(faultKey(code)));
+ field.value=[field.value.trim(),...added].filter(Boolean).join("\n");field.dispatchEvent(new Event("input",{bubbles:true}));
+ $("intakeReportStatus").textContent=added.length+" codes added. Confirm each fault status in the diagnostic plan.";
+ $("intakeReportReview").replaceChildren();intakeReportCandidates=[];
+});
+
 function correlationMarkup(items,vehicle){
  const pairs=correlateFaults(items,vehicle);
  if(!pairs.length)return "";

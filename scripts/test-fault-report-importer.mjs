@@ -25,3 +25,5 @@ assert.equal(resolveTesseractCreateWorker({default:{createWorker:namedWorker}}),
 assert.equal(resolveTesseractCreateWorker({Tesseract:{createWorker:namedWorker}}),namedWorker);
 assert.equal(resolveTesseractCreateWorker({}),null);
 console.log("FAULT REPORT IMPORTER TESTS PASSED");
+
+{const codes=parseFaultReportText("U114600 Lost communication\nB100213 Antenna circuit open\nP113713 Oil thermostat\nMID 140 PSID 200 FMI 9").map(row=>row.code);for(const code of ["U114600","B100213","P113713","PSID 200 FMI 9"])if(!codes.includes(code))throw new Error("Missing report code "+code);}
