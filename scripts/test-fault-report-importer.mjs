@@ -29,3 +29,5 @@ console.log("FAULT REPORT IMPORTER TESTS PASSED");
 {const codes=parseFaultReportText("U114600 Lost communication\nB100213 Antenna circuit open\nP113713 Oil thermostat\nMID 140 PSID 200 FMI 9").map(row=>row.code);for(const code of ["U114600","B100213","P113713","PSID 200 FMI 9"])if(!codes.includes(code))throw new Error("Missing report code "+code);}
 
 {const {parseReportRowEvidence}=await import("../js/fault-report-importer.js");const e=parseReportRowEvidence("P113713 | Controller: EMS | Status: inactive | Count: 2 | First: 2026-11-25 12:09:35 | Last: 2026-12-01 06:36:00");assert.equal(e.controller,"EMS");assert.equal(e.status,"inactive");assert.equal(e.occurrenceCount,"2");assert.equal(e.firstOccurrence,"2026-11-25 12:09:35");assert.equal(e.lastOccurrence,"2026-12-01 06:36:00");assert.equal(parseReportRowEvidence("Inactive faults P113713").status,"unknown");}
+
+{const rows=parseFaultReportText("PSID 200 FMI 9 | Controller: MID 140 | Status: inactive\nPSID 200 FMI 9 | Controller: MID 144 | Status: active\nPSID 200 FMI 9 | Controller: MID 140 | Status: inactive");assert.equal(rows.length,2);assert.deepEqual(rows.map(x=>x.controller),["MID 140","MID 144"]);}
