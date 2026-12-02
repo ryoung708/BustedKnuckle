@@ -562,7 +562,9 @@ try{
    await page.locator('[data-intake-controller="P20EE00"]').fill("ACM");
    await page.locator('[data-intake-controller="P20EE00"]').blur();
    await page.locator('[data-intake-controller="P204713"]').fill("ACM");
-   await page.locator('[data-intake-controller="P204713"]').blur();
+   await page.locator('[data-intake-status="P204713"]').evaluate(el=>el.dataset.editIdentity="preserved");
+   await page.locator('[data-intake-status="P204713"]').click();
+   assert.equal(await page.locator('[data-intake-status="P204713"]').getAttribute("data-edit-identity"),"preserved");
    await page.locator('[data-intake-status="P204713"]').selectOption("active");
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P204713/);
    await page.locator('[data-intake-controller="P204713"]').fill("EMS");
