@@ -560,8 +560,16 @@ try{
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P20EE-?00/);
    await page.locator('[data-intake-status="P20EE00"]').selectOption("active");
    await page.locator('[data-intake-controller="P20EE00"]').fill("ACM");
+   await page.locator('[data-intake-controller="P20EE00"]').blur();
    await page.locator('[data-intake-controller="P204713"]').fill("ACM");
+   await page.locator('[data-intake-controller="P204713"]').blur();
    await page.locator('[data-intake-status="P204713"]').selectOption("active");
+   assert.match(await page.locator("#startRecommendedFault").innerText(),/P204713/);
+   await page.locator('[data-intake-controller="P204713"]').fill("EMS");
+   await page.locator('[data-intake-controller="P204713"]').blur();
+   assert.match(await page.locator("#startRecommendedFault").innerText(),/P20EE-?00/);
+   await page.locator('[data-intake-controller="P204713"]').fill("ACM");
+   await page.locator('[data-intake-controller="P204713"]').blur();
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P204713/);
    await page.locator("#intakeFaultPlan .ik-fault-correlation summary").click();
    assert.match(await page.locator("#intakeFaultPlan .ik-fault-correlation").innerText(),/DEF dosing circuit before SCR assessment/);
