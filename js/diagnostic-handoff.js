@@ -9,9 +9,25 @@ const clean=(value,max=1000)=>String(value??"").trim().slice(0,max);
 const esc=value=>clean(value,5000).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const label=app=>app==="dcc"?"Diagnostic Command Center":"WiringHound";
 function identity(v={}){return {year:clean(v.year,20),make:clean(v.make,100),model:clean(v.model,100),engineMake:clean(v.engineMake||v.engineManufacturer,100),engine:clean(v.engine||v.engineModel,100),transmissionMake:clean(v.transmissionMake||v.transmissionManufacturer,100),transmissionModel:clean(v.transmissionModel||v.transmission,100),emissions:clean(v.emissions||v.emissionsFamily,100),vinLast6:clean(v.vinLast6,6)};}
+export function handoffMeasurementRows(measurements){
+ const source=measurements&&typeof measurements==="object"?measurements:{};
+ const structured=source.mackTestEvidence;
+ const rows=Object.entries(source).filter(([key])=>key!=="mackTestEvidence"&&!(structured&&["actual","manualActual"].includes(key))).slice(0,20).map(([key,value])=>[clean(key,100),clean(typeof value==="object"?JSON.stringify(value):value)]).filter(([,value])=>value);
+ if(structured&&typeof structured==="object"){
+ if(source.manualActual)rows.push(["Manual observation",clean(source.manualActual)]);
+ for(const [key,value] of Object.entries(structured.values||{}).slice(0,20))if(clean(value))rows.push([clean(key,100),clean(value)]);
+ if(clean(structured.condition))rows.push(["Condition / point",clean(structured.condition)]);
+ if(clean(structured.specification))rows.push(["Specification / reference",clean(structured.specification)]);
+ if(structured.resistanceAssessment)rows.push(["Source resistance assessment",clean(JSON.stringify(structured.resistanceAssessment))]);
+ if(structured.resistanceReference)rows.push(["Source resistance reference",clean(structured.resistanceReference)]);
+ if(structured.comparison)rows.push(["Source comparison",clean(JSON.stringify(structured.comparison))]);
+ if(!Object.keys(structured.values||{}).length&&source.actual&&!source.manualActual)rows.push(["Recorded actual",clean(source.actual)]);
+ }
+ return rows;
+}
 export function createDiagnosticHandoff(record,source,target,now=Date.now()){
  if(!record?.id||!APPS.includes(source)||!APPS.includes(target)||source===target)throw new TypeError("A saved source case and different destination are required.");
- const rows=Object.entries(record.entries||{}).filter(([,e])=>e&&typeof e==="object").slice(0,80).map(([id,e])=>({stage:clean(id,100),observation:clean(e.choice),measurements:Object.entries(e.measurements||{}).slice(0,20).map(([k,v])=>[clean(k,100),clean(typeof v==="object"?JSON.stringify(v):v)]).filter(([,v])=>v),notes:clean(e.notes),faults:(Array.isArray(e.faultCodes)?e.faultCodes:[]).slice(0,40).map(f=>({code:clean(f?.code,100),controller:clean(f?.controller,100),status:clean(f?.status,50)})).filter(f=>f.code),attachmentCount:Array.isArray(e.evidence)?e.evidence.length:0}));
+ const rows=Object.entries(record.entries||{}).filter(([,e])=>e&&typeof e==="object").slice(0,80).map(([id,e])=>({stage:clean(id,100),observation:clean(e.choice),measurements:handoffMeasurementRows(e.measurements),notes:clean(e.notes),faults:(Array.isArray(e.faultCodes)?e.faultCodes:[]).slice(0,40).map(f=>({code:clean(f?.code,100),controller:clean(f?.controller,100),status:clean(f?.status,50)})).filter(f=>f.code),attachmentCount:Array.isArray(e.evidence)?e.evidence.length:0}));
  return {version:1,source,target,sourceCaseId:clean(record.id,160),sourceWorkflow:clean(record.workflowId,100),createdAt:now,vehicle:identity(record.vehicle),complaint:clean(record.complaint,2000),rows};
 }
 export function createFocusedDiagnosticHandoff(record,step,now=Date.now()){
