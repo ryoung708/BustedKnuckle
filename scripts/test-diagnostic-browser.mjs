@@ -68,6 +68,18 @@ try{
    await screen("homepage-logo",".brand-logo-img");
    await screen("homepage-dcc",".command-center-card");
    await page.screenshot({path:"browser-evidence/"+name+"-homepage-full.png",fullPage:true});
+   for(const path of ["diagnostics.html","wiringhound.html"]){
+    await page.goto(origin+"/"+path);
+    const nav=page.getByRole("navigation",{name:"Workspace navigation"});
+    assert.equal(await nav.locator("a").count(),path==="diagnostics.html"?3:4);
+    assert.equal(await page.locator("header .ik-nav-menu").count(),0);
+    for(const link of await nav.locator("a").all()){
+     assert.ok(await link.isVisible());
+     const bounds=await link.boundingBox();
+     assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Navigation link outside viewport");
+    }
+    await screen(path.replace(".html","")+"-direct-navigation",".ik-direct-nav");
+   }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("No crank; starter does not engage");

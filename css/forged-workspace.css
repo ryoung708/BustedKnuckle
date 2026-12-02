@@ -11,3 +11,9 @@
 .ik-forged-header .ik-nav-links a{width:100%;overflow-wrap:anywhere}
 .ik-forged-header .ik-nav-menu summary{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.ik-forged-header,.ik-forged-header *{transition:none!important;animation:none!important}}
+
+/* Direct navigation: no disclosure or expanded menu taking up test space. */
+.ik-forged-header .ik-direct-nav{display:flex;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;min-width:0;max-width:100%}
+.ik-forged-header .ik-direct-nav a{display:inline-flex;width:auto;min-height:44px;padding:8px 12px;align-items:center;justify-content:center;text-align:center;border:1px solid #46515b;border-radius:7px;background:#20262d;color:#e5ebf1;text-decoration:none;font-size:11px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.ik-forged-header .ik-direct-nav a:hover{border-color:#ff9f1c;color:#ffb34d}
+@media(max-width:600px){.ik-forged-header .ik-direct-nav{flex:1 1 100%;justify-content:flex-start}.ik-forged-header .ik-direct-nav a{flex:1 1 auto;padding:8px 10px}}
