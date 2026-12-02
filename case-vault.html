@@ -25,9 +25,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;bo
 .storage-meter-alert.critical{color:#ff8e8e}
 
 @media(max-width:680px){.wrap{padding:13px 12px 30px}.panel{padding:13px}.list,#cloudCases{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}.row2{grid-template-columns:1fr}header{align-items:flex-start}}
-</style></head>
+</style><link rel="stylesheet" href="./css/forged-workspace.css">
+</head>
 <body><div class="wrap">
-<header><div class="brand">IRON<span>KNUCKLE</span><small>PERSONAL REPAIR HISTORY</small></div><a class="back" href="./index.html">← MAIN WORKSPACE</a></header>
+<header class="ik-forged-header"><div class="brand">IRON<span>KNUCKLE</span><small>PERSONAL REPAIR HISTORY</small></div><nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav></header>
 <section class="hero"><div class="eyebrow">Your work. Your knowledge. Your history.</div><h1>CASE VAULT</h1><p>A personal record of the jobs you've worked, the tests you've performed, the evidence you've collected and the repairs you've verified. Your diagnostic tools can search this history when a similar problem comes through the shop.</p></section>
 <section class="panel"><h2>THIS BROWSER · LOCAL CASES</h2><p class="muted">Cases saved on this browser are listed here even when you're offline. Sign in below to keep supported cases synced to your private account across devices.</p>
 <div class="toolbar"><input id="localSearch" type="search" placeholder="Search complaint, truck, fault code, findings or repair…"><span class="small" id="localCount" aria-live="polite"></span></div>
