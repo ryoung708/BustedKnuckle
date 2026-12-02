@@ -77,6 +77,22 @@ export function bindVehicleIdentity(){
       (result.warnings.length?" — "+result.warnings[0]:"");
     status.dataset.state=result.warnings.length?"review":"resolved";
   };
+  // Advisory only: model year is not proof of engine certification or build date.
+  const emissions=document.getElementById("emissions"),yearField=document.getElementById("year");
+  if(emissions&&yearField){
+    const hint=document.createElement("p");hint.className="small";hint.setAttribute("aria-live","polite");
+    yearField.closest(".field").append(hint);
+    const updateHint=()=>{
+      const year=Number(yearField.value),make=normalize(document.getElementById("make")?.value),engineMake=normalize(engineMakeField?.value);
+      hint.textContent="";
+      if(!/^\\d{4}$/.test(yearField.value)||year<1980||year>new Date().getFullYear()+1||!["mack","volvo"].includes(make)||!["mack","volvo"].includes(engineMake)||!engineField?.value.trim())return;
+      if(emissions.value.trim()){hint.textContent="Emissions entered: confirm against engine label and build information.";return;}
+      const era=year>=2017?"2017 or later":year>=2010?"2010–2016":year>=2007?"2007–2009":"pre-2007";
+      hint.textContent="Model-year emissions reference: "+era+". Confirm actual engine certification and calibration; no emissions value has been assigned.";
+    };
+    fields.forEach(field=>{field.addEventListener("input",updateHint);field.addEventListener("change",updateHint);});
+    updateHint();
+  }
   fields.forEach(field=>field.addEventListener("input",refresh));
   refresh();
 }
