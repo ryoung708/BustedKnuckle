@@ -34,6 +34,12 @@ export function collectCaseFaults(record){
 
  // Explicit pairwise hypotheses, never inferred from a prefix or transitive link.
 const correlationRules=[
+ {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
+ {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
+ {codes:["U114600","U010000"],kind:"network-review",title:"Engine controller availability review",reason:"Compare reporting controllers and event conditions. Check documented engine controller supply and return, then applicable network availability. Do not assume both codes use the same physical bus."},
+ {codes:["SPN639FMI2","U000188"],kind:"network-review",title:"Review network disturbances",reason:"Identify each actual network and reporting controller before testing. Compare event conditions; backbone and brake data link may be independent."},
+ {codes:["SPN791FMI9","SPN792FMI9"],kind:"network-review",title:"Compare axle wheel-speed data availability",reason:"Compare left and right wheel-speed data and reporting controller status. Verify actual sensor and controller architecture before checking shared supply or wiring."},
+
  {codes:["P220013","P220513"],kind:"shared-inspection",title:"Possible shared inlet NOx inspection",reason:"Both exact Mack workflows identify inlet NOx sensor 1. Confirm sensor identity and procedure; verify each fault separately."},
  {codes:["P204713","P20EE00"],kind:"prerequisite",title:"DEF dosing circuit before SCR assessment",reason:"Confirm applicability and DEF delivery before judging SCR. An independent SCR failure remains possible."},
  {codes:["P220013","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
