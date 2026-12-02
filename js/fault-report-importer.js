@@ -73,3 +73,13 @@ export async function extractFaultReport(file,{onProgress=()=>{}}={}){
  }finally{if(ocrWorker)await ocrWorker.terminate();}
  return {text:pages.join("\n"),sourceKind:"PDF text extraction / OCR"};
 }
+
+ // Explicit labelled fields only; never infer status from a heading or timestamps from unrelated rows.
+export function parseReportRowEvidence(line){
+ const text=String(line??"");
+ const field=(pattern)=>text.match(pattern)?.[1]?.trim()||"";
+ const status=field(/\bstatus\s*[:=]\s*(inactive|active|intermittent|confirmed)\b/i).toLowerCase();
+ const count=field(/\b(?:occurrences?|occurrence count|count)\s*[:=]\s*(\d{1,9})\b/i);
+ const date="(\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})?)";
+ return {controller:field(/\b(?:controller|module|ecu)\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9 ()_-]{0,39})(?=\s*[|;,]|$)/i),status:status||"unknown",occurrenceCount:count,firstOccurrence:field(new RegExp("\\bfirst(?: occurrence)?\\s*[:=]\\s*"+date,"i")),lastOccurrence:field(new RegExp("\\blast(?: occurrence)?\\s*[:=]\\s*"+date,"i"))};
+}
