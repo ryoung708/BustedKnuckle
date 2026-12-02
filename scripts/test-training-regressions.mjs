@@ -140,3 +140,6 @@ assert.ok(!homepage.includes('href="./engine-3d.html"'), "The 3D engine stays in
 assert.ok(learningPage.includes('href="./engine-3d.html"'), "The Engine Basics lesson links to the 3D engine model");
 
 console.log("IronKnuckle circuit and training regression tests passed.");
+
+// Interim proportional model; not a full loaded network solution.
+{const normal=createCircuit({tail:true,brake:true});const half=createCircuit({tail:true,brake:true,nominalVoltage:6.3});for(const point of ["battery","tailSwitchOut","leftTailIn","rightBrakeIn","ground"])assert.ok(Math.abs(half.voltageAt(point)-normal.voltageAt(point)/2)<1e-9);half.setState({powerIsolated:true});assert.ok(Number.isNaN(half.voltageAt("battery")));assert.equal(half.lampIsOn("tail"),false);assert.equal(half.lampIsOn("brake"),false);}
