@@ -19,7 +19,7 @@ export function scopeFaultEvidence(record,steps){
  // All scan codes remain available as shared context, but other investigations'
  // observations, notes, measurements and attachment evidence cannot pass tests.
  for(const [key,entry] of Object.entries(entries)){
-  if(key.startsWith("superseded::")||!entry||!Array.isArray(entry.faultCodes)||!entry.faultCodes.length)continue;
+  if(!entry||!Array.isArray(entry.faultCodes)||!entry.faultCodes.length)continue;
   if([...allowed].some(id=>faultEntryKey(record,id)===key))continue;
   scoped["scan_reference::"+key]={faultCodes:entry.faultCodes};
  }
