@@ -11,6 +11,17 @@
  const faultNames={openTail:"Open tail feed",openBrake:"Open brake feed",poorGround:"High-resistance ground",openGround:"Open ground",mainFuse:"Blown main fuse",tailFuse:"Blown tail fuse",brakeFuse:"Blown brake fuse",lampOpen:"Burnt-out left tail lamp"};
  const complaints={openTail:"No tail / marker lights. Brake lights work.",openBrake:"No brake lights. Tail lights work.",poorGround:"Rear lamps dim or behave erratically.",openGround:"Rear lighting is inoperative.",mainFuse:"All rear lighting is inoperative.",tailFuse:"Tail lights inoperative. Brake lights work.",brakeFuse:"Brake lights inoperative. Tail lights work.",lampOpen:"Left tail lamp is inoperative; right tail lamp works."};
  let s={fault:null,red:"battery",black:"negative",active:"red",mode:"voltage"};let evidence=[];let solved=false;
+ // Required probe coverage for selected diagnosis; not proof of a real repair.
+ const requiredPairs={
+ openTail:[["tailSwitchOut","negative"],["tailLoad","negative"]],
+ openBrake:[["brakeSwitchOut","negative"],["brakeLoad","negative"]],
+ mainFuse:[["mainIn","negative"],["mainOut","negative"]],
+ tailFuse:[["tailFuseIn","negative"],["tailFuseOut","negative"]],
+ brakeFuse:[["brakeFuseIn","negative"],["brakeFuseOut","negative"]]
+ };
+ function hasVoltagePair(a,b){return evidence.some(x=>x.mode==="voltage"&&!x.isolated&&((x.red===a&&x.black===b)||(x.red===b&&x.black===a)));}
+ function missingCoverage(f){return (requiredPairs[f]||[]).filter(([a,b])=>!hasVoltagePair(a,b));}
+
 // Explain the diagnostic distinction after the learner identifies the fault.
 const reasoning={
 openTail:"Compare tail switch output with lamp feed while commanded on. An intact brake circuit does not prove the tail feed is intact.",
@@ -42,8 +53,8 @@ lampOpen:"Compare the affected lamp feed and return with the working lamp. Confi
  $("volts").onclick=()=>{s.mode="voltage";$("volts").classList.add("active");$("ohms").classList.remove("active");render()};
  $("ohms").onclick=()=>{s.mode="ohms";$("ohms").classList.add("active");$("volts").classList.remove("active");render()};
  $("powerOff").onchange=render;
- $("recordReading").onclick=()=>{if(!s.fault||solved)return;const reading=$("reading").textContent;if(reading==="—")return;const key=[s.mode,s.red,s.black,$("powerOff").checked].join("|");if(evidence.some(x=>x.key===key))return;evidence.push({key,label:names[s.red]+" → "+names[s.black]+": "+reading});$("evidenceLog").textContent=evidence.map(x=>x.label).join(" • ");};
+ $("recordReading").onclick=()=>{if(!s.fault||solved)return;const reading=$("reading").textContent;if(reading==="—"||s.red===s.black)return;const key=[s.mode,...[s.red,s.black].sort(),$("powerOff").checked].join("|");if(evidence.some(x=>x.key===key))return;evidence.push({key,mode:s.mode,red:s.red,black:s.black,isolated:$("powerOff").checked,label:names[s.red]+" → "+names[s.black]+": "+reading});$("evidenceLog").textContent=evidence.map(x=>x.label).join(" • ");};
  $("start").onclick=()=>{evidence=[];solved=false;$("evidenceLog").textContent="No readings recorded.";const all=Object.keys(faultNames);s.fault=all[Math.floor(Math.random()*all.length)];s.red="battery";s.black="negative";s.mode="voltage";$("volts").classList.add("active");$("ohms").classList.remove("active");$("powerOff").checked=false;$("complaint").textContent="CUSTOMER COMPLAINT: "+complaints[s.fault];$("status").textContent="Challenge active · fault hidden";$("feedback").textContent="Trace source power, fuse input/output, switch output, lamp feed and ground. Isolate power before ohms tests.";document.querySelectorAll("#answers button").forEach(b=>b.style.borderColor="");$("method").textContent="Take voltage readings first. Disconnect battery power before resistance testing.";draw()};
- document.querySelectorAll("#answers button").forEach(b=>b.onclick=()=>{if(solved)return;if(s.fault&&evidence.length<2){$("feedback").textContent="Record at least two distinct valid readings before submitting. Readings are practice evidence, not proof by themselves.";return;}const ok=s.fault&&b.dataset.f===s.fault;$("feedback").textContent=!s.fault?"Start a challenge first.":ok?"CORRECT — "+faultNames[s.fault]+". "+reasoning[s.fault]+" After repair, repeat the original operating test.":"Not quite. Keep measuring and compare both sides of each component.";b.style.borderColor=ok?"var(--green)":"var(--red)";if(ok){solved=true;$("status").textContent="Correct fault selected · start another to practice";}});
+ document.querySelectorAll("#answers button").forEach(b=>b.onclick=()=>{if(solved)return;if(s.fault&&evidence.length<2){$("feedback").textContent="Record at least two distinct valid readings before submitting. Readings are practice evidence, not proof by themselves.";return;}const missing=missingCoverage(b.dataset.f);if(s.fault&&missing.length){$("feedback").textContent="For your selected diagnosis, record powered voltage readings at: "+missing.map(([a,b])=>names[a]+" to "+names[b]).join("; ")+". Then interpret the readings.";return;}const ok=s.fault&&b.dataset.f===s.fault;$("feedback").textContent=!s.fault?"Start a challenge first.":ok?"CORRECT — "+faultNames[s.fault]+". "+reasoning[s.fault]+" After repair, repeat the original operating test.":"Not quite. Keep measuring and compare both sides of each component.";b.style.borderColor=ok?"var(--green)":"var(--red)";if(ok){solved=true;$("status").textContent="Correct fault selected · start another to practice";}});
  draw();
 })();</script></body></html>
