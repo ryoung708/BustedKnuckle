@@ -421,7 +421,15 @@ try{
    assert.match(await page.locator("#mackComparisonResult").innerText(),/matching units/i);
    await page.locator("#mackReading1").fill("100 kPa");
    await page.locator("#mackTestCondition").fill("Synthetic engine-off reference");
-   await page.locator(".ik-limit-details > summary").click();
+   await page.getByText("Evaluate a reading against my specification (optional)",{exact:true}).click();
+   await page.locator("#ikLimitReading").selectOption({index:1});
+   await page.locator("#ikLimitUnit").selectOption("kpa");
+   await page.locator("#ikLimitLower").fill("105");
+   await page.locator("#ikLimitUpper").fill("115");
+   await page.locator("#mackTestSpec").fill("Synthetic procedure only");
+   await page.locator("#ikLimitConfirmed").check();
+   assert.match(await page.locator("#ikLimitResult").innerText(),/within entered reference range/);
+   await page.getByText("Compare difference with my OEM tolerance (optional)",{exact:true}).click();
    await page.locator("#mackDiffMax").fill("5");
    await page.locator("#mackDiffUnit").selectOption("kpa");
    await page.locator("#mackDiffSource").fill("Synthetic procedure only");
