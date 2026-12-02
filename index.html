@@ -314,10 +314,10 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
     <span class="wiringhound-mark" aria-hidden="true">
       <svg viewBox="0 0 120 120" role="img">
         <circle cx="60" cy="60" r="55" fill="none" stroke="#ff9f1c" stroke-width="2" stroke-dasharray="9 5"/>
-        <path d="M24 43 Q18 23 34 20 Q48 18 54 37 L70 35 Q83 23 96 34 Q106 44 96 56 L89 68 Q87 82 73 86 L58 88 Q48 84 45 72 L34 68 Q24 61 24 43Z" fill="#202832" stroke="#ff9f1c" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M24 43 Q18 23 34 20 Q48 18 54 37 L70 35 Q83 23 96 34 Q106 44 96 56 L89 68 Q87 82 73 86 L58 88 Q48 84 45 72 L34 68 Q24 61 24 43Z" fill="#35414d" stroke="#ffb34d" stroke-width="3" stroke-linejoin="round"/>
         <path d="M29 40 Q35 26 44 42 L49 59 Q45 68 34 62Z" fill="#101419" stroke="#9aa7b5" stroke-width="2"/>
         <path d="M71 38 Q83 27 94 39 Q101 48 89 61 L79 69 Q70 63 70 53Z" fill="#101419" stroke="#9aa7b5" stroke-width="2"/>
-        <path d="M45 49 Q58 40 73 48 L81 66 Q78 80 62 83 Q48 78 45 65Z" fill="#c87520" stroke="#ffb34d" stroke-width="2"/>
+        <path d="M45 49 Q58 40 73 48 L81 66 Q78 80 62 83 Q48 78 45 65Z" fill="#e99a38" stroke="#ffd08a" stroke-width="2"/>
         <path d="M53 57 Q60 52 68 57" fill="none" stroke="#111820" stroke-width="3" stroke-linecap="round"/>
         <circle cx="51" cy="48" r="3.5" fill="#ffb34d"/><circle cx="77" cy="48" r="3.5" fill="#ffb34d"/>
         <path d="M55 72 Q62 66 70 72 Q68 80 62 80 Q56 79 55 72Z" fill="#080b0e" stroke="#d8e0e8" stroke-width="1.5"/>
@@ -387,10 +387,13 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .premium-header .home-tools-grid a{position:relative;display:flex;align-items:center;width:100%;height:100%;min-height:148px;padding:15px;gap:12px;border-radius:12px;overflow:hidden;transition:border-color .18s,transform .18s,box-shadow .18s}
 .premium-header .home-tools-grid :is(.command-center-card,.wiringhound-launch-card){min-height:186px;padding:22px;gap:20px;border-color:#c47a2b;background:radial-gradient(ellipse at 10% 50%,#ff9f1c26,transparent 48%),linear-gradient(125deg,#222831,#11161d 65%);box-shadow:inset 0 3px #ff9f1c,inset 0 1px #ffffff20,0 12px 28px #0008}
 .premium-header .home-tools-grid a>[class$="-arrow"]{display:none}
-.premium-header .home-tools-grid a>[class$="-mark"],.premium-header .home-tools-grid a>.command-center-icon,.premium-header .home-tools-grid a>.chassis-lab-icon{flex:0 0 48px;width:48px;height:48px}
-.premium-header .home-tools-grid :is(.command-center-icon,.wiringhound-mark){flex:0 0 100px;width:100px;height:100px}
-.premium-header .home-tools-grid :is(.command-center-icon,.wiringhound-mark) svg{width:80px;height:80px}
-.home-tools-grid [class$="-mark"] svg,.home-tools-grid .chassis-lab-icon svg{max-width:80%;max-height:80%}
+.premium-header .home-tools-grid a>[class$="-mark"],.premium-header .home-tools-grid a>.command-center-icon,.premium-header .home-tools-grid a>.chassis-lab-icon{flex:0 0 60px;width:60px;height:60px;border-color:#91d8b188;background:radial-gradient(circle at 35% 25%,#263a37,#0b1116 72%);box-shadow:inset 0 1px 2px #ffffff28,0 0 12px #70c69a20}
+.premium-header .home-tools-grid a>.technical-library-mark{border-color:#ffb34d99;background:radial-gradient(circle at 35% 25%,#45301b,#0b1116 72%);color:#ffbd69;box-shadow:0 0 12px #ff9f1c25}
+.premium-header .home-tools-grid a>.command-center-icon,.premium-header .home-tools-grid a>.wiringhound-mark{flex:0 0 108px;width:108px;height:108px;border:2px solid #ffb34d;background:radial-gradient(circle at 40% 35%,#51331b,#10151b 70%);box-shadow:inset 0 0 18px #ff9f1c35,0 0 20px #ff9f1c38}
+.premium-header .home-tools-grid a>.wiringhound-mark{flex-basis:124px;width:124px;height:124px;border-color:#ffd08a;box-shadow:inset 0 0 22px #ff9f1c44,0 0 24px #ff9f1c55}
+.premium-header .home-tools-grid a>:is(.command-center-icon,.wiringhound-mark) svg{width:92%;height:92%;max-width:92%;max-height:92%;filter:drop-shadow(0 0 3px #ff9f1c55)}
+.premium-header .home-tools-grid a>[class$="-mark"] svg,.premium-header .home-tools-grid a>.chassis-lab-icon svg{max-width:84%;max-height:84%}
+.premium-header .home-tools-grid a>.wiringhound-mark svg{max-width:94%;max-height:94%;width:94%;height:94%}
 .premium-header .home-tools-grid [class$="-eyebrow"]{display:block;font-size:10px;line-height:1.3;margin:0 0 5px;letter-spacing:.12em}
 .premium-header .home-tools-grid [class$="-title"]{display:block;font-size:clamp(15px,1.4vw,19px);line-height:1.15;margin:0 0 6px;overflow-wrap:normal}
 .premium-header .home-tools-grid :is(.command-center-title,.wiringhound-title){font-size:clamp(22px,2.4vw,32px);letter-spacing:-.025em}
@@ -398,8 +401,8 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .premium-header .home-tools-grid [class$="-cta"]{display:inline-flex;align-items:center;max-width:100%;white-space:normal;font-size:10px;line-height:1.3;letter-spacing:.04em;margin-top:10px;padding:7px 0;border:0;background:none}
 .premium-header .home-tools-grid :is(.command-center-cta,.wiringhound-cta){background:#ff9f1c;color:#11151a;padding:10px 14px;border-radius:6px;font-size:11px;font-weight:900}
 .premium-header .home-tools-grid a:hover{border-color:#ffb34d;box-shadow:inset 0 1px #ffffff22,0 12px 28px #0008}
-@media(max-width:1100px){.premium-header .home-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.premium-header .home-tools-grid>.command-center-wrap,.premium-header .home-tools-grid>.wiringhound-launch-wrap{grid-column:auto}.premium-header .home-tools-grid :is(.command-center-icon,.wiringhound-mark){flex-basis:76px;width:76px;height:76px}}
-@media(max-width:600px){.premium-header .home-tools-grid{grid-template-columns:1fr;gap:10px}.premium-header .home-tools-grid a{min-height:104px;padding:13px;gap:12px}.premium-header .home-tools-grid :is(.command-center-card,.wiringhound-launch-card){min-height:144px;padding:15px;gap:14px}.premium-header .home-tools-grid :is(.command-center-icon,.wiringhound-mark){flex-basis:66px;width:66px;height:66px}.premium-header .home-tools-grid :is(.command-center-title,.wiringhound-title){font-size:22px}.premium-header .home-tools-grid [class$="-cta"]{min-height:32px}.workspace-intro{flex-direction:column;align-items:flex-start}.workspace-intro .intro-copy{max-width:none}.workspace-intro .session-chip{align-self:flex-start}.interactive-card-group[aria-label="Legacy library status"] .panel-heading{flex-wrap:wrap;gap:8px}}
+@media(max-width:1100px){.premium-header .home-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.premium-header .home-tools-grid>.command-center-wrap,.premium-header .home-tools-grid>.wiringhound-launch-wrap{grid-column:auto}.premium-header .home-tools-grid a>.command-center-icon,.premium-header .home-tools-grid a>.wiringhound-mark{flex-basis:84px;width:84px;height:84px}}
+@media(max-width:600px){.premium-header .home-tools-grid{grid-template-columns:1fr;gap:10px}.premium-header .home-tools-grid a{min-height:104px;padding:13px;gap:12px}.premium-header .home-tools-grid :is(.command-center-card,.wiringhound-launch-card){min-height:144px;padding:15px;gap:14px}.premium-header .home-tools-grid a>.command-center-icon,.premium-header .home-tools-grid a>.wiringhound-mark{flex-basis:72px;width:72px;height:72px}.premium-header .home-tools-grid :is(.command-center-title,.wiringhound-title){font-size:22px}.premium-header .home-tools-grid [class$="-cta"]{min-height:32px}.workspace-intro{flex-direction:column;align-items:flex-start}.workspace-intro .intro-copy{max-width:none}.workspace-intro .session-chip{align-self:flex-start}.interactive-card-group[aria-label="Legacy library status"] .panel-heading{flex-wrap:wrap;gap:8px}}
 </style>
 </body>
 </html>
