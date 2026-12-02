@@ -1,0 +1,6 @@
+/* Shared industrial workspace treatment. No changes to diagnostic state or diagram colors. */
+.ik-forged-header{padding:14px 16px!important;border:1px solid #46515b!important;border-bottom:2px solid #a85e16!important;border-radius:10px;background:radial-gradient(ellipse at 90% 0%,#ff9f1c12,transparent 65%),linear-gradient(145deg,#20262d,#101419);box-shadow:inset 0 1px #ffffff18;flex-wrap:wrap}
+.ik-forged-header .brand,.ik-forged-header .eyebrow{font-weight:950}
+.ik-forged-header h1{letter-spacing:-.025em;font-weight:950}
+.ik-forged-header a:focus-visible{outline:3px solid #ffb34d;outline-offset:3px}
+@media(max-width:600px){.ik-forged-header{padding:12px!important;gap:10px!important}.ik-forged-header>*{min-width:0;max-width:100%;overflow-wrap:anywhere}}
