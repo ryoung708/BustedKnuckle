@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs><linearGradient id="dccSteel" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#e0e6eb"/><stop offset=".42" stop-color="#8595a5"/><stop offset="1" stop-color="#36434f"/></linearGradient><linearGradient id="dccGold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffd08a"/><stop offset="1" stop-color="#b96319"/></linearGradient></defs>
+<circle cx="60" cy="60" r="54" fill="#101820" stroke="#a85e16" stroke-width="1.5"/>
+<circle cx="60" cy="60" r="48" fill="none" stroke="#ffb34d" stroke-width="2.5" stroke-dasharray="8 4"/>
+<path d="M60 10V19M60 101V110M10 60H19M101 60H110" stroke="#ffd08a" stroke-width="3" stroke-linecap="round"/>
+<path d="M34 34H45V27H72V34H84L93 44V50H101V76H91V82L80 92H41L28 79V69H20V47H28V40Z" fill="url(#dccSteel)" stroke="#ffd08a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M45 27V22H72V27M20 53H15V64H20M101 55H106V71H101" fill="none" stroke="#aebbc7" stroke-width="3" stroke-linejoin="round"/>
+<path d="M37 43H81L87 49V76L79 83H42L34 75V49Z" fill="#111820" stroke="url(#dccGold)" stroke-width="2.5"/>
+<path d="M41 64H49L55 50L64 75L71 59H80" fill="none" stroke="#ffb34d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="80" cy="59" r="3.5" fill="#91d8b1"/>
+<path d="M43 96H77M49 100H71" stroke="#4ba3d9" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="33" cy="40" r="2" fill="#e0e6eb"/><circle cx="85" cy="85" r="2" fill="#e0e6eb"/>
+</svg>

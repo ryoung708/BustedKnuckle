@@ -27,7 +27,7 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .command-center-card{position:relative;display:flex;align-items:center;gap:20px;min-height:150px;width:100%;padding:18px 22px;overflow:hidden;border:1px solid #a85e16;border-radius:13px;background:radial-gradient(ellipse at 18% 50%,#ff9f1c20,transparent 42%),linear-gradient(115deg,#1b2027,#101419 70%);color:var(--text);text-decoration:none;box-shadow:0 12px 32px #0005;transition:transform .18s,border-color .18s,box-shadow .18s}
 .command-center-card:hover{transform:translateY(-2px);border-color:var(--amber);box-shadow:0 16px 38px #0008,0 0 0 1px #ff9f1c30}
 .command-center-icon{flex:0 0 116px;width:116px;height:116px;display:grid;place-items:center;border:1px solid #ff9f1c66;border-radius:50%;background:#080b0e;box-shadow:inset 0 0 25px #ff9f1c18,0 0 22px #ff9f1c12}
-.command-center-icon svg{width:88px;height:88px;display:block}
+.command-center-icon img{width:88px;height:88px;display:block}
 .command-center-copy{min-width:0;flex:1}
 .command-center-eyebrow{color:#ffb34d;font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
 .command-center-title{margin:5px 0 4px;color:#fff;font-size:clamp(21px,3vw,30px);font-weight:950;letter-spacing:.025em;line-height:1}
@@ -35,7 +35,7 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .command-center-description{margin:0;color:#aeb8c3;font-size:13px;line-height:1.5}
 .command-center-cta{display:inline-flex;align-items:center;gap:8px;margin-top:11px;padding:9px 13px;border:1px solid #ff9f1c88;border-radius:6px;background:#ff9f1c18;color:#ffb34d;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
 .command-center-arrow{flex:none;color:var(--amber);font-size:24px;padding:0 5px}
-@media(max-width:600px){.command-center-card{gap:13px;min-height:126px;padding:13px}.command-center-icon{flex-basis:82px;width:82px;height:82px}.command-center-icon svg{width:64px;height:64px}.command-center-description{font-size:11px}.command-center-arrow{font-size:19px}}
+@media(max-width:600px){.command-center-card{gap:13px;min-height:126px;padding:13px}.command-center-icon{flex-basis:82px;width:82px;height:82px}.command-center-icon img{width:64px;height:64px}.command-center-description{font-size:11px}.command-center-arrow{font-size:19px}}
 
 /* Homepage layout refresh: responsive cards that grow with their content */
 .home-tools-grid{
@@ -76,8 +76,8 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
   width:82px;
   height:82px;
 }
-.home-tools-grid .command-center-icon svg,
-.home-tools-grid .wiringhound-mark svg,
+.home-tools-grid .command-center-icon img,
+.home-tools-grid .wiringhound-mark img,
 .home-tools-grid .learning-center-mark svg{width:64px;height:64px}
 .home-tools-grid .chassis-lab-icon{font-size:40px}
 .home-tools-grid .command-center-copy,
@@ -145,8 +145,8 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
   .home-tools-grid .wiringhound-mark,
   .home-tools-grid .learning-center-mark,
   .home-tools-grid .chassis-lab-icon{flex-basis:72px;width:72px;height:72px}
-  .home-tools-grid .command-center-icon svg,
-  .home-tools-grid .wiringhound-mark svg,
+  .home-tools-grid .command-center-icon img,
+  .home-tools-grid .wiringhound-mark img,
   .home-tools-grid .learning-center-mark svg{width:56px;height:56px}
   .home-tools-grid .chassis-lab-icon{font-size:35px}
 }
@@ -211,8 +211,8 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
     width:68px;
     height:68px;
   }
-  .home-tools-grid .command-center-icon svg,
-  .home-tools-grid .wiringhound-mark svg,
+  .home-tools-grid .command-center-icon img,
+  .home-tools-grid .wiringhound-mark img,
   .home-tools-grid .learning-center-mark svg{width:54px;height:54px}
   .home-tools-grid .case-vault-home-mark{font-size:34px}
   .home-tools-grid .technical-library-mark{font-size:29px}
@@ -290,19 +290,7 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
   <div class="command-center-wrap">
   <a class="command-center-card" href="./diagnostics.html" aria-label="Open engine, after-treatment and drivetrain diagnostics">
     <span class="command-center-icon" aria-hidden="true">
-      <svg viewBox="0 0 120 120" role="img">
-<defs><linearGradient id="dccSteel" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#e0e6eb"/><stop offset=".42" stop-color="#8595a5"/><stop offset="1" stop-color="#36434f"/></linearGradient><linearGradient id="dccGold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffd08a"/><stop offset="1" stop-color="#b96319"/></linearGradient></defs>
-<circle cx="60" cy="60" r="54" fill="#101820" stroke="#a85e16" stroke-width="1.5"/>
-<circle cx="60" cy="60" r="48" fill="none" stroke="#ffb34d" stroke-width="2.5" stroke-dasharray="8 4"/>
-<path d="M60 10V19M60 101V110M10 60H19M101 60H110" stroke="#ffd08a" stroke-width="3" stroke-linecap="round"/>
-<path d="M34 34H45V27H72V34H84L93 44V50H101V76H91V82L80 92H41L28 79V69H20V47H28V40Z" fill="url(#dccSteel)" stroke="#ffd08a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M45 27V22H72V27M20 53H15V64H20M101 55H106V71H101" fill="none" stroke="#aebbc7" stroke-width="3" stroke-linejoin="round"/>
-<path d="M37 43H81L87 49V76L79 83H42L34 75V49Z" fill="#111820" stroke="url(#dccGold)" stroke-width="2.5"/>
-<path d="M41 64H49L55 50L64 75L71 59H80" fill="none" stroke="#ffb34d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="80" cy="59" r="3.5" fill="#91d8b1"/>
-<path d="M43 96H77M49 100H71" stroke="#4ba3d9" stroke-width="2.5" stroke-linecap="round"/>
-<circle cx="33" cy="40" r="2" fill="#e0e6eb"/><circle cx="85" cy="85" r="2" fill="#e0e6eb"/>
-</svg>
+      <img src="./assets/dcc-emblem.svg" alt="" width="120" height="120">
     </span>
     <span class="command-center-copy">
       <span class="command-center-eyebrow">Engine &amp; drivetrain</span>
@@ -316,21 +304,7 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 <div class="wiringhound-launch-wrap">
   <a class="wiringhound-launch-card" href="./wiringhound.html" aria-label="Open WiringHound electrical diagnostics">
     <span class="wiringhound-mark" aria-hidden="true">
-      <svg viewBox="0 0 120 120" role="img">
-<defs><linearGradient id="whSteel" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#788796"/><stop offset="1" stop-color="#27323d"/></linearGradient><linearGradient id="whAmber" x1="0%" y1="0%" x2="30%" y2="100%"><stop stop-color="#ffd08a"/><stop offset=".5" stop-color="#ed9a35"/><stop offset="1" stop-color="#a95216"/></linearGradient></defs>
-<circle cx="60" cy="60" r="54" fill="#101820" stroke="#a85e16" stroke-width="1.5"/>
-<path d="M12 60A48 48 0 0 1 60 12M108 60A48 48 0 0 1 60 108" fill="none" stroke="#ffb34d" stroke-width="2.5" stroke-dasharray="8 4"/>
-<path d="M37 28L47 20H73L83 28L98 25L105 39L96 66L84 72L79 91L60 102L41 91L36 72L24 66L15 39L22 25Z" fill="#10151b" stroke="#ffd08a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M37 30L23 29L20 40L29 61L40 65L44 47Z M83 30L97 29L100 40L91 61L80 65L76 47Z" fill="url(#whSteel)" stroke="#9aa7b5" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M46 29L60 24L74 29L82 46L77 69L84 80L74 92L60 97L46 92L36 80L43 69L38 46Z" fill="url(#whAmber)" stroke="#ffcf85" stroke-width="2" stroke-linejoin="round"/>
-<path d="M43 43L55 48L53 56L42 53Z M77 43L65 48L67 56L78 53Z" fill="#111820"/>
-<path d="M46 50L52 52M74 50L68 52" stroke="#fff1cf" stroke-width="2.8" stroke-linecap="round"/>
-<path d="M60 49L50 65L40 74L44 85L60 91L76 85L80 74L70 65Z" fill="#c7d0d9" stroke="#27323d" stroke-width="2" stroke-linejoin="round"/>
-<path d="M51 66L69 66L73 72L60 80L47 72Z" fill="#111820" stroke="#71808e" stroke-width="1.5"/>
-<path d="M60 80V86M49 86L60 89L71 86" fill="none" stroke="#27323d" stroke-width="2.5" stroke-linecap="round"/>
-<path d="M60 30L54 39H61L57 46L69 35H62L66 30Z" fill="#fff1cf"/>
-<path d="M17 82H27L34 91H40M103 82H93L86 91H80" fill="none" stroke="#4ba3d9" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="82" r="3" fill="#4ba3d9"/><circle cx="103" cy="82" r="3" fill="#4ba3d9"/>
-</svg>
+      <img src="./assets/wiringhound-emblem.svg" alt="" width="120" height="120">
     </span>
     <span class="wiringhound-copy">
       <span class="wiringhound-eyebrow">Electrical diagnostics</span>
@@ -368,7 +342,7 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .wiringhound-launch-card{position:relative;display:flex;align-items:center;gap:20px;min-height:150px;padding:18px 22px;overflow:hidden;border:1px solid #a85e16;border-radius:13px;background:radial-gradient(ellipse at 18% 50%,#ff9f1c20,transparent 42%),linear-gradient(115deg,#1b2027,#101419 70%);color:var(--text);text-decoration:none;box-shadow:0 12px 32px #0005;transition:transform .18s,border-color .18s,box-shadow .18s}
 .wiringhound-launch-card:hover{transform:translateY(-2px);border-color:var(--amber);box-shadow:0 16px 38px #0008,0 0 0 1px #ff9f1c30}
 .wiringhound-mark{flex:0 0 116px;width:116px;height:116px;display:grid;place-items:center;border:1px solid #ff9f1c66;border-radius:50%;background:#080b0e;box-shadow:inset 0 0 25px #ff9f1c18,0 0 22px #ff9f1c12}
-.wiringhound-mark svg{width:94px;height:94px;display:block}
+.wiringhound-mark img{width:94px;height:94px;display:block}
 .wiringhound-copy{min-width:0;flex:1}
 .wiringhound-eyebrow{color:#ffb34d;font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
 .wiringhound-title{margin:5px 0 4px;color:#fff;font-size:clamp(21px,3vw,30px);font-weight:950;letter-spacing:.025em;line-height:1}
@@ -376,7 +350,7 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .wiringhound-description{margin:0;color:#aeb8c3;font-size:13px;line-height:1.5}
 .wiringhound-cta{display:inline-flex;align-items:center;gap:8px;margin-top:11px;padding:9px 13px;border:1px solid #ff9f1c88;border-radius:6px;background:#ff9f1c18;color:#ffb34d;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
 .wiringhound-arrow{flex:none;color:var(--amber);font-size:24px;padding:0 5px}
-@media(max-width:600px){.wiringhound-launch-card{gap:13px;min-height:126px;padding:13px}.wiringhound-mark{flex-basis:82px;width:82px;height:82px}.wiringhound-mark svg{width:68px;height:68px}.wiringhound-description{font-size:11px}.wiringhound-arrow{font-size:19px}}
+@media(max-width:600px){.wiringhound-launch-card{gap:13px;min-height:126px;padding:13px}.wiringhound-mark{flex-basis:82px;width:82px;height:82px}.wiringhound-mark img{width:68px;height:68px}.wiringhound-description{font-size:11px}.wiringhound-arrow{font-size:19px}}
 </style>
 <section class="workspace-intro"><div><div class="eyebrow">Built from shop-floor experience</div><h1 class="intro-title">Built by a technician. For technicians.</h1><p class="intro-copy">IronKnuckle is being built around a simple shop rule: don't guess, don't throw parts, and don't call it fixed until the evidence supports the repair. The goal is to turn hard-earned diagnostic experience into a tool technicians can learn from and contribute to.</p></div><div class="session-chip"><span class="session-dot"></span> Development mode</div></section>
 <section class="interactive-card-group" style="margin:0 0 18px" aria-label="Legacy library status"><div class="panel-heading"><div class="card-block-title">Technical content quality gate</div><div class="panel-kicker">Not customer-ready</div></div><p style="color:var(--muted);font-size:13px;line-height:1.6;margin:0">Technical content has to earn its place here. Fault guidance must be checked against the correct engine, emissions family, model year and authorized source before it becomes repair advice. A code alone is not proof of a failed part.</p></section>
@@ -396,9 +370,9 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 .premium-header .home-tools-grid a>.technical-library-mark{border-color:#ffb34d99;background:radial-gradient(circle at 35% 25%,#45301b,#0b1116 72%);color:#ffbd69;box-shadow:0 0 12px #ff9f1c25}
 .premium-header .home-tools-grid a>.command-center-icon,.premium-header .home-tools-grid a>.wiringhound-mark{flex:0 0 108px;width:108px;height:108px;border:2px solid #ffb34d;background:radial-gradient(circle at 40% 35%,#51331b,#10151b 70%);box-shadow:inset 0 0 18px #ff9f1c35,0 0 20px #ff9f1c38}
 .premium-header .home-tools-grid a>.wiringhound-mark{flex-basis:124px;width:124px;height:124px;border-color:#ffd08a;box-shadow:inset 0 0 22px #ff9f1c44,0 0 24px #ff9f1c55}
-.premium-header .home-tools-grid a>:is(.command-center-icon,.wiringhound-mark) svg{width:92%;height:92%;max-width:92%;max-height:92%;filter:drop-shadow(0 0 3px #ff9f1c55)}
+.premium-header .home-tools-grid a>:is(.command-center-icon,.wiringhound-mark) img{width:92%;height:92%;max-width:92%;max-height:92%;filter:drop-shadow(0 0 3px #ff9f1c55)}
 .premium-header .home-tools-grid a>[class$="-mark"] svg,.premium-header .home-tools-grid a>.chassis-lab-icon svg{max-width:84%;max-height:84%}
-.premium-header .home-tools-grid a>.wiringhound-mark svg{max-width:94%;max-height:94%;width:94%;height:94%}
+.premium-header .home-tools-grid a>.wiringhound-mark img{max-width:94%;max-height:94%;width:94%;height:94%}
 .premium-header .home-tools-grid [class$="-eyebrow"]{display:block;font-size:10px;line-height:1.3;margin:0 0 5px;letter-spacing:.12em}
 .premium-header .home-tools-grid [class$="-title"]{display:block;font-size:clamp(15px,1.4vw,19px);line-height:1.15;margin:0 0 6px;overflow-wrap:normal}
 .premium-header .home-tools-grid :is(.command-center-title,.wiringhound-title){font-size:clamp(22px,2.4vw,32px);letter-spacing:-.025em}
