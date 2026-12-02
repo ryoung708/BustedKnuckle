@@ -11,3 +11,8 @@
 .ik-guided.case-active .ik-test-visual svg{display:block;margin-inline:auto;max-width:100%;height:auto}
 @media(min-width:900px){.ik-guided:not(.case-active) .layout{grid-template-columns:minmax(360px, .95fr) minmax(0,1.05fr)}}
 @media(max-width:480px){.ik-intake-group{padding:10px}.ik-symptom-grid .btn{font-size:13px}}
+
+/* Progressive disclosure: keep the original controls mounted for prefill and routing. */
+.ik-intake-optional{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:10px}
+.ik-intake-optional>summary{cursor:pointer;font-size:13px;font-weight:600;min-height:32px;align-content:center}
+.ik-intake-optional[open]>summary{margin-bottom:10px}

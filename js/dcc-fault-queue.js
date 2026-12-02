@@ -14,11 +14,13 @@ const upstream=new Set(["P040100","P004607","P008A00","P008700","P016F00","P228F
 const supply=new Set(["P056200","SPN639FMI2","U010087","PSID201FMI9","PSID204FMI9"]);
 export function rankFaults(items,vehicle={}){
  const mack=/\bmack\b/i.test(vehicle.make||""),scr=mack&&items.some(x=>faultKey(x.fault.code)==="P20EE00"&&x.fault.status!=="inactive");
+ const fuelPrerequisite=correlateFaults(items,vehicle).some(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1]));
  return items.map((item,index)=>{
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
   const definition=interpretFaultCode([vehicle.make,f.code].filter(Boolean).join(" "));
   let priority=20,reason="No established dependency; review alongside the complaint.";
   if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
+  else if(fuelPrerequisite&&key==="P008A00"){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(scr&&upstream.has(key)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scr&&key==="P20EE00"){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
   if(status==="inactive"){priority+=100;reason="Historical code; review event evidence and current OEM status guidance. "+reason;}
