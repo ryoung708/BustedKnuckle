@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { readFile,mkdir } from "node:fs/promises";
 import { resolve,extname,sep } from "node:path";
 const root=process.cwd();
-const mime={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png"};
+const mime={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".jpeg":"image/jpeg",".jpg":"image/jpeg"};
 const server=createServer(async(req,res)=>{
  try{
   const file=resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));
@@ -50,6 +50,24 @@ try{
   async function dcc(choice,expected){await page.getByLabel(choice,{exact:true}).check();await page.locator("#next").click();await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",expected);}
   async function wh(index,expected){await page.locator('[data-observation="'+index+'"]').click();await page.locator("#nextStep").click();await title(".step-title",expected);}
   try{
+   await page.goto(origin+"/index.html");
+   const logo=page.locator(".brand-logo-img");
+   await logo.waitFor({state:"visible"});
+   await page.waitForFunction(()=>{const i=document.querySelector(".brand-logo-img");return i?.complete&&i.naturalWidth>0;});
+   assert.equal(await logo.getAttribute("src"),"ironknuckle-logo.jpeg");
+   assert.match(await page.locator(".ik-brand-promise h1").innerText(),/^Learn\. Diagnose\. Repair\.$/i);
+   const links=page.locator(".home-tools-grid a");
+   assert.equal(await links.count(),6);
+   for(const path of ["diagnostics.html","wiringhound.html","case-vault.html","learning.html","technical-library.html","chassis-lab.html"]){
+    const link=links.filter({has:page.locator('[class$="-title"]')}).and(page.locator('a[href="./'+path+'"]'));
+    assert.equal(await link.count(),1);
+    await link.scrollIntoViewIfNeeded();
+    const bounds=await link.boundingBox();
+    assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Invalid tool card bounds: "+path);
+   }
+   await screen("homepage-logo",".brand-logo-img");
+   await screen("homepage-dcc",".command-center-card");
+   await page.screenshot({path:"browser-evidence/"+name+"-homepage-full.png",fullPage:true});
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    await page.locator("#complaint").fill("No crank; starter does not engage");
