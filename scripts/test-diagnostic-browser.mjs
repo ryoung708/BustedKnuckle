@@ -18,7 +18,7 @@ const browser=await chromium.launch({headless:true});
 await mkdir("browser-evidence",{recursive:true});
 const stub='export const supabase={auth:{getSession:async()=>({data:{session:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:[],error:null})}; export const SUPABASE_URL="https://example.invalid";export const SUPABASE_PUBLISHABLE_KEY="test";';
 try{
- for(const [name,viewport] of [["desktop",{width:1440,height:900}],["mobile",{width:390,height:844}]]){
+ for(const [name,viewport] of [["desktop",{width:1440,height:900}],["shop-laptop",{width:1366,height:768}],["mobile",{width:390,height:844}]]){
   const context=await browser.newContext({viewport,isMobile:name==="mobile",hasTouch:name==="mobile"});
   await context.route("**/*",route=>{
    const url=new URL(route.request().url());
