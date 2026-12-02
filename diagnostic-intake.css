@@ -1,0 +1,13 @@
+/* Shared diagnostic intake presentation; existing field IDs and case engines retained. */
+.ik-intake-group{border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;background:#0d141c}
+.ik-intake-group h3{font-size:15px;margin:0 0 12px;letter-spacing:0;color:var(--text)}
+.ik-intake-group .field label{font-size:12px;letter-spacing:0;text-transform:none}
+.ik-intake-group input,.ik-intake-group select,.ik-intake-group textarea{min-height:44px;font-size:16px}
+.ik-intake-actions .primary{width:100%;min-height:48px;font-size:15px}
+.ik-symptom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ik-symptom-grid .btn{min-height:52px;font-size:14px;white-space:normal;text-align:left}
+.ik-symptom-grid .btn[aria-pressed=true]{border-color:var(--blue);background:#203b59}
+.ik-guided.case-active .ik-test-visual{background:#101922;border:1px solid var(--line);border-radius:12px;padding:10px}
+.ik-guided.case-active .ik-test-visual svg{display:block;margin-inline:auto;max-width:100%;height:auto}
+@media(min-width:900px){.ik-guided:not(.case-active) .layout{grid-template-columns:minmax(360px, .95fr) minmax(0,1.05fr)}}
+@media(max-width:480px){.ik-intake-group{padding:10px}.ik-symptom-grid .btn{font-size:13px}}
