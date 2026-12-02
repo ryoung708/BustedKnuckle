@@ -100,7 +100,7 @@ export function correlateReportEvents(items){
  const matches=[];
  for(const field of ["firstOccurrence","lastOccurrence"]){
  const x=parse(ea[field]),y=parse(eb[field]);if(!x||!y||x.zone!==y.zone)continue;
- const seconds=Math.abs(x.ms-y.ms)/1000;if(seconds<=60)matches.push({field,seconds});
+ const seconds=Math.abs(x.ms-y.ms)/1000;if(seconds<=60)matches.push({field,seconds,earlier:x.ms===y.ms?null:x.ms<y.ms?0:1});
  }
  if(matches.length)pairs.push({faults:[a,b],matches,title:"Nearby reported fault events",reason:"Compare event conditions and controller availability. Confirm actual network topology and shared supply or return paths before testing; timing alone does not establish a common cause."});
  }

@@ -148,11 +148,18 @@ $("intakeReportReview").addEventListener("click",event=>{
  $("intakeReportReview").replaceChildren();intakeReportCandidates=[];
 });
 
+function eventTimingVisual(event){
+ return event.matches.map(m=>{
+ const first=m.earlier===1?event.faults[1]:event.faults[0],second=m.earlier===1?event.faults[0]:event.faults[1];
+ const label=m.field==="firstOccurrence"?"First occurrence":"Last occurrence";
+ return '<div class="case-card"><small>'+safe(label)+'</small><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>'+safe(first.code)+'</b><span aria-hidden="true">—</span><span>'+safe(m.seconds===0?"Same reported time":m.seconds+" seconds later")+'</span><span aria-hidden="true">—</span><b>'+safe(second.code)+'</b></div></div>';
+ }).join("");
+}
 function correlationMarkup(items,vehicle){
  const pairs=correlateFaults(items,vehicle);
  const events=correlateReportEvents(items);
  if(!pairs.length&&!events.length)return "";
- return '<details class="review-fields ik-fault-correlation"><summary>Possible fault relationships · '+(pairs.length+events.length)+'</summary><p class="small">Advisory only. All faults remain separate; other faults may be independent.</p>'+pairs.map(pair=>'<article class="case-card"><b>'+safe(pair.faults.map(f=>f.code).join(" + "))+'</b><p>'+safe(pair.title)+'</p><small>'+safe(pair.reason)+(pair.status==="confirm-status"?" Confirm current scan status first.":"")+'</small></article>').join("")+events.map(event=>'<article class="case-card"><b>'+safe(event.faults.map(f=>f.code).join(" ↔ "))+'</b><p>'+safe(event.title)+'</p><small>'+safe(event.matches.map(m=>(m.field==="firstOccurrence"?"First":"Last")+" occurrence: "+m.seconds+" s apart").join(" · "))+'</small><p>'+safe(event.reason)+'</p></article>').join("")+'</details>';
+ return '<details class="review-fields ik-fault-correlation"><summary>Possible fault relationships · '+(pairs.length+events.length)+'</summary><p class="small">Advisory only. All faults remain separate; other faults may be independent.</p>'+pairs.map(pair=>'<article class="case-card"><b>'+safe(pair.faults.map(f=>f.code).join(" + "))+'</b><p>'+safe(pair.title)+'</p><small>'+safe(pair.reason)+(pair.status==="confirm-status"?" Confirm current scan status first.":"")+'</small></article>').join("")+events.map(event=>'<article class="case-card"><b>'+safe(event.faults.map(f=>f.code).join(" ↔ "))+'</b><p>'+safe(event.title)+'</p><small>'+safe(event.matches.map(m=>(m.field==="firstOccurrence"?"First":"Last")+" occurrence: "+m.seconds+" s apart").join(" · "))+'</small>'+eventTimingVisual(event)+'<p>'+safe(event.reason)+'</p></article>').join("")+'</details>';
 }
 function sharedInspectionMarkup(step){
  const ref=sharedInspectionReference(active,step);
