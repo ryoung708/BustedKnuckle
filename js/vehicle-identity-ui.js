@@ -28,6 +28,7 @@ function modelsForManufacturer(value){
 }
 
 export function bindVehicleIdentity(){
+  mountPrivateVinYear();
   setOptions("truckMakes",makeOptions);
   setOptions("engineMakes",engineMakes);
   setOptions("transmissionMakes",transmissionMakes);
@@ -78,4 +79,27 @@ export function bindVehicleIdentity(){
   };
   fields.forEach(field=>field.addEventListener("input",refresh));
   refresh();
+}
+
+ // Decode only the model-year character locally. Full VIN is never assigned to a case field.
+export function vinYearCandidates(raw,currentYear=new Date().getFullYear()){
+ const vin=String(raw??"").trim().toUpperCase();
+ if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))return [];
+ const codes="ABCDEFGHJKLMNPRSTVWXY123456789";
+ const index=codes.indexOf(vin[9]);if(index<0)return [];
+ const years=[];for(let year=1980+index;year<=currentYear+1;year+=30)years.push(year);
+ return years.reverse();
+}
+function mountPrivateVinYear(){
+ const vin=document.getElementById("vin"),year=document.getElementById("year");
+ if(!vin||!year)return;
+ const box=document.createElement("details");box.className="ik-private-vin";box.innerHTML='<summary>Identify model year from VIN (local only)</summary><div class="field"><label for="ikVinYearInput">17-character VIN</label><input id="ikVinYearInput" maxlength="17" autocomplete="off" spellcheck="false" placeholder="Enter VIN temporarily"></div><button type="button" class="btn" id="ikVinDecode">Find model year</button><div class="field"><label for="ikVinYearChoice">Confirm model year</label><select id="ikVinYearChoice" disabled></select></div><button type="button" class="btn" id="ikVinApply" disabled>Use selected year</button><p class="small" id="ikVinMessage" aria-live="polite">Only the year character is decoded. No full VIN is saved or transmitted by this tool. Engine and emissions configuration still require confirmation.</p>';
+ vin.closest(".field").before(box);
+ const input=box.querySelector("#ikVinYearInput"),choice=box.querySelector("#ikVinYearChoice"),apply=box.querySelector("#ikVinApply"),message=box.querySelector("#ikVinMessage");
+ const reset=()=>{choice.replaceChildren();choice.disabled=true;apply.disabled=true;};
+ input.addEventListener("input",reset);
+ box.querySelector("#ikVinDecode").onclick=()=>{const candidates=vinYearCandidates(input.value);input.value="";reset();if(!candidates.length){message.textContent="VIN format or year character not recognized. Enter model year manually.";return;}const placeholder=new Option("Select actual model year","");choice.add(placeholder);for(const candidate of candidates)choice.add(new Option(String(candidate),String(candidate)));choice.disabled=false;message.textContent="Confirm the actual model year. VIN year codes repeat every 30 years; this is not a complete VIN validation.";};
+ choice.onchange=()=>{apply.disabled=!choice.value;};
+ apply.onclick=()=>{if(!choice.value)return;year.value=choice.value;year.dispatchEvent(new Event("input",{bubbles:true}));year.dispatchEvent(new Event("change",{bubbles:true}));reset();box.open=false;message.textContent="Model year applied. Confirm engine and emissions configuration separately.";};
+ box.addEventListener("toggle",()=>{if(!box.open){input.value="";reset();}});
 }
