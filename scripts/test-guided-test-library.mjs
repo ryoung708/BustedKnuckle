@@ -144,3 +144,5 @@ const historical=JSON.parse(snapshot);historical.entries.scan.faultCodes[0].stat
 assert.equal(sharedInspectionReference(historical,inspect),null);
 const revised=JSON.parse(snapshot);revised.guidedFaultFlows.fault_guidance_a.routingVersion=4;
 assert.equal(sharedInspectionReference(revised,inspect),null);
+
+{const {renderTestVisual}=await import("../js/guided-test-library.js");const visual=renderTestVisual({id:"start_drop"},"starting_system");if(!visual.includes('data-circuit-focus="starter-loaded-drop"')||!visual.includes("Positive path")||!visual.includes("Return path")||!visual.includes("not simultaneous"))throw new Error("Starter voltage-drop visual must distinguish separate supply and return tests");if(renderTestVisual({id:"drop"},"light_inop").includes("starter-loaded-drop"))throw new Error("Starter visual leaked into lighting workflow");}
