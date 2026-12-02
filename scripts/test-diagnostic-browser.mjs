@@ -120,6 +120,9 @@ try{
    assert.equal(await page.locator("#ikElectrical_supply").inputValue(),"4.8");
    assert.match(await page.locator("#ikLimitResult").innerText(),/Below your entered limit/);
    await page.locator("#ikElectrical_supply").fill("5.0");
+   assert.equal(await page.locator("#ikLimitConfirmed").isChecked(),false);
+   assert.match(await page.locator("#ikLimitResult").innerText(),/confirm applicability/i);
+   await page.locator("#ikLimitConfirmed").check();
    assert.match(await page.locator("#ikLimitResult").innerText(),/Within your entered limit/);
    await wh(0,/signal and scan data/i);
    assert.equal(await page.locator("#ikElectrical_signal").inputValue(),"");
