@@ -378,6 +378,14 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 
 <style>
 /* Final homepage-only refinement: preserve destinations and brand hero. */
+@media(min-width:601px){
+ .premium-header .home-tools-grid{grid-auto-rows:minmax(170px,auto);gap:14px}
+ .premium-header .home-tools-grid a{min-height:170px;height:100%;padding:16px;gap:12px}
+ .premium-header .home-tools-grid [class$="-description"]{font-size:13px}
+ .premium-header .home-tools-grid [class$="-cta"]{font-size:10px}
+ .premium-header .home-tools-grid a>[class$="-arrow"]{display:none}
+}
+
 .home-tools-grid [class$="-eyebrow"]{display:block;line-height:1.3;margin:0 0 5px;letter-spacing:.12em}
 .home-tools-grid [class$="-title"]{display:block;line-height:1.12;margin:0 0 6px}
 .home-tools-grid [class$="-description"]{line-height:1.45}
