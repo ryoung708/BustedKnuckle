@@ -140,14 +140,19 @@
       return solveEquivalentResistance(circuitEdges(), a, b);
     }
 
-    function lampIsOn(kind) {
-      if (kind !== "tail" && kind !== "brake") return false;
-      return !state.powerIsolated && Boolean(state[kind]) && state.mainFuseGood && (kind === "tail" ? state.tailFuseGood : state.brakeFuseGood) &&
-        state.fault !== (kind === "tail" ? "openTail" : "openBrake") &&
-        state.fault !== "poorGround" && state.fault !== "openGround";
+    // Relative resistive load power, not a calibrated incandescent brightness model.
+    function lampPowerFraction(kind, side) {
+      if (!["tail","brake"].includes(kind) || !["left","right"].includes(side) || state.powerIsolated) return 0;
+      if (kind==="tail" && side==="left" && state.fault==="lampOpen") return 0;
+      const input=side+(kind==="tail"?"TailIn":"BrakeIn");
+      const volts=voltageAt(input)-voltageAt(side+"Ground");
+      return Number.isFinite(volts)?Math.min(1,(volts/12.6)**2):0;
+    }
+    function lampIsOn(kind, side) {
+      return side ? lampPowerFraction(kind,side)>0.001 : ["left","right"].some(s=>lampPowerFraction(kind,s)>0.001);
     }
 
-    return Object.freeze({ setState, getState, voltageAt, resistanceBetween, lampIsOn });
+    return Object.freeze({ setState, getState, voltageAt, resistanceBetween, lampIsOn, lampPowerFraction });
   }
 
   root.IronKnuckleCircuitEngine = Object.freeze({ createCircuit, testPoints: TEST_POINTS, solveEquivalentResistance });
