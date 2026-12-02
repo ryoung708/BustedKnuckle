@@ -13,7 +13,8 @@ function identity(v={}){return {year:clean(v.year,20),make:clean(v.make,100),mod
 export function handoffMeasurementRows(measurements){
  const source=measurements&&typeof measurements==="object"?measurements:{};
  const structured=source.mackTestEvidence;
- const rows=Object.entries(source).filter(([key])=>key!=="mackTestEvidence"&&!(structured&&["actual","manualActual"].includes(key))).slice(0,20).map(([key,value])=>[clean(key,100),clean(typeof value==="object"?JSON.stringify(value):value)]).filter(([,value])=>value);
+ const electrical=source.electricalEvidence;
+ const rows=Object.entries(source).filter(([key])=>key!=="mackTestEvidence"&&key!=="electricalEvidence"&&!(structured&&["actual","manualActual"].includes(key))).slice(0,20).map(([key,value])=>[clean(key,100),clean(typeof value==="object"?JSON.stringify(value):value)]).filter(([,value])=>value);
  if(structured&&typeof structured==="object"){
  if(source.manualActual)rows.push(["Manual observation",clean(source.manualActual)]);
  for(const [key,value] of Object.entries(structured.values||{}).slice(0,20))if(clean(value))rows.push([clean(key,100),clean(value)]);
@@ -23,6 +24,14 @@ export function handoffMeasurementRows(measurements){
  if(structured.resistanceReference)rows.push(["Source resistance reference",clean(structured.resistanceReference)]);
  if(structured.comparison)rows.push(["Source comparison",clean(JSON.stringify(structured.comparison))]);
  if(!Object.keys(structured.values||{}).length&&source.actual&&!source.manualActual)rows.push(["Recorded actual",clean(source.actual)]);
+ }
+ if(electrical&&typeof electrical==="object"){
+ const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:"Bus resistance",coilResistance:"Isolated coil resistance"};
+ for(const [key,value] of Object.entries(electrical.values||{}))if(Object.hasOwn(labels,key)&&typeof value==="number"&&Number.isFinite(value))rows.push([labels[key],value+" "+(["resistance","coilResistance"].includes(key)?"Ω":"V")]);
+ const limit=electrical.limit||{};
+ if(limit.condition)rows.push(["Electrical test condition / point",clean(limit.condition)]);
+ if(limit.source)rows.push(["Electrical specification / reference",clean(limit.source)]);
+ if(electrical.assessment&&limit.confirmed===true&&Object.hasOwn(labels,limit.metric))rows.push(["Source electrical assessment",clean(labels[limit.metric]+": "+electrical.assessment.relation+" entered limits ("+String(limit.lower||"not set")+" to "+String(limit.upper||"not set")+" "+String(limit.unit||"")+")")]);
  }
  return rows;
 }
