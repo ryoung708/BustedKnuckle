@@ -61,6 +61,20 @@
     return Number.isFinite(resistance) && resistance >= 0 ? resistance : Infinity;
   }
 
+  // Fixed-voltage nodal solve; omit disconnected islands with no reference.
+  function solvePoweredPoint(edges, point, source) {
+    const fixed = {battery:source, negative:0};
+    const connected = new Set(Object.keys(fixed));
+    let changed=true;
+    while(changed){changed=false;for(const [a,b] of edges){if(connected.has(a)&&!connected.has(b)){connected.add(b);changed=true;}if(connected.has(b)&&!connected.has(a)){connected.add(a);changed=true;}}}
+    const nodes=[...connected].filter(n=>!Object.hasOwn(fixed,n));
+    const index=new Map(nodes.map((n,i)=>[n,i]));
+    const m=nodes.map(()=>Array(nodes.length+1).fill(0));
+    for(const [a,b,r] of edges){for(const [x,y] of [[a,b],[b,a]]){if(!index.has(x))continue;const i=index.get(x),g=1/r;m[i][i]+=g;if(index.has(y))m[i][index.get(y)]-=g;else if(Object.hasOwn(fixed,y))m[i][nodes.length]+=g*fixed[y];}}
+    for(let c=0;c<nodes.length;c++){let p=c;for(let i=c+1;i<nodes.length;i++)if(Math.abs(m[i][c])>Math.abs(m[p][c]))p=i;if(Math.abs(m[p][c])<1e-12)return NaN;[m[c],m[p]]=[m[p],m[c]];const d=m[c][c];for(let j=c;j<=nodes.length;j++)m[c][j]/=d;for(let i=0;i<nodes.length;i++){if(i===c)continue;const f=m[i][c];for(let j=c;j<=nodes.length;j++)m[i][j]-=f*m[c][j];}}
+    return index.has(point)?m[index.get(point)][nodes.length]:NaN;
+  }
+
   const DEFAULT_STATE = Object.freeze({
     tail: false, brake: false, fault: "none",
     mainFuseGood: true, tailFuseGood: true, brakeFuseGood: true,
@@ -76,46 +90,7 @@
     }
     function getState() { return { ...state }; }
 
-    function voltageAt(point) {
-      if (!(point in TEST_POINTS)) return NaN;
-      if (state.powerIsolated) return NaN; // Isolation does not establish a measured zero-voltage reading.
-      const scale = state.nominalVoltage / 12.6;
-      if (point === "battery" || point === "mainFuseIn") return state.nominalVoltage;
-      if (point === "mainFuseOut") return state.mainFuseGood ? state.nominalVoltage : 0;
-      if (point === "tailFuseIn" || point === "brakeFuseIn") return state.mainFuseGood ? state.nominalVoltage : 0;
-      if (point === "tailSwitchIn") return state.mainFuseGood && state.tailFuseGood ? state.nominalVoltage : 0;
-      if (point === "brakeSwitchIn") return state.mainFuseGood && state.brakeFuseGood ? state.nominalVoltage : 0;
-      if (point === "tailFuseOut") return state.mainFuseGood && state.tailFuseGood ? state.nominalVoltage : 0;
-      if (point === "brakeFuseOut") return state.mainFuseGood && state.brakeFuseGood ? state.nominalVoltage : 0;
-      if (point === "negative") return 0;
-      if (point === "ground" || point === "leftGround" || point === "rightGround") {
-        if (state.fault === "openGround") return state.nominalVoltage;
-        if (state.fault === "poorGround" && (state.tail || state.brake)) return 0.8 * scale;
-        return (state.tail || state.brake) && state.mainFuseGood ? 0.02 * scale : 0;
-      }
-      const isBrake = point.toLowerCase().includes("brake");
-      const active = isBrake ? state.brake : state.tail;
-      const open = state.fault === (isBrake ? "openBrake" : "openTail");
-      const switchedOutput = isBrake ? "brakeSwitchOut" : "tailSwitchOut";
-      const splice = isBrake ? "brakeSplice" : "tailSplice";
-      if (point === switchedOutput) { const fuseGood=state.mainFuseGood&&(isBrake?state.brakeFuseGood:state.tailFuseGood); return active&&fuseGood?12.3*scale:0; }
-      if (point === splice || point.endsWith("TailIn") || point.endsWith("BrakeIn")) {
-        const fuseGood=state.mainFuseGood&&(isBrake?state.brakeFuseGood:state.tailFuseGood);
-        if (!active || open || !fuseGood) return 0;
-        return (state.fault === "poorGround" ? 11.8 : 12.3) * scale;
-      }
-      return 0;
-    }
-
-    // Ohms mode is intentionally unavailable until the circuit is power-isolated.
-    // The graph omits open contacts, failed fuses, and burnt lamp elements; nodal
-    // analysis then calculates the actual equivalent resistance, including any
-    // remaining parallel paths through other lamps and shared wiring.
-    function resistanceBetween(a, b) {
-      if (!state.powerIsolated) return NaN;
-      if (!(a in TEST_POINTS) || !(b in TEST_POINTS)) return Infinity;
-      if (a === b) return 0;
-
+    function circuitEdges() {
       const edges = [];
       const add = (x, y, ohms, closed = true) => {
         if (closed) edges.push([x, y, ohms]); // One undirected branch; solver handles both terminals.
@@ -145,7 +120,24 @@
       add("rightGround", "ground", groundR, state.fault !== "openGround");
       add("ground", "negative", 0.05, state.fault !== "openGround");
 
-      return solveEquivalentResistance(edges, a, b);
+      return edges;
+    }
+
+    // Solve the same resistive topology used by the isolated ohmmeter.
+    // A 10 MΩ virtual voltmeter supplies the reference for floating points.
+    function voltageAt(point) {
+      if (!Object.hasOwn(TEST_POINTS, point) || state.powerIsolated || !Number.isFinite(state.nominalVoltage)) return NaN;
+      if (point === "battery") return state.nominalVoltage;
+      if (point === "negative") return 0;
+      const edges = circuitEdges();
+      edges.push([point, "negative", 10000000]);
+      return solvePoweredPoint(edges, point, state.nominalVoltage);
+    }
+
+    function resistanceBetween(a, b) {
+      if (!state.powerIsolated) return NaN;
+      if (!Object.hasOwn(TEST_POINTS,a) || !Object.hasOwn(TEST_POINTS,b)) return Infinity;
+      return solveEquivalentResistance(circuitEdges(), a, b);
     }
 
     function lampIsOn(kind) {
