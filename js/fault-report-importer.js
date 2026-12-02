@@ -20,7 +20,9 @@ export function parseFaultReportText(text){
   while((match=triple.exec(line)))add(match[0],"j1939",line);
   const spn=/\bSPN\s*[:#=-]?\s*(\d{1,6})(?:\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*(\d{1,2}))?\b/gi;
   while((match=spn.exec(line)))add("SPN "+match[1]+(match[2]?" FMI "+match[2]:""),"j1939",line);
-  const pcode=/\bP[0-3][0-9A-F]{3}(?:[-_ ]?[0-9A-F]{2})?\b/gi;
+  const legacy=/\b(PSID|PPID|SID|PID)\s*[:#=-]?\s*(\d{1,6})\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*(\d{1,2})\b/gi;
+  while((match=legacy.exec(line)))add(match[1].toUpperCase()+" "+match[2]+" FMI "+match[3],"legacy",line);
+  const pcode=/\b[PBCU][0-9A-F]{4}(?:[-_ ]?[0-9A-F]{2})?\b/gi;
   while((match=pcode.exec(line)))add(match[0],"obd2-or-oem",line);
  }
  return [...found.values()];
