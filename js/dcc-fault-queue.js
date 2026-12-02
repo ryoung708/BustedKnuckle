@@ -76,3 +76,27 @@ export function sharedInspectionReference(record,step){
  if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!String(entry.notes||"").trim()||!Number.isFinite(Date.parse(entry.recordedAt)))return null;
  return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.recordedAt};
 }
+
+ // Historical timing is advisory, not a dependency or shared-test authorization.
+export function correlateReportEvents(items){
+ const rows=items.filter(x=>x?.fault?.reportEvidence&&!x.verified);
+ const parse=value=>{
+ const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(Z|[+-]\d{2}:\d{2})?$/);
+ if(!m)return null;
+ const iso=m.slice(1,4).join("-")+"T"+m.slice(4,7).join(":");
+ const wall=Date.parse(iso+"Z");if(!Number.isFinite(wall)||new Date(wall).toISOString().slice(0,19)!==iso)return null;
+ const ms=Date.parse(iso+(m[7]||"Z"));return Number.isFinite(ms)?{ms,zone:m[7]?"offset":"local"}:null;
+ };
+ const pairs=[];
+ for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
+ const a=rows[i].fault,b=rows[j].fault,ea=a.reportEvidence,eb=b.reportEvidence;
+ if(!ea.reportBatchId||ea.reportBatchId!==eb.reportBatchId||faultKey(a.code)===faultKey(b.code))continue;
+ const matches=[];
+ for(const field of ["firstOccurrence","lastOccurrence"]){
+ const x=parse(ea[field]),y=parse(eb[field]);if(!x||!y||x.zone!==y.zone)continue;
+ const seconds=Math.abs(x.ms-y.ms)/1000;if(seconds<=60)matches.push({field,seconds});
+ }
+ if(matches.length)pairs.push({faults:[a,b],matches,title:"Nearby reported fault events",reason:"Compare event conditions and controller availability. Confirm actual network topology and shared supply or return paths before testing; timing alone does not establish a common cause."});
+ }
+ return pairs;
+}

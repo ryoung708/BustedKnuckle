@@ -71,7 +71,7 @@ workflows.unexpected_shutdown=unexpectedShutdownWorkflow;
 import {findSimilarDiagnosticCases} from "./js/diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./js/diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./js/fault-interpreter.js";
-import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,sharedInspectionReference} from "./js/dcc-fault-queue.js";
+import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference} from "./js/dcc-fault-queue.js";
 import {renderStepBulletins} from "./js/dcc-step-bulletins.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries} from "./js/fault-evidence-scope.js";
 import {getMackFunctionalFaultGuidance} from "./js/mack-functional-fault-guidance.js";
@@ -103,6 +103,7 @@ function persist(){localStorage.setItem(STORE,JSON.stringify(sessions));renderHi
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const intakeStatuses=new Map();
 let intakeReportCandidates=[];
+let intakeReportBatchId="";
 const intakeReportEvidence=new Map();
 $("readIntakeReport").addEventListener("click",async()=>{
  const file=$("intakeReportFile").files[0],button=$("readIntakeReport"),status=$("intakeReportStatus"),review=$("intakeReportReview");
@@ -111,6 +112,7 @@ $("readIntakeReport").addEventListener("click",async()=>{
  button.disabled=true;review.replaceChildren();intakeReportCandidates=[];
  try{
  const result=await extractFaultReport(file,{onProgress:message=>status.textContent=message});
+ intakeReportBatchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+"-"+Math.random();
  intakeReportCandidates=parseFaultReportText(result.text).filter(row=>{const parsed=parseFaultIntake(row.code);return parsed.codes.length===1&&!parsed.unrecognized.length;});
  status.textContent=intakeReportCandidates.length+" candidate codes. Compare against the original report; Review and edit report metadata; current status is not inferred. If the same code appears under multiple controllers, investigate separately.";
  review.innerHTML=intakeReportCandidates.map((row,i)=>{const e=parseReportRowEvidence(row.sourceLine);return '<fieldset class="ik-intake-group" data-report-row="'+i+'"><legend><label><input type="checkbox" data-intake-report-index="'+i+'"> '+safe(row.code)+'</label></legend>'+[["controller","Reporting controller"],["occurrenceCount","Occurrence count"],["firstOccurrence","First occurrence (report time)"],["lastOccurrence","Last occurrence (report time)"]].map(([key,label])=>'<div class="field"><label>'+label+'<input data-report-field="'+key+'" value="'+safe(e[key])+'"></label></div>').join("")+'<label>Reported status<select data-report-field="status">'+["unknown","active","inactive","intermittent","confirmed"].map(v=>'<option '+(v===e.status?"selected":"")+'>'+v+'</option>').join("")+'</select></label></fieldset>';}).join("")+(intakeReportCandidates.length?'<button type="button" class="btn" id="applyIntakeReport">Add selected codes</button>':"");
@@ -129,7 +131,7 @@ $("intakeReportReview").addEventListener("click",event=>{
  for(const el of $("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")){
  const row=intakeReportCandidates[Number(el.dataset.intakeReportIndex)];if(!row)continue;
  const key=faultKey(row.code),fields=Object.fromEntries([...el.closest("fieldset").querySelectorAll("[data-report-field]")].map(f=>[f.dataset.reportField,f.value.trim()]));
- if(!intakeReportEvidence.has(key))intakeReportEvidence.set(key,{...fields,source:"reviewed report metadata",currentStatusVerified:false});
+ if(!intakeReportEvidence.has(key))intakeReportEvidence.set(key,{...fields,source:"reviewed report metadata",reportBatchId:intakeReportBatchId,currentStatusVerified:false});
  }
  const field=$("intakeFaultCodes"),existing=parseFaultIntake(field.value),keys=new Set(existing.codes.map(faultKey)),added=selected.filter(code=>!keys.has(faultKey(code)));
  field.value=[field.value.trim(),...added].filter(Boolean).join("\n");field.dispatchEvent(new Event("input",{bubbles:true}));
@@ -139,8 +141,9 @@ $("intakeReportReview").addEventListener("click",event=>{
 
 function correlationMarkup(items,vehicle){
  const pairs=correlateFaults(items,vehicle);
- if(!pairs.length)return "";
- return '<details class="review-fields ik-fault-correlation"><summary>Possible fault relationships · '+pairs.length+'</summary><p class="small">Advisory only. All faults remain separate; other faults may be independent.</p>'+pairs.map(pair=>'<article class="case-card"><b>'+safe(pair.faults.map(f=>f.code).join(" + "))+'</b><p>'+safe(pair.title)+'</p><small>'+safe(pair.reason)+(pair.status==="confirm-status"?" Confirm current scan status first.":"")+'</small></article>').join("")+'</details>';
+ const events=correlateReportEvents(items);
+ if(!pairs.length&&!events.length)return "";
+ return '<details class="review-fields ik-fault-correlation"><summary>Possible fault relationships · '+(pairs.length+events.length)+'</summary><p class="small">Advisory only. All faults remain separate; other faults may be independent.</p>'+pairs.map(pair=>'<article class="case-card"><b>'+safe(pair.faults.map(f=>f.code).join(" + "))+'</b><p>'+safe(pair.title)+'</p><small>'+safe(pair.reason)+(pair.status==="confirm-status"?" Confirm current scan status first.":"")+'</small></article>').join("")+events.map(event=>'<article class="case-card"><b>'+safe(event.faults.map(f=>f.code).join(" ↔ "))+'</b><p>'+safe(event.title)+'</p><small>'+safe(event.matches.map(m=>(m.field==="firstOccurrence"?"First":"Last")+" occurrence: "+m.seconds+" s apart").join(" · "))+'</small><p>'+safe(event.reason)+'</p></article>').join("")+'</details>';
 }
 function sharedInspectionMarkup(step){
  const ref=sharedInspectionReference(active,step);
@@ -149,7 +152,7 @@ function sharedInspectionMarkup(step){
 }
 function intakePlan(){
  const parsed=parseFaultIntake($("intakeFaultCodes").value);
- const items=parsed.codes.map((code,index)=>({fault:{code,status:intakeStatuses.get(faultKey(code))||"unknown"},index}));
+ const items=parsed.codes.map((code,index)=>({fault:{code,status:intakeStatuses.get(faultKey(code))||"unknown",reportEvidence:intakeReportEvidence.get(faultKey(code))},index}));
  return {...parsed,ranked:rankFaults(items,{make:$("make").value})};
 }
 function renderIntakeFaultPlan(){
