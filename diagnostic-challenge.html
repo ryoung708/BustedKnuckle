@@ -14,14 +14,14 @@
  function stateFor(f,powerIsolated){return {tail:true,brake:true,fault:["openTail","openBrake","poorGround","openGround","lampOpen"].includes(f)?f:"none",mainFuseGood:f!=="mainFuse",tailFuseGood:f!=="tailFuse",brakeFuseGood:f!=="brakeFuse",nominalVoltage:12.6,powerIsolated:!!powerIsolated};}
  function engine(){return window.IronKnuckleCircuitEngine.createCircuit(stateFor(s.fault,$("powerOff").checked));}
  function render(){const e=s.fault?engine():window.IronKnuckleCircuitEngine.createCircuit({tail:true,brake:true,powerIsolated:$("powerOff").checked});const a=pointMap[s.red],b=pointMap[s.black];let reading="—",locked=false;
-   if(s.mode==="voltage"){const value=Math.abs(e.voltageAt(a)-e.voltageAt(b));reading=Number.isFinite(value)?value.toFixed(2)+" V":"OL";}
+   if(s.mode==="voltage"){const value=(e.voltageAt(a)-e.voltageAt(b));reading=Number.isFinite(value)?value.toFixed(2)+" V":"—";}
    else if(!$("powerOff").checked){locked=true;reading="—";}
    else {const value=e.resistanceBetween(a,b);reading=Number.isFinite(value)?value.toFixed(2)+" Ω":"OL";}
    $("reading").textContent=reading;$("reading").style.color=locked?"var(--amber)":(reading==="OL"?"var(--red)":"var(--green)");
-   $("meterMode").textContent=s.mode==="voltage"?"DC VOLTS · RED TO BLACK":(locked?"OHMS LOCKED · ISOLATE BATTERY":"RESISTANCE · POWER ISOLATED");
+   $("meterMode").textContent=s.mode==="voltage"?($("powerOff").checked?"DC VOLTS · ISOLATED MODEL — READING UNAVAILABLE":"DC VOLTS · RED TO BLACK"):(locked?"OHMS LOCKED · ISOLATE BATTERY":"RESISTANCE · POWER ISOLATED");
    $("leadNames").textContent="RED: "+names[s.red].toUpperCase()+" · BLACK: "+names[s.black].toUpperCase();
    if(locked){$("method").textContent="Safety interlock: disconnect battery power and verify zero volts before selecting resistance readings.";return;}
-   $("method").textContent=s.mode==="voltage"?"Voltage is calculated from the shared chassis circuit model. Compare both sides of each component.":"Equivalent resistance is solved across the complete shared circuit network, including parallel paths. OL means no conductive path exists between the probes.";
+   $("method").textContent=s.mode==="voltage"?"Voltage is illustrative in this simplified model. Compare both sides of each component. Isolation does not prove zero volts.":"Equivalent resistance is solved across the complete shared circuit network, including parallel paths. OL means no conductive path exists between the probes.";
  }
  Object.entries(pts).forEach(([k,q])=>{const g=document.createElementNS(ns,"g");g.setAttribute("class","node");const c=document.createElementNS(ns,"circle");c.setAttribute("cx",q[0]);c.setAttribute("cy",q[1]);c.setAttribute("r",9);const t=document.createElementNS(ns,"text");t.setAttribute("x",q[0]);t.setAttribute("y",q[1]-14);t.setAttribute("text-anchor","middle");t.textContent=({battery:"B+",negative:"B−",mainIn:"MAIN IN",mainOut:"MAIN OUT",tailFuseIn:"TAIL F IN",tailFuseOut:"TAIL F OUT",tailSwitchIn:"TAIL SW IN",tailSwitchOut:"TAIL SW OUT",brakeFuseIn:"BRK F IN",brakeFuseOut:"BRK F OUT",brakeSwitchIn:"BRK SW IN",brakeSwitchOut:"BRK SW OUT",tailLoad:"TAIL LOAD",brakeLoad:"BRAKE LOAD",ground:"GROUND"})[k];g.append(c,t);g.onclick=()=>{s[s.active]=k;render()};$("nodes").append(g);});
  function draw(){const g=$("leads");g.innerHTML="";["red","black"].forEach(color=>{const q=pts[s[color]],p=document.createElementNS(ns,"path");p.setAttribute("class","lead "+color);p.setAttribute("d","M550 480 Q"+((550+q[0])/2)+" 440 "+q[0]+" "+q[1]);g.append(p);});render();}
