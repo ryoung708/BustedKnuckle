@@ -78,6 +78,8 @@
 
     function voltageAt(point) {
       if (!(point in TEST_POINTS)) return NaN;
+      if (state.powerIsolated) return NaN; // Isolation does not establish a measured zero-voltage reading.
+      const scale = state.nominalVoltage / 12.6;
       if (point === "battery" || point === "mainFuseIn") return state.nominalVoltage;
       if (point === "mainFuseOut") return state.mainFuseGood ? state.nominalVoltage : 0;
       if (point === "tailFuseIn" || point === "brakeFuseIn") return state.mainFuseGood ? state.nominalVoltage : 0;
@@ -88,19 +90,19 @@
       if (point === "negative") return 0;
       if (point === "ground" || point === "leftGround" || point === "rightGround") {
         if (state.fault === "openGround") return state.nominalVoltage;
-        if (state.fault === "poorGround" && (state.tail || state.brake)) return 0.8;
-        return 0.02;
+        if (state.fault === "poorGround" && (state.tail || state.brake)) return 0.8 * scale;
+        return (state.tail || state.brake) && state.mainFuseGood ? 0.02 * scale : 0;
       }
       const isBrake = point.toLowerCase().includes("brake");
       const active = isBrake ? state.brake : state.tail;
       const open = state.fault === (isBrake ? "openBrake" : "openTail");
       const switchedOutput = isBrake ? "brakeSwitchOut" : "tailSwitchOut";
       const splice = isBrake ? "brakeSplice" : "tailSplice";
-      if (point === switchedOutput) { const fuseGood=state.mainFuseGood&&(isBrake?state.brakeFuseGood:state.tailFuseGood); return active&&fuseGood?12.3:0; }
+      if (point === switchedOutput) { const fuseGood=state.mainFuseGood&&(isBrake?state.brakeFuseGood:state.tailFuseGood); return active&&fuseGood?12.3*scale:0; }
       if (point === splice || point.endsWith("TailIn") || point.endsWith("BrakeIn")) {
         const fuseGood=state.mainFuseGood&&(isBrake?state.brakeFuseGood:state.tailFuseGood);
         if (!active || open || !fuseGood) return 0;
-        return state.fault === "poorGround" ? 11.8 : 12.3;
+        return (state.fault === "poorGround" ? 11.8 : 12.3) * scale;
       }
       return 0;
     }
@@ -148,7 +150,7 @@
 
     function lampIsOn(kind) {
       if (kind !== "tail" && kind !== "brake") return false;
-      return Boolean(state[kind]) && state.mainFuseGood && (kind === "tail" ? state.tailFuseGood : state.brakeFuseGood) &&
+      return !state.powerIsolated && Boolean(state[kind]) && state.mainFuseGood && (kind === "tail" ? state.tailFuseGood : state.brakeFuseGood) &&
         state.fault !== (kind === "tail" ? "openTail" : "openBrake") &&
         state.fault !== "poorGround" && state.fault !== "openGround";
     }
