@@ -17,3 +17,8 @@
 .ik-forged-header .ik-direct-nav a{display:inline-flex;width:auto;min-height:44px;padding:8px 12px;align-items:center;justify-content:center;text-align:center;border:1px solid #46515b;border-radius:7px;background:#20262d;color:#e5ebf1;text-decoration:none;font-size:11px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .ik-forged-header .ik-direct-nav a:hover{border-color:#ff9f1c;color:#ffb34d}
 @media(max-width:600px){.ik-forged-header .ik-direct-nav{flex:1 1 100%;justify-content:flex-start}.ik-forged-header .ik-direct-nav a{flex:1 1 auto;padding:8px 10px}}
+
+/* Shared flagship identity; the same artwork is used on the homepage. */
+.ik-forged-header .ik-flagship-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.ik-forged-header .ik-flagship-brand>div{min-width:0}
+.ik-forged-header .ik-flagship-emblem{display:block;flex:0 0 48px;width:48px;height:48px;padding:3px;object-fit:contain;border:1px solid #ffb34d88;border-radius:10px;background:radial-gradient(circle at 40% 35%,#51331b,#10151b 75%)}
