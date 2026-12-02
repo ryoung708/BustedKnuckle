@@ -1,7 +1,7 @@
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
-import {scopeFaultEvidence} from "./fault-evidence-scope.js";
+import {scopeFaultEvidence,currentScanFaults} from "./fault-evidence-scope.js";
 import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation} from "./wiringhound-complaint-engine.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
@@ -398,7 +398,7 @@ function powertrainRecommendation(record, steps) {
   if(record.workflowId==="check_engine_light"){
     if(step.id==="complaint"){
       if(/check engine light confirmed on; fault code\(s\) retrieved and attached/i.test(choice)){
-        const attachedFaults=Object.values(record.entries||{}).flatMap(item=>Array.isArray(item?.faultCodes)?item.faultCodes:[]);
+        const attachedFaults=currentScanFaults(record);
         if(!attachedFaults.length) return hold(
           "The selected result says fault codes were retrieved and attached, but no fault-code records are attached to this case.",
           "Use the FAULT CODES / SCAN DATA panel to add or import the actual codes. Include reporting controller and active/inactive status, then repeat this step. Do not proceed using a statement that codes were attached when the case contains none."
@@ -872,7 +872,7 @@ function powertrainRecommendation(record, steps) {
     return hold("The repeat scan is incomplete.","Capture current fault statuses and original operating conditions.");
   }
   if(step.id==="p016f_confirm"){
-    const attachedFaults=Object.values(record.entries||{}).flatMap(item=>Array.isArray(item?.faultCodes)?item.faultCodes:[]);
+    const attachedFaults=currentScanFaults(record);
     const normalizeCode=value=>clean(value).toUpperCase().replace(/[^A-Z0-9]/g,"");
     const statusesFor=code=>attachedFaults.filter(item=>normalizeCode(item.code)===code).map(item=>clean(item.status).toLowerCase());
     const statusKnown=statuses=>statuses.length>0&&statuses.every(status=>["active","inactive","intermittent"].includes(status));

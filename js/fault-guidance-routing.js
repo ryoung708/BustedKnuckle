@@ -1,3 +1,4 @@
+import {currentScanFaults} from "./fault-evidence-scope.js";
 import { interpretFaultCode } from "./fault-interpreter.js";
 
 // Identify the affected subsystem before interpreting the failure mode.
@@ -132,8 +133,7 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
   const make = String(vehicle.make || "").trim().toLowerCase();
   if (code !== "P016F00" || !make.includes("mack")) return null;
 
-  const allFaults = Object.values(caseRecord.entries || {})
-    .flatMap(entry => Array.isArray(entry?.faultCodes) ? entry.faultCodes : []);
+  const allFaults = currentScanFaults(caseRecord);
   const codes = new Set(allFaults.map(item => String(item.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "")));
   codes.add(code);
   const has = value => codes.has(value);

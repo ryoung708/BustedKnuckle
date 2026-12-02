@@ -55,3 +55,8 @@ export function archiveFaultPlanEntries(record,flowId,version){
   entries[archived]=entries[key];delete entries[key];
  }
 }
+
+// Archived plan rows are retained for history, not current scan decisions.
+export function currentScanFaults(record){
+ return Object.entries(record?.entries||{}).filter(([key])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::superseded::")).flatMap(([,entry])=>Array.isArray(entry?.faultCodes)?entry.faultCodes:[]);
+}
