@@ -143,3 +143,11 @@ console.log("IronKnuckle circuit and training regression tests passed.");
 
 // Interim proportional model; not a full loaded network solution.
 {const normal=createCircuit({tail:true,brake:true});const half=createCircuit({tail:true,brake:true,nominalVoltage:6.3});for(const point of ["battery","tailSwitchOut","leftTailIn","rightBrakeIn","ground"])assert.ok(Math.abs(half.voltageAt(point)-normal.voltageAt(point)/2)<1e-9);half.setState({powerIsolated:true});assert.ok(Number.isNaN(half.voltageAt("battery")));assert.equal(half.lampIsOn("tail"),false);assert.equal(half.lampIsOn("brake"),false);}
+
+{const c=createCircuit({tail:true});const good=c.voltageAt("leftTailIn")-c.voltageAt("leftGround");// Two identical 2.5 Ω lamps, each with 0.005 Ω feed and return; shared feed 0.026 Ω and shared return 0.005 Ω.
+const expectedCurrent=12.6/(0.026+0.005+(2.5+0.005+0.005)/2);
+const expectedLoad=expectedCurrent/2*2.5;
+assert.ok(Math.abs(good-expectedLoad)<1e-5, `Healthy load: ${good}, expected ${expectedLoad}`);
+assert.ok(Math.abs(c.voltageAt("ground")-expectedCurrent*0.005)<1e-5);c.setState({fault:"poorGround"});assert.ok(c.voltageAt("leftGround")>1);assert.ok(c.voltageAt("leftTailIn")-c.voltageAt("leftGround")<good);c.setState({fault:"openTail"});assert.ok(Math.abs(c.voltageAt("leftTailIn"))<1e-6);c.setState({fault:"none",tail:false});assert.ok(Math.abs(c.voltageAt("ground"))<1e-6);}
+
+{const c=createCircuit({tail:true});const healthy=c.lampPowerFraction("tail","right");assert.ok(healthy>0.9);c.setState({fault:"lampOpen"});assert.equal(c.lampIsOn("tail","left"),false);assert.equal(c.lampIsOn("tail","right"),true);c.setState({fault:"poorGround"});assert.ok(c.lampPowerFraction("tail","right")>0&&c.lampPowerFraction("tail","right")<healthy);c.setState({powerIsolated:true});assert.equal(c.lampPowerFraction("tail","right"),0);}
