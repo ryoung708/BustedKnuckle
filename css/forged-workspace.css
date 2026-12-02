@@ -4,3 +4,10 @@
 .ik-forged-header h1{letter-spacing:-.025em;font-weight:950}
 .ik-forged-header a:focus-visible{outline:3px solid #ffb34d;outline-offset:3px}
 @media(max-width:600px){.ik-forged-header{padding:12px!important;gap:10px!important}.ik-forged-header>*{min-width:0;max-width:100%;overflow-wrap:anywhere}}
+
+/* Shared keyboard and touch affordances, scoped to workspace navigation. */
+.ik-forged-header :is(a,summary){min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box;white-space:normal}
+.ik-forged-header :is(a,summary):focus-visible{outline:3px solid #ffb34d;outline-offset:3px}
+.ik-forged-header .ik-nav-links a{width:100%;overflow-wrap:anywhere}
+.ik-forged-header .ik-nav-menu summary{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.ik-forged-header,.ik-forged-header *{transition:none!important;animation:none!important}}
