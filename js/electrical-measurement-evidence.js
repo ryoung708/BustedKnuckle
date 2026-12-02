@@ -72,7 +72,9 @@ export function bindElectricalReadings(root,workflow,step,onSave){
   const result=readElectricalEvidence(root,workflow,step)?.assessment;
   panel.querySelector("#ikLimitResult").textContent=result?({below:"Below",above:"Above",within:"Within"}[result.relation]+" your entered limit(s)."):"Enter a reading, valid limit, source and conditions, then confirm applicability.";
  };
- panel.addEventListener("input",event=>{if(event.target.id.startsWith("ikLimit")&&event.target.id!=="ikLimitConfirmed")panel.querySelector("#ikLimitConfirmed").checked=false;refresh();});
+ const invalidate=event=>{const id=event.target.id||"";if((id.startsWith("ikLimit")&&id!=="ikLimitConfirmed")||id.startsWith("ikElectrical_"))panel.querySelector("#ikLimitConfirmed").checked=false;refresh();};
+ panel.addEventListener("input",invalidate);
+ panel.addEventListener("change",invalidate);
  panel.addEventListener("change",()=>{refresh();onSave?.();});refresh();
 }
 
