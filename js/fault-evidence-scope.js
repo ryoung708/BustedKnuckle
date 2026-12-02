@@ -19,7 +19,7 @@ export function scopeFaultEvidence(record,steps){
  // All scan codes remain available as shared context, but other investigations'
  // observations, notes, measurements and attachment evidence cannot pass tests.
  for(const [key,entry] of Object.entries(entries)){
-  if(!entry||!Array.isArray(entry.faultCodes)||!entry.faultCodes.length)continue;
+  if(key.startsWith("superseded::")||!entry||!Array.isArray(entry.faultCodes)||!entry.faultCodes.length)continue;
   if([...allowed].some(id=>faultEntryKey(record,id)===key))continue;
   scoped["scan_reference::"+key]={faultCodes:entry.faultCodes};
  }
@@ -54,4 +54,9 @@ export function archiveFaultPlanEntries(record,flowId,version){
   let archived=base,n=1;while(Object.hasOwn(entries,archived))archived=base+"::"+n++;
   entries[archived]=entries[key];delete entries[key];
  }
+}
+
+// Archived plan rows are retained for history, not current scan decisions.
+export function currentScanFaults(record){
+ return Object.entries(record?.entries||{}).filter(([key])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::superseded::")).flatMap(([,entry])=>Array.isArray(entry?.faultCodes)?entry.faultCodes:[]);
 }
