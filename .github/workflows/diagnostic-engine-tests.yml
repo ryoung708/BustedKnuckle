@@ -1,6 +1,7 @@
 name: IronKnuckle CI / Quality Gate
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches:
