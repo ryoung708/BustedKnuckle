@@ -146,3 +146,5 @@ const revised=JSON.parse(snapshot);revised.guidedFaultFlows.fault_guidance_a.rou
 assert.equal(sharedInspectionReference(revised,inspect),null);
 
 {const {renderTestVisual}=await import("../js/guided-test-library.js");const visual=renderTestVisual({id:"start_drop"},"starting_system");if(!visual.includes('data-circuit-focus="starter-loaded-drop"')||!visual.includes("Positive path")||!visual.includes("Return path")||!visual.includes("not simultaneous"))throw new Error("Starter voltage-drop visual must distinguish separate supply and return tests");if(renderTestVisual({id:"drop"},"light_inop").includes("starter-loaded-drop"))throw new Error("Starter visual leaked into lighting workflow");}
+
+{const visual=renderTestVisual({id:"start_control"},"starting_system");assert.match(visual,/data-circuit-focus="starter-control"/);assert.match(visual,/applicable voltage-based control test/);assert.match(visual,/Never bridge starter terminals/);assert.doesNotMatch(renderTestVisual({id:"start_control"},"light_inop"),/starter-control/);}
