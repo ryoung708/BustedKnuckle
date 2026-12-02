@@ -195,7 +195,32 @@ function resistanceAssessment(panel,label){
  const field=[...panel.querySelectorAll("[data-mack-reading]")].find(el=>el.dataset.mackReading===label);
  return assessSolenoidResistance(field?.value,!!panel.querySelector("#ikResistanceConfirmed")?.checked&&!!panel.querySelector("#mackTestCondition")?.value.trim());
 }
+export function assessIndividualReading(raw,unit,lower,upper,source,condition,confirmed){
+ if(!confirmed||!String(source||"").trim()||!String(condition||"").trim()||!["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].includes(unit))return null;
+ const match=String(raw??"").trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zA-ZΩ]+)$/);
+ if(!match||match[2].toLowerCase().replace(/^ω$/,"ohm").replace(/^ohms$/,"ohm")!==unit)return null;
+ const lo=String(lower??"").trim(),hi=String(upper??"").trim();
+ if(!lo&&!hi)return null;
+ const value=Number(match[1]),min=lo?Number(lo):null,max=hi?Number(hi):null;
+ if(!Number.isFinite(value)||(min!==null&&!Number.isFinite(min))||(max!==null&&!Number.isFinite(max))||(min!==null&&max!==null&&min>max))return null;
+ return {value,unit,lower:min,upper:max,relation:min!==null&&value<min?"below":max!==null&&value>max?"above":"within",source,condition,origin:"technician-entered"};
+}
+function individualLimitMarkup(labels,existing={}){
+ return '<details class="ik-limit-details"><summary>Evaluate a reading against my specification (optional)</summary><label>Reading<select id="ikLimitReading"><option value="">Select reading</option>'+labels.map(l=>'<option value="'+esc(l)+'" '+(existing.label===l?"selected":"")+'>'+esc(l)+'</option>').join("")+'</select></label><label>Unit<select id="ikLimitUnit"><option value="">Select unit</option>'+["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].map(u=>'<option '+(existing.unit===u?"selected":"")+'>'+u+'</option>').join("")+'</select></label><label>Minimum<input id="ikLimitLower" type="number" step="any" value="'+esc(existing.lower??"")+'"></label><label>Maximum<input id="ikLimitUpper" type="number" step="any" value="'+esc(existing.upper??"")+'"></label><label><input type="checkbox" id="ikLimitConfirmed"> Confirm applicable specification, test point and conditions</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Enter explicit units in the reading and record the source above. No built-in limit or automatic test completion.</p></details>';
+}
+function individualLimit(panel){
+ const get=id=>panel.querySelector("#"+id),label=get("ikLimitReading")?.value;
+ const raw=[...panel.querySelectorAll("[data-mack-reading]")].find(el=>el.dataset.mackReading===label)?.value;
+ const result=assessIndividualReading(raw,get("ikLimitUnit")?.value,get("ikLimitLower")?.value,get("ikLimitUpper")?.value,get("mackTestSpec")?.value,get("mackTestCondition")?.value,get("ikLimitConfirmed")?.checked);
+ return result?{label,...result}:null;
+}
 export function bindMackMeasurements(root,fault,vehicle,step){
+ const limitPanel=root.querySelector(".ik-mack-readings");
+ if(limitPanel?.querySelector("#ikLimitResult")){
+ const refresh=()=>{const result=individualLimit(limitPanel);limitPanel.querySelector("#ikLimitResult").textContent=result?result.relation+" entered reference range. Verify before drawing a conclusion.":"Select reading, matching unit, limits, source and condition; confirm applicability.";};
+ limitPanel.addEventListener("input",event=>{if(event.target.id!=="ikLimitConfirmed")limitPanel.querySelector("#ikLimitConfirmed").checked=false;refresh();});limitPanel.addEventListener("change",refresh);refresh();
+ }
+
  const resistancePanel=root.querySelector(".ik-mack-readings"),label=resistanceLabel(fault,vehicle,step);
  if(label&&resistancePanel?.querySelector("#ikResistanceConfirmed")){
  const refreshResistance=()=>{const result=resistanceAssessment(resistancePanel,label);resistancePanel.querySelector("#ikResistanceResult").textContent=result?(result.relation==="within"?"Within confirmed reference range. Continue circuit testing.":"Outside confirmed reference range. Repeat measurement before condemning the component."):"Confirm applicability, record test conditions and enter resistance in ohms.";};
@@ -218,7 +243,7 @@ export function renderMackMeasurements(fault,vehicle,step,measurements={}){
  const labels=mackMeasurementFields(fault,vehicle,step);
  if(!labels.length)return "";
  const existing=measurements.mackTestEvidence||{},values=existing.values||{};
- return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>'+resistanceMarkup(fault,vehicle,step)+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
+ return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Enter observed values with units. Leave unmeasured fields blank.</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>'+individualLimitMarkup(labels,existing.individualAssessment||{})+resistanceMarkup(fault,vehicle,step)+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
 }
 export function readMackMeasurements(root,manual,fault,vehicle,step){
  const panel=root.querySelector(".ik-mack-readings");if(!panel)return manual;
@@ -231,5 +256,5 @@ export function readMackMeasurements(root,manual,fault,vehicle,step){
  const config=mackComparisonConfig(fault,vehicle,step),sameCondition=!!panel.querySelector("#mackComparable")?.checked;
  const result=compareMackReadings(config,values,sameCondition);
  const comparison=config?{sameCondition,...(result||{}),...readDifferenceLimit(panel,result)}:undefined;
- return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(comparison?{comparison}:{}),...(resistanceAssessment(panel,resistanceLabel(fault,vehicle,step))?{resistanceAssessment:resistanceAssessment(panel,resistanceLabel(fault,vehicle,step)),resistanceReference:"Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician"}:{})}};
+ return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(individualLimit(panel)?{individualAssessment:individualLimit(panel)}:{}),...(comparison?{comparison}:{}),...(resistanceAssessment(panel,resistanceLabel(fault,vehicle,step))?{resistanceAssessment:resistanceAssessment(panel,resistanceLabel(fault,vehicle,step)),resistanceReference:"Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician"}:{})}};
 }
