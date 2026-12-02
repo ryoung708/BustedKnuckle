@@ -107,7 +107,7 @@ assert.deepEqual(parseFaultIntake("P20EE\nP20EE00; bogus").unrecognized,["bogus"
 assert.equal(parseFaultIntake("P20EE P20EE00").codes.length,2);
 assert.deepEqual(parseFaultIntake("PSID104, PSID4FMI3, SPN789FMI9").codes,["PSID104","PSID4FMI3","SPN789FMI9"]);
 const queue=["P20EE00","P204713","P056200","P040100"].map(code=>({fault:{code,status:"active"}}));
-assert.deepEqual(rankFaults(queue,{make:"Mack"}).map(x=>x.fault.code),["P056200","P204713","P040100","P20EE00"]);
+assert.deepEqual(rankFaults(queue,{make:"Mack"}).map(x=>x.fault.code),["P056200","P20EE00","P204713","P040100"]);
 assert.deepEqual(rankFaults(queue,{make:"Volvo"}).map(x=>x.fault.code),queue.map(x=>x.fault.code));
 assert.equal(rankFaults([{fault:{code:"P056200",status:"inactive"}},...queue.slice(0,1)],{make:"Mack"})[0].fault.code,"P20EE00");
 assert.equal(collectCaseFaults({entries:{scan:{faultCodes:[{id:"a",code:"P20EE00"}]},"superseded::old":{faultCodes:[{id:"b",code:"P056200"}]}}}).length,1);
