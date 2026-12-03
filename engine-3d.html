@@ -90,7 +90,11 @@ for(let i=0;i<6;i++){
  const journal=cylinder(.17,.17,.85,amber,crankThrow,24);journal.rotation.z=Math.PI/2;journal.position.y=.48;const cheekA=box(.18,.62,.25,steel,crankThrow);cheekA.position.set(-.43,.24,0);const cheekB=box(.18,.62,.25,steel,crankThrow);cheekB.position.set(.43,.24,0);
  const valveGroup=new THREE.Group();root.add(valveGroup);
  const valves=[];
- for(let v=0;v<2;v++){const z=v===0?.45:-.45;const stem=cylinder(.045,.045,.48,steel,valveGroup,12);stem.position.set(x,1.95,z);const face=cylinder(.16,.16,.08,amber,valveGroup,24);face.position.set(x,1.69,z);valves.push({stem,face,base:1.95,z,v});}
+ for(let v=0;v<2;v++){const z=v===0?.45:-.45;const stem=cylinder(.045,.045,.48,steel,valveGroup,12);stem.position.set(x,1.95,z);const face=cylinder(.16,.16,.08,amber,valveGroup,24);face.position.set(x,1.69,z);const springPoints=[];for(let k=0;k<=96;k++){const t=k/96,a=t*Math.PI*12;springPoints.push(new THREE.Vector3(.105*Math.cos(a),.34*t,.105*Math.sin(a)));}
+ const spring=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(springPoints),96,.019,6,false),steel,valveGroup);spring.position.set(x,1.83,z);
+ const retainer=cylinder(.135,.135,.045,aluminum,valveGroup,24);retainer.position.set(x,2.17,z);
+ const rocker=new THREE.Group();valveGroup.add(rocker);rocker.position.set(x,2.28,0);const arm=box(.17,.10,.53,steel,rocker);arm.position.z=z*.5;const pad=box(.14,.08,.12,amber,rocker);pad.position.z=z;
+ valves.push({stem,face,spring,retainer,rocker,base:1.95,z,v});}
  const injector=cylinder(.11,.11,.38,amber);injector.position.set(x,2.05,0);
  const burn=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xff9a26,transparent:true,opacity:.7,depthWrite:false}));burn.castShadow=false;burn.receiveShadow=false;burn.visible=false;
  const flameCore=mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.9,depthWrite:false}),burn);flameCore.scale.setScalar(.55);flameCore.castShadow=false;flameCore.receiveShadow=false;
@@ -136,7 +140,7 @@ function updateModel(){
   const faulted=c.index===selected&&fault!=='none';c.liner.material=c.index===selected?(fault!=='none'?red:amber):dark;
   const intakeOpen=p.phase==='Intake'&&!(faulted&&fault==='intake');
   const exhaustOpen=p.phase==='Exhaust'&&!(faulted&&fault==='exhaust');
-  c.valves.forEach((v,j)=>{const open=j===0?intakeOpen:exhaustOpen;const lift=open?.16:0;v.stem.position.y=v.base-lift;v.face.position.y=1.69-lift;});
+  c.valves.forEach((v,j)=>{const open=j===0?intakeOpen:exhaustOpen;const lift=open?.16*Math.sin(Math.PI*p.progress):0;v.stem.position.y=v.base-lift;v.face.position.y=1.69-lift;v.spring.scale.y=(.34-lift)/.34;v.retainer.position.y=2.17-lift;v.rocker.rotation.x=Math.asin(lift/v.z);});
   // Illustrative injection window around firing TDC, not calibrated OEM timing.
   c.spray.visible=(engineState==='running'||engineState==='study')&&cutaway&&(p.local>=710||p.local<15)&&!(faulted&&fault==='injector');
   // Directional teaching particles, not a fluid dynamics model.
