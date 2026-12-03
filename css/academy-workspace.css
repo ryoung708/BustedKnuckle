@@ -147,3 +147,23 @@ body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:
 .academy-termination-reading{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px;border:1px solid #354250;border-radius:8px;background:#090f13}
 .academy-termination-reading small{color:#aab6c2;font-size:10px;letter-spacing:.07em}
 .academy-termination-reading strong{font:700 28px ui-monospace,monospace;color:#91d8b1}
+
+/* Compact lesson interactives and explicit evidence states. */
+#lessonList a.choice{display:block;color:inherit;text-decoration:none}
+#lessonList a.choice:focus-visible,.academy-inline-demo :is(button,select):focus-visible,.academy-wave-demo summary:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-inline-demo,.academy-wave-demo{background:#101a17;border:1px solid #405e4e;border-radius:10px;padding:12px;margin:12px 0}
+.academy-inline-demo h3{font-size:17px;margin:0 0 6px}
+.academy-inline-demo p,.academy-inline-demo small,.academy-wave-demo small{color:#aab6c2;font-size:12px;line-height:1.45}
+.academy-inline-demo :is(button,select){width:100%;min-height:44px;border:1px solid #557b69;border-radius:8px;padding:8px;background:#1c2c24;color:#f1f4f7;font:inherit;cursor:pointer}
+.academy-inline-demo label{font-size:12px;display:grid;gap:5px;min-width:0}
+.academy-inline-demo svg{width:100%;max-width:460px;display:block;margin:10px auto}
+.academy-demo-readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.academy-demo-readings>div{background:#0b1116;border:1px solid #354250;border-radius:7px;padding:8px;min-width:0}
+.academy-demo-readings small{display:block;font-size:9px;overflow-wrap:anywhere}
+.academy-demo-readings strong{display:block;font:700 clamp(12px,2vw,19px) ui-monospace,monospace;color:#91d8b1;margin-top:5px;overflow-wrap:anywhere}
+.academy-wave-demo summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:750}
+.academy-wave-demo[open] summary{margin-bottom:10px}
+.academy-wave-demo button[aria-pressed="true"]{border-color:#91d8b1;background:#20392d}
+.academy-observation-state{display:block;font-size:10px;color:#aab6c2;margin:4px 0}
+.academy-observation-state.recorded{color:#91d8b1}
+@media(max-width:360px){.academy-demo-readings{grid-template-columns:1fr}.academy-demo-readings>div{display:flex;align-items:center;justify-content:space-between;gap:8px}}

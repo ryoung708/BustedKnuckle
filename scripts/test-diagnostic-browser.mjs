@@ -842,6 +842,9 @@ try{
    await page.getByRole("link",{name:"Next lesson →"}).click();
    await title("#lessonPanel h2",/Series vs. parallel/);
    await title(".academy-lesson-position",/^LESSON 02 \/ 06$/);
+   await title("#lessonSourceCurrent",/^4\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^2\.00 A$/);await page.locator("#lessonTopology").selectOption("series");await title("#lessonSourceCurrent",/^0\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^1\.00 A$/);
+   await page.goto(origin+"/learning.html?lesson=drop");await page.locator("#lessonConnection").selectOption("3");await title("#lessonDropVoltage",/^4\.00 V$/);await page.locator("#lessonLoadToggle").click();await title("#lessonDropVoltage",/^0\.00 V$/);
+   await page.goto(origin+"/learning.html?system=aftertreatment");await page.locator('#componentList [data-part="dpf"]').click();await title("#checkQuestion",/DPF primarily collect/);
    await page.goto(origin+"/learning.html");
    await page.locator(".ik-workshop-launch").click();
    await title("h1",/^Virtual Workshop$/);
@@ -868,6 +871,7 @@ try{
    await title("h1",/^Diagnostic Challenges$/);
    await page.goto(origin+"/academy-j1939.html");
    await title("#networkQuestion",/60 Ω/);
+   await page.locator(".academy-wave-demo summary").click();await page.locator("#networkWaveShort").click();await title("#networkWaveExplanation",/differential signaling can collapse/);await page.locator("#networkWaveNormal").click();
    await title("#networkTermReading",/^60 Ω$/);await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await page.locator("#networkTermB").click();await title("#networkTermReading",/^OL$/);
    await page.locator("#networkAnswers button").nth(1).click();
    await title("#networkFeedback",/^Not quite/);
@@ -880,7 +884,7 @@ try{
    await page.locator("#afterAnswers button").first().click();
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.locator("#afterBaseline").click();await page.locator("#afterLoad").click();
-   assert.equal(await page.locator("#afterStageInterpret").getAttribute("aria-current"),"step");
+   assert.equal(await page.locator("#afterStageInterpret").getAttribute("aria-current"),"step");await title("#afterLoadState",/^OBSERVED$/);
    await page.locator("#afterAnswers button").nth(1).click();
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.locator("#afterAnswers button").first().click();await page.locator("#afterVerify").click();

@@ -103,7 +103,7 @@ const academyElectrical = await readFile(new URL("../js/academy-electrical.js", 
 const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
 const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
 const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
-const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
 let priorScript = -1;
 for (const src of academyScriptOrder) {
  const marker = 'src="'+src+'"';
@@ -432,6 +432,9 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(api.recordActivity(undefined,"diesel-supply-case",true),false);
  assert.equal(model.idealTermination(true,true),60);assert.equal(model.idealTermination(true,false),120);assert.equal(model.idealTermination(false,true),120);assert.equal(model.idealTermination(false,false),Infinity);
  assert.equal(api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).nextIncomplete,"parallel");
+ assert.deepEqual(model.idealLoads("parallel",true),{current:4,a:12,b:12});assert.deepEqual(model.idealLoads("parallel",false),{current:2,a:12,b:0});assert.deepEqual(model.idealLoads("series",true),{current:1,a:6,b:6});assert.deepEqual(model.idealLoads("series",false),{current:0,a:0,b:0});assert.equal(model.idealVoltageDrop(0,true).drop,0);assert.equal(model.idealVoltageDrop(3,true).drop,4);assert.equal(model.idealVoltageDrop(3,false).drop,0);
+ for(const [system,ids] of Object.entries({"engine":["air","turbo","charge-air-cooler","intake","injector","piston","crank","camshaft","rocker","intake-valve","exhaust-valve","cooling","oil","exhaust"],"aftertreatment":["engineout","egt1","egt-dpf-in","egt-dpf-out","egt-scr-out","doc","dpf","def","scr","nox","egt2","outlet"],"transmission":["bell","input","counter","main","collar","output","oil"],"differential":["housing","hog","driveshaft","pinion","ring","carrier","spider","axles","bearings"]}))for(const id of ids){const check=model.componentCheck(system,id);assert.ok(check&&check.question&&check.answers[check.correct]===check.explanation,system+"/"+id);}
+ assert.equal(model.componentCheck("engine","unknown"),null);
  assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
  for(const item of [...model.network,...Object.values(model.scenarios)])assert.ok(item.answers[item.correct]);
  for(const p of ["academy-j1939.html","aftertreatment-trainer.html"])assert.match(await readFile(new URL("../"+p,import.meta.url),"utf8"),/academy-activities\.js/);
