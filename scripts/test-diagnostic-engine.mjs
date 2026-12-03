@@ -103,4 +103,8 @@ archiveFaultPlanEntries(archivedRecord,"fault_guidance_A",4);
 assert.equal(archivedRecord.entries["fault_guidance_A::circuit_test"],undefined);
 assert.equal(archivedRecord.entries["superseded::4::fault_guidance_A::circuit_test"].choice,"Old generic observation");
 assert.equal(archivedRecord.entries["fault_guidance_B::circuit_test"].choice,"Keep sibling");
-assert.equal(Object.values(scopeFaultEvidence(archivedRecord,[{id:"circuit_test"}]).entries).flatMap(e=>e.faultCodes||[]).length,1);
+// History is preserved, but the live projection must not expose archived scan codes.
+assert.equal(archivedRecord.entries["superseded::4::fault_guidance_A::circuit_test"].faultCodes[0].code,"P245213");
+assert.equal(Object.values(scopeFaultEvidence(archivedRecord,[{id:"circuit_test"}]).entries).flatMap(e=>e.faultCodes||[]).length,0);
+archivedRecord.entries.scan={faultCodes:[{code:"P029900",status:"active"}]};
+assert.deepEqual(Object.values(scopeFaultEvidence(archivedRecord,[{id:"circuit_test"}]).entries).flatMap(e=>e.faultCodes||[]),[{code:"P029900",status:"active"}]);
