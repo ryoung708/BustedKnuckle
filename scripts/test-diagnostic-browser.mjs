@@ -115,6 +115,12 @@ try{
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Scan all relevant/i);
    await dcc("No relevant faults found",/start authorization/i);
+   assert.equal(await page.locator("#work .ik-current-test").count(),1);
+   assert.equal(await page.locator("#work .ik-test-result").count(),1);
+   assert.equal(await page.locator("#work .ik-current-test").getAttribute("aria-labelledby"),"ikCurrentTestTitle");
+   assert.equal(await page.locator("#work .ik-test-result input[name=choice]:checked").count(),0);
+   await screen("dcc-forged-current-test","#work .ik-current-test");
+   await screen("dcc-forged-result","#work .ik-test-result");
    await screen("dcc-authorization",".choice-list");
    await page.locator("#next").click();
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/start authorization/i);
@@ -165,6 +171,13 @@ try{
    assert.equal(await page.locator("#ikLimitConfirmed").isChecked(),false);
    await page.locator("#ikLimitConfirmed").check();
    assert.equal(await page.locator("#observation").inputValue(),"");
+   assert.equal(await page.locator("#workspace .ik-current-test").count(),1);
+   assert.equal(await page.locator("#workspace .ik-test-result").count(),1);
+   assert.ok(await page.locator("#workspace .ik-test-safety").isVisible());
+   assert.ok((await page.locator("#workspace .ik-test-safety").innerText()).trim().length>0);
+   assert.equal(await page.locator("#workspace .ik-test-result #observation").inputValue(),"");
+   await screen("wh-forged-current-test","#workspace .ik-current-test");
+   await screen("wh-forged-result","#workspace .ik-test-result");
    await screen("wh-spec-comparison",".ik-electrical-readings");
    await page.locator("#saveStep").click();
    await screen("wh-sensor",'[data-observation="0"]');
