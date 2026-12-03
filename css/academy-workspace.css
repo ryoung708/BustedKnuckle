@@ -48,3 +48,137 @@
 .ik-workshop-launch p{margin:4px 0;color:#a2afbc;font-size:12px;line-height:1.4}
 .ik-workshop-launch span{color:#91d8b1;font-size:13px;font-weight:800}
 @media(max-width:600px){.ik-workshop-wrap{padding:12px 10px 28px}.ik-workshop-grid{grid-template-columns:minmax(0,1fr)}.ik-workshop-bay{padding:12px}.ik-workshop-bay-mark{flex-basis:48px;width:48px;height:48px;font-size:19px}.ik-workshop-launch{padding:12px}.ik-workshop-launch span{flex:0 0 auto}}
+
+/* One activity per route. Hidden workspaces retain their original JS/DOM contracts. */
+body[data-academy-view] .academy-hub,body[data-academy-view] .hero,body[data-academy-view] .ik-academy-method,body[data-academy-view] .ik-academy-progress,body[data-academy-view] .curriculum-heading,body[data-academy-view] .curriculum-note,body[data-academy-view] .system-nav,body[data-academy-view] .tabs,body[data-academy-view] .layout,body[data-academy-view] .bench,body[data-academy-view] .module-explorer,body[data-academy-view] .summary-view,body[data-academy-view] .academy-home-back,body[data-academy-view] .academy-inner-back,body[data-academy-view] .academy-subject-back,body[data-academy-view] .academy-workshop-back,body[data-academy-view] .academy-electrical-back{display:none!important}
+body[data-academy-view="home"] .academy-hub{display:block!important}
+body[data-academy-view="home"] .academy-home-back,body[data-academy-view="subjects"] .academy-inner-back,body[data-academy-view="progress"] .academy-inner-back,body[data-academy-view="curriculum"] .academy-subject-back,body[data-academy-view="system"] .academy-subject-back,body[data-academy-view="practice"] .academy-workshop-back,body[data-academy-view="meter"] .academy-workshop-back,body[data-academy-view="lesson"] .academy-electrical-back{display:inline-flex!important}
+body[data-academy-view="subjects"] :is(.curriculum-heading,.curriculum-note),body[data-academy-view="curriculum"] :is(.hero,.ik-academy-method),body[data-academy-view="system"] .hero,body[data-academy-view="practice"] .hero{display:block!important}
+body[data-academy-view="subjects"] .system-nav,body[data-academy-view="progress"] .ik-academy-progress{display:grid!important}
+body[data-academy-view="curriculum"] .tabs{display:flex!important}
+body[data-academy-view="curriculum"] .layout,body[data-academy-view="lesson"] .layout{display:block!important}
+body[data-academy-view="curriculum"] #lessonPanel,body[data-academy-view="lesson"] #lessonList{display:none!important}
+body[data-academy-view="curriculum"] #lessonList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));overflow:visible;gap:10px;padding:0;background:none;border:0}
+body[data-academy-view="curriculum"] .choice{min-height:74px;white-space:normal}
+body[data-academy-view="meter"] .bench{display:block!important}
+body[data-academy-view="system"] .module-explorer[style*="block"],body[data-academy-view="practice"] .module-explorer[style*="block"],body[data-academy-view="system"] .summary-view[style*="block"]{display:block!important}
+.academy-hub-heading{padding:20px 0 14px}
+.academy-hub-heading h1{font-size:clamp(28px,5vw,42px);margin:6px 0;line-height:1.1}
+.academy-hub-heading p,.academy-entry p,.academy-bay-group summary span{color:#aab6c2;margin:4px 0;line-height:1.4}
+.academy-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.academy-entry,.academy-progress-link,.academy-lesson-nav a{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;border:1px solid #42584e;border-radius:12px;background:linear-gradient(125deg,#1b2823,#11171d 68%);padding:14px;min-height:56px}
+.academy-entry.ik-workshop-launch{margin:0;justify-content:initial}
+.academy-entry>div{min-width:0;flex:1}
+.academy-entry-mark{flex:none;font-size:20px;font-weight:900;color:#91d8b1}
+.academy-entry small{font-size:11px;font-weight:800;color:#91d8b1;letter-spacing:.08em}
+.academy-entry h2{font-size:19px;margin:4px 0;line-height:1.2}
+.academy-entry p{font-size:13px}
+.academy-progress-link{justify-content:space-between;margin-top:14px;background:#11171d;font-weight:700}
+.academy-entry:focus-visible,.academy-progress-link:focus-visible,.academy-lesson-nav a:focus-visible,.academy-bay-group summary:focus-visible{outline:3px solid #91d8b1;outline-offset:3px}
+.academy-entry:hover,.academy-progress-link:hover,.academy-lesson-nav a:hover{border-color:#91d8b1}
+.academy-lesson-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;justify-content:space-between}
+.academy-lesson-nav a{font-weight:700;font-size:13px;min-height:44px}
+.academy-bays{display:grid;gap:10px;margin-top:14px}
+.academy-bay-group{border:1px solid #42584e;border-radius:12px;background:#11171d;padding:0 12px}
+.academy-bay-group summary{cursor:pointer;padding:13px 0;min-height:58px;line-height:1.4}
+.academy-bay-group summary strong{font-size:17px}
+.academy-bay-group summary span{display:block;font-size:13px;margin-left:18px}
+.academy-bay-group .ik-workshop-grid{padding:0 0 12px}
+@media(max-width:760px){.academy-hub-grid{grid-template-columns:1fr}.academy-entry{min-height:96px}.academy-entry h2{font-size:18px}.academy-hub-heading{padding-top:12px}}
+
+body[data-academy-view="system"] #systemDiagram svg [data-part]{cursor:pointer}
+body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:#ffb34d;stroke-width:4}
+
+/* Academy entrance: industrial visual identity, no extra content or competing actions. */
+.academy-hub .academy-entry{position:relative;isolation:isolate;overflow:hidden;min-height:132px;padding:17px;border-color:#446654;background:radial-gradient(ellipse at 0% 45%,#70c69a15,transparent 66%),linear-gradient(135deg,#1c2924,#11171d 70%);box-shadow:inset 0 1px #ffffff12,0 8px 24px #0005}
+.academy-hub .academy-entry:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 13px,#b7e6ca06 13px 14px)}
+.academy-hub .academy-entry-mark{display:grid;place-items:center;position:relative;flex:0 0 58px;width:58px;height:58px;border:1px solid #659b7b;border-radius:12px;background:radial-gradient(circle,#263b31,#101916);color:#91d8b1}
+.academy-entry-mark svg{width:32px;height:32px}
+.academy-hub .academy-entry-mark>span{position:absolute;right:-5px;bottom:-7px;padding:2px 5px;border:1px solid #659b7b;border-radius:4px;background:#11191a;font-size:9px;letter-spacing:.04em;color:#c4e8d5}
+.academy-hub .academy-entry>span:last-child,.academy-progress-arrow{font-size:25px;line-height:1;color:#91d8b1}
+.academy-hub .academy-entry small{color:#a7d9bd}
+.academy-hub .academy-entry h2{font-size:clamp(17px,2vw,21px)}
+.academy-hub .academy-entry p{font-size:13px}
+.academy-lesson-position{display:block;color:#91d8b1;font-size:11px;font-weight:800;letter-spacing:.09em;margin-bottom:8px}
+@media(max-width:760px){.academy-hub .academy-entry{min-height:96px;padding:12px;gap:12px}.academy-hub .academy-entry-mark{flex-basis:50px;width:50px;height:50px}.academy-entry-mark svg{width:27px;height:27px}}
+@media(max-width:360px){.academy-hub .academy-entry{gap:9px}.academy-hub .academy-entry-mark{flex-basis:44px;width:44px;height:44px}.academy-hub .academy-entry p{font-size:12px}}
+
+/* Shared educational activity workspace: consistent control and evidence affordances. */
+.academy-activity{padding:clamp(12px,3vw,22px);margin:14px 0;border:1px solid #354a40;border-radius:12px;background:#11171d}
+.academy-activity h2{font-size:20px;margin:0 0 12px!important}
+.academy-activity p{color:#c4d0d9;line-height:1.5;margin:10px 0;font-size:14px}
+.academy-activity svg{display:block;width:100%;max-width:640px;height:auto;margin:14px auto;background:#0b1116;border-radius:8px;border:1px solid #354250}
+.academy-activity label{display:block;font-weight:700;margin-bottom:8px}
+.academy-activity :is(button,select),.academy-circuit-toggle{min-height:44px;font:inherit;padding:10px 12px;border:1px solid #557b69;border-radius:8px;color:#f1f4f7;background:#1a2a22;cursor:pointer;max-width:100%;white-space:normal}
+.academy-activity :is(button,select):focus-visible,.academy-circuit-toggle:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-activity button:disabled{opacity:.5;cursor:default}
+.academy-activity select{width:100%}
+.academy-choice-grid,.academy-evidence-grid,.academy-progress-breakdown{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.academy-choice-grid button{text-align:left}
+.academy-evidence-grid{margin-top:12px}
+.academy-evidence-grid>div,.academy-progress-breakdown>div{min-width:0;padding:12px;background:#19232b;border:1px solid #354250;border-radius:8px;overflow-wrap:anywhere}
+.academy-evidence-grid small{display:block;color:#91d8b1;font-size:10px;margin-bottom:6px}
+.academy-evidence-grid strong{font-size:13px;line-height:1.4}
+.academy-progress-breakdown,.academy-progress-scope{grid-column:1/-1}
+.academy-progress-breakdown span{display:block;color:#aab6c2;font-size:12px}
+.academy-progress-breakdown strong{display:block;color:#91d8b1;font-size:19px;margin-top:6px}
+.academy-circuit-toggle{display:block;margin:8px 0 14px}
+.system-nav a.system-tab{text-decoration:none}
+#afterVerify,#afterReset{margin:6px 6px 0 0}
+@media(max-width:600px){.academy-choice-grid,.academy-evidence-grid{grid-template-columns:1fr}.academy-activity h2{font-size:18px}.academy-progress-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Stable navigation order across training bays and challenges. */
+.ik-forged-header .academy-workspace-nav a{min-height:44px;min-width:96px}
+@media(max-width:600px){.ik-forged-header .academy-workspace-nav a{flex:1 1 auto;min-width:0}}
+
+/* Learning feedback and next-action guidance remain inside the selected activity. */
+.academy-progress-actions{display:grid;gap:8px;align-content:start}
+.academy-progress-actions a{display:flex;align-items:center;min-height:44px;padding:9px 12px;border:1px solid #557b69;border-radius:8px;color:#91d8b1;text-decoration:none;font-size:13px;font-weight:700}
+.academy-progress-actions a:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-answer-correct{border-color:#70c69a!important;background:#20392d!important}
+.academy-answer-incorrect{border-color:#ffb34d!important;background:#382a1c!important}
+.academy-stage-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+.academy-stage-strip span{border:1px solid #354250;border-radius:6px;padding:9px 5px;text-align:center;font-size:11px;color:#aab6c2;overflow-wrap:anywhere}
+.academy-stage-strip [aria-current="step"]{border-color:#ffb34d;color:#ffcf8e;background:#302719}
+.academy-stage-strip .academy-stage-done{border-color:#70c69a;color:#91d8b1;background:#1b3025}
+.academy-termination-demo{padding:12px;border:1px solid #354a40;border-radius:10px;background:#0d1513}
+.academy-termination-demo h3{font-size:16px;margin:0}
+.academy-termination-demo button[aria-pressed="false"]{background:#252a30;border-color:#52616b}
+.academy-termination-reading{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px;border:1px solid #354250;border-radius:8px;background:#090f13}
+.academy-termination-reading small{color:#aab6c2;font-size:10px;letter-spacing:.07em}
+.academy-termination-reading strong{font:700 28px ui-monospace,monospace;color:#91d8b1}
+
+/* Compact lesson interactives and explicit evidence states. */
+#lessonList a.choice{display:block;color:inherit;text-decoration:none}
+#lessonList a.choice:focus-visible,.academy-inline-demo :is(button,select):focus-visible,.academy-wave-demo summary:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-inline-demo,.academy-wave-demo{background:#101a17;border:1px solid #405e4e;border-radius:10px;padding:12px;margin:12px 0}
+.academy-inline-demo h3{font-size:17px;margin:0 0 6px}
+.academy-inline-demo p,.academy-inline-demo small,.academy-wave-demo small{color:#aab6c2;font-size:12px;line-height:1.45}
+.academy-inline-demo :is(button,select){width:100%;min-height:44px;border:1px solid #557b69;border-radius:8px;padding:8px;background:#1c2c24;color:#f1f4f7;font:inherit;cursor:pointer}
+.academy-inline-demo label{font-size:12px;display:grid;gap:5px;min-width:0}
+.academy-inline-demo svg{width:100%;max-width:460px;display:block;margin:10px auto}
+.academy-demo-readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.academy-demo-readings>div{background:#0b1116;border:1px solid #354250;border-radius:7px;padding:8px;min-width:0}
+.academy-demo-readings small{display:block;font-size:9px;overflow-wrap:anywhere}
+.academy-demo-readings strong{display:block;font:700 clamp(12px,2vw,19px) ui-monospace,monospace;color:#91d8b1;margin-top:5px;overflow-wrap:anywhere}
+.academy-wave-demo summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:750}
+.academy-wave-demo[open] summary{margin-bottom:10px}
+.academy-wave-demo button[aria-pressed="true"]{border-color:#91d8b1;background:#20392d}
+.academy-observation-state{display:block;font-size:10px;color:#aab6c2;margin:4px 0}
+.academy-observation-state.recorded{color:#91d8b1}
+@media(max-width:360px){.academy-demo-readings{grid-template-columns:1fr}.academy-demo-readings>div{display:flex;align-items:center;justify-content:space-between;gap:8px}}
+
+/* Visual-first instruction system: no unnecessary steps or hidden safety conditions. */
+.academy-visual-guide{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;padding:0}
+.academy-visual-guide li{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;background:#101b17;border:1px solid #405e4e;border-radius:8px;color:#e7efea;font-size:13px;line-height:1.35;font-weight:650;text-align:left}
+.academy-visual-guide li svg{width:24px!important;height:24px!important;max-width:24px!important;flex:0 0 24px;margin:0!important;border:0!important;background:none!important;color:#91d8b1}
+.academy-visual-guide li span{min-width:0;overflow-wrap:anywhere}
+.academy-visual-guide li small{display:block;color:#91d8b1;font-size:10px;font-weight:800;letter-spacing:.08em;margin-bottom:2px}
+.academy-component-details{margin:10px 0}
+.academy-component-details summary{font-weight:700;cursor:pointer;color:#a8d8bc;min-height:44px;padding:10px 0;box-sizing:border-box;line-height:1.4}
+.academy-component-details summary:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-scope-note{font-size:12px!important;color:#aab6c2!important;line-height:1.4}
+@media(max-width:600px){.academy-visual-guide{grid-template-columns:1fr;gap:5px;margin:9px 0}.academy-visual-guide li{padding:8px 10px;gap:9px;min-height:40px}.academy-visual-guide li span{display:flex;gap:8px;align-items:baseline}.academy-visual-guide li small{margin:0;flex:none}.academy-visual-guide li svg{width:20px!important;height:20px!important;flex-basis:20px}}
+
+/* Do not display the default electrical hero while another subject initializes. */
+body[data-academy-view]:not([data-academy-ready="true"]) :is(.hero,.module-explorer,.summary-view){visibility:hidden}

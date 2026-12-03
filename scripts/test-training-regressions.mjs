@@ -84,8 +84,13 @@ assert.deepEqual(missingChassis, [], "Chassis Lab references missing element IDs
 for (const id of ["physicalTab", "schematicTab", "physicalSvg", "schematicStage", "resetBtn"]) {
   assert.ok(chassisIds.has(id), "Expected Chassis Lab control #" + id);
 }
-assert.match(chassis, /href=["']\.\/diagnostic-challenge\.html["']/);
-assert.match(chassis, /href=["']\.\/j1939-trainer\.html["']/);
+assert.doesNotMatch(chassis, /href=["']\.\/diagnostic-challenge\.html["']/,"Challenge belongs in the Prove catalog, not in the chassis simulator");
+assert.doesNotMatch(chassis, /href=["']\.\/j1939-trainer\.html["']/,"Network trainer belongs in the Workshop catalog");
+assert.match(chassis, /href=["']\.\/virtual-workshop\.html["']/);
+const workshopCatalog=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
+const challengeCatalog=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
+assert.match(workshopCatalog,/href=["']\.\/j1939-trainer\.html["']/);
+assert.match(challengeCatalog,/href=["']\.\/diagnostic-challenge\.html["']/);
 assert.doesNotMatch(chassis, /challengeTab|j1939Tab|challengePanel|j1939Panel/);
 
 // Verify Build-a-Fault's actual power-off guard, OL formatting and DOM references.
@@ -103,7 +108,7 @@ const academyElectrical = await readFile(new URL("../js/academy-electrical.js", 
 const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
 const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
 const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
-const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
 let priorScript = -1;
 for (const src of academyScriptOrder) {
  const marker = 'src="'+src+'"';
@@ -154,7 +159,7 @@ const parseableEngineScript = engineScript.replace(/^import .*?;\s*/gm, "");
 assert.doesNotThrow(() => new Script(parseableEngineScript), "3D engine module script parses after its import is removed");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.ok(!homepage.includes('href="./engine-3d.html"'), "The 3D engine stays inside the Learning Center, not as a separate homepage card");
-assert.ok(learningPage.includes('href="./engine-3d.html"'), "The Engine Basics lesson links to the 3D engine model");
+assert.ok((await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8")).includes('href="./engine-3d.html"'), "Engine trainer has one Workshop catalog entry");
 
 console.log("IronKnuckle circuit and training regression tests passed.");
 
@@ -221,7 +226,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.doesNotMatch(learningPage,/\.circuit-board svg\{min-width:620px\}/);
  assert.match(learningPage,/\.circuit-board \.board-layout>svg\{width:100%;min-width:0;max-width:100%/);
  assert.match(learningPage,/\.mobile-probe-points button\{[^}]*min-height:44px/);
- assert.match(learningPage,/href="#learningBench"/);
+ assert.match(await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8"),/#learningBench/);
  assert.match(learningPage,/id="learningBench"/);
  assert.ok(learningPage.indexOf('id="selectRed"')<learningPage.indexOf('class="circuit-board"'));
  assert.match(learningPage,/placeBenchProbe\(point\.dataset\.point\)/);
@@ -340,25 +345,35 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 }
 
 
-// Virtual Workshop is a catalog of existing models, not a second simulator.
+// Academy navigation preserves deep links while separating learning, practice and cases.
 {
+ const nav=await readFile(new URL("../js/academy-navigation.js",import.meta.url),"utf8");
+ const win={};new Function("window",nav)(win);const resolve=win.IronKnuckleAcademyNavigation.resolve;
+ const preview=await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8");
+ assert.ok(preview.includes('"js/academy-navigation.js"'),"Academy navigation must be explicitly included in the controlled preview");
+ assert.ok(preview.includes('"js/academy-activities.js"'),"Academy activities must be explicitly included in the controlled preview");
+ for(const [query,hash,view,system] of [["","","home","electrical"],["?view=subjects","","subjects","electrical"],["?view=progress","","progress","electrical"],["?lesson=drop","","lesson","electrical"],["?system=electrical","","curriculum","electrical"],["?system=electrical","#learningBench","meter","electrical"],["","#learningBench","meter","electrical"],["?system=aftertreatment","#moduleExplorer","system","aftertreatment"],["?view=practice&system=differential","#moduleExplorer","practice","differential"],["?system=differential","#moduleExplorer","practice","differential"],["?system=differential","","system","differential"],["?system=transmission","","system","transmission"]])assert.deepEqual(resolve(query,hash),{view,system});
  const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
- const destinations=[...workshop.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
- assert.equal(destinations.length,10);
- assert.equal(new Set(destinations).size,10);
- for(const href of destinations){
-  const url=new URL(href, new URL("../virtual-workshop.html",import.meta.url));
-  assert.ok((await readFile(url,"utf8")).includes("<html"),"Missing Workshop destination: "+href);
- }
- for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","diesel-engine-arena.html","diagnostic-challenge.html"]){
+ const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
+ const destinations=html=>[...html.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
+ const practice=destinations(workshop),cases=destinations(challenges);
+ assert.equal(practice.length,8);assert.equal(cases.length,2);
+ assert.equal(new Set([...practice,...cases]).size,10);
+ assert.doesNotMatch(workshop,/system=aftertreatment/,"Do not duplicate a system lesson as a workshop bay");
+ for(const href of [...practice,...cases])assert.ok((await readFile(new URL(href,new URL("../virtual-workshop.html",import.meta.url)),"utf8")).includes("<html"),"Missing destination: "+href);
+ for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","aftertreatment-trainer.html"]){
   const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
-  assert.match(html,/<a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
+  assert.match(html,/<a class="back" href="\.\/learning\.html">ACADEMY<\/a><a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
  }
- assert.match(learningPage,/class="ik-workshop-launch" href="\.\/virtual-workshop\.html"/);
- assert.match(workshop,/data-ik-workspace="learning"/);
- assert.match(workshop,/simulated faults only/i);
- assert.doesNotMatch(workshop,/<script\b/);
+ for(const page of ["diesel-engine-arena.html","diagnostic-challenge.html"]){
+  assert.match(await readFile(new URL("../"+page,import.meta.url),"utf8"),/<a class="back" href="\.\/academy-challenges\.html">CHALLENGES<\/a>/);
+ }
+ assert.ok(academyHtml.includes('href="./learning.html?view=subjects"'));
+ assert.ok(academyHtml.includes('href="./virtual-workshop.html"'));
+ assert.ok(academyHtml.includes('href="./academy-challenges.html"'));
+ assert.doesNotMatch(homepage,/href="\.\/chassis-lab\.html"/);
  assert.doesNotMatch(homepage,/virtual-workshop\.html/);
+ assert.match(workshop,/simulated faults only/i);
 }
 
 
@@ -404,4 +419,31 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(engine3d,/createDieselAudio\(new Audio\(\),firingOrder\)/);
  assert.match(engine3d,/rpm,fault,selected,volume,load/);
  assert.doesNotMatch(engine3d,/pulse\.type='sawtooth'/);
+}
+
+// Shared activity progress does not count visits, wrong answers or duplicate completions.
+{
+ const win={};new Function("window",await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8"))(win);
+ new Function("window",await readFile(new URL("../js/academy-activities.js",import.meta.url),"utf8"))(win);
+ const api=win.IronKnuckleAcademyProgress,model=win.IronKnuckleAcademyActivities,map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ assert.deepEqual(api.overview(storage),{electrical:0,network:0,aftertreatment:0,lighting:0,diesel:0});
+ assert.equal(api.recordActivity(storage,"j1939-termination",false),false);
+ assert.equal(api.recordActivity(storage,"unknown",true),false);
+ assert.equal(api.recordActivity(storage,"j1939-termination",true),true);
+ api.recordActivity(storage,"j1939-termination",true);api.recordActivity(storage,"aftertreatment-sensor",true);api.recordActivity(storage,"diesel-supply-case",true);
+ map.set("ironknuckle.challenge.practice.v1",JSON.stringify(["openTail","openTail","invalid"]));
+ api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).answer("basic",true);
+ assert.deepEqual(api.overview(storage),{electrical:1,network:1,aftertreatment:1,lighting:1,diesel:1});
+ assert.equal(api.recordActivity(undefined,"diesel-supply-case",true),false);
+ assert.equal(model.idealTermination(true,true),60);assert.equal(model.idealTermination(true,false),120);assert.equal(model.idealTermination(false,true),120);assert.equal(model.idealTermination(false,false),Infinity);
+ assert.equal(api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).nextIncomplete,"parallel");
+ assert.deepEqual(model.idealLoads("parallel",true),{current:4,a:12,b:12});assert.deepEqual(model.idealLoads("parallel",false),{current:2,a:12,b:0});assert.deepEqual(model.idealLoads("series",true),{current:1,a:6,b:6});assert.deepEqual(model.idealLoads("series",false),{current:0,a:0,b:0});assert.equal(model.idealVoltageDrop(0,true).drop,0);assert.equal(model.idealVoltageDrop(3,true).drop,4);assert.equal(model.idealVoltageDrop(3,false).drop,0);
+ for(const [system,ids] of Object.entries({"engine":["air","turbo","charge-air-cooler","intake","injector","piston","crank","camshaft","rocker","intake-valve","exhaust-valve","cooling","oil","exhaust"],"aftertreatment":["engineout","egt1","egt-dpf-in","egt-dpf-out","egt-scr-out","doc","dpf","def","scr","nox","egt2","outlet"],"transmission":["bell","input","counter","main","collar","output","oil"],"differential":["housing","hog","driveshaft","pinion","ring","carrier","spider","axles","bearings"]}))for(const id of ids){const check=model.componentCheck(system,id);assert.ok(check&&check.question&&check.answers[check.correct]===check.explanation,system+"/"+id);}
+ assert.equal(model.componentCheck("engine","unknown"),null);
+ for(const id of ["basic","parallel","voltage","resistance","drop","isolate","engine","aftertreatment","transmission","differential","axlePractice"]){const steps=model.visualGuide(id);assert.equal(steps.length,3,id);for(const step of steps)assert.ok(step.length<=65,id+" instruction too long");}
+ assert.match(model.visualGuide("resistance").join(" "),/verify de-energized/);assert.match(model.visualGuide("isolate").join(" "),/Power down/);
+ assert.deepEqual(model.visualGuide("unknown"),[]);
+ assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
+ for(const item of [...model.network,...Object.values(model.scenarios)])assert.ok(item.answers[item.correct]);
+ for(const p of ["academy-j1939.html","aftertreatment-trainer.html"])assert.match(await readFile(new URL("../"+p,import.meta.url),"utf8"),/academy-activities\.js/);
 }

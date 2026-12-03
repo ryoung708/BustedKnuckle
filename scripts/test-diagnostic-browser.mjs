@@ -16,6 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 if(process.env.IRONKNUCKLE_PREVIEW_ROOT){
+ for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js","/js/academy-activities.js","/academy-j1939.html","/aftertreatment-trainer.html"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
  for(const path of ["/backend/entitlement-contract.js","/backups/","/supabase/MIGRATION_HISTORY_RECONCILIATION.md","/docs/product-roadmap.md","/package.json","/scripts/test-diagnostic-browser.mjs","/.git/config"]){
   const response=await fetch(origin+path);assert.equal(response.status,404,"Development-only path must not be served: "+path);
  }
@@ -64,8 +65,8 @@ try{
    assert.equal(await logo.getAttribute("src"),"ironknuckle-logo.jpeg");
    assert.match(await page.locator(".ik-brand-promise h1").innerText(),/^Learn\. Diagnose\. Repair\.$/i);
    const links=page.locator(".home-tools-grid a");
-   assert.equal(await links.count(),6);
-   for(const path of ["diagnostics.html","wiringhound.html","case-vault.html","learning.html","technical-library.html","chassis-lab.html"]){
+   assert.equal(await links.count(),5);
+   for(const path of ["diagnostics.html","wiringhound.html","case-vault.html","learning.html","technical-library.html"]){
     const link=links.filter({has:page.locator('[class$="-title"]')}).and(page.locator('a[href="./'+path+'"]'));
     assert.equal(await link.count(),1);
     await link.scrollIntoViewIfNeeded();
@@ -791,22 +792,27 @@ try{
    const record3d=req=>{if(req.url().includes("/three@0.161.0/"))academy3dRequests.push(req.url());};
    page.on("request",record3d);
    await page.goto(origin+"/learning.html?lesson=basic");
-   await title("#benchReading",/^12\.60 V$/);
+   assert.equal(await page.locator("#learningBench").isVisible(),false);
+   await title("#lessonPanel h2",/basic circuit/i);
    assert.equal(academy3dRequests.length,0,"Electrical lesson eagerly loads 3D code");
    // Exercise the real model on desktop and explicit CDN failure handling on other profiles.
    if(name==="desktop"){
     await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(repositoryRoot,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
    }
-   await page.locator('[data-system="differential"]').click();
+   await page.goto(origin+"/learning.html?system=differential");
+   await title("#moduleTitle",/How differential torque reaches the wheels/);
+   assert.equal(await page.locator("#diff3dStage").count(),0);
+   assert.equal(academy3dRequests.length,0);
+   await page.goto(origin+"/learning.html?view=practice&system=differential");
    await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
    assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
    if(name==="desktop"){
     await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
     await page.locator('[data-diff-mode="left"]').click();
     await title("#diffStatus",/LEFT TURN/);
-    await page.locator('[data-system="engine"]').click();
+    await page.goto(origin+"/learning.html?system=engine");
     assert.equal(await page.locator("#diff3dStage").count(),0);
-    await page.locator('[data-system="differential"]').click();
+    await page.goto(origin+"/learning.html?view=practice&system=differential");
     await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
     assert.equal(await page.locator("#diff3dStage canvas").count(),1);
    }else{
@@ -817,49 +823,105 @@ try{
    await title("#learningHeroTitle",/Follow the exhaust/i);
    assert.equal(await page.locator('[data-system="aftertreatment"]').getAttribute("aria-pressed"),"true");
    await page.goto(origin+"/learning.html");
+   assert.equal(await page.locator(".academy-entry").count(),3);
+   for(const selector of [".system-nav",".ik-academy-progress","#lessonPanel","#learningBench","#moduleExplorer"])assert.equal(await page.locator(selector).isVisible(),false,selector+" leaked onto Academy home");
+   await screen("academy-home",".academy-hub");
+   await page.locator('.academy-hub a[href="./learning.html?view=subjects"]').click();
+   await title(".curriculum-heading",/Learning Center/);
+   await page.locator('[data-system="electrical"]').click();
+   await page.waitForURL("**/learning.html?system=electrical");
+   await page.locator("#lessonList .choice").first().waitFor({state:"visible"});
+   assert.ok(await page.locator("#lessonList").isVisible());
+   assert.equal(await page.locator("#lessonPanel").isVisible(),false);
+   await page.locator("#lessonList .choice").first().click();
+   await title("#lessonPanel h2",/basic circuit/i);
+   assert.equal(await page.locator("#lessonList").isVisible(),false);
+   await page.getByRole("button",{name:"Close switch"}).click();
+   assert.match(await page.locator("#learningLessonDiagram svg").getAttribute("aria-label"),/Closed switch/);
+   await page.getByRole("button",{name:"Open switch"}).click();
+   await page.getByRole("link",{name:"Next lesson →"}).click();
+   await title("#lessonPanel h2",/Series vs. parallel/);
+   await title(".academy-lesson-position",/^LESSON 02 \/ 06$/);
+   await title("#lessonSourceCurrent",/^4\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^2\.00 A$/);await page.locator("#lessonTopology").selectOption("series");await title("#lessonSourceCurrent",/^0\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^1\.00 A$/);
+   await page.goto(origin+"/learning.html?lesson=drop");await page.locator("#lessonConnection").selectOption("3");await title("#lessonDropVoltage",/^4\.00 V$/);await page.locator("#lessonLoadToggle").click();await title("#lessonDropVoltage",/^0\.00 V$/);
+   await page.goto(origin+"/learning.html?system=aftertreatment");await page.locator('#componentList [data-part="dpf"]').click();await title("#checkQuestion",/DPF primarily collect/);
+   assert.equal(await page.locator("#academySystemGuide li").count(),3);
+   const componentDetails=page.locator("#componentPanel .academy-component-details");assert.equal(await componentDetails.evaluate(el=>el.open),false);await componentDetails.locator("summary").click();assert.ok(await componentDetails.locator(".component-facts").isVisible());
+   await page.goto(origin+"/learning.html");
    await page.locator(".ik-workshop-launch").click();
-   assert.equal(new URL(page.url()).pathname,"/virtual-workshop.html");
    await title("h1",/^Virtual Workshop$/);
    const bays=page.locator(".ik-workshop-bay");
-   assert.equal(await bays.count(),10);
-   for(const bay of await bays.all()){
-    const bounds=await bay.boundingBox();
-    assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1);
-   }
-   await screen("virtual-workshop-mechanical",".ik-workshop-grid >> nth=0");
-   await screen("virtual-workshop-electrical",".ik-workshop-grid >> nth=1");
+   assert.equal(await bays.count(),8);
+   assert.equal(await page.locator(".academy-bay-group").count(),6);
+   assert.equal(await bays.first().isVisible(),false);
+   await screen("virtual-workshop",".academy-bays");
+   await page.getByText("Drivetrain bay",{exact:true}).click();
    await bays.filter({has:page.getByRole("heading",{name:"Differential",exact:true})}).click();
+   await page.waitForURL("**/learning.html?view=practice&system=differential#moduleExplorer");
+   await page.locator('body[data-academy-view="practice"][data-academy-ready="true"] #learningHeroTitle').waitFor({state:"visible"});
    await title("#learningHeroTitle",/See how the axle turns/i);
-   assert.equal(await page.locator('[data-system="differential"]').getAttribute("aria-pressed"),"true");
    assert.ok(await page.locator("#moduleExplorer").isVisible());
+   assert.equal(await page.locator(".system-nav").isVisible(),false);
    await page.goto(origin+"/virtual-workshop.html");
+   await page.getByText("Electrical bay",{exact:true}).click();
    await page.locator('.ik-workshop-bay[href="./learning.html?system=electrical#learningBench"]').click();
+   await page.waitForURL("**/learning.html?system=electrical#learningBench");
+   await page.locator('body[data-academy-view="meter"][data-academy-ready="true"] #benchReading').waitFor({state:"visible"});
    await title("#benchReading",/^12\.60 V$/);
-   assert.equal(new URL(page.url()).hash,"#learningBench");
-   await page.goto(origin+"/virtual-workshop.html");
+   assert.equal(await page.locator("#lessonPanel").isVisible(),false);
+   await page.goto(origin+"/academy-challenges.html");
+   assert.equal(await page.locator(".ik-workshop-bay").count(),2);
    await page.locator('.ik-workshop-bay[href="./diesel-engine-arena.html"]').click();
    await title("h1",/Cranks but will not start/i);
-   await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"WORKSHOP",exact:true}).click();
-   await title("h1",/^Virtual Workshop$/);
+   await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"CHALLENGES",exact:true}).click();
+   await title("h1",/^Diagnostic Challenges$/);
+   await page.goto(origin+"/academy-j1939.html");
+   await title("#networkQuestion",/60 Ω/);
+   await page.locator(".academy-wave-demo summary").click();await page.locator("#networkWaveShort").click();await title("#networkWaveExplanation",/differential signaling can collapse/);await page.locator("#networkWaveNormal").click();
+   await title("#networkTermReading",/^60 Ω$/);await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await page.locator("#networkTermB").click();await title("#networkTermReading",/^OL$/);
+   await page.locator("#networkAnswers button").nth(1).click();
+   await title("#networkFeedback",/^Not quite/);
+   await page.locator("#networkAnswers button").first().click();
+   await title("#networkFeedback",/^Correct/);
+   await page.locator("#networkNext").click();
+   await title("#networkPosition",/02 \/ 03/);
+   await page.goto(origin+"/aftertreatment-trainer.html");
+   const trainingNav=page.getByRole("navigation",{name:"Workspace navigation"});assert.deepEqual(await trainingNav.locator("a").allTextContents(),["ACADEMY","WORKSHOP"]);
+   await page.locator("#afterAnswers button").first().click();
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterBaseline").click();await page.locator("#afterLoad").click();
+   assert.equal(await page.locator("#afterStageInterpret").getAttribute("aria-current"),"step");await title("#afterLoadState",/^OBSERVED$/);
+   await page.locator("#afterAnswers button").nth(1).click();
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterAnswers button").first().click();await page.locator("#afterVerify").click();
+   await title("#afterVerified",/Exercise verified/);
+   assert.equal(await page.locator(".academy-stage-done").count(),3);
+   await screen("aftertreatment-evidence",".academy-evidence-grid");
+   await page.locator("#afterScenario").selectOption("sensor");
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.goto(origin+"/learning.html?view=progress");
+   await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
+   await title("#academyLightingProgress",/^1 \/ 8$/);
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
    await page.reload();
-   await title("#academyProgressText",/^0 of 6/);
+   assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 6/);
    await page.locator('#lessonPanel [data-a="1"]').click();
-   await title("#academyProgressText",/^0 of 6/);
+   assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 6/);
    await page.locator('#lessonPanel [data-a="0"]').click();
-   await title("#academyProgressText",/^1 of 6/);
+   assert.match(await page.locator("#academyProgressText").textContent(),/^1 of 6/);
    await page.locator('#lessonPanel [data-a="0"]').click();
-   await title("#academyProgressText",/^1 of 6/);
+   assert.match(await page.locator("#academyProgressText").textContent(),/^1 of 6/);
    await page.goto(origin+"/learning.html?lesson=drop");
-   await page.reload();
+   await page.goto(origin+"/learning.html?view=progress");
+   await title("#academyProgressText",/^1 of 6/);
+   assert.equal(await page.locator("#academyNextIncomplete").getAttribute("href"),"./learning.html?lesson=parallel");
+   await screen("academy-progress",".ik-academy-progress");
    await page.locator("#academyResume").click();
    await title("#lessonPanel h2",/Voltage drop/i);
-   await title("#academyProgressText",/^1 of 6/);
-   await screen("academy-progress",".ik-academy-progress");
-   // Learning Center: actual responsive schematic and shared probe model.
-   await page.goto(origin+"/learning.html");
+   // Meter bay: actual responsive schematic and shared probe model.
+   await page.goto(origin+"/learning.html?view=meter");
    await title("#benchReading",/^12\.60 V$/);
    if(name==="mobile"){
     for(const width of [320,375,390,430]){
@@ -878,7 +940,7 @@ try{
      }
     }
     await page.setViewportSize(viewport);
-    await page.locator('a[href="#learningBench"]').click();
+    await page.locator("#learningBench").scrollIntoViewIfNeeded();
     await page.evaluate(()=>{const e=document.querySelector(".bench-workspace");window.scrollTo(0,window.scrollY+e.getBoundingClientRect().top+130);});
     await page.waitForFunction(()=>{const m=document.querySelector(".bench-meter").getBoundingClientRect();return m.top>=0&&m.top<=10;});
     await page.screenshot({path:"browser-evidence/mobile-learning-meter-sticky.png"});
@@ -913,15 +975,19 @@ try{
    await title("#benchRedPosition",/^Red: A$/);
    await title("#benchBlackPosition",/^Black: I$/);
    await screen("learning-meter",".bench-meter");
+   await page.goto(origin+"/learning.html?lesson=basic");
    const details=page.locator(".ik-learning-details");
-   assert.equal(await details.evaluate(el=>el.open),name!=="mobile");
+   assert.equal(await details.evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#academyLessonGuide li").count(),3);
+   assert.ok(await page.locator("#lessonPanel .tip").isVisible());
    await details.locator("summary").click();
-   assert.equal(await details.evaluate(el=>el.open),name==="mobile");
+   assert.equal(await details.evaluate(el=>el.open),true);
    const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
    await lessonExpand.click();
    assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
    await page.locator(".ik-expand-close").click();
    assert.equal(await lessonExpand.getAttribute("aria-expanded"),"false");
+   await page.goto(origin+"/learning.html?view=meter");
    const benchExpand=page.locator('[data-ik-expand="learningBenchSurface"]');
    await benchExpand.click();
    assert.equal(await page.locator("#learningBenchSurface").getAttribute("aria-modal"),"true");
@@ -946,8 +1012,7 @@ try{
     }
    }
    // Diesel Arena: evidence, interpretation and repair verification gates.
-   await page.goto(origin+"/learning.html");
-   await page.locator(".ik-workshop-launch").click();
+   await page.goto(origin+"/academy-challenges.html");
    await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
    assert.equal(await page.locator("#interpret").isVisible(),false);
    await page.locator("#pump").click();

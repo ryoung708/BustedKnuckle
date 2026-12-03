@@ -308,8 +308,9 @@ try {
       "Learning Center system tab is missing: " + system);
   }
   assert.match(learning, /document\.querySelectorAll\("\[data-system\]"\)/);
-  assert.match(learning, /tabs\.forEach\(t=>t\.addEventListener\("click"/,
-    "Learning Center system tabs must have click handlers");
+  for(const system of ["electrical","engine","aftertreatment","transmission","differential","summary"]){
+    assert.ok(learningHtml.includes('data-system="'+system+'" href="./learning.html?system='+system+'"'),"Subject must have a native destination: "+system);
+  }
   assert.match(learning, /function renderModule\(key\)/);
   assert.match(learning, /wireDrivelineControls\(key\)/,
     "Newly rendered drivetrain controls must be wired after rendering");
