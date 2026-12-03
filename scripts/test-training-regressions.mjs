@@ -214,3 +214,24 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const exercise=new Function(handler+';let activeProbe="red",probeRed="battery",probeBlack="negative",updates=0;function benchModel(){updates++}placeBenchProbe("load");activeProbe="black";placeBenchProbe("ground");return {probeRed,probeBlack,updates}');
  assert.deepEqual(exercise(),{probeRed:"load",probeBlack:"ground",updates:2});
 }
+
+
+// Shared mobile layer and in-place expansion: one surface/one model, with
+// the same stylesheet across diagnostic and training workspaces.
+{
+ const mobilePages=["learning.html","engine-3d.html","manual-10-speed.html","amt-transmission.html","diagnostics.html","wiringhound.html","chassis-lab.html","diagnostic-challenge.html","j1939-trainer.html","case-vault.html","technical-library.html","oem-specification-assistant.html","diesel-engine-arena.html"];
+ for(const filename of mobilePages){
+  const html=await readFile(new URL("../"+filename,import.meta.url),"utf8");
+  assert.equal((html.match(/href="\.\/css\/mobile-workspace\.css"/g)||[]).length,1,"Missing or duplicate shared mobile layer: "+filename);
+  const expand=[...html.matchAll(/data-ik-expand="([^"]+)"/g)].map(m=>m[1]);
+  for(const id of expand)assert.ok(html.includes('id="'+id+'"'),"Missing expansion target: "+filename+" "+id);
+  if(expand.length)assert.ok(html.includes('src="./js/expanded-training-view.js"'),"Missing expansion controller: "+filename);
+ }
+ const expansion=await readFile(new URL("../js/expanded-training-view.js",import.meta.url),"utf8");
+ assert.doesNotThrow(()=>new Script(expansion));
+ assert.doesNotMatch(expansion,/\.cloneNode\(|\.requestFullscreen\(/,"Expanded view must retain the actual live model and support mobile Safari");
+ assert.match(expansion,/event\.key==="Escape"/);
+ assert.match(expansion,/target\.setAttribute\("aria-modal","true"\)/);
+ assert.match(learningPage,/class="ik-learning-details"/);
+ assert.match(learningPage,/id="benchSafetyHint"/);
+}
