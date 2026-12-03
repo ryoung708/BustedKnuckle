@@ -15,7 +15,6 @@ body.ik-expanded-open{overflow:hidden}
 .ik-learning-details{margin:10px 0;border:1px solid var(--line,#354250);border-radius:8px;padding:0 9px}
 .ik-learning-details>summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:750;color:var(--text,#f1f4f7)}
 .ik-learning-details>.facts{margin:0 0 9px}
-@media(min-width:721px){.ik-learning-details:not([open])>.facts{display:grid}}
 @media(max-width:720px){
  html{-webkit-text-size-adjust:100%}
  .ik-trainer-page .wrap{padding:10px 10px 28px}
