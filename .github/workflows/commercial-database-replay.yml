@@ -5,11 +5,13 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
+      - 'scripts/test-commercial-account-isolation.mjs'
       - '.github/workflows/commercial-database-replay.yml'
   push:
     branches: [main]
     paths:
       - 'supabase/**'
+      - 'scripts/test-commercial-account-isolation.mjs'
       - '.github/workflows/commercial-database-replay.yml'
 
 permissions:
@@ -39,6 +41,12 @@ jobs:
         run: supabase start
       - name: Verify replayed database schema
         run: supabase test db
+      - name: Set up Node.js for API acceptance
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify independent customer accounts via local APIs
+        run: supabase status -o json | node scripts/test-commercial-account-isolation.mjs
       - name: Stop disposable stack
         if: always()
         run: supabase stop
