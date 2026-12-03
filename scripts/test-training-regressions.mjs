@@ -108,7 +108,7 @@ const academyElectrical = await readFile(new URL("../js/academy-electrical.js", 
 const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
 const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
 const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
-const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-paths.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-component-visuals.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-paths.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
 let priorScript = -1;
 for (const src of academyScriptOrder) {
  const marker = 'src="'+src+'"';
@@ -459,6 +459,14 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const destinations=new Set();
  for(const track of model.tracks){assert.ok(track.levels.foundation.length);assert.ok(track.levels.intermediate.length);for(const activities of Object.values(track.levels))for(const [title,desc,url] of activities){assert.ok(title&&desc);assert.ok(!destinations.has(url),"Duplicate path destination "+url);destinations.add(url);assert.ok((await readFile(new URL("../"+url.split(/[?#]/)[0].replace(/^\.\//,""),import.meta.url),"utf8")).length>100);}}
  assert.ok((await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8")).includes('"js/academy-paths.js"'));
+}
+
+// Component cutaways have distinct state visuals and explicit conceptual scope.
+{
+ const w={};new Function("window",await readFile(new URL("../js/academy-component-visuals.js",import.meta.url),"utf8"))(w);const model=w.IronKnuckleComponentVisuals;
+ assert.equal(model.models.length,6);assert.equal(model.get("engine","unknown"),null);
+ for(const item of model.models){assert.equal(model.get(item.system,item.id),item);assert.equal(item.states.length,2);assert.equal(item.parts.length,3);const a=model.diagram(item,0),b=model.diagram(item,1);assert.match(a,/role="img"/);assert.notEqual(a,b);assert.ok(item.states.every(s=>s.action&&s.result));assert.throws(()=>model.diagram(item,2),RangeError)}
+ assert.ok((await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8")).includes('"js/academy-component-visuals.js"'));
 }
 
 // Identical symptoms have distinct independent evidence; verification requires collection and correct interpretation.

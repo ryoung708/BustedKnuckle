@@ -39,6 +39,7 @@ const files=Object.freeze([
   "js/academy-paths.js",
   "js/academy-activities.js",
   "js/academy-live-data.js",
+  "js/academy-component-visuals.js",
   "js/academy-progress.js",
   "js/academy-system-explorer.js",
   "js/app.js",
