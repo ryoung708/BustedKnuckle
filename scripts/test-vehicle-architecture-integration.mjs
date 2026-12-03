@@ -53,3 +53,10 @@ console.log("Vehicle architecture DCC/WiringHound integration checks passed.");
 
 assert.match(panel, /Published architecture candidates — confirm exact build applicability/);
 assert.doesNotMatch(panel, /Checking exact vehicle applicability/);
+
+// Both knowledge workspaces must use the same pinned browser client.
+for(const page of ["technical-library.html","oem-specification-assistant.html"]){
+ const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
+ assert.match(html,/import \{ supabase as client \} from "\.\/js\/supabase-client\.js"/);
+ assert.doesNotMatch(html,/createClient\(|sb_publishable_|esm\.sh\/@supabase/);
+}

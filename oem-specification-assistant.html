@@ -34,8 +34,7 @@ input,select,textarea{width:100%;min-height:42px;padding:10px 11px;background:#0
 <section class="panel"><div class="panel-head"><div class="panel-title">5 · My specification records</div><button id="refreshRecords" class="btn">Refresh</button></div><div id="records"><p class="muted">Saved candidates and approved records will appear here.</p></div></section>
 </div></div>
 <script type="module">
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.81.1";
-const client=createClient("https://wpxvaqmzxhxlrutklypm.supabase.co","sb_publishable_8Dhvi0M8P31FLB9kH5-RiA_5qyq9A0O");
+import { supabase as client } from "./js/supabase-client.js";
 const $=id=>document.getElementById(id);let user=null,docs=[],matchedDocs=[];
 const officialDomains={"mack":["macktrucks.com"],"volvo":["volvotrucks.us","volvotrucks.com"],"cummins":["cummins.com","quickserve.cummins.com"],"detroit diesel":["detroitdiesel.com","dtnaconnect.com"],"freightliner":["dtnaconnect.com","freightliner.com"],"international":["internationaltrucks.com","oncommandconnection.com"],"kenworth":["kenworth.com","paccar.com"],"peterbilt":["peterbilt.com","paccar.com"],"western star":["dtnaconnect.com","westernstartrucks.com"]};
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}function status(id,msg,kind=""){const e=$(id);e.textContent=msg;e.className="status"+(kind?" "+kind:"");}function val(id){return $(id).value.trim();}
