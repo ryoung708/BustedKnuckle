@@ -298,3 +298,26 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(css,/--ik-brand-accent:#ffbd69/);
  assert.doesNotMatch(homepage,/data-ik-workspace=/,"Do not opt the approved homepage into interior styling");
 }
+
+
+// Academy progress is an honest count of distinct correct quick checks.
+{
+ const source=await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8");
+ const win={};new Function("window",source)(win);
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const create=win.IronKnuckleAcademyProgress.createProgress;
+ const p=create(storage,["basic","voltage","drop"]);
+ assert.equal(p.count,0);assert.equal(p.last,null);
+ assert.equal(p.answer("basic",false),false);assert.equal(p.count,0);
+ assert.equal(p.answer("unknown",true),false);
+ p.visit("voltage");assert.equal(p.count,0);
+ p.answer("voltage",true);p.answer("voltage",true);assert.equal(p.count,1);
+ const resumed=create(storage,["basic","voltage","drop"]);
+ assert.equal(resumed.last,"voltage");assert.equal(resumed.count,1);
+ assert.equal(resumed.has("voltage"),true);
+ assert.equal(create(storage,["basic"]).count,0);
+ const unavailable=create(undefined,["basic"]);
+ assert.equal(unavailable.visit("basic"),false);assert.equal(unavailable.answer("basic",true),false);assert.equal(unavailable.count,1);
+ assert.match(learningPage,/Practice only — not certification/);
+ assert.match(learningPage,/id="academyResume"/);
+}
