@@ -98,7 +98,24 @@ const missingChallenge = [...challengeRefs].filter(id => !challengeIds.has(id));
 assert.deepEqual(missingChallenge, [], "Build-a-Fault references missing element IDs: " + missingChallenge.join(", "));
 
 // The Learning Center must load and use the exact tested four-stroke helper.
-const learningPage = await readFile(new URL("../learning.html", import.meta.url), "utf8");
+const academyHtml = await readFile(new URL("../learning.html", import.meta.url), "utf8");
+const academyElectrical = await readFile(new URL("../js/academy-electrical.js", import.meta.url), "utf8");
+const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
+const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
+const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+let priorScript = -1;
+for (const src of academyScriptOrder) {
+ const marker = 'src="'+src+'"';
+ assert.equal(academyHtml.split(marker).length,2,"Missing or duplicate Academy script: "+src);
+ const at=academyHtml.indexOf(marker);
+ assert.ok(at>priorScript,"Incorrect Academy script order: "+src);
+ priorScript=at;
+}
+assert.match(academyHtml, /<script type="module" src="\.\/js\/academy-differential-3d\.js"><\/script>/);
+for (const src of ["academy-electrical","academy-system-explorer"]) assert.ok(academyHtml.includes('<script src="./js/'+src+'.js"></script>'),"Classic script execution must be preserved: "+src);
+assert.doesNotThrow(()=>new Script(academyElectrical));
+assert.doesNotThrow(()=>new Script(academyExplorer));
 assert.match(learningPage, /<script src=["']\.\/js\/engine-cycle\.js["']><\/script>/);
 assert.match(learningPage, /window\.IronKnuckleEngineCycle\.getValveState\(cycleDegrees\)/);
 
@@ -347,7 +364,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 
 // The Academy requests pinned 3D dependencies only on differential entry.
 {
- const module=learningPage.split('<script type="module">').at(-1).split("</script>")[0];
+ const module=academyDifferential;
  assert.doesNotThrow(()=>new Script(module));
  assert.doesNotMatch(module,/^\s*import\s+(?:\*|\{)/m);
  assert.match(module,/import\("https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.161\.0\/build\/three\.module\.js"\)/);
