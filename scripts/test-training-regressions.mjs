@@ -235,3 +235,43 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(learningPage,/class="ik-learning-details"/);
  assert.match(learningPage,/id="benchSafetyHint"/);
 }
+
+
+// The touch controls use the original model's node identities and do not
+// maintain a second meter state. Exercise the actual helper with a tiny DOM stub.
+{
+ const source=await readFile(new URL("../js/touch-probes.js",import.meta.url),"utf8");
+ const make=tag=>({tag,children:[],attrs:{},value:"",append(...nodes){this.children.push(...nodes)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
+ const root=make("div"),win={},doc={getElementById:id=>id==="touchProbePoints"?root:null,createElement:make};
+ new Function("window","document",source)(win,doc);
+ const state={red:"battery",black:"negative"},calls=[];
+ const control=win.IronKnuckleTouchProbes({container:"touchProbePoints",names:{battery:"Battery positive",negative:"Battery negative",load:"Load"},read:()=>state,place:(lead,point)=>{calls.push([lead,point]);state[lead]=point}});
+ const red=root.children[0].children[0],black=root.children[1].children[0];
+ assert.equal(red.children.length,3);assert.equal(black.children.length,3);
+ control.sync();assert.equal(red.value,"battery");assert.equal(black.value,"negative");
+ red.value="load";red.change();assert.deepEqual(calls,[["red","load"]]);
+ state.black="battery";control.sync();assert.equal(black.value,"battery");
+ for(const file of ["chassis-lab.html","diagnostic-challenge.html","j1939-trainer.html"]){
+  const html=await readFile(new URL("../"+file,import.meta.url),"utf8");
+  assert.match(html,/id="touchProbePoints"/);
+  assert.match(html,/IronKnuckleTouchProbes\(/);
+  assert.match(html,/touchProbes\.sync\(\)/);
+ }
+}
+
+
+// J1939 reference is 0 V, not 1 V. Check actual solver numerics against
+// independent closed-form bounds and disconnected-path behavior.
+{
+ const src=j1939Script.slice(j1939Script.indexOf("function solveResistance("),j1939Script.indexOf("function measuredResistance("));
+ const makeSolver=new Function("s","modules","moduleNodes","moduleInputOhms",src+";return solveResistance");
+ const solve=(patch,a,b)=>makeSolver({off:[],fault:"healthy",ecmTermConnected:true,endTermConnected:true,...patch},[0,1,2,3,4,5],[0,1,2,3,4,4],1e7)(a,b);
+ // Center to center: 120.1 Ω and 120.2 Ω in parallel, plus high-impedance inputs.
+ const expected=1/(1/120.1+1/120.2);
+ assert.ok(Math.abs(solve({},2,7)-expected)<0.01);
+ assert.ok(Math.abs(solve({},2,7)-solve({},7,2))<1e-8);
+ assert.ok(Math.abs(solve({endTermConnected:false},2,7)-120.1)<0.02);
+ assert.ok(Math.abs(solve({fault:"shortGround"},2,10)-0.4)<1e-8);
+ assert.equal(solve({off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},2,7),Infinity);
+ assert.ok(Math.abs(solve({fault:"openH",off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},0,2)-0.1)<1e-8);
+}

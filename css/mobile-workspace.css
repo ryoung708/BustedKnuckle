@@ -69,3 +69,22 @@ body.ik-expanded-open{overflow:hidden}
  .ik-auxiliary-page .meter-inline{position:sticky;top:6px;z-index:3}
 }
 @media(max-height:440px){.ik-auxiliary-page .meter-inline{position:static}}
+
+/* Direct probe access for large schematics: same nodes, no precision tapping. */
+.ik-touch-probes{display:none}
+@media(max-width:720px){
+ .ik-touch-probes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+ .ik-touch-probes label{min-width:0;font-size:12px;font-weight:800;line-height:1.35}
+ .ik-touch-probes select{display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;padding:6px 3px;font-size:16px}
+ .ik-touch-red{color:#ff9d93}
+ .ik-touch-black{color:#a6d6f5}
+ .ik-touch-red select{border-color:#b75c55}
+ .ik-touch-black select{border-color:#578db0}
+ .ik-auxiliary-page .ik-training-sticky-meter{position:sticky;top:6px;z-index:3;padding:8px}
+ .ik-auxiliary-page .ik-training-sticky-meter .reading{font-size:26px;margin:2px}
+ .ik-auxiliary-page .meter-inline{gap:6px;padding:8px;flex-wrap:wrap}
+ .ik-auxiliary-page .meter-inline .reading{font-size:24px;min-width:0}
+ .ik-auxiliary-page .meter-inline small{text-align:left;overflow-wrap:anywhere}
+ .ik-auxiliary-page .ik-touch-probes select{scroll-margin-top:128px}
+}
+@media(max-height:440px){.ik-auxiliary-page .ik-training-sticky-meter{position:static}}

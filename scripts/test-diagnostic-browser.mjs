@@ -646,6 +646,33 @@ try{
    assert.equal(await page.locator(".case-fault-row").count(),3);
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   // Dense training schematics: direct mobile selection uses the original meter and nodes.
+   if(name==="mobile"){
+    await page.goto(origin+"/chassis-lab.html");
+    const redPoint=()=>page.getByLabel("Red probe test point",{exact:true});
+    const blackPoint=()=>page.getByLabel("Black probe test point",{exact:true});
+    await redPoint().selectOption("negative");
+    await blackPoint().selectOption("battery");
+    await title("#reading",/^-12\.60 V$/);
+    await page.locator("#schematicTab").click();
+    assert.equal(await redPoint().inputValue(),"negative");
+    await page.locator("#selectRed").click();
+    await page.locator('#schematicPoints [data-point="battery"]').press("Enter");
+    assert.equal(await redPoint().inputValue(),"battery");
+    await page.locator("#resetBtn").click();
+    assert.equal(await blackPoint().inputValue(),"negative");
+    await screen("chassis-probe-selection","#touchProbePoints");
+    await page.goto(origin+"/j1939-trainer.html");
+    await redPoint().selectOption("h3");
+    await blackPoint().selectOption("l3");
+    await title("#reading",/^0\.20 V$/);
+    await page.locator("#key").click();
+    await page.locator("#ohms").click();
+    await title("#reading",/^60\.1 Ω$/);
+    await page.locator("#reset").click();
+    assert.equal(await blackPoint().inputValue(),"gnd");
+    await screen("j1939-probe-selection","#touchProbePoints");
+   }
    // Deterministic training scenario: open tail feed, with correct reasoning first.
    await page.addInitScript(()=>{if(location.pathname.endsWith("/diagnostic-challenge.html"))Math.random=()=>0;});
    await page.goto(origin+"/diagnostic-challenge.html");
@@ -661,7 +688,12 @@ try{
    const answer=page.locator('#answers button[data-f="openTail"]');
    await answer.click();
    assert.equal(await page.locator("#interpretStage").isVisible(),false);
-   const probe=async(label)=>{await page.getByRole("button",{name:label,exact:true}).press("Enter");};
+   const probe=async(label)=>{
+    if(name==="mobile"){
+     const lead=await page.locator("#red").evaluate(el=>el.classList.contains("active"))?"Red":"Black";
+     await page.getByLabel(lead+" probe test point",{exact:true}).selectOption({label});
+    }else await page.getByRole("button",{name:label,exact:true}).press("Enter");
+   };
    await page.locator("#red").click();
    await probe("Tail switch output");
    await page.locator("#recordReading").click();
