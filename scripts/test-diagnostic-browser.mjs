@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 if(process.env.IRONKNUCKLE_PREVIEW_ROOT){
- for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js","/js/academy-activities.js","/js/academy-component-visuals.js","/academy-j1939.html","/aftertreatment-trainer.html","/live-data-lab.html","/js/academy-live-data.js"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
+ for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js","/js/academy-activities.js","/js/academy-component-visuals.js","/academy-j1939.html","/aftertreatment-trainer.html","/academy-multi-fault.html","/js/academy-multi-fault.js","/live-data-lab.html","/js/academy-live-data.js"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
  for(const path of ["/backend/entitlement-contract.js","/backups/","/supabase/MIGRATION_HISTORY_RECONCILIATION.md","/docs/product-roadmap.md","/package.json","/scripts/test-diagnostic-browser.mjs","/.git/config"]){
   const response=await fetch(origin+path);assert.equal(response.status,404,"Development-only path must not be served: "+path);
  }
@@ -91,7 +91,8 @@ try{
    for(const path of ["diagnostics.html","wiringhound.html"]){
     await page.goto(origin+"/"+path);
     const nav=page.getByRole("navigation",{name:"Workspace navigation"});
-    assert.equal(await nav.locator("a").count(),path==="diagnostics.html"?3:4);
+    assert.equal(await nav.locator("a").count(),3);
+    assert.equal(await nav.locator('a[href="./learning.html?lesson=drop"]').count(),0,"Training belongs at the relevant test, not in workspace navigation");
     assert.equal(await page.locator("header .ik-nav-menu").count(),0);
     for(const link of await nav.locator("a").all()){
      assert.ok(await link.isVisible());
@@ -881,7 +882,8 @@ try{
    assert.equal(await page.locator("#lessonPanel").isVisible(),false);
    await page.goto(origin+"/live-data-lab.html");await title("h1",/^Live Data Lab$/);assert.equal(await page.locator("#liveTests button").first().isEnabled(),false);await page.locator("#liveNext").click();await title("#liveSample",/^1 \/ 6/);await page.locator("#liveCapture").click();await title("#liveActualValue",/^85 bar$/);await page.locator("#liveTests button").first().click();assert.equal(await page.locator("#liveAnswers button").first().isEnabled(),false);await page.locator("#liveTests button").nth(1).click();await page.locator("#liveAnswers button").nth(1).click();assert.equal(await page.locator("#liveVerify").isEnabled(),false);await page.locator("#liveAnswers button").first().click();await page.locator("#liveVerify").click();await title("#liveResult",/Exercise verified/);await page.locator("#liveNextCase").click();assert.equal(await page.locator("#liveVerify").isEnabled(),false);await page.locator("#liveCapture").click();await title("#liveActualValue",/^85 bar$/);await page.locator("#liveTests button").first().click();await page.locator("#liveTests button").nth(1).click();await page.locator("#liveAnswers button").first().click();assert.equal(await page.locator("#liveVerify").isEnabled(),false);await page.locator("#liveAnswers button").nth(1).click();await page.locator("#liveVerify").click();await title("#liveResult",/Exercise verified/);await page.locator("#liveFamily").selectOption("dpf");await title("#liveSample",/^0 \/ 6/);
    await page.goto(origin+"/academy-challenges.html");
-   assert.equal(await page.locator(".ik-workshop-bay").count(),2);
+   assert.equal(await page.locator(".ik-workshop-bay").count(),3);
+   await page.locator('.ik-workshop-bay[href="./academy-multi-fault.html"]').click();await page.waitForURL("**/academy-multi-fault.html");await title("h1",/^Multi-fault challenge$/);await page.locator("#mfNext").click();await page.locator("#mfNext").click();await title("#mfCase",/^Case 3 of 3$/);assert.equal(await page.locator("#mfActions button").first().isEnabled(),false);for(const test of await page.locator("#mfTests button").all())await test.click();await page.locator("#mfActions button").nth(1).click();await title("#mfResult",/Restore the demonstrated shared supply/);await page.locator("#mfActions button").first().click();assert.equal(await page.locator("#mfActions button").first().isEnabled(),false);await page.locator("#mfRetest").click();await title("#mfTail",/^OFF$/);await title("#mfBrake",/^ON$/);assert.equal(await page.locator("#mfActions button").nth(1).isEnabled(),false);for(const test of await page.locator("#mfTests button").all())await test.click();await page.locator("#mfActions button").nth(1).click();await page.locator("#mfRetest").click();await title("#mfResult",/^Case verified/);await title("#mfTail",/^ON$/);await page.locator("#mfReset").click();await title("#mfTail",/^OFF$/);await page.goto(origin+"/academy-challenges.html");
    await page.locator('.ik-workshop-bay[href="./diesel-engine-arena.html"]').click();
    await title("h1",/Cranks but will not start/i);
    await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"CHALLENGES",exact:true}).click();

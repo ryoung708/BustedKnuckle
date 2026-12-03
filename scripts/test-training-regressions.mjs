@@ -357,15 +357,15 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
  const destinations=html=>[...html.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
  const practice=destinations(workshop),cases=destinations(challenges);
- assert.equal(practice.length,9);assert.equal(cases.length,2);
- assert.equal(new Set([...practice,...cases]).size,11);
+ assert.equal(practice.length,9);assert.equal(cases.length,3);
+ assert.equal(new Set([...practice,...cases]).size,12);
  assert.doesNotMatch(workshop,/system=aftertreatment/,"Do not duplicate a system lesson as a workshop bay");
  for(const href of [...practice,...cases])assert.ok((await readFile(new URL(href,new URL("../virtual-workshop.html",import.meta.url)),"utf8")).includes("<html"),"Missing destination: "+href);
  for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","aftertreatment-trainer.html"]){
   const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
   assert.match(html,/<a class="back" href="\.\/learning\.html">ACADEMY<\/a><a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
  }
- for(const page of ["diesel-engine-arena.html","diagnostic-challenge.html"]){
+ for(const page of ["diesel-engine-arena.html","diagnostic-challenge.html","academy-multi-fault.html"]){
   assert.match(await readFile(new URL("../"+page,import.meta.url),"utf8"),/<a class="back" href="\.\/academy-challenges\.html">CHALLENGES<\/a>/);
  }
  assert.ok(academyHtml.includes('href="./learning.html?view=subjects"'));
@@ -477,4 +477,17 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(lab.initialFamily("?system=unknown"),"fuel");assert.equal(lab.initialFamily(""),"fuel");
  for(const family of lab.families){assert.equal(family.cases.length,2);assert.deepEqual(family.cases[0].actual,family.cases[1].actual);assert.notEqual(family.cases[0].correct,family.cases[1].correct);
  for(let i=0;i<2;i++){const run=lab.session(family.id,i);assert.equal(run.verify(),false);assert.equal(run.observe(0),false);assert.equal(run.answer(run.scenario.correct),false);while(!run.captured)run.step();assert.equal(run.ready,false);assert.equal(run.observe(0),true);assert.equal(run.observe(0),true);assert.equal(run.ready,false);assert.equal(run.observe(1),true);assert.equal(run.ready,true);assert.equal(run.answer((run.scenario.correct+1)%3),false);assert.equal(run.verify(),false);assert.equal(run.answer(run.scenario.correct),true);assert.equal(run.verify(),true);assert.equal(run.verify(),false);assert.equal(run.verified,true);}}
+}
+
+// Multiple symptoms do not establish the number of failures. Recheck both functions after every correction.
+{
+ const win={};new Function("window",await readFile(new URL("../js/academy-multi-fault.js",import.meta.url),"utf8"))(win);const lab=win.IronKnuckleMultiFault;
+ assert.equal(lab.cases.length,3);assert.throws(()=>lab.session(3),RangeError);
+ const gather=s=>{for(let i=0;i<3;i++)assert.ok(s.observe(i));assert.equal(s.ready,true)};
+ const repair=(s,id)=>{assert.equal(s.repair(id).ok,true);assert.equal(s.evidence.length,0);assert.equal(s.repair(id).ok,false);assert.equal(s.observe(0),null);return s.retest()};
+ for(let i=0;i<3;i++){const s=lab.session(i);assert.deepEqual(s.symptoms(),{tail:false,brake:false});assert.equal(s.retest(),null);assert.equal(s.repair("feed").ok,false);gather(s);
+ if(i===0){assert.equal(s.repair("tail").ok,false);assert.deepEqual(repair(s,"feed"),{tail:true,brake:true})}
+ if(i===1){assert.equal(s.repair("feed").ok,false);assert.deepEqual(repair(s,"tail"),{tail:true,brake:false});assert.equal(s.verified,false);gather(s);assert.deepEqual(repair(s,"brake"),{tail:true,brake:true})}
+ if(i===2){assert.equal(s.repair("tail").ok,false);assert.deepEqual(repair(s,"feed"),{tail:false,brake:true});assert.equal(s.verified,false);assert.equal(s.repair("tail").ok,false);gather(s);assert.deepEqual(repair(s,"tail"),{tail:true,brake:true})}
+ assert.equal(s.verified,true);assert.equal(s.retest(),null);assert.equal(s.repaired,i===0?1:2);}
 }
