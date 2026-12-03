@@ -150,7 +150,7 @@ assert.ok(engine3d.includes("function renderContribution()"), "Cylinder contribu
 assert.ok(engine3d.includes("fault==='intake'"), "A closed intake valve suppresses normal combustion");
 const engineScript = engine3d.split('<script type="module">')[1]?.split("</script>")[0];
 assert.ok(engineScript, "3D engine module script is present");
-const parseableEngineScript = engineScript.replace(/^import .*?;\s*/m, "");
+const parseableEngineScript = engineScript.replace(/^import .*?;\s*/gm, "");
 assert.doesNotThrow(() => new Script(parseableEngineScript), "3D engine module script parses after its import is removed");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.ok(!homepage.includes('href="./engine-3d.html"'), "The 3D engine stays inside the Learning Center, not as a separate homepage card");
@@ -373,4 +373,30 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(module,/controls\.dispose\(\)/);
  assert.match(module,/geometries\.forEach\(g=>g\.dispose\(\)\)/);
  assert.match(module,/document\.hidden\|\|!stage\.getClientRects\(\)\.length/);
+}
+
+
+// Procedural diesel audio: crank timing, selected-cylinder strength and transient shape.
+{
+ const {dieselFireInterval,dieselCylinderStrength,synthesizeDieselPulse}=await import("../js/diesel-combustion-audio.js");
+ assert.equal(dieselFireInterval(600),1/30);
+ assert.equal(dieselFireInterval(1200),1/60);
+ assert.equal(dieselFireInterval(180),1/9);
+ assert.equal(dieselCylinderStrength("injector",3,3),0);
+ assert.equal(dieselCylinderStrength("injector",1,3),1);
+ assert.equal(dieselCylinderStrength("compression",3,3),.35);
+ const rms=a=>Math.sqrt(a.reduce((sum,x)=>sum+x*x,0)/a.length);
+ for(const rate of [44100,48000]){
+  const idle=synthesizeDieselPulse(rate,0),loaded=synthesizeDieselPulse(rate,1),starter=synthesizeDieselPulse(rate,0,true);
+  assert.equal(idle.length,Math.round(rate*.095));
+  assert.ok(idle.every(Number.isFinite));
+  assert.equal(Math.abs(idle[0]),0);assert.equal(Math.abs(idle.at(-1)),0);
+  assert.ok(Math.max(...loaded.map(Math.abs))<1);
+  assert.ok(rms(loaded)>rms(idle));
+  assert.ok(rms(starter)<rms(idle));
+  assert.ok(rms(idle.slice(0,Math.round(rate*.012)))>rms(idle.slice(-Math.round(rate*.012)))*3,"Transient must decay rather than behave as continuous oscillator");
+ }
+ assert.match(engine3d,/createDieselAudio\(new Audio\(\),firingOrder\)/);
+ assert.match(engine3d,/rpm,fault,selected,volume,load/);
+ assert.doesNotMatch(engine3d,/pulse\.type='sawtooth'/);
 }
