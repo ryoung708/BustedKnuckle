@@ -1,32 +1,30 @@
 # Supabase migration history reconciliation
 
-Audit date: 2026-11-26
-Project: `wpxvaqmzxhxlrutklypm`
+Status: partial reconciliation, not a verified fresh-environment rebuild.
 
-## Observed drift
+## Recovered from the authoritative migration ledger
 
-The live migration ledger contains these versions that are absent from the repository migration directory:
+These migration files contain the original recorded SQL, without guessed DDL or no-op replacements:
 
-| Live version | Live migration name | Repository state |
-|---|---|---|
-| 20261103010107 | ironknuckle_private_case_vault | SQL migration file missing |
-| 20261103010129 | ironknuckle_rls_and_index_hardening | SQL migration file missing |
+- `20261103010107_ironknuckle_private_case_vault.sql`
+- `20261103010129_ironknuckle_rls_and_index_hardening.sql`
+- `20261120214946_diagnostic_fault_record_index_and_case_sync.sql`
 
-Two repository files have timestamps that differ from the corresponding live ledger entries:
+Two repository files matched the ledger SQL (ignoring trailing whitespace) and are restored under their recorded versions:
 
-| Live version | Live migration name | Repository filename |
-|---|---|---|
-| 20261117172810 | technical_library_pdf_text_extraction | 20261117183000_technical_library_pdf_text_extraction.sql |
-| 20261118173352 | create_ironknuckle_case_shares | 20261118173500_create_ironknuckle_case_shares.sql |
+- `20261117172810_technical_library_pdf_text_extraction.sql`
+- `20261125181542_bulletin_intelligence.sql`
 
-The repository contains `202611230001_oem_specification_records.sql`, but the live migration ledger does not list an OEM-specification migration even though the table, trigger and policies exist in the live schema. This indicates schema state that is not represented by the migration ledger.
+The historical SQL is retained as recorded, including legacy policy/function definitions. Its presence does not establish that it is safe to apply independently or that current controls are sufficient. Subsequent migrations and staged authorization tests remain necessary.
 
-## Why this is not auto-repaired here
+## Outstanding differences
 
-The two missing baseline migration files cannot safely be replaced with guessed/no-op SQL: they create core private-case and RLS behavior. Renaming ledger versions or marking guessed files as applied would make a fresh environment appear reproducible when it is not.
+- The case-sharing migration is recorded under a different version in the database. The repository version also includes two additional case/owner indexes not present in that recorded SQL. Preserve the existing file until the effective indexes and appropriate corrective migration order have been verified.
+- The OEM specification records migration exists in the repository but not in the recorded database migration ledger. Verify the full effective schema, policies, grants and triggers before deciding how to reconcile.
+- Compare the complete replayed staging schema, policies, grants, functions and storage configuration with the intended production schema. In particular, verify the fault-record update policy, attachment path ownership and privileged service boundary.
+- Never run historical migrations against a production database simply because a filename was recovered. Do not repair or mark ledger entries applied without an independently validated replay and reviewed release plan.
 
-The safe resolution is to recover the exact original SQL for the two baseline migrations, verify the two timestamp-only differences against their live SQL, and determine how the OEM specification schema was applied. Only then should the ledger and filenames be reconciled with Supabase CLI migration repair in a controlled maintenance window.
+## Release gate
 
-## Current work
+Use a disposable local or separately approved staging database. Run the full ordered migration history, compare effective schema and execute the [commercial account isolation acceptance plan](../docs/ironknuckle/commercial-release-acceptance.md) with synthetic accounts. Record results privately. No production migration history or database state was changed during recovery.
 
-The new architecture/security migration is additive and uses a new version after the current ledger. It does not rewrite historical migration entries. This preserves production state while documenting the exact outstanding drift.
