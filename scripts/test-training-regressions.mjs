@@ -321,3 +321,25 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(learningPage,/Practice only — not certification/);
  assert.match(learningPage,/id="academyResume"/);
 }
+
+
+// Virtual Workshop is a catalog of existing models, not a second simulator.
+{
+ const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
+ const destinations=[...workshop.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(destinations.length,10);
+ assert.equal(new Set(destinations).size,10);
+ for(const href of destinations){
+  const url=new URL(href, new URL("../virtual-workshop.html",import.meta.url));
+  assert.ok((await readFile(url,"utf8")).includes("<html"),"Missing Workshop destination: "+href);
+ }
+ for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","diesel-engine-arena.html","diagnostic-challenge.html"]){
+  const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
+  assert.match(html,/<a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
+ }
+ assert.match(learningPage,/class="ik-workshop-launch" href="\.\/virtual-workshop\.html"/);
+ assert.match(workshop,/data-ik-workspace="learning"/);
+ assert.match(workshop,/simulated faults only/i);
+ assert.doesNotMatch(workshop,/<script\b/);
+ assert.doesNotMatch(homepage,/virtual-workshop\.html/);
+}
