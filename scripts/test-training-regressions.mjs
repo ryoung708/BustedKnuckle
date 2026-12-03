@@ -84,8 +84,13 @@ assert.deepEqual(missingChassis, [], "Chassis Lab references missing element IDs
 for (const id of ["physicalTab", "schematicTab", "physicalSvg", "schematicStage", "resetBtn"]) {
   assert.ok(chassisIds.has(id), "Expected Chassis Lab control #" + id);
 }
-assert.match(chassis, /href=["']\.\/diagnostic-challenge\.html["']/);
-assert.match(chassis, /href=["']\.\/j1939-trainer\.html["']/);
+assert.doesNotMatch(chassis, /href=["']\.\/diagnostic-challenge\.html["']/,"Challenge belongs in the Prove catalog, not in the chassis simulator");
+assert.doesNotMatch(chassis, /href=["']\.\/j1939-trainer\.html["']/,"Network trainer belongs in the Workshop catalog");
+assert.match(chassis, /href=["']\.\/virtual-workshop\.html["']/);
+const workshopCatalog=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
+const challengeCatalog=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
+assert.match(workshopCatalog,/href=["']\.\/j1939-trainer\.html["']/);
+assert.match(challengeCatalog,/href=["']\.\/diagnostic-challenge\.html["']/);
 assert.doesNotMatch(chassis, /challengeTab|j1939Tab|challengePanel|j1939Panel/);
 
 // Verify Build-a-Fault's actual power-off guard, OL formatting and DOM references.

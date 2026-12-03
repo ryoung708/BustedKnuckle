@@ -857,12 +857,16 @@ try{
    await screen("virtual-workshop",".academy-bays");
    await page.getByText("Drivetrain bay",{exact:true}).click();
    await bays.filter({has:page.getByRole("heading",{name:"Differential",exact:true})}).click();
+   await page.waitForURL("**/learning.html?view=practice&system=differential#moduleExplorer");
+   await page.locator('body[data-academy-view="practice"][data-academy-ready="true"] #learningHeroTitle').waitFor({state:"visible"});
    await title("#learningHeroTitle",/See how the axle turns/i);
    assert.ok(await page.locator("#moduleExplorer").isVisible());
    assert.equal(await page.locator(".system-nav").isVisible(),false);
    await page.goto(origin+"/virtual-workshop.html");
    await page.getByText("Electrical bay",{exact:true}).click();
    await page.locator('.ik-workshop-bay[href="./learning.html?system=electrical#learningBench"]').click();
+   await page.waitForURL("**/learning.html?system=electrical#learningBench");
+   await page.locator('body[data-academy-view="meter"][data-academy-ready="true"] #benchReading').waitFor({state:"visible"});
    await title("#benchReading",/^12\.60 V$/);
    assert.equal(await page.locator("#lessonPanel").isVisible(),false);
    await page.goto(origin+"/academy-challenges.html");

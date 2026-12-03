@@ -179,3 +179,6 @@ body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:
 .academy-component-details summary:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
 .academy-scope-note{font-size:12px!important;color:#aab6c2!important;line-height:1.4}
 @media(max-width:600px){.academy-visual-guide{grid-template-columns:1fr;gap:5px;margin:9px 0}.academy-visual-guide li{padding:8px 10px;gap:9px;min-height:40px}.academy-visual-guide li span{display:flex;gap:8px;align-items:baseline}.academy-visual-guide li small{margin:0;flex:none}.academy-visual-guide li svg{width:20px!important;height:20px!important;flex-basis:20px}}
+
+/* Do not display the default electrical hero while another subject initializes. */
+body[data-academy-view]:not([data-academy-ready="true"]) :is(.hero,.module-explorer,.summary-view){visibility:hidden}
