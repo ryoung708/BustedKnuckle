@@ -60,6 +60,49 @@ for (const [owner,other,ownId,otherId] of [[a,b,ca,cb],[b,a,cb,ca]]) {
 }
 hidden(await request(cases+eqId(ca)),"signed-out case read denied");
 
+// Test related evidence rows using valid parent cases from independent sessions.
+for (const [owner,other,ownId,otherId] of [[a,b,ca,cb],[b,a,cb,ca]]) {
+  for (const [table,fields,edit] of [
+    ["case_attachments",{storage_path:owner.id+"/"+ownId+"/"+randomUUID()+"-evidence.txt",original_name:"evidence.txt",mime_type:"text/plain",size_bytes:7},{original_name:"updated.txt"}],
+    ["case_reviews",{review_version:1,findings:{note:"synthetic review"}},{findings:{note:"owner review update"}}]
+  ]) {
+    const endpoint="/rest/v1/"+table, id=randomUUID();
+    const row={...fields,id,owner_id:owner.id,case_id:ownId};
+    const created=success(await request(endpoint,{method:"POST",token:owner.token,headers:prefer,body:row}),"owner creates "+table);
+    assert.equal(created.length,1); assert.equal(created[0].case_id,ownId);
+    const read=success(await request(endpoint+eqId(id),{token:owner.token}),"owner reads "+table);
+    assert.equal(read.length,1);
+    hidden(await request(endpoint+eqId(id),{token:other.token}),"other account cannot read "+table);
+    hidden(await request(endpoint+eqId(id)),"signed-out cannot read "+table);
+    hidden(await request(endpoint+eqId(id),{method:"PATCH",token:other.token,headers:prefer,body:edit}),"other account cannot modify "+table);
+    hidden(await request(endpoint+eqId(id),{method:"DELETE",token:other.token,headers:prefer}),"other account cannot delete "+table);
+    denied(await request(endpoint,{method:"POST",token:owner.token,headers:prefer,body:{...row,id:randomUUID(),case_id:otherId}}),"cross-account parent insert denied for "+table);
+    denied(await request(endpoint+eqId(id),{method:"PATCH",token:owner.token,headers:prefer,body:{case_id:otherId}}),"cross-account parent reassignment denied for "+table);
+    denied(await request(endpoint+eqId(id),{method:"PATCH",token:owner.token,headers:prefer,body:{owner_id:other.id}}),"owner reassignment denied for "+table);
+    const updated=success(await request(endpoint+eqId(id),{method:"PATCH",token:owner.token,headers:prefer,body:edit}),"owner edits "+table);
+    assert.equal(updated.length,1); assert.equal(updated[0].owner_id,owner.id); assert.equal(updated[0].case_id,ownId);
+    for(const key of Object.keys(edit)) assert.deepEqual(updated[0][key],edit[key]);
+    const deleted=success(await request(endpoint+eqId(id),{method:"DELETE",token:owner.token,headers:prefer}),"owner deletes "+table);
+    assert.equal(deleted.length,1);
+    hidden(await request(endpoint+eqId(id),{token:owner.token}),"owner confirms deleted "+table);
+  }
+}
+
+// Exercise the normal trigger-driven diagnostic index without fabricating trust.
+const faultRows="/rest/v1/diagnostic_fault_records";
+for(const [owner,other,ownId] of [[a,b,ca],[b,a,cb]]) {
+  const updated=success(await request(cases+eqId(ownId),{method:"PATCH",token:owner.token,headers:prefer,body:{fault_codes:[{code:"P0001",controller:"Synthetic",status:"active"}]}}),"owner records synthetic fault");
+  assert.equal(updated.length,1);
+  const filter="?case_id=eq."+encodeURIComponent(ownId);
+  const rows=success(await request(faultRows+filter,{token:owner.token}),"owner reads indexed fault");
+  assert.equal(rows.length,1); assert.equal(rows[0].owner_id,owner.id); assert.equal(rows[0].normalized_code,"P0001");
+  hidden(await request(faultRows+filter,{token:other.token}),"other account cannot read indexed fault");
+  hidden(await request(faultRows+filter),"signed-out cannot read indexed fault");
+  const clear=success(await request(cases+eqId(ownId),{method:"PATCH",token:owner.token,headers:prefer,body:{fault_codes:[]}}),"owner clears synthetic fault");
+  assert.equal(clear.length,1);
+  hidden(await request(faultRows+filter,{token:owner.token}),"trigger removes cleared fault index");
+}
+
 const docs="/rest/v1/technical_documents";
 const documentId=randomUUID();
 const docPath=a.id+"/"+randomUUID()+"-fixture.txt";
@@ -74,11 +117,14 @@ for (const [bucket,objectPath] of [["ironknuckle-case-files",a.id+"/"+ca+"/fixtu
   const object="/storage/v1/object/"+bucket+"/"+objectPath;
   const authenticated="/storage/v1/object/authenticated/"+bucket+"/"+objectPath;
   success(await request(object,{method:"POST",token:a.token,headers:{"Content-Type":"text/plain","x-upsert":"false"},body:"fixture"}),"owner uploads private file");
+  const unauthorizedObject="/storage/v1/object/"+bucket+"/"+a.id+"/"+randomUUID()+"-unauthorized.txt";
+  denied(await request(unauthorizedObject,{method:"POST",token:b.token,headers:{"Content-Type":"text/plain","x-upsert":"false"},body:"fixture"}),"other account cannot upload into owner namespace");
+  denied(await request(unauthorizedObject,{method:"POST",headers:{"Content-Type":"text/plain","x-upsert":"false"},body:"fixture"}),"signed-out cannot upload into owner namespace");
   const file=success(await request(authenticated,{token:a.token}),"owner downloads private file");
   assert.equal(file,"fixture");
   denied(await request(authenticated,{token:b.token}),"other account private file download denied");
   denied(await request(authenticated),"signed-out private file download denied");
   denied(await request("/storage/v1/object/public/"+bucket+"/"+objectPath),"private file is not public");
 }
-console.log("Local two-account case, document and storage API acceptance passed.");
+console.log("Local two-account case, related evidence, indexed fault, document and storage API acceptance passed.");
 // The workflow destroys the disposable stack; no real records or credentials are used.
