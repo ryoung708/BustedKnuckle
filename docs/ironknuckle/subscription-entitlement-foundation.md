@@ -48,3 +48,7 @@ No limits, pricing, trial length, grace period, storage quotas or customer-facin
 6. Verify owner access, trial, expiration, downgrade, billing failure, export, offline behavior and isolation before enabling a paywall.
 
 The regression tests exercise the pure entitlement decision only. Production billing, data authorization, enforcement, subscription lifecycle and staging tests remain outstanding.
+
+## Commercial isolation acceptance
+
+Use [the staging acceptance matrix](commercial-release-acceptance.md) before provisioning real founder grants or enabling a paywall. This is the next increment of the existing architecture, not a second entitlement system.

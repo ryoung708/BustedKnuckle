@@ -1,0 +1,30 @@
+# Commercial release acceptance — account isolation first
+
+This is a staging-only test plan, not evidence of a successful production rollout. Reuse the existing entitlement contract, capability catalog, operation authorizer and security runbook. No real accounts, private records, project identifiers, credentials or live findings belong in this repository.
+
+## Prerequisites
+- Reconcile the migration baseline using the original migration SQL and a verified schema snapshot; see [migration history](../../supabase/MIGRATION_HISTORY_RECONCILIATION.md). A fresh branch is not assumed equivalent to production.
+- Establish an isolated local/staging environment, with synthetic accounts A and B, separate authenticated sessions, an unauthenticated client and fake cases/documents/attachments. Never run fixture writes against production. Confirm backups and restore first.
+- Keep sign-up, paywalls, subscription billing and founder provisioning unchanged in production until release approval.
+
+## Acceptance matrix
+| Surface | Positive control | Negative control |
+|---|---|---|
+| Cases | A creates, reads, edits, exports own case | B and signed-out cannot read, edit, delete or export A's case |
+| Attachments/reviews | A links to own case and downloads own file | Cross-owner parent links, path mismatch and owner reassignment denied |
+| Indexed faults | A creates/updates own case index | B cannot read A; A cannot reparent to B's case |
+| Library | A retrieves own documents and files | B cannot access A's metadata or file bytes |
+| Storage | Owner upload/download/delete works | Wrong owner path and signed-out requests fail |
+| Share service | Explicit owner share yields authorized, expiring read-only reference | Invalid/expired link, wrong-owner path and unrelated case file never yield a signed file URL |
+| Founder | Trusted, verified founder receives all implemented feature grants | Forged client grant and cross-account resource access denied |
+| Downgrade | Signed-in owner retrieves and exports existing personal case/document history | Paid features denied when entitlement is unavailable or expired; ownership never bypassed |
+
+Capture exact operation, expected result, observed response and affected row count for each test. For RLS updates, zero affected rows is a denial, not success. Exercise actual Auth/API/Storage/Edge Function paths, not merely SQL policy inspection. Check that all existing customer-facing diagnostics still work.
+
+## Sequence after isolation passes
+1. Bind a revocable founder grant to a verified server-authenticated account; require MFA and documented recovery. Do not publish founder identity or use browser metadata.
+2. Design private diagnostic service delivery using the existing pure contracts. Keep all product enforcement server-side; public static modules are not a commercial authorization boundary.
+3. Owner approves Free/Pro/Shop allocations, quotas and retention/downgrade behavior before payment integration. Never condition safety guidance or owned-record retrieval/export on an active payment.
+4. Build verified, idempotent billing lifecycle and staging tests for trial, cancellation, expired/past-due, refund, event ordering and outage. No real charges or public signup before release approval.
+
+Release gate: both repository CI gates, independent staging account tests, verified recovery, reviewed deployment diff and explicit production release decision. No completion claims based only on the prototype.

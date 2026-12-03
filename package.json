@@ -21,6 +21,6 @@
     "test:vehicle-architecture": "node scripts/test-vehicle-architecture-integration.mjs",
     "test:vehicle-context": "node scripts/test-vehicle-context.mjs",
     "test:fault-audit": "node scripts/test-fault-audit-register.mjs",
-    "test:entitlements": "node scripts/test-entitlement-contract.mjs"
+    "test:entitlements": "node scripts/test-entitlement-contract.mjs && node scripts/test-case-share-scope.mjs"
   }
 }
