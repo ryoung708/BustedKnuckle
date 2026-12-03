@@ -430,6 +430,8 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).answer("basic",true);
  assert.deepEqual(api.overview(storage),{electrical:1,network:1,aftertreatment:1,lighting:1,diesel:1});
  assert.equal(api.recordActivity(undefined,"diesel-supply-case",true),false);
+ assert.equal(model.idealTermination(true,true),60);assert.equal(model.idealTermination(true,false),120);assert.equal(model.idealTermination(false,true),120);assert.equal(model.idealTermination(false,false),Infinity);
+ assert.equal(api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).nextIncomplete,"parallel");
  assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
  for(const item of [...model.network,...Object.values(model.scenarios)])assert.ok(item.answers[item.correct]);
  for(const p of ["academy-j1939.html","aftertreatment-trainer.html"])assert.match(await readFile(new URL("../"+p,import.meta.url),"utf8"),/academy-activities\.js/);

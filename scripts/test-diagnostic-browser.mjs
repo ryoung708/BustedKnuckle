@@ -829,6 +829,8 @@ try{
    await page.locator('.academy-hub a[href="./learning.html?view=subjects"]').click();
    await title(".curriculum-heading",/Learning Center/);
    await page.locator('[data-system="electrical"]').click();
+   await page.waitForURL("**/learning.html?system=electrical");
+   await page.locator("#lessonList .choice").first().waitFor({state:"visible"});
    assert.ok(await page.locator("#lessonList").isVisible());
    assert.equal(await page.locator("#lessonPanel").isVisible(),false);
    await page.locator("#lessonList .choice").first().click();
@@ -866,6 +868,7 @@ try{
    await title("h1",/^Diagnostic Challenges$/);
    await page.goto(origin+"/academy-j1939.html");
    await title("#networkQuestion",/60 Ω/);
+   await title("#networkTermReading",/^60 Ω$/);await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await page.locator("#networkTermB").click();await title("#networkTermReading",/^OL$/);
    await page.locator("#networkAnswers button").nth(1).click();
    await title("#networkFeedback",/^Not quite/);
    await page.locator("#networkAnswers button").first().click();
@@ -877,10 +880,12 @@ try{
    await page.locator("#afterAnswers button").first().click();
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.locator("#afterBaseline").click();await page.locator("#afterLoad").click();
+   assert.equal(await page.locator("#afterStageInterpret").getAttribute("aria-current"),"step");
    await page.locator("#afterAnswers button").nth(1).click();
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.locator("#afterAnswers button").first().click();await page.locator("#afterVerify").click();
    await title("#afterVerified",/Exercise verified/);
+   assert.equal(await page.locator(".academy-stage-done").count(),3);
    await screen("aftertreatment-evidence",".academy-evidence-grid");
    await page.locator("#afterScenario").selectOption("sensor");
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
@@ -901,6 +906,7 @@ try{
    await page.goto(origin+"/learning.html?lesson=drop");
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyProgressText",/^1 of 6/);
+   assert.equal(await page.locator("#academyNextIncomplete").getAttribute("href"),"./learning.html?lesson=parallel");
    await screen("academy-progress",".ik-academy-progress");
    await page.locator("#academyResume").click();
    await title("#lessonPanel h2",/Voltage drop/i);

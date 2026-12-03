@@ -9,6 +9,7 @@
    get last(){return last},
    get count(){return answered.size},
    get total(){return allowed.size},
+   get nextIncomplete(){return [...allowed].find(id=>!answered.has(id))||null},
    has:id=>answered.has(id),
    visit(id){if(!allowed.has(id))return false;last=id;return save()},
    answer(id,correct){if(!allowed.has(id)||correct!==true)return false;answered.add(id);return save()}
