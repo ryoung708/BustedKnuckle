@@ -18,3 +18,29 @@ assert.equal(check("shop_sharing",{...free,plan:"shop"}).allowed,false,"Shop mem
 assert.equal(check("dcc_guided",{...free,plan:"pro",status:"trialing",features:["dcc_guided"]}).allowed,true);
 assert.deepEqual(free,{plan:"free",status:"active",validUntil:2000,features:["fault_lookup"]});
 console.log("Inactive entitlement contract regression tests passed.");
+
+ 
+// Founder grants are independent of billing and bound to the authenticated actor.
+// Synthetic identifiers only; no real founder account is provisioned by this test.
+{
+ const founderGrant={accountId:"fixture-founder",role:"founder",status:"active",validUntil:2000};
+ const decide=(feature,grant=founderGrant,actorId="fixture-founder",clock=now)=>evaluateEntitlement({feature,founderGrant:grant,actorId,now:clock});
+ for(const feature of FEATURE_IDS)assert.deepEqual(decide(feature),{allowed:true,reason:"trusted_founder_grant"});
+ assert.equal(decide("unknown").allowed,false);
+ assert.equal(decide("dcc_guided",founderGrant,"fixture-other").allowed,false);
+ assert.equal(decide("dcc_guided",founderGrant,"").allowed,false);
+ assert.equal(decide("dcc_guided",{...founderGrant,status:"revoked"}).allowed,false);
+ assert.equal(decide("dcc_guided",{...founderGrant,role:"admin"}).allowed,false);
+ assert.equal(decide("dcc_guided",{...founderGrant,validUntil:1000}).allowed,false);
+ assert.equal(decide("dcc_guided",{...founderGrant,validUntil:Infinity}).allowed,false);
+ assert.equal(decide("dcc_guided",null).allowed,false);
+ assert.equal(decide("dcc_guided",founderGrant,"fixture-founder",NaN).allowed,false);
+ assert.equal(evaluateEntitlement({feature:"dcc_guided",entitlement:{plan:"founder",status:"active",validUntil:2000,features:["dcc_guided"]},now}).allowed,false);
+ const {WORKSPACE_CATALOG,FUTURE_CAPABILITIES,capabilityCatalogIssues}=await import("../backend/launch-capability-catalog.js");
+ const {readdir}=await import("node:fs/promises");
+ const pages=(await readdir(new URL("../",import.meta.url),{withFileTypes:true})).filter(entry=>entry.isFile()&&entry.name.endsWith(".html")).map(entry=>entry.name).sort();
+ assert.deepEqual(capabilityCatalogIssues(),[]);
+ assert.deepEqual(WORKSPACE_CATALOG.map(item=>item.route).sort(),pages);
+ assert.deepEqual(FUTURE_CAPABILITIES,["shop_sharing","shop_administration"]);
+ assert.equal(WORKSPACE_CATALOG.filter(item=>item.kind==="public-shell").length,1);
+}

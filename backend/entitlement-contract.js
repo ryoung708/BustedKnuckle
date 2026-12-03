@@ -9,9 +9,15 @@ export const FEATURE_IDS=Object.freeze([
 const FEATURES=new Set(FEATURE_IDS);
 const PLANS=new Set(["free","pro","shop"]);
 const ACTIVE=new Set(["active","trialing"]);
-export function evaluateEntitlement({feature,entitlement,now}={}){
+// Founder access is separate from billing. A trusted server resolves this grant
+// for the authenticated account on each authorization decision; it is revocable.
+// validUntil is the freshness deadline of the trusted grant, not a subscription expiry.
+export function evaluateEntitlement({feature,entitlement,now,actorId,founderGrant}={}){
+
  if(!FEATURES.has(feature))return {allowed:false,reason:"unknown_feature"};
  if(!Number.isFinite(now))return {allowed:false,reason:"invalid_clock"};
+ if(typeof actorId==="string"&&actorId.trim()&&founderGrant?.accountId===actorId&&founderGrant.role==="founder"&&founderGrant.status==="active"&&Number.isFinite(founderGrant.validUntil)&&founderGrant.validUntil>now)
+  return {allowed:true,reason:"trusted_founder_grant"};
  if(!entitlement||!PLANS.has(entitlement.plan)||!ACTIVE.has(entitlement.status))
   return {allowed:false,reason:"inactive_or_unknown_entitlement"};
  // Explicit finite validity is mandatory, even for free entitlements.
