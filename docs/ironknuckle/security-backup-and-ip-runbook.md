@@ -58,3 +58,18 @@ Do not put exports containing real case data into the public GitHub repository. 
 - Do not upload employer/OEM confidential information or full customer-identifying repair files.
 - Do not enable multi-user signup or shared case search until isolation and consent flows are tested.
 - Do not make a live schema change without a versioned migration, a backup, a rollback plan and post-change verification.
+
+
+## Repeatable authorization review
+
+Run [the read-only database authorization baseline](../../backend/security-authorization-audit.sql) on the intended project with an authorized administrator. Retain results privately and compare them to the last verified baseline. The query reports metadata and aggregate relationship counts only; it does not test identity isolation or change policies.
+
+Before a production authorization migration:
+
+1. Inventory effective grants (not just policy definitions), including whole-table operations, view access, and callable functions. Remove only privileges demonstrated unnecessary in a staging project; retain normal application operations.
+2. Check both parent ownership and row ownership on child-record inserts and updates. Verify optional source links when present. Preserve existing approved-source requirements.
+3. Exercise signed-out requests, two distinct synthetic authenticated accounts, owner reads and writes, cross-account reads and writes, child-reference reassignment, private storage, and normal trigger-driven case synchronization. Record expected and observed results, including zero-row update behavior.
+4. Verify backup/restore readiness and prepare a versioned migration with a narrowly scoped rollback. Apply and rerun the baseline and advisors only after staging acceptance and an approved release decision.
+5. Treat new plans and team-sharing permissions as separate server-side authorization work; do not grant broad access to implement billing.
+
+Do not publish actual project authorization findings, account identifiers, private case data, or credentials in this public repository. Metadata audit results do not establish exploitability or demonstrate that two actual accounts are isolated.
