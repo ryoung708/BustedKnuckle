@@ -61,8 +61,8 @@ function rodBetween(a,b,r,material,parent=root){const dir=new THREE.Vector3().su
 function tag(text,pos){const el=document.createElement('div');el.textContent=text;Object.assign(el.style,{position:'absolute',fontSize:'10px',fontWeight:'800',letterSpacing:'.08em',color:'#f4f7fa',textShadow:'0 2px 5px #000',pointerEvents:'none',whiteSpace:'nowrap',display:'none'});stage.appendChild(el);labelTargets.push({el,pos:pos.clone()});return el}
 const block=box(10.1,2.1,2.25,glass,root,'Engine block / cutaway');block.position.set(0,-.1,0);selectables.push({mesh:block,title:'Cylinder block',desc:'The block houses the cylinder bores, crankshaft main bearings and lower rotating assembly. The translucent cutaway lets you see the internal mechanisms.'});
 const sump=box(9.3,.65,2.05,dark);sump.position.set(0,-1.45,0);
-const head=box(10.0,.7,2.2,aluminum);head.position.set(0,1.55,0);head.visible=false;selectables.push({mesh:head,title:'Cylinder head',desc:'The head contains the intake and exhaust ports, valves, injector locations and the combustion-chamber roof.'});
-const rockerCover=box(9.6,.35,1.7,dark);rockerCover.position.set(0,2.08,0);rockerCover.visible=false;
+const head=box(10.0,.7,2.2,aluminum);head.position.set(0,chamberRoof+.35,0);head.visible=false;selectables.push({mesh:head,title:'Cylinder head',desc:'The head contains the intake and exhaust ports, valves, injector locations and the combustion-chamber roof.'});
+const rockerCover=box(9.6,.35,1.7,dark);rockerCover.position.set(0,1.68,0);rockerCover.visible=false;
 // Exterior casting detail stays attached to its parent during exploded views.
 const castingDetails=new THREE.Group();block.add(castingDetails);castingDetails.visible=false;
 for(const side of [-1,1]){
@@ -84,8 +84,8 @@ const crankGroup=new THREE.Group();root.add(crankGroup);crankGroup.position.y=-1
 const crankCore=cylinder(.19,.19,9.6,steel,crankGroup,24);crankCore.rotation.z=Math.PI/2;crankCore.position.set(0,0,0);
 const crankPins=[];
 for(let i=0;i<3;i++){const x=(i-1)*3.1;const phase=i===1?Math.PI:0;const webA=box(.28,.85,.65,steel,crankGroup);webA.position.set(x,0,0);webA.rotation.z=phase;const pin=cylinder(.16,.16,1.2,amber,crankGroup,20);pin.rotation.z=Math.PI/2;pin.position.set(x,-1.1,0);crankPins.push({x,phase,pin,webA});}
-const camGroup=new THREE.Group();root.add(camGroup);camGroup.position.y=2.35;const camshaft=cylinder(.12,.12,9.7,steel,camGroup,24);camshaft.rotation.z=Math.PI/2;camshaft.position.set(0,0,0);
-const crankLabel=tag('CRANKSHAFT',new THREE.Vector3(0,-1.75,1.5)),camLabel=tag('CAMSHAFT',new THREE.Vector3(0,2.65,-.7));
+const camGroup=new THREE.Group();root.add(camGroup);camGroup.position.y=1.48;const camshaft=cylinder(.12,.12,9.7,steel,camGroup,24);camshaft.rotation.z=Math.PI/2;camshaft.position.set(0,0,0);
+const crankLabel=tag('CRANKSHAFT',new THREE.Vector3(0,-1.75,1.5)),camLabel=tag('CAMSHAFT',new THREE.Vector3(0,1.78,-.7));
 for(let i=0;i<6;i++){
  const x=cylX(i),tdc=[0,120,240,240,120,0][i];
  const liner=mesh(new THREE.CylinderGeometry(.53,.53,1.43,40,1,true,Math.PI/2,Math.PI),dark);liner.position.set(x,.075,0);
@@ -107,10 +107,10 @@ for(let i=0;i<6;i++){
  const journal=cylinder(.17,.17,.85,amber,crankThrow,24);journal.rotation.z=Math.PI/2;journal.position.y=.48;const cheekA=box(.18,.62,.25,steel,crankThrow);cheekA.position.set(-.43,.24,0);const cheekB=box(.18,.62,.25,steel,crankThrow);cheekB.position.set(.43,.24,0);
  const valveGroup=new THREE.Group();root.add(valveGroup);
  const valves=[];
- for(let v=0;v<2;v++){const z=v===0?.28:-.28;const stem=cylinder(.045,.045,.48,steel,valveGroup,12);stem.position.set(x,1.09,z);const face=cylinder(.16,.16,.08,amber,valveGroup,24);face.position.set(x,closedValveFace,z);const springPoints=[];for(let k=0;k<=96;k++){const t=k/96,a=t*Math.PI*12;springPoints.push(new THREE.Vector3(.105*Math.cos(a),.34*t,.105*Math.sin(a)));}
+ for(let v=0;v<2;v++){const z=v===0?.28:-.28;const stem=cylinder(.045,.045,.48,steel,valveGroup,12);stem.position.set(x,1.09,z);const face=cylinder(.16,.16,.08,amber,valveGroup,24);face.position.set(x,closedValveFace,z);const springPoints=[];for(let k=0;k<=96;k++){const t=k/96,a=t*Math.PI*8;springPoints.push(new THREE.Vector3(.105*Math.cos(a),.34*t,.105*Math.sin(a)));}
  const spring=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(springPoints),96,.019,6,false),steel,valveGroup);spring.position.set(x,.97,z);
  const retainer=cylinder(.135,.135,.045,aluminum,valveGroup,24);retainer.position.set(x,1.31,z);
- const rocker=new THREE.Group();valveGroup.add(rocker);rocker.position.set(x,1.42,0);const arm=box(.17,.10,.53,steel,rocker);arm.position.z=z*.5;const pad=box(.14,.08,.12,amber,rocker);pad.position.z=z;
+ const rocker=new THREE.Group();valveGroup.add(rocker);rocker.position.set(x,1.3725,0);const arm=box(.17,.10,.36,steel,rocker);arm.position.z=z*.5;const pad=box(.14,.08,.12,amber,rocker);pad.position.z=z;
  valves.push({stem,face,spring,retainer,rocker,base:1.09,z,v});}
  const injector=cylinder(.11,.11,.38,amber);injector.position.set(x,.98,0);
  const burn=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xff9a26,transparent:true,opacity:.7,depthWrite:false}));burn.castShadow=false;burn.receiveShadow=false;burn.visible=false;
@@ -213,13 +213,13 @@ document.getElementById('stepBtn').addEventListener('click',()=>{running=false;s
 document.getElementById('resetBtn').addEventListener('click',()=>{restoreAssembly();yaw=.65;pitch=.48;distance=15;target.set(0,.2,0);cameraUpdate();angle=0;updateModel();});
 document.getElementById('cutawayBtn').addEventListener('click',e=>{restoreAssembly();cutaway=!cutaway;e.currentTarget.classList.toggle('active',cutaway);e.currentTarget.textContent='Cutaway: '+(cutaway?'ON':'OFF');block.material= cutaway?glass:iron;castingDetails.visible=!cutaway;head.visible=!cutaway;rockerCover.visible=!cutaway;updateModel();});
 document.getElementById('labelsBtn').addEventListener('click',e=>{labels=!labels;e.currentTarget.classList.toggle('active',labels);e.currentTarget.textContent='Labels: '+(labels?'ON':'OFF');});
-document.getElementById('explodeBtn').addEventListener('click',e=>{restoreAssembly();exploded=!exploded;e.currentTarget.classList.toggle('active',exploded);e.currentTarget.textContent='Exploded view: '+(exploded?'ON':'OFF');head.position.y=exploded?2.45:1.55;rockerCover.position.y=exploded?2.95:2.08;});
+document.getElementById('explodeBtn').addEventListener('click',e=>{restoreAssembly();exploded=!exploded;e.currentTarget.classList.toggle('active',exploded);e.currentTarget.textContent='Exploded view: '+(exploded?'ON':'OFF');head.position.y=chamberRoof+.35+(exploded?.9:0);rockerCover.position.y=1.68+(exploded?.87:0);});
 let target=new THREE.Vector3(0,.2,0),dragging=false,lastX=0,lastY=0,yaw=.65,pitch=.48,distance=15;
 document.getElementById('focusCylinder').addEventListener('click',()=>{restoreAssembly();target.set(cylinders[selected-1].x,.85,0);yaw=0;pitch=.12;distance=7;cameraUpdate();});
 const assemblyView=document.getElementById('assemblyView');
 let savedVisibility=null;
 function restoreAssembly(){if(savedVisibility){for(const [obj,visible] of savedVisibility)obj.visible=visible;savedVisibility=null;}assemblyView.value='all';updateModel();}
-assemblyView.addEventListener('change',()=>{const mode=assemblyView.value;restoreAssembly();if(mode==='all'){target.set(0,.2,0);distance=15;yaw=.65;pitch=.48;cameraUpdate();return;}assemblyView.value=mode;savedVisibility=root.children.map(obj=>[obj,obj.visible]);const keep=new Set(mode==='turbo'?[turboGroup]:mode==='valves'?[camGroup,...cylinders.flatMap(c=>[c.valveGroup,c.injector])]:[crankGroup,...cylinders.flatMap(c=>[c.pistonGroup,c.rod])]);root.children.forEach(obj=>{obj.visible=keep.has(obj);});target.set(mode==='turbo'?5.6:0,mode==='turbo'?.8:mode==='valves'?2.1:-.6,mode==='turbo'?-1.6:0);distance=mode==='turbo'?4:12;yaw=mode==='turbo'?1.1:.25;pitch=.35;cameraUpdate();});
+assemblyView.addEventListener('change',()=>{const mode=assemblyView.value;restoreAssembly();if(mode==='all'){target.set(0,.2,0);distance=15;yaw=.65;pitch=.48;cameraUpdate();return;}assemblyView.value=mode;savedVisibility=root.children.map(obj=>[obj,obj.visible]);const keep=new Set(mode==='turbo'?[turboGroup]:mode==='valves'?[camGroup,...cylinders.flatMap(c=>[c.valveGroup,c.injector])]:[crankGroup,...cylinders.flatMap(c=>[c.pistonGroup,c.rod])]);root.children.forEach(obj=>{obj.visible=keep.has(obj);});target.set(mode==='turbo'?5.6:0,mode==='turbo'?.8:mode==='valves'?1.2:-.6,mode==='turbo'?-1.6:0);distance=mode==='turbo'?4:12;yaw=mode==='turbo'?1.1:.25;pitch=.35;cameraUpdate();});
 function cameraUpdate(){pitch=THREE.MathUtils.clamp(pitch,-.05,1.35);camera.position.set(target.x+distance*Math.sin(yaw)*Math.cos(pitch),target.y+distance*Math.sin(pitch),target.z+distance*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(target);}
 stage.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;stage.setPointerCapture(e.pointerId);});
 stage.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.008;pitch+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY;cameraUpdate();});
