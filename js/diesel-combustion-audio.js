@@ -23,7 +23,7 @@ export function synthesizeDieselPulse(sampleRate,load=0.25,cranking=false,seed=1
   const tail=Math.max(0,t-.009);
   const exhaust=t>.009?Math.sin(tau*105*tail)*Math.exp(-tail/.026)*.16:0;
   const mechanical=(Math.sin(tau*225*t)*.23+Math.sin(tau*940*t)*.11+crack*.24)*Math.exp(-t/.013);
-  out[i]=attack*end*(cranking?mechanical*.75:(bass*(.62+.40*load)+pop*(.64+.55*load)+knock*(.73+.75*load)+exhaust+mechanical*.3)*.76);
+  out[i]=attack*end*(cranking?mechanical*.75:(bass*(.62+.40*load)+pop*(.64+.55*load)+knock*(.73+.75*load)+exhaust+mechanical*.3)*.62);
  }
  return out;
 }
