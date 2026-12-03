@@ -93,7 +93,13 @@ try {
     "Shared keyboard focus indicator must remain available for links and summaries");
 
   // Keep the Diagnostic Command Center transparent about the evidence behind its recommendations.
-  const diagnostics = await readFile(join(root, "diagnostics.html"), "utf8");
+  const diagnosticsHtml = await readFile(join(root, "diagnostics.html"), "utf8");
+  const dccController = await readFile(join(root,"js","dcc-workspace.js"), "utf8");
+  const diagnostics = diagnosticsHtml + "\n" + dccController;
+  assert.equal(diagnosticsHtml.split('src="./js/dcc-workspace.js"').length,2);
+  assert.match(diagnosticsHtml, /<script type="module" src="\.\/js\/dcc-workspace\.js"><\/script>/);
+  assert.ok(diagnosticsHtml.indexOf('src="./js/dcc-workspace.js"') < diagnosticsHtml.indexOf('src="./js/cloud-vault.js"'), "DCC initialization must precede cloud vault");
+  assert.doesNotMatch(dccController,/from "\.\/js\//,"DCC module imports must resolve relative to js directory");
   assert.match(diagnostics, /recommendation\.explanation\|\|recommendation\.reason/,
     "Diagnostic Command Center must display the shared brain's evidence-based explanation");
   assert.match(diagnostics, /FINDINGS USED IN THIS DECISION/,

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const [panel, client, dcc, wiring, workspace, vault, caseSchema, similarCases, brain] = await Promise.all([
   readFile(new URL("../js/vehicle-architecture-panel.js", import.meta.url), "utf8"),
   readFile(new URL("../js/supabase-client.js", import.meta.url), "utf8"),
-  readFile(new URL("../diagnostics.html", import.meta.url), "utf8"),
+  Promise.all(["../diagnostics.html","../js/dcc-workspace.js"].map(path=>readFile(new URL(path,import.meta.url),"utf8"))).then(parts=>parts.join("\n")),
   readFile(new URL("../wiringhound.html", import.meta.url), "utf8"),
   readFile(new URL("../js/wiringhound-workspace.js", import.meta.url), "utf8"),
   readFile(new URL("../js/cloud-vault.js", import.meta.url), "utf8"),
