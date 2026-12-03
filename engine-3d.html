@@ -73,10 +73,14 @@ for(let i=0;i<6;i++){
  const x=cylX(i),tdc=[0,120,240,240,120,0][i];
  const liner=mesh(new THREE.CylinderGeometry(.53,.53,1.8,40,1,true,Math.PI/2,Math.PI),dark);liner.position.set(x,.58,0);
  const pistonGroup=new THREE.Group();root.add(pistonGroup);
- const piston=cylinder(.48,.48,.27,steel,pistonGroup,40);piston.position.set(0,0,0);pistonGroup.position.set(x,.1,0);
+ const piston=cylinder(.48,.48,.27,steel,pistonGroup,40);piston.position.set(0,0,0);
+ // Illustrative ring pack and crown detail; not an OEM piston design.
+ for(const y of [.095,.045,-.045]){const ring=mesh(new THREE.TorusGeometry(.478,.012,8,48),dark,pistonGroup);ring.rotation.x=Math.PI/2;ring.position.y=y;}
+ const crownRim=mesh(new THREE.TorusGeometry(.32,.018,10,48),aluminum,pistonGroup);crownRim.rotation.x=Math.PI/2;crownRim.position.y=.136;pistonGroup.position.set(x,.1,0);
  const pin=mesh(new THREE.SphereGeometry(.12,16,12),amber,pistonGroup);pin.position.set(0,-.12,0);
  const rod=new THREE.Group();root.add(rod);rod.position.set(x,-1.1,0);
  const rodShaft=box(.16,.9,.2,aluminum,rod);rodShaft.position.y=.48;
+ const rodWeb=box(.085,.76,.215,dark,rod);rodWeb.position.y=.48;
  const rodCap=cylinder(.24,.24,.22,steel,rod,24);rodCap.rotation.x=Math.PI/2;rodCap.position.y=0;
  const crankThrow=new THREE.Group();crankGroup.add(crankThrow);crankThrow.position.set(x,0,0);
  const journal=cylinder(.17,.17,.85,amber,crankThrow,24);journal.rotation.z=Math.PI/2;journal.position.y=.48;const cheekA=box(.18,.62,.25,steel,crankThrow);cheekA.position.set(-.43,.24,0);const cheekB=box(.18,.62,.25,steel,crankThrow);cheekB.position.set(.43,.24,0);
