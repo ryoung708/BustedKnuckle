@@ -16,6 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 if(process.env.IRONKNUCKLE_PREVIEW_ROOT){
+ for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
  for(const path of ["/backend/entitlement-contract.js","/backups/","/supabase/MIGRATION_HISTORY_RECONCILIATION.md","/docs/product-roadmap.md","/package.json","/scripts/test-diagnostic-browser.mjs","/.git/config"]){
   const response=await fetch(origin+path);assert.equal(response.status,404,"Development-only path must not be served: "+path);
  }
@@ -835,6 +836,7 @@ try{
    assert.equal(await page.locator("#lessonList").isVisible(),false);
    await page.getByRole("link",{name:"Next lesson →"}).click();
    await title("#lessonPanel h2",/Series vs. parallel/);
+   await title(".academy-lesson-position",/^LESSON 02 \/ 06$/);
    await page.goto(origin+"/learning.html");
    await page.locator(".ik-workshop-launch").click();
    await title("h1",/^Virtual Workshop$/);

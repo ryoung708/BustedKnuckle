@@ -344,6 +344,8 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 {
  const nav=await readFile(new URL("../js/academy-navigation.js",import.meta.url),"utf8");
  const win={};new Function("window",nav)(win);const resolve=win.IronKnuckleAcademyNavigation.resolve;
+ const preview=await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8");
+ assert.ok(preview.includes('"js/academy-navigation.js"'),"Academy navigation must be explicitly included in the controlled preview");
  for(const [query,hash,view,system] of [["","","home","electrical"],["?view=subjects","","subjects","electrical"],["?view=progress","","progress","electrical"],["?lesson=drop","","lesson","electrical"],["?system=electrical","","curriculum","electrical"],["?system=electrical","#learningBench","meter","electrical"],["","#learningBench","meter","electrical"],["?system=aftertreatment","#moduleExplorer","system","aftertreatment"],["?view=practice&system=differential","#moduleExplorer","practice","differential"],["?system=differential","#moduleExplorer","practice","differential"],["?system=differential","","system","differential"],["?system=transmission","","system","transmission"]])assert.deepEqual(resolve(query,hash),{view,system});
  const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
  const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
