@@ -35,6 +35,7 @@ const files=Object.freeze([
   "data/standard-fmi-reference.json",
   "js/academy-differential-3d.js",
   "js/academy-electrical.js",
+  "js/academy-navigation.js",
   "js/academy-progress.js",
   "js/academy-system-explorer.js",
   "js/app.js",
