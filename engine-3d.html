@@ -71,17 +71,21 @@ const camGroup=new THREE.Group();root.add(camGroup);camGroup.position.y=2.35;con
 const crankLabel=tag('CRANKSHAFT',new THREE.Vector3(0,-1.75,1.5)),camLabel=tag('CAMSHAFT',new THREE.Vector3(0,2.65,-.7));
 for(let i=0;i<6;i++){
  const x=cylX(i),tdc=[0,120,240,240,120,0][i];
- const liner=mesh(new THREE.CylinderGeometry(.53,.53,1.8,40,1,true,Math.PI/2,Math.PI),dark);liner.position.set(x,.58,0);
+ const liner=mesh(new THREE.CylinderGeometry(.53,.53,2.0,40,1,true,Math.PI/2,Math.PI),dark);liner.position.set(x,.35,0);
  const pistonGroup=new THREE.Group();root.add(pistonGroup);
- const piston=cylinder(.48,.48,.27,steel,pistonGroup,40);piston.position.set(0,0,0);
+ // Revolved crown profile with an illustrative recessed combustion bowl.
+ const pistonProfile=[[0,-.135],[.48,-.135],[.48,.115],[.46,.135],[.32,.135],[.28,.105],[.23,.065],[.12,.045],[0,.045]].map(([r,y])=>new THREE.Vector2(r,y));
+ const piston=mesh(new THREE.LatheGeometry(pistonProfile,48),steel,pistonGroup);
  // Illustrative ring pack and crown detail; not an OEM piston design.
  for(const y of [.095,.045,-.045]){const ring=mesh(new THREE.TorusGeometry(.478,.012,8,48),dark,pistonGroup);ring.rotation.x=Math.PI/2;ring.position.y=y;}
  const crownRim=mesh(new THREE.TorusGeometry(.32,.018,10,48),aluminum,pistonGroup);crownRim.rotation.x=Math.PI/2;crownRim.position.y=.136;pistonGroup.position.set(x,.1,0);
- const pin=mesh(new THREE.SphereGeometry(.12,16,12),amber,pistonGroup);pin.position.set(0,-.12,0);
+ const pin=mesh(new THREE.SphereGeometry(.12,16,12),amber,pistonGroup);pin.position.set(0,-.05,0);
  const rod=new THREE.Group();root.add(rod);rod.position.set(x,-1.1,0);
- const rodShaft=box(.16,.9,.2,aluminum,rod);rodShaft.position.y=.48;
- const rodWeb=box(.085,.76,.215,dark,rod);rodWeb.position.y=.48;
- const rodCap=cylinder(.24,.24,.22,steel,rod,24);rodCap.rotation.x=Math.PI/2;rodCap.position.y=0;
+ const rodShaft=box(.16,.9,.2,aluminum,rod);rodShaft.position.y=.55;
+ const rodWeb=box(.085,.76,.215,dark,rod);rodWeb.position.y=.55;
+ const rodCap=cylinder(.24,.24,.22,steel,rod,24);rodCap.rotation.z=Math.PI/2;rodCap.position.y=0;
+ const smallEnd=cylinder(.145,.145,.22,steel,rod,24);smallEnd.rotation.z=Math.PI/2;smallEnd.position.y=1.1;
+ const wristPin=cylinder(.075,.075,.32,amber,rod,24);wristPin.rotation.z=Math.PI/2;wristPin.position.y=1.1;
  const crankThrow=new THREE.Group();crankGroup.add(crankThrow);crankThrow.position.set(x,0,0);
  const journal=cylinder(.17,.17,.85,amber,crankThrow,24);journal.rotation.z=Math.PI/2;journal.position.y=.48;const cheekA=box(.18,.62,.25,steel,crankThrow);cheekA.position.set(-.43,.24,0);const cheekB=box(.18,.62,.25,steel,crankThrow);cheekB.position.set(.43,.24,0);
  const valveGroup=new THREE.Group();root.add(valveGroup);
@@ -89,7 +93,7 @@ for(let i=0;i<6;i++){
  for(let v=0;v<2;v++){const z=v===0?.45:-.45;const stem=cylinder(.045,.045,.48,steel,valveGroup,12);stem.position.set(x,1.95,z);const face=cylinder(.16,.16,.08,amber,valveGroup,24);face.position.set(x,1.69,z);valves.push({stem,face,base:1.95,z,v});}
  const injector=cylinder(.11,.11,.38,amber);injector.position.set(x,2.05,0);
  const burn=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xff9a26,transparent:true,opacity:.7,depthWrite:false}));burn.castShadow=false;burn.receiveShadow=false;burn.visible=false;
- const flameCore=mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.9,depthWrite:false}),burn);flameCore.scale.setScalar(.55);
+ const flameCore=mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.9,depthWrite:false}),burn);flameCore.scale.setScalar(.55);flameCore.castShadow=false;flameCore.receiveShadow=false;
  const spray=new THREE.Group();root.add(spray);spray.position.set(x,1.64,0);spray.visible=false;
  for(let j=0;j<6;j++){const a=j*Math.PI/3;const jet=rodBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(.22*Math.cos(a),-.30,.22*Math.sin(a)),.012,new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:.8}),spray);jet.castShadow=false;jet.receiveShadow=false;}
  const flow=new THREE.Group();root.add(flow);flow.visible=false;
