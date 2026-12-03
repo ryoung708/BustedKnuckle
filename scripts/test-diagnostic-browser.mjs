@@ -69,6 +69,18 @@ try{
    await screen("homepage-logo",".brand-logo-img");
    await screen("homepage-dcc",".command-center-card");
    await page.screenshot({path:"browser-evidence/"+name+"-homepage-full.png",fullPage:true});
+   // Homepage-derived workspace branding: no navigation duplication, no clipping.
+   const identities=[["diagnostics.html","diagnostics","#ffb34d"],["wiringhound.html","diagnostics","#ffb34d"],["learning.html","learning","#91d8b1"],["case-vault.html","learning","#91d8b1"],["technical-library.html","technical","#ffbd69"],["chassis-lab.html","learning","#91d8b1"],["oem-specification-assistant.html","technical","#ffbd69"]];
+   for(const [path,family,accent] of identities){
+    await page.goto(origin+"/"+path);
+    const header=page.locator("header.ik-forged-header");
+    assert.equal(await header.count(),1);
+    assert.equal(await page.locator("body").getAttribute("data-ik-workspace"),family);
+    assert.equal(await header.evaluate(el=>getComputedStyle(el).getPropertyValue("--ik-brand-accent").trim()),accent);
+    assert.ok(await header.evaluate(el=>getComputedStyle(el).backgroundImage.includes("repeating-linear-gradient")));
+    await page.waitForFunction(()=>{const image=document.querySelector("header .ik-flagship-emblem");return image?.complete&&image.naturalWidth>0;});
+    await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
+   }
    for(const path of ["diagnostics.html","wiringhound.html"]){
     await page.goto(origin+"/"+path);
     const nav=page.getByRole("navigation",{name:"Workspace navigation"});
