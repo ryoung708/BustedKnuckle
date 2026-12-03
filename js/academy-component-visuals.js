@@ -11,7 +11,7 @@ function diagram(model,index){
  const state=model.states[index];if(!state)throw new RangeError("Unknown component state");const s=state.highlight,g=colors.good,a=colors.fault,bl=colors.blue,st=colors.steel,m=colors.muted;let body="";
  if(model.id==="turbo"){
   const fault=s==="fault",flow=fault?a:g;
-  body=rect(42,38,87,91,"#252e35")+rect(191,38,87,91,"#20323c")+line("M105 83H215",g,8);
+  body=rect(42,38,87,91,"#252e35")+rect(191,38,87,91,"#20323c")+line("M105 83H215",fault?m:g,8);
   for(const cx of [85,235]){body+='<circle cx="'+cx+'" cy="83" r="30" fill="#18232b" stroke="'+st+'" stroke-width="3"/>';for(let i=0;i<6;i++)body+='<path d="M'+cx+' 83l19 -9 4 8Z" fill="'+(cx===85?a:bl)+'" transform="rotate('+(i*60)+' '+cx+' 83)"/>'}
   body+=line("M8 83H42",flow,fault?2:6)+arrow(39,83,flow)+line("M278 83H312",bl,fault?2:6)+arrow(310,83,bl)+label(85,24,"TURBINE")+label(160,68,"SHAFT")+label(235,24,"COMPRESSOR")+label(38,150,fault?"Reduced drive":"Exhaust energy")+label(268,150,"Charge air");
  }else if(model.id==="injector"){
@@ -19,15 +19,15 @@ function diagram(model,index){
   if(open)for(const x of [130,145,160,175,190])body+=line("M160 123L"+x+" 155",a,2);else body+=label(160,151,"NO SPRAY");
  }else if(model.id==="dpf"){
   body=rect(64,32,192,96,"#202a32")+line("M14 79H62M258 79H306",g,5)+arrow(59,79,g)+arrow(303,79,g);
-  for(let i=0;i<4;i++){const y=43+i*21;body+=line("M68 "+y+"H252",m,1.5);if(i%2===0){body+=rect(239,y+1,12,18,st,st)+line("M78 "+(y+9)+"H206",g,2)+arrow(208,y+9,g)+line("M206 "+(y+9)+"v21",bl,2);for(let j=0;j<(s==="fault"?12:3);j++)body+='<circle cx="'+(83+j*12)+'" cy="'+(y+15)+'" r="2.7" fill="'+a+'"/>'}else body+=rect(69,y+1,12,18,st,st)}
+  for(let i=0;i<4;i++){const y=43+i*21;body+=line("M68 "+y+"H252",m,1.5);if(i%2===0){body+=rect(239,y+1,12,18,st,st)+line("M78 "+(y+9)+"H206",g,2)+arrow(208,y+9,g)+line("M206 "+(y+9)+"v21",bl,2);for(let j=0;j<(s==="fault"?12:3);j++)body+='<circle cx="'+(83+j*12)+'" cy="'+(y+15)+'" r="2.7" fill="'+a+'"/>'}else body+=rect(69,y+1,12,18,st,st)+line("M206 "+(y+9)+"H254",bl,2)+arrow(253,y+9,bl)}
   body+=line("M46 79V21H120M274 79V21H200",bl,2)+rect(120,7,80,28,"#192b35",bl)+label(160,25,"ΔP")+label(32,145,"INLET")+label(160,145,"POROUS WALLS")+label(287,145,"OUTLET");
  }else if(model.id==="def"){
   body=rect(19,69,282,60,"#25313a")+line("M5 99H312",g,4)+arrow(309,99,g)+rect(112,15,44,47,"#192d3a",bl)+line("M134 4V15",bl,4)+line("M134 62V70",bl,4)+label(218,25,"DOSER")+line("M157 39H181",bl,1.5);
   if(s==="open")for(const x of [143,157,172])body+=line("M134 70L"+x+" 110",bl,2);else body+=label(133,58,"OFF");
   for(let i=0;i<3;i++)body+=line("M"+(194+i*10)+" 78l25 42",m,4);body+=label(221,148,"MIXER")+label(37,148,"EXHAUST")+label(283,148,"SCR INLET");
  }else if(model.id==="bell"){
-  const off=s==="open",offset=off?13:0;body=rect(31,27,54,106,"#293741")+rect(96,34,16,92,"#60451f",a)+rect(123+offset,25,33,110,"#33444f")+line("M109 80H288",off?m:g,9)+line("M8 80H31",g,8)+label(57,19,"FLYWHEEL")+label(140+offset,19,"PLATE")+label(104,153,"DISC")+label(244,103,"INPUT SHAFT");
-  if(off)body+=line("M112 60H"+(123+offset)+"V100H112",a,1.5);else body+=line("M85 42H96M112 42H123M85 118H96M112 118H123",g,5);
+  const off=s==="open",disc=off?93:85,plate=off?122:101;body=rect(31,27,54,106,"#293741")+rect(disc,34,16,92,"#60451f",a)+rect(plate,25,33,110,"#33444f")+line("M"+(disc+8)+" 80H288",off?m:g,9)+line("M8 80H31",g,8)+label(57,19,"FLYWHEEL")+label(plate+16,19,"PLATE")+label(disc+8,153,"DISC")+label(244,103,"INPUT SHAFT");
+  if(off)body+=line("M85 60H"+disc+"M"+(disc+16)+" 60H"+plate,a,1.5);else body+=line("M81 42H105M81 118H105",g,4);
  }else{
   body=rect(94,30,132,100,"#27343d",g)+line("M8 80H112M208 80H312",g,8)+line("M160 30V130",m,5);
   for(const [x,y] of [[119,80],[201,80],[160,52],[160,108]])body+='<circle cx="'+x+'" cy="'+y+'" r="19" fill="#17232a" stroke="'+a+'" stroke-width="3"/><path d="M'+(x-12)+' '+y+'H'+(x+12)+'M'+x+' '+(y-12)+'V'+(y+12)+'" stroke="'+a+'" stroke-width="2"/>';
