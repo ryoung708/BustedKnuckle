@@ -828,6 +828,12 @@ try{
    await screen("academy-home",".academy-hub");
    await page.locator('.academy-hub a[href="./learning.html?view=subjects"]').click();
    await title(".curriculum-heading",/Learning Center/);
+   await page.locator('.academy-curriculum-mode a[href="./learning.html?view=paths"]').click();
+   await page.waitForURL("**/learning.html?view=paths");await title("#academyPathHeading",/Guided learning paths/);
+   await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});assert.equal(await page.locator("#academyPathActivities a").count(),2);
+   await page.getByRole("navigation",{name:"Skill level"}).getByRole("link",{name:"Advanced"}).click();await page.waitForURL("**/learning.html?view=paths&track=electrical&level=advanced");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Diagnose and verify/);assert.equal(await page.locator("#academyPathActivities a").count(),1);
+   await page.locator("#academyPathTrack").selectOption("network");await page.waitForURL("**/learning.html?view=paths&track=network&level=foundation");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Understand the system/);assert.equal(await page.locator("#academyPathLevels a").count(),2);
+   await page.locator('.academy-path-mode a[href="./learning.html?view=subjects"]').click();await title(".curriculum-heading",/Learning Center/);
    await page.locator('[data-system="electrical"]').click();
    await page.waitForURL("**/learning.html?system=electrical");
    await page.locator("#lessonList .choice").first().waitFor({state:"visible"});

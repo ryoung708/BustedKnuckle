@@ -5,7 +5,7 @@
   const q=new URLSearchParams(search),system=q.get("system"),view=q.get("view"),lesson=q.get("lesson");
   if(hash==="#learningBench"||view==="meter")return {view:"meter",system:"electrical"};
   if(lesson)return {view:"lesson",system:"electrical"};
-  if(view==="subjects"||view==="progress")return {view,system:"electrical"};
+  if(view==="subjects"||view==="progress"||view==="paths")return {view,system:"electrical"};
   if(systems.includes(system)){
    if(system==="electrical")return {view:"curriculum",system};
    return {view:system==="differential"&&(view==="practice"||hash==="#moduleExplorer")?"practice":"system",system};
