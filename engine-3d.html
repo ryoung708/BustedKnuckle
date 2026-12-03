@@ -18,7 +18,7 @@
 <section class="hero"><div class="eyebrow">Shop-floor mechanical fundamentals</div><h1>Inline-Six Mechanical Diagnostics</h1><p>Start with the mechanical event. Select a cylinder, follow its 720° cycle, introduce a controlled fault and inspect what changes. This simplified training model is built to teach diagnostic thinking—not represent a specific OEM engine.</p></section>
 <div class="layout">
 <section class="viewer"><div class="viewer-head"><b>CRANKSHAFT &amp; VALVETRAIN / INLINE-SIX</b><span>Drag to orbit · scroll or pinch to zoom</span></div><div id="stage"><div class="stage-hint">CRANKSHAFT • CONNECTING RODS • PISTONS • CAMSHAFT • VALVES</div></div>
-<div class="toolbar"><button class="tool primary" id="playBtn">Ⅱ Pause</button><button class="tool" id="stepBtn">Step 30°</button><label class="tool" for="playbackRate">Playback <select id="playbackRate"><option value="0.01">1% · slow</option><option value="0.05" selected>5% · study</option><option value="0.25">25%</option><option value="1">Real time</option></select></label><button class="tool" id="resetBtn">Reset view</button><button class="tool active" id="cutawayBtn">Cutaway: ON</button><button class="tool active" id="labelsBtn">Labels: ON</button><button class="tool" id="explodeBtn">Exploded view: OFF</button></div>
+<div class="toolbar"><button class="tool primary" id="playBtn">Ⅱ Pause</button><button class="tool" id="stepBtn">Step 30°</button><label class="tool" for="playbackRate">Playback <select id="playbackRate"><option value="0.01">1% · slow</option><option value="0.05" selected>5% · study</option><option value="0.25">25%</option><option value="1">Real time</option></select></label><button class="tool" id="resetBtn">Reset view</button><button class="tool" id="focusCylinder" type="button">Focus selected cylinder</button><button class="tool active" id="cutawayBtn">Cutaway: ON</button><button class="tool active" id="labelsBtn">Labels: ON</button><button class="tool" id="explodeBtn">Exploded view: OFF</button></div>
 <div class="legend"><span><i class="dot"></i>Normal operation</span><span><i class="dot red"></i>Faulted component</span><span><i class="dot blue"></i>Air / intake</span><span><i class="dot amber"></i>Combustion / exhaust</span></div></section>
 <aside class="panel">
 <h2>Operating conditions</h2><p class="panel-intro">Use the crank angle to follow the four-stroke sequence. The crankshaft completes 720° per cycle; the camshaft turns at half crankshaft speed. Timing shown is simplified for instruction.</p>
@@ -86,7 +86,9 @@ for(let i=0;i<6;i++){
  const injector=cylinder(.11,.11,.38,amber);injector.position.set(x,2.05,0);
  const burn=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xff9a26,transparent:true,opacity:.7,depthWrite:false}));burn.castShadow=false;burn.receiveShadow=false;burn.visible=false;
  const flameCore=mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.9,depthWrite:false}),burn);flameCore.scale.setScalar(.55);
- const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valves,injector,burn,liner,phaseName:'Power',fault:'none'};
+ const spray=new THREE.Group();root.add(spray);spray.position.set(x,1.64,0);spray.visible=false;
+ for(let j=0;j<6;j++){const a=j*Math.PI/3;const jet=rodBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(.22*Math.cos(a),-.30,.22*Math.sin(a)),.012,new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:.8}),spray);jet.castShadow=false;jet.receiveShadow=false;}
+ const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valves,injector,burn,spray,liner,phaseName:'Power',fault:'none'};
  cylinders.push(cylinderObj);
  const label=tag('CYL '+(i+1),new THREE.Vector3(x,2.6,.65));
  const hit=mesh(new THREE.SphereGeometry(.62,16,12),new THREE.MeshBasicMaterial({color:0xff9f1c,transparent:true,opacity:0,depthWrite:false}),root,'Cylinder '+(i+1));hit.position.set(x,.85,.65);hit.userData.cylinder=i+1;selectables.push({mesh:hit,title:'Cylinder '+(i+1),desc:'Select this cylinder to inspect its four-stroke events and run a fault simulation.'});
@@ -122,6 +124,8 @@ function updateModel(){
   const intakeOpen=p.phase==='Intake'&&!(faulted&&fault==='intake');
   const exhaustOpen=p.phase==='Exhaust'&&!(faulted&&fault==='exhaust');
   c.valves.forEach((v,j)=>{const open=j===0?intakeOpen:exhaustOpen;const lift=open?.16:0;v.stem.position.y=v.base-lift;v.face.position.y=1.69-lift;});
+  // Illustrative injection window around firing TDC, not calibrated OEM timing.
+  c.spray.visible=cutaway&&(p.local>=710||p.local<15)&&!(faulted&&fault==='injector');
   const combustionProgress=p.local/65;
   c.burn.visible=cutaway&&p.phase==='Power'&&combustionProgress<1&&!(faulted&&(fault==='injector'||fault==='compression'||fault==='intake'));
   const crown=c.pistonGroup.position.y+.135,roof=1.65;
@@ -153,6 +157,7 @@ document.getElementById('cutawayBtn').addEventListener('click',e=>{cutaway=!cuta
 document.getElementById('labelsBtn').addEventListener('click',e=>{labels=!labels;e.currentTarget.classList.toggle('active',labels);e.currentTarget.textContent='Labels: '+(labels?'ON':'OFF');});
 document.getElementById('explodeBtn').addEventListener('click',e=>{exploded=!exploded;e.currentTarget.classList.toggle('active',exploded);e.currentTarget.textContent='Exploded view: '+(exploded?'ON':'OFF');head.position.y=exploded?2.45:1.55;rockerCover.position.y=exploded?2.95:2.08;});
 let target=new THREE.Vector3(0,.2,0),dragging=false,lastX=0,lastY=0,yaw=.65,pitch=.48,distance=15;
+document.getElementById('focusCylinder').addEventListener('click',()=>{target.set(cylinders[selected-1].x,.85,0);yaw=0;pitch=.12;distance=7;cameraUpdate();});
 function cameraUpdate(){pitch=THREE.MathUtils.clamp(pitch,-.05,1.35);camera.position.set(target.x+distance*Math.sin(yaw)*Math.cos(pitch),target.y+distance*Math.sin(pitch),target.z+distance*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(target);}
 stage.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;stage.setPointerCapture(e.pointerId);});
 stage.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.008;pitch+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY;cameraUpdate();});
