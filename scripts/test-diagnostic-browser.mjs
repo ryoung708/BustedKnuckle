@@ -742,6 +742,31 @@ try{
    await page.goto(origin+"/learning.html?system=aftertreatment");
    await title("#learningHeroTitle",/Follow the exhaust/i);
    assert.equal(await page.locator('[data-system="aftertreatment"]').getAttribute("aria-pressed"),"true");
+   await page.goto(origin+"/learning.html");
+   await page.locator(".ik-workshop-launch").click();
+   assert.equal(new URL(page.url()).pathname,"/virtual-workshop.html");
+   await title("h1",/^Virtual Workshop$/);
+   const bays=page.locator(".ik-workshop-bay");
+   assert.equal(await bays.count(),10);
+   for(const bay of await bays.all()){
+    const bounds=await bay.boundingBox();
+    assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1);
+   }
+   await screen("virtual-workshop-mechanical",".ik-workshop-grid >> nth=0");
+   await screen("virtual-workshop-electrical",".ik-workshop-grid >> nth=1");
+   await bays.filter({has:page.getByRole("heading",{name:"Differential",exact:true})}).click();
+   await title("#learningHeroTitle",/See how the axle turns/i);
+   assert.equal(await page.locator('[data-system="differential"]').getAttribute("aria-pressed"),"true");
+   assert.ok(await page.locator("#moduleExplorer").isVisible());
+   await page.goto(origin+"/virtual-workshop.html");
+   await page.locator('.ik-workshop-bay[href="./learning.html?system=electrical#learningBench"]').click();
+   await title("#benchReading",/^12\.60 V$/);
+   assert.equal(new URL(page.url()).hash,"#learningBench");
+   await page.goto(origin+"/virtual-workshop.html");
+   await page.locator('.ik-workshop-bay[href="./diesel-engine-arena.html"]').click();
+   await title("h1",/Cranks but will not start/i);
+   await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"WORKSHOP",exact:true}).click();
+   await title("h1",/^Virtual Workshop$/);
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
@@ -848,6 +873,7 @@ try{
    }
    // Diesel Arena: evidence, interpretation and repair verification gates.
    await page.goto(origin+"/learning.html");
+   await page.locator(".ik-workshop-launch").click();
    await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
    assert.equal(await page.locator("#interpret").isVisible(),false);
    await page.locator("#pump").click();
@@ -898,7 +924,7 @@ try{
    assert.equal(await knowledge.locator("#localCount").innerText(),"0 / 3 cases");
    await knowledge.locator("#clearLocalFilters").click();
    await knowledge.locator("#localStatus").selectOption("verified");
-   assert.match(await knowledge.locator("#localCases").innerText(),/Recorded verified/);
+   assert.match(await knowledge.locator("#localCases").innerText(),/Recorded verified/i);
    assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
    await knowledge.close();
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
