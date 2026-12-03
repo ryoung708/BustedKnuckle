@@ -191,3 +191,26 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.ok(Math.abs(solve(Math.PI).stroke+.48)<1e-9);
  for(const id of ["engineStart","engineStop","engineState","playbackRate","focusCylinder","soundToggle","engineVolume"])assert.ok(engine3d.includes('id="'+id+'"'),"Missing engine control "+id);
 }
+
+
+// Touch layout must preserve all nine electrical nodes and use the same probe
+// placement handler as the desktop schematic. Do not reintroduce a fixed-width SVG.
+{
+ const svgPoints=[...learningPage.matchAll(/class="probe-point" data-point="([^"]+)"/g)].map(m=>m[1]);
+ const touchPoints=[...learningPage.matchAll(/data-bench-point="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(svgPoints.length,9);
+ assert.deepEqual(touchPoints,svgPoints);
+ assert.equal(new Set(touchPoints).size,9);
+ assert.doesNotMatch(learningPage,/\.circuit-board svg\{min-width:620px\}/);
+ assert.match(learningPage,/\.circuit-board \.board-layout>svg\{width:100%;min-width:0;max-width:100%/);
+ assert.match(learningPage,/\.mobile-probe-points button\{[^}]*min-height:44px/);
+ assert.match(learningPage,/href="#learningBench"/);
+ assert.match(learningPage,/id="learningBench"/);
+ assert.ok(learningPage.indexOf('id="selectRed"')<learningPage.indexOf('class="circuit-board"'));
+ assert.match(learningPage,/placeBenchProbe\(point\.dataset\.point\)/);
+ assert.match(learningPage,/placeBenchProbe\(button\.dataset\.benchPoint\)/);
+ const handler=learningPage.match(/function placeBenchProbe\(point\)\{[^}]+\}/)?.[0];
+ assert.ok(handler);
+ const exercise=new Function(handler+';let activeProbe="red",probeRed="battery",probeBlack="negative",updates=0;function benchModel(){updates++}placeBenchProbe("load");activeProbe="black";placeBenchProbe("ground");return {probeRed,probeBlack,updates}');
+ assert.deepEqual(exercise(),{probeRed:"load",probeBlack:"ground",updates:2});
+}
