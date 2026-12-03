@@ -55,3 +55,17 @@ body.ik-expanded-open{overflow:hidden}
  .ik-guided.case-active .ik-observation{min-width:0;min-height:48px}
 }
 @media(max-height:440px) and (max-width:900px){.ik-expanded.bench-workspace .bench-meter{position:static}}
+
+.ik-expanded>.ik-expand-trigger{display:none}
+.ik-schematic-scroll-hint{display:none}
+@media(max-width:720px){
+ .ik-auxiliary-page .wrap{padding-left:10px;padding-right:10px}
+ .ik-auxiliary-page button:not([hidden]),.ik-auxiliary-page .btn,.ik-auxiliary-page .toolbar a,.ik-auxiliary-page header a{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .ik-auxiliary-page input:not([type=checkbox]):not([type=radio]):not([type=range]),.ik-auxiliary-page select,.ik-auxiliary-page textarea{font-size:16px;min-height:44px;max-width:100%;min-width:0}
+ .ik-auxiliary-page .panel,.ik-auxiliary-page .grid,.ik-auxiliary-page .layout{min-width:0}
+ .ik-auxiliary-page .toolbar{gap:6px}
+ .ik-auxiliary-page .stage{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ .ik-schematic-scroll-hint{display:block;font-size:12px;color:var(--muted,#a2afbc);margin:6px 0}
+ .ik-auxiliary-page .meter-inline{position:sticky;top:6px;z-index:3}
+}
+@media(max-height:440px){.ik-auxiliary-page .meter-inline{position:static}}
