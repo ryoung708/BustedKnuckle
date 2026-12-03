@@ -873,6 +873,7 @@ try{
    }
    // Diesel Arena: evidence, interpretation and repair verification gates.
    await page.goto(origin+"/learning.html");
+   await page.locator(".ik-workshop-launch").click();
    await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
    assert.equal(await page.locator("#interpret").isVisible(),false);
    await page.locator("#pump").click();
