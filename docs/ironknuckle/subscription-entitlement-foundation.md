@@ -18,6 +18,12 @@ Founder feature access does not bypass authentication, other account ownership, 
 
 `backend/launch-capability-catalog.js` classifies every current root HTML page as a workspace, public shell or legacy redirect. It connects existing pages to the shared capability IDs, without assigning plans or gating routes. Future Shop capabilities are identified separately. The tests require every new root HTML page to be classified; feature changes must update the catalog and entitlement tests together.
 
+## Operation-level authorization prototype
+
+`backend/product-authorization.js` demonstrates the trusted server boundary with a fixed operation allowlist. It accepts only a credential, operation ID and optional resource ID. Trusted dependencies independently authenticate the account, resolve an authoritative access record, and resolve resource identity and ownership. A missing/mismatched identity, resource, entitlement or unavailable dependency denies access. The founder grant does not bypass resource ownership. Existing personal case and document retrieval/export are independent of billing, as a proposed downgrade safeguard; future retention and export policy still needs approval. Product-specific usage caps are not implemented.
+
+This adapter is not imported by the site, deployed or connected to live accounts. The tests use synthetic resolver functions only. Production request verification, resource queries, authorization of actual writes, quota enforcement, race-safe database policies, private-code delivery, billing, shop membership and real cross-account acceptance remain separate release requirements. A successful prototype decision must never be used as a replacement for authorization at the actual resource operation.
+
 ## Proposed plan decisions (not approved)
 
 | Capability | Free candidate | Pro candidate | Shop candidate |
