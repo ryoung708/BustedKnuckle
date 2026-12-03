@@ -182,3 +182,20 @@ body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:
 
 /* Do not display the default electrical hero while another subject initializes. */
 body[data-academy-view]:not([data-academy-ready="true"]) :is(.hero,.module-explorer,.summary-view){visibility:hidden}
+
+/* Original visual component models live inside the existing component lesson. */
+.academy-component-cutaway:not([hidden]){display:grid;gap:8px;margin:12px 0;padding:10px;background:#101a17;border:1px solid #405e4e;border-radius:10px;min-width:0}
+.academy-component-cutaway h4{font-size:15px;margin:0;color:#e7efea}
+.academy-cutaway-diagram svg{width:100%;height:auto;display:block;max-width:480px;margin:auto}
+.academy-cutaway-states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.academy-cutaway-states button{min-height:44px;padding:8px;color:#e7efea;background:#19232b;border:1px solid #405e4e;border-radius:7px;font:inherit;font-size:12px;cursor:pointer;overflow-wrap:anywhere}
+.academy-cutaway-states button[aria-pressed="true"]{border-color:#91d8b1;color:#b9efd2;background:#20392d}
+.academy-cutaway-states button:focus-visible,.academy-component-cutaway summary:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-cutaway-action,.academy-cutaway-result{font-size:12px!important;margin:0!important;line-height:1.4}
+.academy-cutaway-action{color:#e7efea}
+.academy-cutaway-result{padding:8px;background:#0b1116;border-left:3px solid #91d8b1;color:#c4d0d9}
+.academy-component-cutaway summary{cursor:pointer;min-height:44px;align-content:center;color:#91d8b1;font-size:12px;font-weight:700}
+.academy-component-cutaway dl{margin:0;font-size:12px}
+.academy-component-cutaway dt{font-weight:700;color:#e7efea}
+.academy-component-cutaway dd{margin:0 0 7px;color:#aab6c2}
+.academy-component-cutaway small{font-size:10px;color:#aab6c2}
