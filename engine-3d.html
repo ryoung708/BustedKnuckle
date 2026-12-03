@@ -103,7 +103,7 @@ for(let i=0;i<6;i++){
  const flow=new THREE.Group();root.add(flow);flow.visible=false;
  const flowMat=new THREE.MeshBasicMaterial({color:0x69b7e8,transparent:true,opacity:.8,depthWrite:false});
  for(let j=0;j<5;j++){const particle=mesh(new THREE.SphereGeometry(.045,8,6),flowMat,flow);particle.castShadow=false;particle.receiveShadow=false;}
- const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valveGroup,valves,injector,burn,spray,flow,flowMat,liner,phaseName:'Power',fault:'none'};
+ const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valveGroup,valves,injector,burn,flameCore,spray,flow,flowMat,liner,phaseName:'Power',fault:'none'};
  cylinders.push(cylinderObj);
  const label=tag('CYL '+(i+1),new THREE.Vector3(x,2.6,.65));
  const hit=mesh(new THREE.SphereGeometry(.62,16,12),new THREE.MeshBasicMaterial({color:0xff9f1c,transparent:true,opacity:0,depthWrite:false}),root,'Cylinder '+(i+1));hit.position.set(x,.85,.65);hit.userData.cylinder=i+1;selectables.push({mesh:hit,title:'Cylinder '+(i+1),desc:'Select this cylinder to inspect its four-stroke events and run a fault simulation.'});
@@ -128,6 +128,8 @@ for(const [side,material,radius] of [[-1,amber,.46],[1,aluminum,.49]]){
 }
 tag('TURBINE · HOT SIDE',new THREE.Vector3(5.05,1.65,-1.6));
 tag('COMPRESSOR · COLD SIDE',new THREE.Vector3(6.15,1.65,-1.6));
+// One shared, non-shadow-casting light: firing windows never overlap.
+const combustionLight=new THREE.PointLight(0xffa044,0,2.1,2);root.add(combustionLight);
 const firingOrder=[1,5,3,6,2,4],fireOffsets={};firingOrder.forEach((c,i)=>fireOffsets[c]=i*120);
 let selected=1,fault='none',angle=0,rpm=900,running=false,cutaway=true,labels=true,exploded=false;
 let engineState='stopped',startupElapsed=0;
@@ -137,7 +139,7 @@ const phases=['Power','Exhaust','Intake','Compression'];
 function cycleState(c,crank){const local=((crank-fireOffsets[c.index]+720)%720+720)%720;const phaseIndex=Math.floor(local/180);return{phase:phases[phaseIndex],local,progress:(local%180)/180};}
 function updateModel(){
  const rad=THREE.MathUtils.degToRad(angle),camRad=rad/2;
- crankGroup.rotation.x=rad;camGroup.rotation.x=camRad;
+ crankGroup.rotation.x=rad;camGroup.rotation.x=camRad;combustionLight.intensity=0;
  cylinders.forEach(c=>{
   const p=cycleState(c,angle);c.phaseName=p.phase;
   const theta=THREE.MathUtils.degToRad(angle-c.tdc);
@@ -167,6 +169,8 @@ function updateModel(){
   c.burn.position.set(c.x,crown+chamberHeight*.5,0);
   c.burn.scale.set(spread,Math.min(chamberHeight*.46,spread),spread);
   c.burn.material.opacity=Math.max(0,.85*(1-combustionProgress));
+  c.flameCore.material.opacity=Math.max(0,.9*(1-combustionProgress));
+  if(c.burn.visible){combustionLight.position.copy(c.burn.position);combustionLight.intensity=2.4*Math.max(0,1-combustionProgress);}
  });
  // Turbo motion is illustrative, not a modeled shaft-speed measurement.
  document.getElementById('angleValue').textContent=Math.round(angle)+'°';
