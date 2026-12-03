@@ -32,15 +32,15 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
 </style>
 <link rel="stylesheet" href="./css/forged-workspace.css">
 <link rel="stylesheet" href="./css/mobile-workspace.css"></head>
-<body class="ik-auxiliary-page" data-ik-workspace="technical">
+<body class="ik-auxiliary-page ik-knowledge-workspace" data-ik-workspace="technical">
 <div class="wrap">
 <header class="ik-forged-header">
   <a class="brand" href="./index.html"><img class="ik-flagship-emblem" src="./assets/technical-library-emblem.svg" alt="" width="48" height="48"><span>IRONKNUCKLE<small>TECHNICAL LIBRARY</small></span></a>
   <nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./oem-specification-assistant.html">OEM SPEC ASSISTANT →</a><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav>
 </header>
-<div class="eyebrow">Source-backed technical knowledge</div>
+<section class="ik-knowledge-hero"><div class="eyebrow">Source-backed technical knowledge</div>
 <h1>Technical Library</h1>
-<p class="intro">Keep authorized service manuals, wiring diagrams, bulletins and training references in one private library. Source details stay with each document.</p>
+<p class="intro">Keep authorized service manuals, wiring diagrams, bulletins and training references in one private library. Source details stay with each document.</p></section>
 
 <section id="authPanel" class="panel auth">
   <div class="panel-head"><div class="panel-title">Secure sign-in required</div><span class="muted">PRIVATE LIBRARY</span></div>
@@ -51,8 +51,14 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
 </section>
 
 <div id="libraryApp" class="hidden">
-  <section class="panel">
-    <div class="panel-head"><div class="panel-title">Add a technical document</div><span id="accountLabel" class="muted"></span></div>
+  <section class="panel ik-knowledge-collection" aria-labelledby="collectionTitle">
+    <div class="panel-head"><div><h2 id="collectionTitle" class="panel-title">Your document collection</h2><span id="accountLabel" class="muted"></span></div><div class="actions" style="margin:0"><span id="docCount" class="muted">0 documents</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="signOut">Sign out</button></div></div>
+    <div class="toolbar"><input id="search" aria-label="Search private technical documents" type="search" placeholder="Search title, make, model, system, tags or notes…"><select id="filterCategory" aria-label="Filter document type"><option value="">All document types</option><option value="service_manual">Service manuals</option><option value="wiring_diagram">Wiring diagrams</option><option value="technical_bulletin">Technical bulletins</option><option value="troubleshooting_guide">Troubleshooting guides</option><option value="specification">Specifications</option><option value="training_reference">Training references</option><option value="other">Other</option></select></div>
+    <div id="documentList" class="doc-list"><div class="empty">Loading your private documents…</div></div>
+    <div id="listStatus" class="status" role="status">Your library is private. Only documents owned by this signed-in account are listed.</div>
+  </section>
+
+    <details class="panel ik-knowledge-upload" id="documentUpload"><summary>Add a technical document</summary>
     <form id="uploadForm">
       <div class="grid">
         <div class="field full"><label for="docTitle">Document title *</label><input id="docTitle" required maxlength="180" placeholder="Example: mDRIVE ATO2612F Service Manual"></div>
@@ -73,14 +79,7 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
       <div class="actions"><button class="btn primary" id="uploadButton" type="submit">Upload to Technical Library</button><button class="btn" type="reset">Clear form</button></div>
     </form>
     <div id="uploadStatus" class="status" role="status">Documents are private to the signed-in account. Uploads are private. Text extraction and OCR run locally in this browser; extracted bulletin data remains a review draft until you approve it.</div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head"><div class="panel-title">Your document collection</div><div class="actions" style="margin:0"><span id="docCount" class="muted">0 documents</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="signOut">Sign out</button></div></div>
-    <div class="toolbar"><input id="search" type="search" placeholder="Search title, make, model, system, tags or notes…"><select id="filterCategory"><option value="">All document types</option><option value="service_manual">Service manuals</option><option value="wiring_diagram">Wiring diagrams</option><option value="technical_bulletin">Technical bulletins</option><option value="troubleshooting_guide">Troubleshooting guides</option><option value="specification">Specifications</option><option value="training_reference">Training references</option><option value="other">Other</option></select></div>
-    <div id="documentList" class="doc-list"><div class="empty">Loading your private documents…</div></div>
-    <div id="listStatus" class="status" role="status">Your library is private. Only documents owned by this signed-in account are listed.</div>
-  </section>
+  </details>
 
 
   <section id="readerPanel" class="panel hidden">
@@ -130,9 +129,9 @@ function matches(row,query,category){const hay=[row.title,row.original_name,row.
 function renderDocuments(){
  const query=$("search").value.trim().toLowerCase(), category=$("filterCategory").value;
  const rows=documents.filter(row=>matches(row,query,category));
- $("docCount").textContent=documents.length+" document"+(documents.length===1?"":"s");
+ $("docCount").textContent=rows.length+" of "+documents.length+" document"+(documents.length===1?"":"s");
  const box=$("documentList");
- if(!rows.length){box.innerHTML='<div class="empty">'+(documents.length?'No documents match this search.':'Your Technical Library is empty. Upload your first service document above.')+'</div>';return;}
+ if(!rows.length){box.innerHTML='<div class="empty">'+(documents.length?'No documents match this search.':'Your Technical Library is empty. Open Add a technical document below to upload your first authorized reference.')+'</div>';return;}
  box.innerHTML=rows.map(row=>'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">'+esc(categories[row.category]||"Other")+'</span></div><div class="doc-meta">'+esc([row.manufacturer,row.model,row.model_year,row.system].filter(Boolean).join(" · ")||"No equipment details added")+'<br>'+esc(sourceLabels[row.source_type]||"Other")+(row.source_reference?' · '+esc(row.source_reference):'')+(row.revision?' · '+esc(row.revision):'')+'<br>'+esc(row.original_name)+' · '+sizeLabel(Number(row.size_bytes)||0)+' · '+new Date(row.created_at).toLocaleDateString()+(row.tags?.length?'<br>Tags: '+esc(row.tags.join(", ")):'')+'<br>Text extraction: '+esc(row.extraction_status||"pending")+(row.extraction_page_count?' · '+row.extraction_page_count+' pages':'')+'</div>'+(row.notes?'<div class="doc-note">'+esc(row.notes)+'</div>':'')+'<div class="doc-actions"><button class="btn primary" data-preview="'+esc(row.id)+'">Open original</button>'+(row.mime_type==="application/pdf"?'<button class="btn" data-visual="'+esc(row.id)+'">View pages</button>':'')+'<button class="btn" data-read="'+esc(row.id)+'">Read extracted text</button><button class="btn" data-extract="'+esc(row.id)+'">Extract / re-extract</button>'+(row.category==="technical_bulletin"||row.source_type==="oem_bulletin"?'<button class="btn primary" data-bulletin="'+esc(row.id)+'">Read bulletin</button>':'')+'<button class="btn" data-download="'+esc(row.id)+'">Download</button><button class="btn danger" data-delete="'+esc(row.id)+'">Delete</button></div></article>').join("");
  box.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>openDocument(button.dataset.preview)));
  box.querySelectorAll("[data-visual]").forEach(button=>button.addEventListener("click",()=>openVisualViewer(button.dataset.visual)));

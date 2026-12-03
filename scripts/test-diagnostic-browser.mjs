@@ -892,6 +892,41 @@ try{
    await page.locator("#supply").waitFor();
    assert.equal(await page.locator("#verify").isVisible(),false);
    assert.equal(errors.length,0,errors.join("\n"));
+   // Knowledge retrieval uses isolated synthetic records, never live account data.
+   const knowledge=await context.newPage();
+   await knowledge.route("https://esm.sh/@supabase/supabase-js@2.81.1",route=>route.fulfill({contentType:"text/javascript",body:"export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {order:async()=>({data:[{id:\"fixture-manual\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}"}));
+   await knowledge.goto(origin+"/technical-library.html");
+   await knowledge.locator("#libraryApp").waitFor({state:"visible"});
+   await knowledge.waitForFunction(()=>document.getElementById("docCount").textContent==="2 of 2 documents");
+   assert.equal(await knowledge.locator("#documentUpload").evaluate(el=>el.open),false);
+   assert.ok(await knowledge.locator("#search").isVisible());
+   assert.equal(await knowledge.locator("#uploadForm").isVisible(),false);
+   await knowledge.locator("#filterCategory").selectOption("wiring_diagram");
+   assert.equal(await knowledge.locator("#docCount").innerText(),"1 of 2 documents");
+   assert.match(await knowledge.locator("#documentList").innerText(),/Fixture wiring diagram/);
+   await knowledge.locator("#documentUpload summary").click();
+   assert.ok(await knowledge.locator("#uploadForm").isVisible());
+   await knowledge.locator("#docTitle").fill("Unsaved fixture");
+   await knowledge.locator("#documentUpload summary").click();
+   await knowledge.locator("#documentUpload summary").click();
+   assert.equal(await knowledge.locator("#docTitle").inputValue(),"Unsaved fixture");
+   await knowledge.addInitScript(()=>{if(location.pathname.endsWith("/case-vault.html")){
+    const native=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(key){if(key==="ironknuckle.sessions.v1")return JSON.stringify([{id:"fixture-a",complaint:"Older repair",status:"completed",updatedAt:"2026-01-01T00:00:00Z"},{id:"fixture-b",complaint:"Newer repair",verification:"verified",updatedAt:"2026-02-01T00:00:00Z"}]);if(key==="ironknuckle.wiringhound.cases.v2")return JSON.stringify([{id:"fixture-c",complaint:"Network follow-up",status:"finished-early"}]);return native.call(this,key)};
+   }});
+   await knowledge.goto(origin+"/case-vault.html");
+   assert.equal(await knowledge.locator("#localCount").innerText(),"3 / 3 cases");
+   assert.match(await knowledge.locator("#localCases .case-card").first().innerText(),/Newer repair/);
+   await knowledge.locator("#localSource").selectOption("WiringHound");
+   assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
+   assert.match(await knowledge.locator("#localCases").innerText(),/Not recorded/);
+   await knowledge.locator("#localStatus").selectOption("verified");
+   assert.equal(await knowledge.locator("#localCount").innerText(),"0 / 3 cases");
+   await knowledge.locator("#clearLocalFilters").click();
+   await knowledge.locator("#localStatus").selectOption("verified");
+   assert.match(await knowledge.locator("#localCases").innerText(),/Recorded verified/i);
+   assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
+   await knowledge.close();
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
