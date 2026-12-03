@@ -355,3 +355,30 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 
 // Aftertreatment evidence captures applicability without introducing thresholds.
 {const {mackMeasurementFields,mackComparisonConfig,compareMackReadings}=await import("../js/mack-measurement-profiles.js");const vehicle={make:"Mack"};for(const [code,id] of [["P204713","circuit_test"],["P220013","circuit_test"],["P220513","circuit_test"],["P20E800","def_pressure_test"],["P20EE00","functional_scrEfficiency_compare"]]){const labels=mackMeasurementFields({code},vehicle,{id});assert.ok(labels.includes("OEM procedure / specification reference"));assert.ok(labels.includes("Operating conditions / monitor readiness"));assert.equal(new Set(labels).size,labels.length);assert.deepEqual(mackMeasurementFields({code},{make:"Volvo"},{id}),[]);}const config=mackComparisonConfig({code:"P20E800"},vehicle,{id:"def_pressure_test"});assert.deepEqual(compareMackReadings(config,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"480 kPa"},true),{difference:20,unit:"kpa"});assert.equal(compareMackReadings(config,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"4.8 bar"},true),null);}
+
+ 
+// Corrected code/controller identities cannot inherit another fault's evidence.
+{
+ const {correctCaseFaultIdentity,collectCaseFaults}=await import("../js/dcc-fault-queue.js");
+ const {currentScanFaults,scopeFaultEvidence}=await import("../js/fault-evidence-scope.js");
+ const prior={id:"old",code:"P008A-00",controller:"EMS",status:"active",reportEvidence:{reportBatchId:"old-scan"}};
+ const flow="fault_guidance_old",newFlow="fault_guidance_new",other="fault_guidance_other";
+ const record={workflowId:flow,faultEvidenceVersion:1,guidedFaultFlows:{[flow]:{faultGuidance:true},[newFlow]:{faultGuidance:true}},guidedFaultOutcomes:{[flow]:{verification:"verified",repairPerformed:"Prior repair"},[other]:{verification:"verified"}},entries:{complaint:{faultCodes:[prior]},[flow+"::test"]:{choice:"Old observation",measurements:{actual:"Old reading"}},[other+"::test"]:{choice:"Independent observation"}}};
+ const same=correctCaseFaultIdentity(record,prior,{code:"P008A00",controller:" ems ",status:"inactive"},"unused");
+ assert.equal(same.id,"old");assert.deepEqual(same.reportEvidence,prior.reportEvidence);assert.ok(record.entries[flow+"::test"]);
+ const replacement=correctCaseFaultIdentity(record,prior,{code:"P008A00",controller:"ACM",status:"active"},"new");
+ record.entries.complaint.faultCodes=[replacement];record.workflowId=newFlow;
+ assert.equal(replacement.id,"new");assert.equal(replacement.reportEvidence,undefined);
+ assert.equal(record.guidedFaultOutcomes[flow],undefined);
+ assert.equal(record.supersededFaultOutcomes[flow].verification,"verified");
+ assert.equal(record.guidedFaultOutcomes[other].verification,"verified");
+ assert.equal(record.entries[flow+"::test"],undefined);
+ assert.ok(Object.entries(record.entries).some(([k,e])=>k.startsWith("superseded::")&&e.choice==="Old observation"));
+ assert.ok(Object.entries(record.entries).some(([k,e])=>k.startsWith("superseded::")&&e.faultCodes?.[0].id==="old"));
+ assert.deepEqual(collectCaseFaults(record).map(x=>x.fault.id),["new"]);
+ assert.deepEqual(currentScanFaults(record).map(f=>f.id),["new"]);
+ assert.equal(scopeFaultEvidence(record,[{id:"test"}]).entries.test,undefined);
+ assert.equal(record.entries[other+"::test"].choice,"Independent observation");
+ const codeChange=correctCaseFaultIdentity({entries:{}},prior,{code:"P040100",controller:"EMS",status:"active"},"new-code");
+ assert.equal(codeChange.id,"new-code");assert.equal(codeChange.reportEvidence,undefined);
+}
