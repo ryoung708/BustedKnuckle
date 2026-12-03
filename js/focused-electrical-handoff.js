@@ -1,3 +1,4 @@
+import {currentScanFaults,isArchivedFaultEntry} from "./fault-evidence-scope.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Only recommend existing workflows from exact Mack fault + current test.
 // No topology, terminal assignment or receiving observation is inferred.
@@ -27,13 +28,14 @@ export function focusedHandoffContext(record,step){
  const flow=record.guidedFaultFlows[record.workflowId];
  const current=flow.steps?.find(s=>s.id===step?.id);
  if(!current)return null;
- const fault=Object.values(record.entries||{}).flatMap(e=>e?.faultCodes||[]).find(f=>f.id===record.activeFaultId);
+ const fault=currentScanFaults(record).find(f=>f?.id===record.activeFaultId);
  const target=focusedWiringTarget(record.vehicle,fault,current);
  return target?{...target,reportedCode:String(fault.code||""),controller:String(fault.controller||""),status:String(fault.status||"unknown"),stepTitle:String(current.title||"")}:null;
 }
 export function scopeFocusedHandoff(record,context){
  const entries={},prefix=record.workflowId+"::";
  for(const [key,entry] of Object.entries(record.entries||{})){
+  if(isArchivedFaultEntry(key))continue;
   if(key.startsWith(prefix))entries[key]=entry;
   else if(Array.isArray(entry?.faultCodes)&&entry.faultCodes.length)entries["scan_reference::"+key]={faultCodes:entry.faultCodes};
  }
