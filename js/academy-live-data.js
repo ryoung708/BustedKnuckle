@@ -12,10 +12,12 @@ function session(id,index){
  verify(){if(!answered||!this.ready||verified)return false;verified=true;return true}
  };
 }
-root.IronKnuckleLiveData=Object.freeze({families,get,session});
+function initialFamily(search){const id=new URLSearchParams(search).get("system");return families.some(f=>f.id===id)?id:families[0].id}
+root.IronKnuckleLiveData=Object.freeze({families,get,session,initialFamily});
 if(!root.document)return;
 const d=root.document,$=id=>d.getElementById(id),select=$("liveFamily");if(!select)return;
 for(const f of families){const o=d.createElement("option");o.value=f.id;o.textContent=f.name;select.append(o)}
+select.value=initialFamily(root.location.search);
 let run,index=0;const number=(v,unit)=>v+" "+unit;
 function plot(){const {family:f,scenario:s}=run,n=f.target.length,top=Math.max(...f.target,...s.actual,1)*1.1;const bottom=Math.min(0,...f.target,...s.actual),x=i=>49+i*265/(n-1),y=v=>145-(v-bottom)*119/(top-bottom);
  const line=values=>values.slice(0,run.sample+1).map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join(" ");
