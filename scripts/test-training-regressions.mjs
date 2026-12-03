@@ -170,6 +170,23 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
   assert.ok(Math.abs(Math.hypot(stroke+rodLength-radius*Math.cos(theta),lateral)-rodLength)<1e-9);
   assert.ok(Math.abs(stroke)<=radius+1e-9);
  }
+ // Check the actual model's crown and valve-face envelope at every crank degree.
+ const dimensions=engineScript.match(/const chamberRoof=[^;]+;/)?.[0];
+ const crownSource=engineScript.match(/const crown=c\.pistonGroup\.position\.y\+[^;]+;/)?.[0];
+ const pistonOffset=Number(engineScript.match(/c\.pistonGroup\.position\.y=([.\d]+)\+stroke;/)?.[1]);
+ const liftSource=engineScript.match(/const lift=open\?[^;]+;/)?.[0];
+ assert.ok(dimensions&&crownSource&&liftSource&&Number.isFinite(pistonOffset));
+ const clearance=new Function("c","p","open",dimensions+crownSource+liftSource+"return {roof:roof-crown,valve:closedValveFace-.04-lift-crown};");
+ for(const [i,index] of [1,5,3,6,2,4].entries()){
+  for(let deg=0;deg<=720;deg++){
+   const p=phase({index},deg),stroke=solve((deg-i*120)*Math.PI/180).stroke;
+   const c={pistonGroup:{position:{y:pistonOffset+stroke}}};
+   for(const open of [p.phase==="Intake",p.phase==="Exhaust"]){
+    const gap=clearance(c,p,open);
+    assert.ok(gap.roof>0&&gap.valve>0,`Cylinder ${index} at ${deg}°: ${JSON.stringify(gap)}`);
+   }
+  }
+ }
  assert.ok(Math.abs(solve(0).stroke-.48)<1e-9);
  assert.ok(Math.abs(solve(Math.PI).stroke+.48)<1e-9);
  for(const id of ["engineStart","engineStop","engineState","playbackRate","focusCylinder","soundToggle","engineVolume"])assert.ok(engine3d.includes('id="'+id+'"'),"Missing engine control "+id);
