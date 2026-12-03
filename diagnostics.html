@@ -66,6 +66,7 @@
 <div class="footer">IronKnuckle Diagnostic Engine v1 · Rule-based guidance · Local-only prototype · Verify every procedure against approved service information.</div>
 </div>
 <script type="module">
+import {escapeHtml as safe} from "./js/html-escape.js";
 import {workflows,createSession,recordStep,evaluateSession,exportSession} from "./js/diagnostic-engine.js";
 import {classifyDiagnosticComplaint} from "./js/diagnostic-complaint-engine.js";
 import {unexpectedShutdownWorkflow} from "./js/diagnostic-unexpected-shutdown.js";
@@ -103,7 +104,7 @@ function normalizeDccSession(row){if(!row||row.product==="IronKnuckle WiringHoun
 function load(){try{const rows=JSON.parse(localStorage.getItem(STORE)||"[]");return Array.isArray(rows)?rows.map(normalizeDccSession):[]}catch{return []}}
 function relatedDiagnosticCases(){let saved=[];try{const value=JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2")||"[]");saved=Array.isArray(value)?value:[]}catch{}const cloud=window.IronKnuckleCloud?.getCases?.()||[];const normalizeLegacyDcc=item=>normalizeDccSession(item);const all=[...sessions,...saved,...cloud].map(normalizeLegacyDcc);const unique=new Map();for(const item of all){if(item?.id)unique.set(item.id,item)}return [...unique.values()]}
 function persist(){localStorage.setItem(STORE,JSON.stringify(sessions));renderHistory()}
-function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
 const intakeStatuses=new Map();
 const intakeControllers=new Map();
 $("dccComplaintChoices").addEventListener("click",event=>{const b=event.target.closest("[data-dcc-complaint]");if(!b)return;const field=$("complaint");if(field.value.trim()&&field.value!==b.dataset.dccComplaint&&!confirm("Replace the existing complaint with this selection?"))return;field.value=b.dataset.dccComplaint;field.dispatchEvent(new Event("input",{bubbles:true}));});

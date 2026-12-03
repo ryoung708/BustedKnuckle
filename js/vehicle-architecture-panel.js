@@ -1,7 +1,8 @@
+import {escapeHtml as esc} from "./html-escape.js";
 import { supabase } from "./supabase-client.js";
 import { resolveVehiclePlatform } from "./vehicle-platform-registry.js";
 
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 const clean = value => String(value ?? "").trim();
 const $ = id => document.getElementById(id);
 

@@ -1,5 +1,6 @@
+import {escapeHtml as esc} from "./html-escape.js";
 // Shared presentation only; preserve every original sentence and all diagnostic semantics.
-const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+
 export function actionSentences(value){
  const text=String(value??"").trim();
  if(!text)return [];
