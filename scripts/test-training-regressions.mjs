@@ -343,3 +343,17 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.doesNotMatch(workshop,/<script\b/);
  assert.doesNotMatch(homepage,/virtual-workshop\.html/);
 }
+
+
+// The Academy requests pinned 3D dependencies only on differential entry.
+{
+ const module=learningPage.split('<script type="module">').at(-1).split("</script>")[0];
+ assert.doesNotThrow(()=>new Script(module));
+ assert.doesNotMatch(module,/^\s*import\s+(?:\*|\{)/m);
+ assert.match(module,/import\("https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.161\.0\/build\/three\.module\.js"\)/);
+ assert.match(module,/async function initDifferential3D\(\)/);
+ assert.match(module,/if\(!stage\.isConnected\)return;/);
+ assert.match(module,/controls\.dispose\(\)/);
+ assert.match(module,/geometries\.forEach\(g=>g\.dispose\(\)\)/);
+ assert.match(module,/document\.hidden\|\|!stage\.getClientRects\(\)\.length/);
+}
