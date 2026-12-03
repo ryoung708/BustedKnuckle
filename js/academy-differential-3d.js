@@ -1,0 +1,219 @@
+
+(()=>{
+const $=id=>document.getElementById(id);
+let libraries;
+function loadLibraries(){
+ return libraries??=(Promise.all([
+  import("https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"),
+  import("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js")
+ ]).catch(error=>{libraries=null;throw error}));
+}
+async function initDifferential3D(){
+ const stage=$("diff3dStage");if(!stage||stage.dataset.ready)return;stage.dataset.ready="loading";
+ let renderer,scene,camera,controls,frame=0,mode="straight",root,ring,carrier,pinion,wheels=[],axles=[],spiders=[],sideGears=[];
+ let THREE,OrbitControls;
+ try{[THREE,{OrbitControls}]=await loadLibraries();}
+ catch(error){if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D library could not load.";}return;}
+ if(!stage.isConnected)return;
+ try{
+ stage.dataset.ready="1";
+ const w=Math.max(stage.clientWidth,320),h=Math.max(stage.clientHeight,420);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x101c26);
+ camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(-8.8,6.2,10.5);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.innerHTML="";stage.appendChild(renderer.domElement);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=7;controls.maxDistance=23;
+ scene.add(new THREE.HemisphereLight(0xdceeff,0x26313b,2.1));
+ const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(5,10,8);key.castShadow=true;scene.add(key);
+ const rim=new THREE.DirectionalLight(0x6eb7dc,2.2);rim.position.set(-7,3,-6);scene.add(rim);
+ const mat=(color,metalness=.65,roughness=.32)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+ const steel=mat(0x9aabb5,.82,.26),dark=mat(0x263945,.72,.38),gearMat=mat(0xc0cbd0,.88,.24),gold=mat(0xd6a65e,.78,.28),rubber=mat(0x171d22,.05,.82),cut=mat(0x526b78,.7,.38);
+ root=new THREE.Group();scene.add(root);
+ const cyl=(r1,r2,len,m,axis="x",segments=48)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,segments),m);if(axis==="x")o.rotation.z=Math.PI/2;if(axis==="y"){}if(axis==="z")o.rotation.x=Math.PI/2;o.castShadow=true;o.receiveShadow=true;return o};
+ // Axle tubes and exposed axle shafts: left and right shafts terminate inside the carrier at their side gears.
+ for(const sign of [-1,1]){
+  const tube=cyl(.42,.42,3.05,cut);tube.position.x=sign*2.85;root.add(tube);
+  const axleSpin=new THREE.Group();axleSpin.position.x=sign*2.35;root.add(axleSpin);
+  const shaft=cyl(.105,.105,4.5,steel);shaft.position.x=-sign*.0;axleSpin.add(shaft);axles.push(axleSpin);
+  const spline=cyl(.145,.145,.42,gold);spline.position.x=-sign*1.71;axleSpin.add(spline);
+  const hub=cyl(.48,.48,.32,steel);hub.position.x=sign*5.05;root.add(hub);
+  // Wheel assembly spins as one unit around the axle's X axis.
+  const wheelSpin=new THREE.Group();wheelSpin.position.x=sign*5.38;root.add(wheelSpin);
+  // Real wheel silhouette: pneumatic tire, visible tread blocks, deep rim barrel,
+  // polished outer lip, dished wheel face, spokes and lug hardware.
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(1.90,.52,28,112),rubber);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheelSpin.add(tire);
+  const sidewall=new THREE.Mesh(new THREE.TorusGeometry(1.68,.07,12,96),mat(0x30383e,.08,.78));sidewall.rotation.y=Math.PI/2;sidewall.position.x=sign*.17;wheelSpin.add(sidewall);
+  const treadMat=mat(0x30383e,.08,.86);
+  for(let n=0;n<48;n++){const a=n*Math.PI*2/48;const block=new THREE.Mesh(new THREE.BoxGeometry(.48,.18,.14),treadMat);block.position.set(0,Math.cos(a)*2.40,Math.sin(a)*2.40);block.rotation.x=-a;wheelSpin.add(block);}
+  const rimBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.96,.96,.42,64),steel);rimBarrel.rotation.z=Math.PI/2;wheelSpin.add(rimBarrel);
+  const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.94,.06,12,96),gearMat);rimLip.rotation.y=Math.PI/2;rimLip.position.x=sign*.23;wheelSpin.add(rimLip);
+  const dish=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.10,48),dark);dish.rotation.z=Math.PI/2;dish.position.x=sign*.25;wheelSpin.add(dish);
+  const hubFace=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.13,32),gold);hubFace.rotation.z=Math.PI/2;hubFace.position.x=sign*.32;wheelSpin.add(hubFace);
+  const spokeMat=mat(0xb8c5cc,.86,.24);
+  for(let n=0;n<10;n++){const a=n*Math.PI*2/10;const spoke=new THREE.Mesh(new THREE.BoxGeometry(.11,.56,.09),spokeMat);spoke.position.set(sign*.31,Math.cos(a)*.46,Math.sin(a)*.46);spoke.rotation.x=-a;wheelSpin.add(spoke);
+    const lug=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.07,12),gold);lug.rotation.z=Math.PI/2;lug.position.set(sign*.34,Math.cos(a)*.62,Math.sin(a)*.62);wheelSpin.add(lug);}
+  wheels.push(wheelSpin);
+ }
+ // Rebuilt differential cutaway: a broad lower bowl supports the carrier
+ // while the upper and camera-facing portions remain open for inspection.
+ // The shell sits behind the ring gear; its lower arc gives the housing a
+ // recognizable pumpkin shape without covering the ring-gear tooth face.
+ const lowerCase=new THREE.Mesh(
+  // Keep only the bottom half of the previous bowl's angular coverage. This
+  // lowers the housing lip and clears the pinion nose while retaining a
+  // substantial rounded cradle beneath the carrier.
+  new THREE.SphereGeometry(2.08,64,48,0,Math.PI*2,Math.PI*.67,Math.PI*.33),
+  dark
+ );
+ lowerCase.scale.set(.78,1.08,1.06);
+ lowerCase.position.set(.40,0,-.12);
+ lowerCase.castShadow=true;
+ lowerCase.receiveShadow=true;
+ root.add(lowerCase);
+ // Passenger-side pumpkin housing with a real hollow interior. The profile
+ // travels along the outside of the casting, rounds over the far end, then
+ // returns along the inside wall. The open annular mouth faces the ring gear;
+ // the gear sits just inside that opening instead of against a solid dome.
+ // The driver-side camera view and exposed ring-gear face remain unobstructed.
+ const housingProfile=[
+  new THREE.Vector2(1.96,0),
+  new THREE.Vector2(2.02,.10),
+  new THREE.Vector2(2.06,.32),
+  new THREE.Vector2(2.02,.58),
+  new THREE.Vector2(1.90,.88),
+  new THREE.Vector2(1.68,1.18),
+  new THREE.Vector2(1.36,1.42),
+  new THREE.Vector2(.94,1.60),
+  new THREE.Vector2(.46,1.72),
+  new THREE.Vector2(0,1.76),
+  new THREE.Vector2(0,1.56),
+  new THREE.Vector2(.48,1.50),
+  new THREE.Vector2(.92,1.36),
+  new THREE.Vector2(1.28,1.14),
+  new THREE.Vector2(1.54,.86),
+  new THREE.Vector2(1.70,.54),
+  new THREE.Vector2(1.78,.22),
+  new THREE.Vector2(1.78,.08)
+ ];
+ const rearHousing=new THREE.Mesh(new THREE.LatheGeometry(housingProfile,96),dark);
+ rearHousing.rotation.z=-Math.PI/2;
+ rearHousing.position.set(.64,0,0);
+ rearHousing.castShadow=true;
+ rearHousing.receiveShadow=true;
+ root.add(rearHousing);
+ // Ring gear stands in the YZ plane, rotating around the axle's X axis. Teeth are solid blocks around its rim.
+ ring=new THREE.Group();ring.position.x=.40;root.add(ring);
+ // Bevel-style ring gear: the body is a tapered annular casting rather than a flat torus.
+ // The larger cone face is toward the exposed driver-side camera; the back face
+ // tapers inward so the gear reads as a hypoid/bevel ring gear, not a spur gear.
+ const bevelProfile=[
+  new THREE.Vector2(1.27,-.18),
+  new THREE.Vector2(1.62,-.18),
+  new THREE.Vector2(1.48,.18),
+  new THREE.Vector2(1.27,.18)
+ ];
+ const bevelBody=new THREE.Mesh(new THREE.LatheGeometry(bevelProfile,96),gearMat);
+ bevelBody.rotation.z=Math.PI/2;
+ ring.add(bevelBody);
+ // Individual tapered teeth follow the conical face. Each tooth narrows toward
+ // the small/back side and leans with the ring circumference.
+ for(let i=0;i<64;i++){
+  const a=i*Math.PI*2/64;
+  const toothGeo=new THREE.CylinderGeometry(.105,.16,.34,4,1,false);
+  const tooth=new THREE.Mesh(toothGeo,gearMat);
+  tooth.rotation.set(-a,0,Math.PI/2);
+  tooth.position.set(0,Math.cos(a)*1.57,Math.sin(a)*1.57);
+  tooth.castShadow=true;tooth.receiveShadow=true;ring.add(tooth);
+ }
+ // Carrier and cross-pin rotate with ring gear; side gears are aligned to each axle shaft.
+ carrier=new THREE.Group();carrier.position.x=-.40;ring.add(carrier);
+ const basket=new THREE.Mesh(new THREE.CylinderGeometry(.91,.91,.9,48,1,true),steel);basket.rotation.z=Math.PI/2;carrier.add(basket);
+ for(const sign of [-1,1]){const sideGear=new THREE.Group();sideGear.position.x=sign*.48;carrier.add(sideGear);const side=cyl(.46,.46,.22,gearMat);sideGear.add(side);for(let n=0;n<20;n++){const a=n*Math.PI*2/20;const t=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.10),gold);t.position.set(0,Math.cos(a)*.45,Math.sin(a)*.45);t.rotation.x=-a;sideGear.add(t);}sideGears.push(sideGear);}
+ const cross=cyl(.10,.10,1.2,gold,"z");carrier.add(cross);
+ // Spider pinions on the cross-pin. Each gear, including its visible teeth, is
+ // one rotating assembly so rotation is obvious in the cutaway view.
+ for(const z of [-.34,.34]){
+  const spiderGear=new THREE.Group();spiderGear.position.set(0,0,z);carrier.add(spiderGear);
+  const spiderBody=new THREE.Mesh(new THREE.CylinderGeometry(.22,.17,.24,32),gearMat);spiderBody.rotation.x=Math.PI/2;spiderGear.add(spiderBody);
+  const spiderCap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.27,20),gold);spiderCap.rotation.x=Math.PI/2;spiderGear.add(spiderCap);
+  for(let n=0;n<12;n++){
+   const a=n*Math.PI*2/12;
+   const tooth=new THREE.Mesh(new THREE.BoxGeometry(.105,.115,.16),gold);
+   tooth.position.set(Math.cos(a)*.215,Math.sin(a)*.215,0);
+   tooth.rotation.z=a+Math.PI/2;tooth.castShadow=true;spiderGear.add(tooth);
+  }
+  spiders.push(spiderGear);
+ }
+ // Pinion nose housing: keep only the forward lower half of the tube.
+ // The old 270-degree sleeve extended across the ring-gear plane, obscuring
+ // the tooth face and intruding into the pinion/ring-gear mesh. This shorter
+ // 180-degree cutaway ends ahead of the mesh, leaving the pinion teeth exposed.
+ // CylinderGeometry's local Y axis is rotated onto world Z; this angular span
+ // retains the lower half (world -Y) and removes the top for inspection.
+ const noseCutStart=Math.PI*1.5,noseCutArc=Math.PI;
+ const noseLength=1.0,noseCenterZ=-1.65;
+ // Relocate the remaining pinion-nose shell to the far (negative-X) side
+ // of the ring gear. The pinion/driveshaft stays on its true axis at X=0;
+ // this is a cutaway housing remnant, not a shaft support, so it must not
+ // cross the visible YZ ring-gear face or intersect the bevel-gear mesh.
+ const nose=new THREE.Mesh(new THREE.CylinderGeometry(.78,.86,noseLength,64,1,true,noseCutStart,noseCutArc),dark);
+ nose.rotation.x=Math.PI/2;nose.position.set(0,0,noseCenterZ);nose.castShadow=true;root.add(nose);
+ // Flared pinion support neck: shifted forward with the nose shell so it
+ // anchors the elongated nose ahead of the ring-gear mesh. Its open bore
+ // clears the pinion shaft and bevel gear.
+ const pinionBoss=new THREE.Mesh(
+  new THREE.CylinderGeometry(1.08,.84,.92,64,1,true),
+  dark
+ );
+ pinionBoss.rotation.x=Math.PI/2;
+ pinionBoss.position.set(0,0,-2.39);
+ pinionBoss.castShadow=true;
+ pinionBoss.receiveShadow=true;
+ root.add(pinionBoss);
+ // Move the nose shell and its support boss forward toward the driveshaft input, away from the ring-gear mesh.
+ const noseFrontZ=noseCenterZ-noseLength/2;
+ const noseFrontRim=new THREE.Mesh(new THREE.TorusGeometry(.78,.045,10,80,noseCutArc),steel);
+ noseFrontRim.rotation.z=noseCutStart;noseFrontRim.position.set(0,0,noseFrontZ);root.add(noseFrontRim);
+ // One rotating driveline group ties the yoke, U-joint and driveshaft to the pinion.
+ const driveshaftSpin=new THREE.Group();driveshaftSpin.position.set(0,0,0);root.add(driveshaftSpin);
+ const input=cyl(.14,.14,2.85,steel,"z");input.position.set(0,0,-2.25);driveshaftSpin.add(input);
+ // Front pinion yoke: horizontal and centered on the extended nose.
+ const yokeGroup=new THREE.Group();yokeGroup.position.set(0,0,-3.18);yokeGroup.rotation.x=Math.PI/2;driveshaftSpin.add(yokeGroup);
+ const yokeHub=cyl(.23,.23,.42,gold,"y");yokeHub.position.y=.08;yokeGroup.add(yokeHub);
+ const earMat=mat(0xd6a65e,.82,.24);
+ for(const x of [-.34,.34]){
+  const ear=new THREE.Mesh(new THREE.BoxGeometry(.16,.78,.22),earMat);
+  ear.position.set(x,-.22,0);ear.castShadow=true;yokeGroup.add(ear);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.20,24),gearMat);
+  cap.rotation.z=Math.PI/2;cap.position.set(x,-.48,0);yokeGroup.add(cap);
+ }
+ const crossBar=cyl(.095,.095,.78,steel,"x");crossBar.position.set(0,-.48,0);yokeGroup.add(crossBar);
+ const jointBody=new THREE.Mesh(new THREE.SphereGeometry(.14,20,16),gold);jointBody.position.set(0,-.48,0);yokeGroup.add(jointBody);
+ const driveStub=cyl(.16,.16,1.05,steel,"y");driveStub.position.set(0,-1.02,0);yokeGroup.add(driveStub);
+ const driveFlange=cyl(.25,.25,.16,dark,"y");driveFlange.position.set(0,-.57,0);yokeGroup.add(driveFlange);
+ // Pinion local Y maps to world +Z: the driveshaft/input is at negative Z
+ // and the ring gear is at positive Z. The large base therefore faces the
+ // input, while the small end tapers toward the ring gear.
+ const pinionDrive=new THREE.Group();pinionDrive.position.set(0,0,-1.78);root.add(pinionDrive);
+ pinion=new THREE.Group();pinion.rotation.x=Math.PI/2;pinionDrive.add(pinion);
+ // Frustum replaces the reversed cone: wide at local -Y (input side), narrow
+ // at local +Y (ring-gear mesh side). Do not flip this mesh 180 degrees.
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(.12,.52,.9,48,1,false),gold);
+ cone.position.y=.12;pinion.add(cone);
+ const pTip=new THREE.Mesh(new THREE.CylinderGeometry(.12,.28,.35,32),gearMat);pTip.position.y=.55;pinion.add(pTip);
+ for(let n=0;n<12;n++){
+  const a=n*Math.PI*2/12;
+  const tooth=new THREE.Mesh(new THREE.BoxGeometry(.14,.45,.13),gearMat);
+  tooth.position.set(Math.cos(a)*.40,.12,Math.sin(a)*.40);
+  tooth.rotation.y=-a;pinion.add(tooth);
+ }
+ // Ground plane and labels.
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,22),mat(0x101a22,.1,.9));floor.rotation.x=-Math.PI/2;floor.position.y=-3.7;floor.receiveShadow=true;scene.add(floor);
+ const grid=new THREE.GridHelper(18,36,0x38505d,0x243641);grid.position.y=-3.68;scene.add(grid);
+ const resize=new ResizeObserver(()=>{if(!stage.isConnected)return;const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});resize.observe(stage); const animate=()=>{if(!stage.isConnected){resize.disconnect();controls.dispose();const geometries=new Set(),materials=new Set();scene.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)for(const m of [].concat(obj.material))materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();return;}if(document.hidden||!stage.getClientRects().length){requestAnimationFrame(animate);return;}frame++;if(mode!=="pause"){driveshaftSpin.rotation.z+=.035;pinionDrive.rotation.z+=.035;ring.rotation.x-=.007;const leftRatio=mode==="left"?.55:mode==="right"?1.45:1;const rightRatio=mode==="left"?1.45:mode==="right"?.55:1;const ratios=[leftRatio,rightRatio];axles.forEach((o,i)=>{o.rotation.x-=.018*ratios[i];});wheels.forEach((o,i)=>{o.rotation.x-=.018*ratios[i];});sideGears.forEach((o,i)=>{o.rotation.x-=.025*ratios[i];});spiders.forEach(o=>{if(mode==="left"||mode==="right")o.rotation.z+=.08;else o.rotation.z*=.98;});}controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate(); const status=$("diffStatus");if(status)status.textContent="Power path: driveshaft → hypoid pinion → ring gear → carrier → side gears → axle shafts → wheels.";
+ const controlsRoot=$("diffControls");controlsRoot?.querySelectorAll("[data-diff-mode]").forEach(btn=>btn.addEventListener("click",()=>{mode=btn.dataset.diffMode;controlsRoot.querySelectorAll("[data-diff-mode]").forEach(x=>x.classList.toggle("active",x===btn));if(status)status.textContent=mode==="left"?"LEFT TURN: left wheel is the inside wheel and turns slower; right/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="right"?"RIGHT TURN: right wheel is the inside wheel and turns slower; left/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="pause"?"PAUSED: all drivetrain rotation is stopped.":"STRAIGHT LINE: both axle shafts, side gears and wheels turn at the same speed; spider pinions travel with the carrier without spinning on the cross-pin."; }));
+ }catch(error){controls?.dispose();renderer?.dispose();if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable on this device. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D rendering could not start.";}}
+}
+window.initIronKnuckleDifferential3D=initDifferential3D;
+const observer=new MutationObserver(()=>{if($("diff3dStage")&&!$("diff3dStage").dataset.ready)initDifferential3D();});observer.observe(document.body,{childList:true,subtree:true});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if($("diff3dStage"))initDifferential3D();});else if($("diff3dStage"))initDifferential3D();
+})();
