@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 if(process.env.IRONKNUCKLE_PREVIEW_ROOT){
- for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js","/js/academy-activities.js","/academy-j1939.html","/aftertreatment-trainer.html"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
+ for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js","/js/academy-activities.js","/js/academy-component-visuals.js","/academy-j1939.html","/aftertreatment-trainer.html"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
  for(const path of ["/backend/entitlement-contract.js","/backups/","/supabase/MIGRATION_HISTORY_RECONCILIATION.md","/docs/product-roadmap.md","/package.json","/scripts/test-diagnostic-browser.mjs","/.git/config"]){
   const response=await fetch(origin+path);assert.equal(response.status,404,"Development-only path must not be served: "+path);
  }
@@ -851,6 +851,8 @@ try{
    await title("#lessonSourceCurrent",/^4\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^2\.00 A$/);await page.locator("#lessonTopology").selectOption("series");await title("#lessonSourceCurrent",/^0\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^1\.00 A$/);
    await page.goto(origin+"/learning.html?lesson=drop");await page.locator("#lessonConnection").selectOption("3");await title("#lessonDropVoltage",/^4\.00 V$/);await page.locator("#lessonLoadToggle").click();await title("#lessonDropVoltage",/^0\.00 V$/);
    await page.goto(origin+"/learning.html?system=aftertreatment");await page.locator('#componentList [data-part="dpf"]').click();await title("#checkQuestion",/DPF primarily collect/);
+   const cutaway=page.locator(".academy-component-cutaway");assert.ok(await cutaway.isVisible());await cutaway.getByRole("button",{name:"More restriction"}).click();assert.match(await cutaway.locator("svg").getAttribute("aria-label"),/More restriction/);await title(".academy-cutaway-result",/comparable flow/);await cutaway.getByRole("button",{name:"Clearer channels"}).click();await title(".academy-cutaway-result",/Particulate is retained/);
+   await page.locator('#componentList [data-part="doc"]').click();assert.equal(await cutaway.isVisible(),false);await page.locator('#componentList [data-part="dpf"]').click();await title("#checkQuestion",/DPF primarily collect/);
    assert.equal(await page.locator("#academySystemGuide li").count(),3);
    const componentDetails=page.locator("#componentPanel .academy-component-details");assert.equal(await componentDetails.evaluate(el=>el.open),false);await componentDetails.locator("summary").click();assert.ok(await componentDetails.locator(".component-facts").isVisible());
    await page.goto(origin+"/learning.html");
