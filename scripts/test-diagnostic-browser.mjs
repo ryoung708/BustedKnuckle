@@ -218,10 +218,14 @@ try{
    assert.equal(await page.locator("#assemblyView").inputValue(),"all");
    await page.locator("#engineLoad").fill("75");
    assert.equal(await page.locator("#loadValue").innerText(),"75%");
+   await page.locator("#soundToggle").click();
+   await page.waitForFunction(()=>document.getElementById("soundToggle").getAttribute("aria-pressed")==="true");
    await page.locator("#engineStart").click();
    await page.waitForFunction(()=>document.getElementById("engineState").textContent.includes("Running"),{},{timeout:15000});
    await page.locator("#engineStop").click();
    assert.equal(await page.locator("#rpmValue").innerText(),"0");
+   await page.locator("#soundToggle").click();
+   assert.equal(await page.locator("#soundToggle").getAttribute("aria-pressed"),"false");
    // Learning modes share one model and preserve the selected fault and cylinder.
    await page.locator('[data-mode="diagnose"]').click();
    await page.locator('[data-cylinder="3"]').click();
