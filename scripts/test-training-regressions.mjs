@@ -235,3 +235,26 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(learningPage,/class="ik-learning-details"/);
  assert.match(learningPage,/id="benchSafetyHint"/);
 }
+
+
+// The touch controls use the original model's node identities and do not
+// maintain a second meter state. Exercise the actual helper with a tiny DOM stub.
+{
+ const source=await readFile(new URL("../js/touch-probes.js",import.meta.url),"utf8");
+ const make=tag=>({tag,children:[],attrs:{},value:"",append(...nodes){this.children.push(...nodes)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
+ const root=make("div"),win={},doc={getElementById:id=>id==="touchProbePoints"?root:null,createElement:make};
+ new Function("window","document",source)(win,doc);
+ const state={red:"battery",black:"negative"},calls=[];
+ const control=win.IronKnuckleTouchProbes({container:"touchProbePoints",names:{battery:"Battery positive",negative:"Battery negative",load:"Load"},read:()=>state,place:(lead,point)=>{calls.push([lead,point]);state[lead]=point}});
+ const red=root.children[0].children[0],black=root.children[1].children[0];
+ assert.equal(red.children.length,3);assert.equal(black.children.length,3);
+ control.sync();assert.equal(red.value,"battery");assert.equal(black.value,"negative");
+ red.value="load";red.change();assert.deepEqual(calls,[["red","load"]]);
+ state.black="battery";control.sync();assert.equal(black.value,"battery");
+ for(const file of ["chassis-lab.html","diagnostic-challenge.html","j1939-trainer.html"]){
+  const html=await readFile(new URL("../"+file,import.meta.url),"utf8");
+  assert.match(html,/id="touchProbePoints"/);
+  assert.match(html,/IronKnuckleTouchProbes\(/);
+  assert.match(html,/touchProbes\.sync\(\)/);
+ }
+}
