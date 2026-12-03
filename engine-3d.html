@@ -111,11 +111,23 @@ for(let i=0;i<6;i++){
 const camLobes=[];
 for(let i=0;i<6;i++){const x=cylX(i);for(let v=0;v<2;v++){const lobe=mesh(new THREE.SphereGeometry(.2,18,14),amber,camGroup);lobe.scale.set(1,.72,.8);lobe.position.set(x,0,v===0?.38:-.38);camLobes.push(lobe);}}
 const turboGroup=new THREE.Group();root.add(turboGroup);turboGroup.position.set(5.6,.8,-1.6);
-const turboHousing=mesh(new THREE.TorusGeometry(.55,.16,16,48),steel,turboGroup);turboHousing.rotation.y=Math.PI/2;
-const turboHub=cylinder(.14,.14,.4,amber,turboGroup,24);turboHub.rotation.z=Math.PI/2;
+// Conceptual common-shaft turbocharger, with distinct hot and cold wheels.
+const turboHousing=mesh(new THREE.TorusGeometry(.55,.16,16,48),steel,turboGroup);turboHousing.rotation.y=Math.PI/2;turboHousing.position.x=-.48;
+const compressorHousing=mesh(new THREE.TorusGeometry(.58,.14,16,48),aluminum,turboGroup);compressorHousing.rotation.y=Math.PI/2;compressorHousing.position.x=.48;
+const bearingHousing=cylinder(.24,.24,.55,dark,turboGroup,32);bearingHousing.rotation.z=Math.PI/2;
 const turbine=new THREE.Group();turboGroup.add(turbine);
-for(let i=0;i<8;i++){const blade=box(.08,.62,.12,aluminum,turbine);blade.position.set(0,0,0);blade.rotation.z=i*Math.PI/4;blade.position.y=Math.sin(i*Math.PI/4)*.22;blade.position.z=Math.cos(i*Math.PI/4)*.22;}
-tag('TURBO / EXHAUST-DRIVEN',new THREE.Vector3(5.5,1.65,-1.6));
+const turboHub=cylinder(.095,.095,1.35,steel,turbine,24);turboHub.rotation.z=Math.PI/2;
+for(const [side,material,radius] of [[-1,amber,.46],[1,aluminum,.49]]){
+ const wheel=new THREE.Group();turbine.add(wheel);wheel.position.x=side*.48;
+ const disc=cylinder(radius*.78,radius*.78,.075,material,wheel,40);disc.rotation.z=Math.PI/2;
+ const hub=cylinder(.13,.20,.18,steel,wheel,24);hub.rotation.z=Math.PI/2;
+ for(let i=0;i<11;i++){
+  const vane=new THREE.Group();wheel.add(vane);vane.rotation.x=i*2*Math.PI/11;
+  const blade=box(.13,radius*.64,.055,material,vane);blade.position.set(side*.07,radius*.58,0);blade.rotation.x=side*.35;
+ }
+}
+tag('TURBINE · HOT SIDE',new THREE.Vector3(5.05,1.65,-1.6));
+tag('COMPRESSOR · COLD SIDE',new THREE.Vector3(6.15,1.65,-1.6));
 const firingOrder=[1,5,3,6,2,4],fireOffsets={};firingOrder.forEach((c,i)=>fireOffsets[c]=i*120);
 let selected=1,fault='none',angle=0,rpm=900,running=false,cutaway=true,labels=true,exploded=false;
 let engineState='stopped',startupElapsed=0;
