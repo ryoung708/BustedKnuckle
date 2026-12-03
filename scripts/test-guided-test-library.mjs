@@ -152,3 +152,28 @@ assert.equal(sharedInspectionReference(revised,inspect),null);
 {for(const id of ["sensor_supply","sensor_supply_isolate","sensor_signal","sensor_signal_isolate"]){const signal=id.includes("signal"),visual=renderTestVisual({id},"sensor_circuit");assert.ok(visual.includes('d="M83 '+(signal?60:30)+' H255" stroke="#ed6555" stroke-width="4"'));assert.ok(visual.includes('d="M83 '+(signal?30:60)+' H255" stroke="#82909d" stroke-width="2"'));assert.match(visual,/documented return/);assert.match(visual,/never jumper/);}}
 
 {for(const [wf,id] of [["smart_sensor","smart_supply"],["electronic_actuator","actuator_integrated"]]){const v=renderTestVisual({id},wf);assert.match(v,/data-circuit-focus="integrated-component"/);assert.match(v,/not a protocol or wire count/);assert.match(v,/Do not apply external power/);}assert.doesNotMatch(renderTestVisual({id:"actuator_direct"},"electronic_actuator"),/integrated-component/);assert.doesNotMatch(renderTestVisual({id:"sensor_supply"},"sensor_circuit"),/integrated-component/);}
+
+
+// Optional training is allowlisted by exact workflow and stage; no case writes.
+import {trainingForStep,renderOptionalTraining} from "../js/contextual-training.js";
+for(const [workflow,id,href] of [
+ ["starting_system","start_drop","./learning.html?lesson=drop"],
+ ["voltage_drop","positive","./learning.html?lesson=drop"],
+ ["j1939_dropout","voltage","./j1939-trainer.html"],
+ ["j1939_network","resistance","./j1939-trainer.html"],
+ ["light_inop","load","./chassis-lab.html"],
+ ["crank_no_start","fuel","./diesel-engine-arena.html"],
+ ["aftertreatment_fault","data","./learning.html?system=aftertreatment#moduleExplorer"]
+]){
+ const step=Object.freeze({id});
+ assert.equal(trainingForStep(workflow,step).href,href);
+ const markup=renderOptionalTraining(workflow,step);
+ assert.ok(markup.includes('href="'+href+'"'));
+ assert.match(markup,/target="_blank" rel="noopener noreferrer"/);
+ assert.match(markup,/Simulated training only/);
+ assert.match(markup,/actual vehicle evidence/);
+}
+for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_system","constructor"],["__proto__","drop"],["fault_guidance_p008a00_0","fault_test"]]){
+ assert.equal(trainingForStep(wf,{id}),null);
+ assert.equal(renderOptionalTraining(wf,{id}),"");
+}
