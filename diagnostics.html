@@ -86,6 +86,7 @@ import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHa
 import {focusedHandoffMarkup} from "./js/focused-electrical-handoff.js";
 import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} from "./js/vehicle-intake-prefill.js";
 import {renderTestVisual} from "./js/guided-test-library.js";
+import {renderOptionalTraining} from "./js/contextual-training.js";
 import {renderStepActions,renderEgtMeasurementPanel,bindEgtMeasurementPanel,readEgtMeasurements} from "./js/diagnostic-presentation.js";
 import {renderMackMeasurements,readMackMeasurements,bindMackMeasurements} from "./js/mack-measurement-profiles.js";
 import {recordedVehicleMarkup} from "./js/recorded-vehicle-markup.js";
@@ -504,7 +505,7 @@ function renderWork(){
  '<div class="ik-vehicle-strip">'+safe(vehicle)+'</div>'+recordedVehicleMarkup(active.vehicle)+
  '<div class="stephead"><div><div class="eyebrow">'+safe(flow.category)+'</div><div class="step-status '+(entry.choice?"":"pending")+'">'+(entry.choice?"RESULT RECORDED":"CURRENT TEST · ACTION REQUIRED")+'</div></div><span class="counter">'+(step.optional?"OPTIONAL BRANCH":"STEP "+(requiredSteps.findIndex(item=>item.id===step.id)+1)+" / "+requiredSteps.length)+'</span></div>'+
  faultResearchMarkup()+
- '<section class="step-focus"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2>'+safe(step.title)+'</h2>'+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+renderTestVisual(step,active.workflowId)+renderStepActions(step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
+ '<section class="step-focus"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2>'+safe(step.title)+'</h2>'+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+renderTestVisual(step,active.workflowId)+renderOptionalTraining(active.workflowId,step)+renderStepActions(step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
  faultQueueShortcut()+sharedInspectionMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
  '<section class="step-result"><h3>WHAT DID YOU FIND?</h3><div class="choice-list">'+step.choices.map((c,i)=>'<label class="choice"><input type="radio" name="choice" value="'+safe(c)+'" '+(entry.choice===c?"checked":"")+'><span>'+safe(c)+'</span></label>').join("")+'</div></section>'+
