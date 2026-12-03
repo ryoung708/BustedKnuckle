@@ -3,7 +3,8 @@ import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFile,mkdir } from "node:fs/promises";
 import { resolve,extname,sep } from "node:path";
-const root=process.cwd();
+const repositoryRoot=process.cwd();
+const root=resolve(process.env.IRONKNUCKLE_PREVIEW_ROOT||repositoryRoot);
 const mime={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".jpeg":"image/jpeg",".jpg":"image/jpeg"};
 const server=createServer(async(req,res)=>{
  try{
@@ -14,6 +15,11 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
+if(process.env.IRONKNUCKLE_PREVIEW_ROOT){
+ for(const path of ["/backend/entitlement-contract.js","/backups/","/supabase/MIGRATION_HISTORY_RECONCILIATION.md","/docs/product-roadmap.md","/package.json","/scripts/test-diagnostic-browser.mjs","/.git/config"]){
+  const response=await fetch(origin+path);assert.equal(response.status,404,"Development-only path must not be served: "+path);
+ }
+}
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader"]});
 await mkdir("browser-evidence",{recursive:true});
 const stub='export const supabase={auth:{getSession:async()=>({data:{session:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:[],error:null})}; export const SUPABASE_URL="https://example.invalid";export const SUPABASE_PUBLISHABLE_KEY="test";';
@@ -22,7 +28,7 @@ try{
   const context=await browser.newContext({viewport,isMobile:name==="mobile",hasTouch:name==="mobile"});
   await context.route("**/*",route=>{
    const url=new URL(route.request().url());
-   if(["https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"].includes(url.href))return route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/build/three.module.js")});
+   if(["https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"].includes(url.href))return route.fulfill({contentType:"text/javascript",path:resolve(repositoryRoot,"node_modules/three/build/three.module.js")});
    if(url.origin!==origin)return route.abort();
    if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});
    return route.continue();
@@ -789,7 +795,7 @@ try{
    assert.equal(academy3dRequests.length,0,"Electrical lesson eagerly loads 3D code");
    // Exercise the real model on desktop and explicit CDN failure handling on other profiles.
    if(name==="desktop"){
-    await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
+    await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(repositoryRoot,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
    }
    await page.locator('[data-system="differential"]').click();
    await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
