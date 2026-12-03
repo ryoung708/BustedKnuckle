@@ -10,6 +10,8 @@ export const WORKSPACE_CATALOG=Object.freeze([
  row("learning.html","workspace",["academy","virtual_workshop"]),
  row("virtual-workshop.html","workspace",["virtual_workshop"]),
  row("academy-challenges.html","workspace",["virtual_workshop"]),
+ row("academy-j1939.html","workspace",["academy"]),
+ row("aftertreatment-trainer.html","workspace",["virtual_workshop"]),
  row("engine-3d.html","workspace",["virtual_workshop"]),
  row("manual-10-speed.html","workspace",["virtual_workshop"]),
  row("amt-transmission.html","workspace",["virtual_workshop"]),

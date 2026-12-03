@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 if(process.env.IRONKNUCKLE_PREVIEW_ROOT){
- for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
+ for(const path of ["/learning.html","/academy-challenges.html","/virtual-workshop.html","/js/academy-navigation.js","/js/academy-activities.js","/academy-j1939.html","/aftertreatment-trainer.html"]){const response=await fetch(origin+path);assert.equal(response.status,200,"Academy preview dependency missing: "+path);}
  for(const path of ["/backend/entitlement-contract.js","/backups/","/supabase/MIGRATION_HISTORY_RECONCILIATION.md","/docs/product-roadmap.md","/package.json","/scripts/test-diagnostic-browser.mjs","/.git/config"]){
   const response=await fetch(origin+path);assert.equal(response.status,404,"Development-only path must not be served: "+path);
  }
@@ -826,7 +826,7 @@ try{
    assert.equal(await page.locator(".academy-entry").count(),3);
    for(const selector of [".system-nav",".ik-academy-progress","#lessonPanel","#learningBench","#moduleExplorer"])assert.equal(await page.locator(selector).isVisible(),false,selector+" leaked onto Academy home");
    await screen("academy-home",".academy-hub");
-   await page.locator('a[href="./learning.html?view=subjects"]').click();
+   await page.locator('.academy-hub a[href="./learning.html?view=subjects"]').click();
    await title(".curriculum-heading",/Learning Center/);
    await page.locator('[data-system="electrical"]').click();
    assert.ok(await page.locator("#lessonList").isVisible());
@@ -834,6 +834,9 @@ try{
    await page.locator("#lessonList .choice").first().click();
    await title("#lessonPanel h2",/basic circuit/i);
    assert.equal(await page.locator("#lessonList").isVisible(),false);
+   await page.getByRole("button",{name:"Close switch"}).click();
+   assert.match(await page.locator("#learningLessonDiagram svg").getAttribute("aria-label"),/Closed switch/);
+   await page.getByRole("button",{name:"Open switch"}).click();
    await page.getByRole("link",{name:"Next lesson →"}).click();
    await title("#lessonPanel h2",/Series vs. parallel/);
    await title(".academy-lesson-position",/^LESSON 02 \/ 06$/);
@@ -841,8 +844,8 @@ try{
    await page.locator(".ik-workshop-launch").click();
    await title("h1",/^Virtual Workshop$/);
    const bays=page.locator(".ik-workshop-bay");
-   assert.equal(await bays.count(),7);
-   assert.equal(await page.locator(".academy-bay-group").count(),5);
+   assert.equal(await bays.count(),8);
+   assert.equal(await page.locator(".academy-bay-group").count(),6);
    assert.equal(await bays.first().isVisible(),false);
    await screen("virtual-workshop",".academy-bays");
    await page.getByText("Drivetrain bay",{exact:true}).click();
@@ -861,6 +864,28 @@ try{
    await title("h1",/Cranks but will not start/i);
    await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"CHALLENGES",exact:true}).click();
    await title("h1",/^Diagnostic Challenges$/);
+   await page.goto(origin+"/academy-j1939.html");
+   await title("#networkQuestion",/60 Ω/);
+   await page.locator("#networkAnswers button").nth(1).click();
+   await title("#networkFeedback",/^Not quite/);
+   await page.locator("#networkAnswers button").first().click();
+   await title("#networkFeedback",/^Correct/);
+   await page.locator("#networkNext").click();
+   await title("#networkPosition",/02 \/ 03/);
+   await page.goto(origin+"/aftertreatment-trainer.html");
+   await page.locator("#afterAnswers button").first().click();
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterBaseline").click();await page.locator("#afterLoad").click();
+   await page.locator("#afterAnswers button").nth(1).click();
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterAnswers button").first().click();await page.locator("#afterVerify").click();
+   await title("#afterVerified",/Exercise verified/);
+   await screen("aftertreatment-evidence",".academy-evidence-grid");
+   await page.locator("#afterScenario").selectOption("sensor");
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.goto(origin+"/learning.html?view=progress");
+   await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
+   await title("#academyLightingProgress",/^1 \/ 8$/);
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));

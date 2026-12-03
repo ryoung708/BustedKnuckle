@@ -346,13 +346,14 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const win={};new Function("window",nav)(win);const resolve=win.IronKnuckleAcademyNavigation.resolve;
  const preview=await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8");
  assert.ok(preview.includes('"js/academy-navigation.js"'),"Academy navigation must be explicitly included in the controlled preview");
+ assert.ok(preview.includes('"js/academy-activities.js"'),"Academy activities must be explicitly included in the controlled preview");
  for(const [query,hash,view,system] of [["","","home","electrical"],["?view=subjects","","subjects","electrical"],["?view=progress","","progress","electrical"],["?lesson=drop","","lesson","electrical"],["?system=electrical","","curriculum","electrical"],["?system=electrical","#learningBench","meter","electrical"],["","#learningBench","meter","electrical"],["?system=aftertreatment","#moduleExplorer","system","aftertreatment"],["?view=practice&system=differential","#moduleExplorer","practice","differential"],["?system=differential","#moduleExplorer","practice","differential"],["?system=differential","","system","differential"],["?system=transmission","","system","transmission"]])assert.deepEqual(resolve(query,hash),{view,system});
  const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
  const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
  const destinations=html=>[...html.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
  const practice=destinations(workshop),cases=destinations(challenges);
- assert.equal(practice.length,7);assert.equal(cases.length,2);
- assert.equal(new Set([...practice,...cases]).size,9);
+ assert.equal(practice.length,8);assert.equal(cases.length,2);
+ assert.equal(new Set([...practice,...cases]).size,10);
  assert.doesNotMatch(workshop,/system=aftertreatment/,"Do not duplicate a system lesson as a workshop bay");
  for(const href of [...practice,...cases])assert.ok((await readFile(new URL(href,new URL("../virtual-workshop.html",import.meta.url)),"utf8")).includes("<html"),"Missing destination: "+href);
  for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html"]){
@@ -412,4 +413,23 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(engine3d,/createDieselAudio\(new Audio\(\),firingOrder\)/);
  assert.match(engine3d,/rpm,fault,selected,volume,load/);
  assert.doesNotMatch(engine3d,/pulse\.type='sawtooth'/);
+}
+
+// Shared activity progress does not count visits, wrong answers or duplicate completions.
+{
+ const win={};new Function("window",await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8"))(win);
+ new Function("window",await readFile(new URL("../js/academy-activities.js",import.meta.url),"utf8"))(win);
+ const api=win.IronKnuckleAcademyProgress,model=win.IronKnuckleAcademyActivities,map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ assert.deepEqual(api.overview(storage),{electrical:0,network:0,aftertreatment:0,lighting:0,diesel:0});
+ assert.equal(api.recordActivity(storage,"j1939-termination",false),false);
+ assert.equal(api.recordActivity(storage,"unknown",true),false);
+ assert.equal(api.recordActivity(storage,"j1939-termination",true),true);
+ api.recordActivity(storage,"j1939-termination",true);api.recordActivity(storage,"aftertreatment-sensor",true);api.recordActivity(storage,"diesel-supply-case",true);
+ map.set("ironknuckle.challenge.practice.v1",JSON.stringify(["openTail","openTail","invalid"]));
+ api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).answer("basic",true);
+ assert.deepEqual(api.overview(storage),{electrical:1,network:1,aftertreatment:1,lighting:1,diesel:1});
+ assert.equal(api.recordActivity(undefined,"diesel-supply-case",true),false);
+ assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
+ for(const item of [...model.network,...Object.values(model.scenarios)])assert.ok(item.answers[item.correct]);
+ for(const p of ["academy-j1939.html","aftertreatment-trainer.html"])assert.match(await readFile(new URL("../"+p,import.meta.url),"utf8"),/academy-activities\.js/);
 }
