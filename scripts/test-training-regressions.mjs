@@ -153,3 +153,24 @@ assert.ok(Math.abs(c.voltageAt("ground")-expectedCurrent*0.005)<1e-5);c.setState
 {const c=createCircuit({tail:true});const healthy=c.lampPowerFraction("tail","right");assert.ok(healthy>0.9);c.setState({fault:"lampOpen"});assert.equal(c.lampIsOn("tail","left"),false);assert.equal(c.lampIsOn("tail","right"),true);c.setState({fault:"poorGround"});assert.ok(c.lampPowerFraction("tail","right")>0&&c.lampPowerFraction("tail","right")<healthy);c.setState({powerIsolated:true});assert.equal(c.lampPowerFraction("tail","right"),0);}
 
 assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(chassis.includes('lamp.style.setProperty("--lamp-power",String(power))'));assert.ok(chassis.includes("!state.powerIsolated&&state.tail&&state.mainFuseGood"));assert.ok(chassis.includes("!state.powerIsolated&&state.brake&&state.mainFuseGood"));
+
+// Execute the actual slider-crank and phase functions extracted from the trainer.
+{
+ const phaseSource=engineScript.match(/function cycleState\(c,crank\)\{[^\n]+\}/)?.[0];
+ assert.ok(phaseSource);
+ const phase=new Function("fireOffsets","phases",phaseSource+";return cycleState")({1:0,5:120,3:240,6:360,2:480,4:600},["Power","Exhaust","Intake","Compression"]);
+ for(const [i,c] of [1,5,3,6,2,4].entries()){
+  for(const [offset,name] of [[0,"Power"],[180,"Exhaust"],[360,"Intake"],[540,"Compression"],[720,"Power"]])assert.equal(phase({index:c},i*120+offset).phase,name);
+ }
+ const motion=engineScript.match(/const radius=\.48,rodLength=1\.1;\s*const lateral=[^;]+;\s*const stroke=[^;]+;/)?.[0];
+ assert.ok(motion);
+ const solve=new Function("theta",motion+"return {radius,rodLength,lateral,stroke};");
+ for(let deg=0;deg<=720;deg++){
+  const theta=deg*Math.PI/180;const {radius,rodLength,lateral,stroke}=solve(theta);
+  assert.ok(Math.abs(Math.hypot(stroke+rodLength-radius*Math.cos(theta),lateral)-rodLength)<1e-9);
+  assert.ok(Math.abs(stroke)<=radius+1e-9);
+ }
+ assert.ok(Math.abs(solve(0).stroke-.48)<1e-9);
+ assert.ok(Math.abs(solve(Math.PI).stroke+.48)<1e-9);
+ for(const id of ["engineStart","engineStop","engineState","playbackRate","focusCylinder","soundToggle","engineVolume"])assert.ok(engine3d.includes('id="'+id+'"'),"Missing engine control "+id);
+}
