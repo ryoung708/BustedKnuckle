@@ -22,7 +22,7 @@ try{
   const context=await browser.newContext({viewport,isMobile:name==="mobile",hasTouch:name==="mobile"});
   await context.route("**/*",route=>{
    const url=new URL(route.request().url());
-   if(url.href==="https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js")return route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/build/three.module.js")});
+   if(["https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"].includes(url.href))return route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/build/three.module.js")});
    if(url.origin!==origin)return route.abort();
    if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});
    return route.continue();
@@ -69,6 +69,18 @@ try{
    await screen("homepage-logo",".brand-logo-img");
    await screen("homepage-dcc",".command-center-card");
    await page.screenshot({path:"browser-evidence/"+name+"-homepage-full.png",fullPage:true});
+   // Homepage-derived workspace branding: no navigation duplication, no clipping.
+   const identities=[["diagnostics.html","diagnostics","#ffb34d"],["wiringhound.html","diagnostics","#ffb34d"],["learning.html","learning","#91d8b1"],["case-vault.html","learning","#91d8b1"],["technical-library.html","technical","#ffbd69"],["chassis-lab.html","learning","#91d8b1"],["oem-specification-assistant.html","technical","#ffbd69"]];
+   for(const [path,family,accent] of identities){
+    await page.goto(origin+"/"+path);
+    const header=page.locator("header.ik-forged-header");
+    assert.equal(await header.count(),1);
+    assert.equal(await page.locator("body").getAttribute("data-ik-workspace"),family);
+    assert.equal(await header.evaluate(el=>getComputedStyle(el).getPropertyValue("--ik-brand-accent").trim()),accent);
+    assert.ok(await header.evaluate(el=>getComputedStyle(el).backgroundImage.includes("repeating-linear-gradient")));
+    await page.waitForFunction(()=>{const image=document.querySelector("header .ik-flagship-emblem");return image?.complete&&image.naturalWidth>0;});
+    await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
+   }
    for(const path of ["diagnostics.html","wiringhound.html"]){
     await page.goto(origin+"/"+path);
     const nav=page.getByRole("navigation",{name:"Workspace navigation"});
@@ -103,6 +115,12 @@ try{
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Scan all relevant/i);
    await dcc("No relevant faults found",/start authorization/i);
+   assert.equal(await page.locator("#work .ik-current-test").count(),1);
+   assert.equal(await page.locator("#work .ik-test-result").count(),1);
+   assert.equal(await page.locator("#work .ik-current-test").getAttribute("aria-labelledby"),"ikCurrentTestTitle");
+   assert.equal(await page.locator("#work .ik-test-result input[name=choice]:checked").count(),0);
+   await screen("dcc-forged-current-test","#work .ik-current-test");
+   await screen("dcc-forged-result","#work .ik-test-result");
    await screen("dcc-authorization",".choice-list");
    await page.locator("#next").click();
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/start authorization/i);
@@ -110,6 +128,16 @@ try{
    await dcc("Start enable missing",/Isolate the start inhibit/i);
    await dcc("Inhibit cause corrected",/start authorization/i);
    await dcc("Enable and sync appear valid",/fuel supply/i);
+   const optionalTraining=page.locator(".ik-test-training");
+   await optionalTraining.locator("summary").click();
+   const link=optionalTraining.locator("a");
+   assert.equal(await link.getAttribute("href"),"./diesel-engine-arena.html");
+   const [trainingTab]=await Promise.all([context.waitForEvent("page"),link.click()]);
+   await trainingTab.waitForLoadState("domcontentloaded");
+   assert.match(await trainingTab.locator("h1").innerText(),/Cranks but will not start/i);
+   await trainingTab.close();
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/fuel supply/i);
+   assert.equal(await page.locator(".choice-list input:checked").count(),0);
    await dcc("Fuel supply meets specification",/injection delivery/i);
    await dcc("Injection delivery and authorization meet OEM criteria",/air, exhaust/i);
    await dcc("Concern isolated and corrected; prerequisites now pass",/Confirm root cause/i);
@@ -143,6 +171,13 @@ try{
    assert.equal(await page.locator("#ikLimitConfirmed").isChecked(),false);
    await page.locator("#ikLimitConfirmed").check();
    assert.equal(await page.locator("#observation").inputValue(),"");
+   assert.equal(await page.locator("#workspace .ik-current-test").count(),1);
+   assert.equal(await page.locator("#workspace .ik-test-result").count(),1);
+   assert.ok(await page.locator("#workspace .ik-test-safety").isVisible());
+   assert.ok((await page.locator("#workspace .ik-test-safety").innerText()).trim().length>0);
+   assert.equal(await page.locator("#workspace .ik-test-result #observation").inputValue(),"");
+   await screen("wh-forged-current-test","#workspace .ik-current-test");
+   await screen("wh-forged-result","#workspace .ik-test-result");
    await screen("wh-spec-comparison",".ik-electrical-readings");
    await page.locator("#saveStep").click();
    await screen("wh-sensor",'[data-observation="0"]');
@@ -183,10 +218,14 @@ try{
    assert.equal(await page.locator("#assemblyView").inputValue(),"all");
    await page.locator("#engineLoad").fill("75");
    assert.equal(await page.locator("#loadValue").innerText(),"75%");
+   await page.locator("#soundToggle").click();
+   await page.waitForFunction(()=>document.getElementById("soundToggle").getAttribute("aria-pressed")==="true");
    await page.locator("#engineStart").click();
    await page.waitForFunction(()=>document.getElementById("engineState").textContent.includes("Running"),{},{timeout:15000});
    await page.locator("#engineStop").click();
    assert.equal(await page.locator("#rpmValue").innerText(),"0");
+   await page.locator("#soundToggle").click();
+   assert.equal(await page.locator("#soundToggle").getAttribute("aria-pressed"),"false");
    // Learning modes share one model and preserve the selected fault and cylinder.
    await page.locator('[data-mode="diagnose"]').click();
    await page.locator('[data-cylinder="3"]').click();
@@ -205,6 +244,15 @@ try{
    assert.match(await page.locator("#contributionGrid .selected").innerText(),/35%/);
    await page.locator('[data-fault="none"]').click();
    await screen("engine-lab","#stage");
+   const engineExpand=page.locator('[data-ik-expand="engineView"]');
+   await engineExpand.click();
+   assert.equal(await page.locator("#engineView").getAttribute("aria-modal"),"true");
+   assert.equal(await page.locator("#stage canvas").count(),1);
+   const expandedEngine=await page.locator("#engineView").boundingBox();
+   assert.ok(expandedEngine&&expandedEngine.width>=viewport.width-2);
+   await page.keyboard.press("Escape");
+   assert.equal(await engineExpand.getAttribute("aria-expanded"),"false");
+   assert.equal(await page.locator("#rpmValue").innerText(),"0");
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
@@ -371,6 +419,17 @@ try{
    await openFault("P016F00");
    await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
    await screen("dcc-p016f",".ik-test-visual");
+
+   // Reopen a generated fault workflow from a fresh document, not the in-memory catalog.
+   const savedFaultCase=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.complaint==="Synthetic multi-fault test"));
+   assert.ok(savedFaultCase?.workflowId?.startsWith("fault_guidance_"));
+   assert.ok(savedFaultCase.guidedFaultFlows[savedFaultCase.workflowId]);
+   await page.goto(origin+"/diagnostics.html?localCaseId="+encodeURIComponent(savedFaultCase.id));
+   await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
+   assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
+   const restoredFaultCase=await page.evaluate(id=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===id),savedFaultCase.id);
+   assert.deepEqual(restoredFaultCase.entries,savedFaultCase.entries,"Resuming a generated fault must preserve stored evidence");
+
    assert.equal(errors.length,0,errors.join("\\n"));
    for(const make of ["Mack","Volvo"]){
     await page.goto(origin+"/diagnostics.html");
@@ -627,6 +686,33 @@ try{
    assert.equal(await page.locator(".case-fault-row").count(),3);
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   // Dense training schematics: direct mobile selection uses the original meter and nodes.
+   if(name==="mobile"){
+    await page.goto(origin+"/chassis-lab.html");
+    const redPoint=()=>page.getByLabel("Red probe test point",{exact:true});
+    const blackPoint=()=>page.getByLabel("Black probe test point",{exact:true});
+    await redPoint().selectOption("negative");
+    await blackPoint().selectOption("battery");
+    await title("#reading",/^-12\.60 V$/);
+    await page.locator("#schematicTab").click();
+    assert.equal(await redPoint().inputValue(),"negative");
+    await page.locator("#selectRed").click();
+    await page.locator('#schematicPoints [data-point="battery"]').press("Enter");
+    assert.equal(await redPoint().inputValue(),"battery");
+    await page.locator("#resetBtn").click();
+    assert.equal(await blackPoint().inputValue(),"negative");
+    await screen("chassis-probe-selection","#touchProbePoints");
+    await page.goto(origin+"/j1939-trainer.html");
+    await redPoint().selectOption("h3");
+    await blackPoint().selectOption("l3");
+    await title("#reading",/^0\.20 V$/);
+    await page.locator("#key").click();
+    await page.locator("#ohms").click();
+    await title("#reading",/^60\.1 Ω$/);
+    await page.locator("#reset").click();
+    assert.equal(await blackPoint().inputValue(),"gnd");
+    await screen("j1939-probe-selection","#touchProbePoints");
+   }
    // Deterministic training scenario: open tail feed, with correct reasoning first.
    await page.addInitScript(()=>{if(location.pathname.endsWith("/diagnostic-challenge.html"))Math.random=()=>0;});
    await page.goto(origin+"/diagnostic-challenge.html");
@@ -642,7 +728,12 @@ try{
    const answer=page.locator('#answers button[data-f="openTail"]');
    await answer.click();
    assert.equal(await page.locator("#interpretStage").isVisible(),false);
-   const probe=async(label)=>{await page.getByRole("button",{name:label,exact:true}).press("Enter");};
+   const probe=async(label)=>{
+    if(name==="mobile"){
+     const lead=await page.locator("#red").evaluate(el=>el.classList.contains("active"))?"Red":"Black";
+     await page.getByLabel(lead+" probe test point",{exact:true}).selectOption({label});
+    }else await page.getByRole("button",{name:label,exact:true}).press("Enter");
+   };
    await page.locator("#red").click();
    await probe("Tail switch output");
    await page.locator("#recordReading").click();
@@ -663,8 +754,168 @@ try{
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
    await page.reload();
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
+   // Academy should not request the 3D library during electrical lessons.
+   const academy3dRequests=[];
+   const record3d=req=>{if(req.url().includes("/three@0.161.0/"))academy3dRequests.push(req.url());};
+   page.on("request",record3d);
+   await page.goto(origin+"/learning.html?lesson=basic");
+   await title("#benchReading",/^12\.60 V$/);
+   assert.equal(academy3dRequests.length,0,"Electrical lesson eagerly loads 3D code");
+   // Exercise the real model on desktop and explicit CDN failure handling on other profiles.
+   if(name==="desktop"){
+    await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
+   }
+   await page.locator('[data-system="differential"]').click();
+   await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
+   assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
+   if(name==="desktop"){
+    await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
+    await page.locator('[data-diff-mode="left"]').click();
+    await title("#diffStatus",/LEFT TURN/);
+    await page.locator('[data-system="engine"]').click();
+    assert.equal(await page.locator("#diff3dStage").count(),0);
+    await page.locator('[data-system="differential"]').click();
+    await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
+    assert.equal(await page.locator("#diff3dStage canvas").count(),1);
+   }else{
+    await title("#diff3dStage",/3D model unavailable/);
+   }
+   page.off("request",record3d);
+   await page.goto(origin+"/learning.html?system=aftertreatment");
+   await title("#learningHeroTitle",/Follow the exhaust/i);
+   assert.equal(await page.locator('[data-system="aftertreatment"]').getAttribute("aria-pressed"),"true");
+   await page.goto(origin+"/learning.html");
+   await page.locator(".ik-workshop-launch").click();
+   assert.equal(new URL(page.url()).pathname,"/virtual-workshop.html");
+   await title("h1",/^Virtual Workshop$/);
+   const bays=page.locator(".ik-workshop-bay");
+   assert.equal(await bays.count(),10);
+   for(const bay of await bays.all()){
+    const bounds=await bay.boundingBox();
+    assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1);
+   }
+   await screen("virtual-workshop-mechanical",".ik-workshop-grid >> nth=0");
+   await screen("virtual-workshop-electrical",".ik-workshop-grid >> nth=1");
+   await bays.filter({has:page.getByRole("heading",{name:"Differential",exact:true})}).click();
+   await title("#learningHeroTitle",/See how the axle turns/i);
+   assert.equal(await page.locator('[data-system="differential"]').getAttribute("aria-pressed"),"true");
+   assert.ok(await page.locator("#moduleExplorer").isVisible());
+   await page.goto(origin+"/virtual-workshop.html");
+   await page.locator('.ik-workshop-bay[href="./learning.html?system=electrical#learningBench"]').click();
+   await title("#benchReading",/^12\.60 V$/);
+   assert.equal(new URL(page.url()).hash,"#learningBench");
+   await page.goto(origin+"/virtual-workshop.html");
+   await page.locator('.ik-workshop-bay[href="./diesel-engine-arena.html"]').click();
+   await title("h1",/Cranks but will not start/i);
+   await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"WORKSHOP",exact:true}).click();
+   await title("h1",/^Virtual Workshop$/);
+   // Academy progress is distinct correct quick checks, not course certification.
+   await page.goto(origin+"/learning.html?lesson=basic");
+   await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
+   await page.reload();
+   await title("#academyProgressText",/^0 of 6/);
+   await page.locator('#lessonPanel [data-a="1"]').click();
+   await title("#academyProgressText",/^0 of 6/);
+   await page.locator('#lessonPanel [data-a="0"]').click();
+   await title("#academyProgressText",/^1 of 6/);
+   await page.locator('#lessonPanel [data-a="0"]').click();
+   await title("#academyProgressText",/^1 of 6/);
+   await page.goto(origin+"/learning.html?lesson=drop");
+   await page.reload();
+   await page.locator("#academyResume").click();
+   await title("#lessonPanel h2",/Voltage drop/i);
+   await title("#academyProgressText",/^1 of 6/);
+   await screen("academy-progress",".ik-academy-progress");
+   // Learning Center: actual responsive schematic and shared probe model.
+   await page.goto(origin+"/learning.html");
+   await title("#benchReading",/^12\.60 V$/);
+   if(name==="mobile"){
+    for(const width of [320,375,390,430]){
+     await page.setViewportSize({width,height:844});
+     const geometry=await page.locator(".circuit-board .board-layout>svg").evaluate(svg=>{
+      const r=svg.getBoundingClientRect(),board=svg.closest(".circuit-board").getBoundingClientRect();
+      return {left:r.left,right:r.right,width:r.width,boardLeft:board.left,boardRight:board.right,viewport:document.documentElement.clientWidth,body:document.body.scrollWidth};
+     });
+     assert.ok(geometry.width>0&&geometry.left>=geometry.boardLeft&&geometry.right<=geometry.boardRight+1,JSON.stringify(geometry));
+     assert.ok(geometry.body<=geometry.viewport+2,"Learning Center overflow at "+width+": "+JSON.stringify(geometry));
+     const buttons=page.locator("[data-bench-point]");
+     assert.equal(await buttons.count(),9);
+     for(const button of await buttons.all()){
+      const box=await button.boundingBox();
+      assert.ok(box&&box.height>=44&&box.width>=44&&box.x>=0&&box.x+box.width<=width+1,"Touch point outside viewport at "+width);
+     }
+    }
+    await page.setViewportSize(viewport);
+    await page.locator('a[href="#learningBench"]').click();
+    await page.evaluate(()=>{const e=document.querySelector(".bench-workspace");window.scrollTo(0,window.scrollY+e.getBoundingClientRect().top+130);});
+    await page.waitForFunction(()=>{const m=document.querySelector(".bench-meter").getBoundingClientRect();return m.top>=0&&m.top<=10;});
+    await page.screenshot({path:"browser-evidence/mobile-learning-meter-sticky.png"});
+   }else{
+    assert.equal(await page.locator("[data-bench-point]").first().isVisible(),false);
+   }
+   const benchPoint=key=>page.locator(name==="mobile"?'[data-bench-point="'+key+'"]':'.probe-point[data-point="'+key+'"]');
+   await page.locator("#benchFault").selectOption("fuse");
+   await page.locator("#selectRed").click();
+   await benchPoint("fuseOut").click();
+   await title("#benchReading",/^0\.0+ V$/);
+   await title("#benchRedPosition",/^Red: C$/);
+   await page.locator("#selectBlack").click();
+   await benchPoint("fuseIn").click();
+   await title("#benchBlackPosition",/^Black: B$/);
+   if(name==="mobile"){
+    assert.equal(await benchPoint("fuseOut").getAttribute("data-red"),"true");
+    assert.equal(await benchPoint("fuseIn").getAttribute("data-black"),"true");
+    assert.equal(await benchPoint("fuseIn").getAttribute("aria-pressed"),"true");
+   }
+   await page.locator("#benchMode").selectOption("resistance");
+   await title("#benchReading",/^—$/);
+   assert.ok(await page.locator("#benchSafetyHint").isVisible());
+   await page.locator("#batteryIsolation").selectOption("isolated");
+   await title("#benchReading",/^OL$/);
+   assert.equal(await page.locator("#benchSafetyHint").isVisible(),false);
+   await page.locator("#benchMode").selectOption("voltage");
+   await page.locator("#batteryIsolation").selectOption("connected");
+   await page.locator("#benchFault").selectOption("good");
+   await page.locator("#resetProbes").click();
+   await title("#benchReading",/^12\.60 V$/);
+   await title("#benchRedPosition",/^Red: A$/);
+   await title("#benchBlackPosition",/^Black: I$/);
+   await screen("learning-meter",".bench-meter");
+   const details=page.locator(".ik-learning-details");
+   assert.equal(await details.evaluate(el=>el.open),name!=="mobile");
+   await details.locator("summary").click();
+   assert.equal(await details.evaluate(el=>el.open),name==="mobile");
+   const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
+   await lessonExpand.click();
+   assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
+   await page.locator(".ik-expand-close").click();
+   assert.equal(await lessonExpand.getAttribute("aria-expanded"),"false");
+   const benchExpand=page.locator('[data-ik-expand="learningBenchSurface"]');
+   await benchExpand.click();
+   assert.equal(await page.locator("#learningBenchSurface").getAttribute("aria-modal"),"true");
+   await page.locator("#selectRed").click();
+   await benchPoint("load").click();
+   await title("#benchRedPosition",/^Red: F$/);
+   await page.locator(".ik-expand-close").click();
+   await title("#benchRedPosition",/^Red: F$/);
+   assert.equal(await benchExpand.getAttribute("aria-expanded"),"false");
+   if(name==="mobile"){
+    for(const trainer of ["manual-10-speed.html","amt-transmission.html"]){
+     await page.goto(origin+"/"+trainer);
+     await page.locator("#gear").selectOption("2");
+     const expand=page.locator('[data-ik-expand="transmissionView"]');
+     await expand.click();
+     assert.equal(await page.locator("#transmissionView").getAttribute("aria-modal"),"true");
+     assert.equal(await page.locator("#stage").count(),1);
+     await page.locator("#gear").selectOption("3");
+     await page.locator(".ik-expand-close").click();
+     assert.equal(await page.locator("#gear").inputValue(),"3");
+     await screen(trainer.replace(".html",""),"#stage");
+    }
+   }
    // Diesel Arena: evidence, interpretation and repair verification gates.
    await page.goto(origin+"/learning.html");
+   await page.locator(".ik-workshop-launch").click();
    await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
    assert.equal(await page.locator("#interpret").isVisible(),false);
    await page.locator("#pump").click();
@@ -683,6 +934,83 @@ try{
    await page.locator("#supply").waitFor();
    assert.equal(await page.locator("#verify").isVisible(),false);
    assert.equal(errors.length,0,errors.join("\n"));
+   // Knowledge retrieval uses isolated synthetic records, never live account data.
+   const knowledge=await context.newPage();
+   await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {order:async()=>({data:[{id:\"fixture-manual\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));
+   await knowledge.goto(origin+"/technical-library.html");
+   await knowledge.locator("#libraryApp").waitFor({state:"visible"});
+   await knowledge.waitForFunction(()=>document.getElementById("docCount").textContent==="2 of 2 documents");
+   assert.equal(await knowledge.locator("#documentUpload").evaluate(el=>el.open),false);
+   assert.ok(await knowledge.locator("#search").isVisible());
+   assert.equal(await knowledge.locator("#uploadForm").isVisible(),false);
+   await knowledge.locator("#filterCategory").selectOption("wiring_diagram");
+   assert.equal(await knowledge.locator("#docCount").innerText(),"1 of 2 documents");
+   assert.match(await knowledge.locator("#documentList").innerText(),/Fixture wiring diagram/);
+   await knowledge.locator("#documentUpload summary").click();
+   assert.ok(await knowledge.locator("#uploadForm").isVisible());
+   await knowledge.locator("#docTitle").fill("Unsaved fixture");
+   await knowledge.locator("#documentUpload summary").click();
+   await knowledge.locator("#documentUpload summary").click();
+   assert.equal(await knowledge.locator("#docTitle").inputValue(),"Unsaved fixture");
+   await knowledge.addInitScript(()=>{if(location.pathname.endsWith("/case-vault.html")){
+    const native=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(key){if(key==="ironknuckle.sessions.v1")return JSON.stringify([{id:"fixture-a",complaint:"Older repair",status:"completed",updatedAt:"2026-01-01T00:00:00Z"},{id:"fixture-b",complaint:"Newer repair",verification:"verified",updatedAt:"2026-02-01T00:00:00Z"}]);if(key==="ironknuckle.wiringhound.cases.v2")return JSON.stringify([{id:"fixture-c",complaint:"Network follow-up",status:"finished-early"}]);return native.call(this,key)};
+   }});
+   await knowledge.goto(origin+"/case-vault.html");
+   assert.equal(await knowledge.locator("#localCount").innerText(),"3 / 3 cases");
+   assert.match(await knowledge.locator("#localCases .case-card").first().innerText(),/Newer repair/);
+   await knowledge.locator("#localSource").selectOption("WiringHound");
+   assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
+   assert.match(await knowledge.locator("#localCases").innerText(),/Not recorded/);
+   await knowledge.locator("#localStatus").selectOption("verified");
+   assert.equal(await knowledge.locator("#localCount").innerText(),"0 / 3 cases");
+   await knowledge.locator("#clearLocalFilters").click();
+   await knowledge.locator("#localStatus").selectOption("verified");
+   assert.match(await knowledge.locator("#localCases").innerText(),/Recorded verified/i);
+   assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
+   await knowledge.close();
+   // A damaged evidence row or unknown workflow must not crash history or be opened.
+   const records=[{id:"safe-case",product:"IronKnuckle WiringHound",workflowId:"starting_system",complaint:"Stored starting test",entries:{},vehicle:{},status:"in-progress",currentStep:0},{id:"future-case",workflowId:"unsupported",complaint:"Unsupported workflow"},{id:"damaged-case",workflowId:"starting_system",complaint:"Damaged evidence",entries:{broken:null},verification:"verified"},null];
+   const recoveryContext=await browser.newContext({viewport,storageState:{cookies:[],origins:[{origin,localStorage:[{name:"ironknuckle.wiringhound.cases.v2",value:JSON.stringify(records)}]}]}});
+   await recoveryContext.route("**/*",route=>{const url=new URL(route.request().url());if(url.origin!==origin)return route.abort();if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});return route.continue();});
+   const recovery=await recoveryContext.newPage(),recoveryErrors=[];
+   recovery.on("pageerror",error=>recoveryErrors.push(error.message));
+   await recovery.goto(origin+"/wiringhound.html");
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records,"Recovery fixture must exist before evaluating the UI");
+   assert.deepEqual(recoveryErrors,[],"Recovery workspace failed to initialize");
+   await recovery.locator("#localCaseWarning").waitFor({state:"visible"});
+   assert.match(await recovery.locator("#localCaseWarning").innerText(),/3 stored record/);
+   assert.equal(await recovery.locator("#caseList .case-card").count(),1);
+   assert.match(await recovery.locator("#caseList").innerText(),/Stored starting test/);
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records);
+   await recovery.goto(origin+"/case-vault.html");
+   const damaged=recovery.locator("#localCases .case-card").filter({hasText:"Damaged evidence"});
+   await damaged.waitFor();
+   assert.match(await damaged.innerText(),/Needs record review/i);
+   assert.equal(await damaged.getByRole("link",{name:"Open workspace"}).count(),0);
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records);
+   assert.deepEqual(recoveryErrors,[],"Recovery pages must render without errors");
+
+   // DCC must preserve held records even when a valid backup is imported.
+   const dccRecords=[{id:"valid-dcc",workflowId:"crank_no_start",workflowVersion:2,vehicle:{make:"Mack"},entries:{},complaint:"Stored DCC case",status:"in-progress",currentStep:0},{id:"unsupported-dcc",workflowId:"unknown",vehicle:{},entries:{}},{id:"broken-dcc",workflowId:"crank_no_start",vehicle:{},entries:{bad:null}},null];
+   await recovery.evaluate(records=>localStorage.setItem("ironknuckle.sessions.v1",JSON.stringify(records)),dccRecords);
+   await recovery.goto(origin+"/diagnostics.html");
+   await recovery.locator(".library-panel > summary").click();
+   await recovery.locator("#dccLocalCaseWarning").waitFor({state:"visible"});
+   assert.match(await recovery.locator("#dccLocalCaseWarning").innerText(),/3 stored record/);
+   assert.equal(await recovery.locator("#history .case-card").count(),1);
+   assert.match(await recovery.locator("#history").innerText(),/Stored DCC case/);
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1"))),dccRecords);
+   recovery.on("dialog",dialog=>dialog.accept());
+   const imported={...dccRecords[0],id:"imported-dcc",complaint:"Imported valid DCC case"};
+   await recovery.locator("#importFile").setInputFiles({name:"fixture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({sessions:[imported]}))});
+   await recovery.waitForFunction(()=>document.querySelectorAll("#history .case-card").length===2);
+   const retained=await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")));
+   assert.deepEqual(retained,[dccRecords[0],imported,...dccRecords.slice(1)]);
+   assert.deepEqual(recoveryErrors,[],"DCC must remain usable with held records");
+
+   await recoveryContext.close();
+
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}

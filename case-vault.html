@@ -26,12 +26,12 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;bo
 
 @media(max-width:680px){.wrap{padding:13px 12px 30px}.panel{padding:13px}.list,#cloudCases{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}.row2{grid-template-columns:1fr}header{align-items:flex-start}}
 </style><link rel="stylesheet" href="./css/forged-workspace.css">
-</head>
-<body><div class="wrap">
+<link rel="stylesheet" href="./css/mobile-workspace.css"></head>
+<body class="ik-auxiliary-page ik-knowledge-workspace" data-ik-workspace="learning"><div class="wrap">
 <header class="ik-forged-header"><div class="ik-flagship-brand"><img class="ik-flagship-emblem" src="./assets/case-vault-emblem.svg" alt="" width="48" height="48"><div class="brand">IRON<span>KNUCKLE</span><small>PERSONAL REPAIR HISTORY</small></div></div><nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav></header>
-<section class="hero"><div class="eyebrow">Your work. Your knowledge. Your history.</div><h1>CASE VAULT</h1><p>A personal record of the jobs you've worked, the tests you've performed, the evidence you've collected and the repairs you've verified. Your diagnostic tools can search this history when a similar problem comes through the shop.</p></section>
+<section class="hero ik-knowledge-hero"><div class="eyebrow">Your work. Your knowledge. Your history.</div><h1>CASE VAULT</h1><p>A personal record of the jobs you've worked, the tests you've performed, the evidence you've collected and the repairs you've verified. Your diagnostic tools can search this history when a similar problem comes through the shop.</p></section>
 <section class="panel"><h2>THIS BROWSER · LOCAL CASES</h2><p class="muted">Cases saved on this browser are listed here even when you're offline. Sign in below to keep supported cases synced to your private account across devices.</p>
-<div class="toolbar"><input id="localSearch" type="search" placeholder="Search complaint, truck, fault code, findings or repair…"><span class="small" id="localCount" aria-live="polite"></span></div>
+<div class="ik-case-filters"><div><label for="localSearch">Search repair history</label><input id="localSearch" type="search" placeholder="Complaint, truck, fault code, findings or repair…"></div><div><label for="localSource">Diagnostic workspace</label><select id="localSource"><option value="">All workspaces</option><option value="DCC">DCC</option><option value="WiringHound">WiringHound</option></select></div><div><label for="localStatus">Recorded case status</label><select id="localStatus"><option value="">All statuses</option><option value="verified">Recorded verified</option><option value="completed">Completed</option><option value="followup">Needs follow-up</option><option value="open">In progress</option></select></div></div><div class="ik-case-filter-summary"><span class="small" id="localCount" aria-live="polite"></span><button type="button" class="btn" id="clearLocalFilters">Clear filters</button></div>
 <div class="list" id="localCases"><div class="empty">Loading local repair history…</div></div>
 <p class="small">Local cases remain on this browser profile. Clearing browser data can remove local-only records, so export backups from the diagnostic workspaces.</p>
 </section>
@@ -55,15 +55,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;bo
 </section>
 <div class="footer">IronKnuckle Case Vault · Personal history is separate from shared shop knowledge. Similar-case matches are research leads, not repair instructions.</div>
 </div>
-<script>
-(()=>{const keys=[{key:"ironknuckle.sessions.v1",type:"DCC",url:"./diagnostics.html"},{key:"ironknuckle.wiringhound.cases.v2",type:"WiringHound",url:"./wiringhound.html"}];const box=document.getElementById("localCases"),search=document.getElementById("localSearch"),count=document.getElementById("localCount");let rows=[];
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function load(){rows=[];for(const source of keys){try{const items=JSON.parse(localStorage.getItem(source.key)||"[]");if(Array.isArray(items))for(const item of items)rows.push({item,source})}catch{}}}
-function textOf(row){return JSON.stringify(row.item).toLowerCase()}
-function title(row){const v=row.item.vehicle||{};const parts=[v.year,v.make||row.item.make,v.model||row.item.model,v.engine].filter(Boolean);return parts.join(" ")||String(row.item.complaint||"Untitled repair").slice(0,75)}
-function render(){const q=search.value.trim().toLowerCase();const visible=rows.filter(r=>!q||textOf(r).includes(q));count.textContent=visible.length+" / "+rows.length+" cases";if(!visible.length){box.innerHTML='<div class="empty">'+(rows.length?"No local cases match that search.":"No local cases found on this browser yet. Start a case in Diagnostic Command Center or WiringHound.")+'</div>';return}box.innerHTML=visible.map((r,i)=>{const item=r.item;const status=item.verification==="verified"?"Verified":item.status==="completed"?"Completed":item.status==="finished-early"?"Needs follow-up":"In progress";const complaint=item.complaint||item.customerComplaint||"No complaint recorded";const faults=Object.values(item.entries||{}).flatMap(e=>e.faultCodes||[]).map(f=>f.code).filter(Boolean);return '<article class="case-card"><div class="case-head"><b>'+esc(title(r))+'</b><span class="status">'+esc(status)+'</span></div><p><b>'+esc(r.source.type)+'</b> · '+esc(complaint)+'</p>'+(faults.length?'<p>Faults: '+esc(faults.join(", "))+'</p>':'')+'<p>Last updated: '+esc(new Date(item.updatedAt||item.createdAt||Date.now()).toLocaleString())+'</p><div class="actions"><a class="btn" href="'+r.source.url+(r.source.type==="WiringHound"?"?caseId="+encodeURIComponent(item.id):"?localCaseId="+encodeURIComponent(item.id))+'">Open workspace</a></div></article>'}).join("")}
-search.addEventListener("input",render);load();render();
-})();
-</script>
+<script type="module" src="./js/local-case-history.js"></script>
 <script type="module" src="./js/cloud-vault.js"></script>
 </body></html>

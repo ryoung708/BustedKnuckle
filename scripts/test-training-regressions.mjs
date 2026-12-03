@@ -98,7 +98,24 @@ const missingChallenge = [...challengeRefs].filter(id => !challengeIds.has(id));
 assert.deepEqual(missingChallenge, [], "Build-a-Fault references missing element IDs: " + missingChallenge.join(", "));
 
 // The Learning Center must load and use the exact tested four-stroke helper.
-const learningPage = await readFile(new URL("../learning.html", import.meta.url), "utf8");
+const academyHtml = await readFile(new URL("../learning.html", import.meta.url), "utf8");
+const academyElectrical = await readFile(new URL("../js/academy-electrical.js", import.meta.url), "utf8");
+const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
+const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
+const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+let priorScript = -1;
+for (const src of academyScriptOrder) {
+ const marker = 'src="'+src+'"';
+ assert.equal(academyHtml.split(marker).length,2,"Missing or duplicate Academy script: "+src);
+ const at=academyHtml.indexOf(marker);
+ assert.ok(at>priorScript,"Incorrect Academy script order: "+src);
+ priorScript=at;
+}
+assert.match(academyHtml, /<script type="module" src="\.\/js\/academy-differential-3d\.js"><\/script>/);
+for (const src of ["academy-electrical","academy-system-explorer"]) assert.ok(academyHtml.includes('<script src="./js/'+src+'.js"></script>'),"Classic script execution must be preserved: "+src);
+assert.doesNotThrow(()=>new Script(academyElectrical));
+assert.doesNotThrow(()=>new Script(academyExplorer));
 assert.match(learningPage, /<script src=["']\.\/js\/engine-cycle\.js["']><\/script>/);
 assert.match(learningPage, /window\.IronKnuckleEngineCycle\.getValveState\(cycleDegrees\)/);
 
@@ -133,7 +150,7 @@ assert.ok(engine3d.includes("function renderContribution()"), "Cylinder contribu
 assert.ok(engine3d.includes("fault==='intake'"), "A closed intake valve suppresses normal combustion");
 const engineScript = engine3d.split('<script type="module">')[1]?.split("</script>")[0];
 assert.ok(engineScript, "3D engine module script is present");
-const parseableEngineScript = engineScript.replace(/^import .*?;\s*/m, "");
+const parseableEngineScript = engineScript.replace(/^import .*?;\s*/gm, "");
 assert.doesNotThrow(() => new Script(parseableEngineScript), "3D engine module script parses after its import is removed");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.ok(!homepage.includes('href="./engine-3d.html"'), "The 3D engine stays inside the Learning Center, not as a separate homepage card");
@@ -190,4 +207,201 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.ok(Math.abs(solve(0).stroke-.48)<1e-9);
  assert.ok(Math.abs(solve(Math.PI).stroke+.48)<1e-9);
  for(const id of ["engineStart","engineStop","engineState","playbackRate","focusCylinder","soundToggle","engineVolume"])assert.ok(engine3d.includes('id="'+id+'"'),"Missing engine control "+id);
+}
+
+
+// Touch layout must preserve all nine electrical nodes and use the same probe
+// placement handler as the desktop schematic. Do not reintroduce a fixed-width SVG.
+{
+ const svgPoints=[...learningPage.matchAll(/class="probe-point" data-point="([^"]+)"/g)].map(m=>m[1]);
+ const touchPoints=[...learningPage.matchAll(/data-bench-point="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(svgPoints.length,9);
+ assert.deepEqual(touchPoints,svgPoints);
+ assert.equal(new Set(touchPoints).size,9);
+ assert.doesNotMatch(learningPage,/\.circuit-board svg\{min-width:620px\}/);
+ assert.match(learningPage,/\.circuit-board \.board-layout>svg\{width:100%;min-width:0;max-width:100%/);
+ assert.match(learningPage,/\.mobile-probe-points button\{[^}]*min-height:44px/);
+ assert.match(learningPage,/href="#learningBench"/);
+ assert.match(learningPage,/id="learningBench"/);
+ assert.ok(learningPage.indexOf('id="selectRed"')<learningPage.indexOf('class="circuit-board"'));
+ assert.match(learningPage,/placeBenchProbe\(point\.dataset\.point\)/);
+ assert.match(learningPage,/placeBenchProbe\(button\.dataset\.benchPoint\)/);
+ const handler=learningPage.match(/function placeBenchProbe\(point\)\{[^}]+\}/)?.[0];
+ assert.ok(handler);
+ const exercise=new Function(handler+';let activeProbe="red",probeRed="battery",probeBlack="negative",updates=0;function benchModel(){updates++}placeBenchProbe("load");activeProbe="black";placeBenchProbe("ground");return {probeRed,probeBlack,updates}');
+ assert.deepEqual(exercise(),{probeRed:"load",probeBlack:"ground",updates:2});
+}
+
+
+// Shared mobile layer and in-place expansion: one surface/one model, with
+// the same stylesheet across diagnostic and training workspaces.
+{
+ const mobilePages=["learning.html","engine-3d.html","manual-10-speed.html","amt-transmission.html","diagnostics.html","wiringhound.html","chassis-lab.html","diagnostic-challenge.html","j1939-trainer.html","case-vault.html","technical-library.html","oem-specification-assistant.html","diesel-engine-arena.html"];
+ for(const filename of mobilePages){
+  const html=await readFile(new URL("../"+filename,import.meta.url),"utf8");
+  assert.equal((html.match(/href="\.\/css\/mobile-workspace\.css"/g)||[]).length,1,"Missing or duplicate shared mobile layer: "+filename);
+  const expand=[...html.matchAll(/data-ik-expand="([^"]+)"/g)].map(m=>m[1]);
+  for(const id of expand)assert.ok(html.includes('id="'+id+'"'),"Missing expansion target: "+filename+" "+id);
+  if(expand.length)assert.ok(html.includes('src="./js/expanded-training-view.js"'),"Missing expansion controller: "+filename);
+ }
+ const expansion=await readFile(new URL("../js/expanded-training-view.js",import.meta.url),"utf8");
+ assert.doesNotThrow(()=>new Script(expansion));
+ assert.doesNotMatch(expansion,/\.cloneNode\(|\.requestFullscreen\(/,"Expanded view must retain the actual live model and support mobile Safari");
+ assert.match(expansion,/event\.key==="Escape"/);
+ assert.match(expansion,/target\.setAttribute\("aria-modal","true"\)/);
+ assert.match(learningPage,/class="ik-learning-details"/);
+ assert.match(learningPage,/id="benchSafetyHint"/);
+}
+
+
+// The touch controls use the original model's node identities and do not
+// maintain a second meter state. Exercise the actual helper with a tiny DOM stub.
+{
+ const source=await readFile(new URL("../js/touch-probes.js",import.meta.url),"utf8");
+ const make=tag=>({tag,children:[],attrs:{},value:"",append(...nodes){this.children.push(...nodes)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
+ const root=make("div"),win={},doc={getElementById:id=>id==="touchProbePoints"?root:null,createElement:make};
+ new Function("window","document",source)(win,doc);
+ const state={red:"battery",black:"negative"},calls=[];
+ const control=win.IronKnuckleTouchProbes({container:"touchProbePoints",names:{battery:"Battery positive",negative:"Battery negative",load:"Load"},read:()=>state,place:(lead,point)=>{calls.push([lead,point]);state[lead]=point}});
+ const red=root.children[0].children[0],black=root.children[1].children[0];
+ assert.equal(red.children.length,3);assert.equal(black.children.length,3);
+ control.sync();assert.equal(red.value,"battery");assert.equal(black.value,"negative");
+ red.value="load";red.change();assert.deepEqual(calls,[["red","load"]]);
+ state.black="battery";control.sync();assert.equal(black.value,"battery");
+ for(const file of ["chassis-lab.html","diagnostic-challenge.html","j1939-trainer.html"]){
+  const html=await readFile(new URL("../"+file,import.meta.url),"utf8");
+  assert.match(html,/id="touchProbePoints"/);
+  assert.match(html,/IronKnuckleTouchProbes\(/);
+  assert.match(html,/touchProbes\.sync\(\)/);
+ }
+}
+
+
+// J1939 reference is 0 V, not 1 V. Check actual solver numerics against
+// independent closed-form bounds and disconnected-path behavior.
+{
+ const src=j1939Script.slice(j1939Script.indexOf("function solveResistance("),j1939Script.indexOf("function measuredResistance("));
+ const makeSolver=new Function("s","modules","moduleNodes","moduleInputOhms",src+";return solveResistance");
+ const solve=(patch,a,b)=>makeSolver({off:[],fault:"healthy",ecmTermConnected:true,endTermConnected:true,...patch},[0,1,2,3,4,5],[0,1,2,3,4,4],1e7)(a,b);
+ // Center to center: 120.1 Ω and 120.2 Ω in parallel, plus high-impedance inputs.
+ const expected=1/(1/120.1+1/120.2);
+ assert.ok(Math.abs(solve({},2,7)-expected)<0.01);
+ assert.ok(Math.abs(solve({},2,7)-solve({},7,2))<1e-8);
+ assert.ok(Math.abs(solve({endTermConnected:false},2,7)-120.1)<0.02);
+ assert.ok(Math.abs(solve({fault:"shortGround"},2,10)-0.4)<1e-8);
+ assert.equal(solve({off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},2,7),Infinity);
+ assert.ok(Math.abs(solve({fault:"openH",off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},0,2)-0.1)<1e-8);
+}
+
+
+// All active interior pages share the homepage-derived identity and artwork.
+// The retired mDrive redirect intentionally remains outside the design system.
+{
+ const families={"diagnostics.html":"diagnostics","wiringhound.html":"diagnostics","learning.html":"learning","case-vault.html":"learning","technical-library.html":"technical","chassis-lab.html":"learning","engine-3d.html":"learning","amt-transmission.html":"learning","manual-10-speed.html":"learning","transmission.html":"learning","diagnostic-challenge.html":"learning","j1939-trainer.html":"learning","diesel-engine-arena.html":"learning","oem-specification-assistant.html":"technical","fault-studio.html":"technical"};
+ for(const [filename,family] of Object.entries(families)){
+  const html=await readFile(new URL("../"+filename,import.meta.url),"utf8");
+  assert.ok(html.includes('data-ik-workspace="'+family+'"'),"Incorrect workspace family: "+filename);
+  assert.equal((html.match(/href="\.\/css\/forged-workspace\.css"/g)||[]).length,1,"Missing or duplicate identity stylesheet: "+filename);
+  const header=html.match(/<header\b[\s\S]*?<\/header>/)?.[0]||"";
+  assert.match(header,/ik-forged-header/);
+  assert.match(header,/ik-flagship-emblem/);
+  const artwork=header.match(/src="(\.\/assets\/[^"]+-emblem\.svg)"/)?.[1];
+  assert.ok(artwork,"Missing emblem: "+filename);
+  assert.ok((await readFile(new URL("../"+artwork.slice(2),import.meta.url),"utf8")).includes("<svg"));
+ }
+ const css=await readFile(new URL("../css/forged-workspace.css",import.meta.url),"utf8");
+ assert.match(css,/--ik-brand-accent:#ffb34d/);
+ assert.match(css,/--ik-brand-accent:#91d8b1/);
+ assert.match(css,/--ik-brand-accent:#ffbd69/);
+ assert.doesNotMatch(homepage,/data-ik-workspace=/,"Do not opt the approved homepage into interior styling");
+}
+
+
+// Academy progress is an honest count of distinct correct quick checks.
+{
+ const source=await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8");
+ const win={};new Function("window",source)(win);
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const create=win.IronKnuckleAcademyProgress.createProgress;
+ const p=create(storage,["basic","voltage","drop"]);
+ assert.equal(p.count,0);assert.equal(p.last,null);
+ assert.equal(p.answer("basic",false),false);assert.equal(p.count,0);
+ assert.equal(p.answer("unknown",true),false);
+ p.visit("voltage");assert.equal(p.count,0);
+ p.answer("voltage",true);p.answer("voltage",true);assert.equal(p.count,1);
+ const resumed=create(storage,["basic","voltage","drop"]);
+ assert.equal(resumed.last,"voltage");assert.equal(resumed.count,1);
+ assert.equal(resumed.has("voltage"),true);
+ assert.equal(create(storage,["basic"]).count,0);
+ const unavailable=create(undefined,["basic"]);
+ assert.equal(unavailable.visit("basic"),false);assert.equal(unavailable.answer("basic",true),false);assert.equal(unavailable.count,1);
+ assert.match(learningPage,/Practice only — not certification/);
+ assert.match(learningPage,/id="academyResume"/);
+}
+
+
+// Virtual Workshop is a catalog of existing models, not a second simulator.
+{
+ const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
+ const destinations=[...workshop.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(destinations.length,10);
+ assert.equal(new Set(destinations).size,10);
+ for(const href of destinations){
+  const url=new URL(href, new URL("../virtual-workshop.html",import.meta.url));
+  assert.ok((await readFile(url,"utf8")).includes("<html"),"Missing Workshop destination: "+href);
+ }
+ for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","diesel-engine-arena.html","diagnostic-challenge.html"]){
+  const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
+  assert.match(html,/<a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
+ }
+ assert.match(learningPage,/class="ik-workshop-launch" href="\.\/virtual-workshop\.html"/);
+ assert.match(workshop,/data-ik-workspace="learning"/);
+ assert.match(workshop,/simulated faults only/i);
+ assert.doesNotMatch(workshop,/<script\b/);
+ assert.doesNotMatch(homepage,/virtual-workshop\.html/);
+}
+
+
+// The Academy requests pinned 3D dependencies only on differential entry.
+{
+ const module=academyDifferential;
+ assert.doesNotThrow(()=>new Script(module));
+ assert.doesNotMatch(module,/^\s*import\s+(?:\*|\{)/m);
+ assert.match(module,/import\("https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.161\.0\/build\/three\.module\.js"\)/);
+ assert.match(module,/async function initDifferential3D\(\)/);
+ assert.match(module,/if\(!stage\.isConnected\)return;/);
+ assert.match(module,/controls\.dispose\(\)/);
+ assert.match(module,/geometries\.forEach\(g=>g\.dispose\(\)\)/);
+ assert.match(module,/document\.hidden\|\|!stage\.getClientRects\(\)\.length/);
+}
+
+
+// Procedural diesel audio: crank timing, selected-cylinder strength and transient shape.
+{
+ const {dieselFireInterval,dieselCylinderStrength,synthesizeDieselPulse,dieselTurboTone}=await import("../js/diesel-combustion-audio.js");
+ assert.equal(dieselTurboTone(900,0).gain,0);
+ assert.equal(dieselTurboTone(900,.8,true,true).gain,0);
+ assert.equal(dieselTurboTone(900,.8,false,false).gain,0);
+ assert.ok(dieselTurboTone(1800,1).frequency>dieselTurboTone(600,.25).frequency);
+ assert.ok(dieselTurboTone(1800,1).gain>dieselTurboTone(600,.25).gain);
+ assert.equal(dieselFireInterval(600),1/30);
+ assert.equal(dieselFireInterval(1200),1/60);
+ assert.equal(dieselFireInterval(180),1/9);
+ assert.equal(dieselCylinderStrength("injector",3,3),0);
+ assert.equal(dieselCylinderStrength("injector",1,3),1);
+ assert.equal(dieselCylinderStrength("compression",3,3),.35);
+ const rms=a=>Math.sqrt(a.reduce((sum,x)=>sum+x*x,0)/a.length);
+ for(const rate of [44100,48000]){
+  const idle=synthesizeDieselPulse(rate,0),loaded=synthesizeDieselPulse(rate,1),starter=synthesizeDieselPulse(rate,0,true);
+  assert.equal(idle.length,Math.round(rate*.095));
+  assert.ok(idle.every(Number.isFinite));
+  assert.equal(Math.abs(idle[0]),0);assert.equal(Math.abs(idle.at(-1)),0);
+  assert.ok(Math.max(...loaded.map(Math.abs))<1);
+  assert.ok(rms(loaded)>rms(idle));
+  assert.ok(rms(starter)<rms(idle));
+  assert.ok(rms(idle.slice(0,Math.round(rate*.012)))>rms(idle.slice(-Math.round(rate*.012)))*3,"Transient must decay rather than behave as continuous oscillator");
+ }
+ assert.match(engine3d,/createDieselAudio\(new Audio\(\),firingOrder\)/);
+ assert.match(engine3d,/rpm,fault,selected,volume,load/);
+ assert.doesNotMatch(engine3d,/pulse\.type='sawtooth'/);
 }

@@ -1,6 +1,7 @@
+import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 const SCR="https://static.nhtsa.gov/odi/tsbs/2023/MC-10238786-0001.pdf";
 export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];

@@ -31,16 +31,16 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
 @media(max-width:700px){.wrap{padding:13px 12px 35px}.grid,.doc-list{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}.panel{padding:14px}header{align-items:flex-start}.brand img{width:46px;height:46px}}
 </style>
 <link rel="stylesheet" href="./css/forged-workspace.css">
-</head>
-<body>
+<link rel="stylesheet" href="./css/mobile-workspace.css"></head>
+<body class="ik-auxiliary-page ik-knowledge-workspace" data-ik-workspace="technical">
 <div class="wrap">
 <header class="ik-forged-header">
   <a class="brand" href="./index.html"><img class="ik-flagship-emblem" src="./assets/technical-library-emblem.svg" alt="" width="48" height="48"><span>IRONKNUCKLE<small>TECHNICAL LIBRARY</small></span></a>
   <nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./oem-specification-assistant.html">OEM SPEC ASSISTANT →</a><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav>
 </header>
-<div class="eyebrow">Source-backed technical knowledge</div>
+<section class="ik-knowledge-hero"><div class="eyebrow">Source-backed technical knowledge</div>
 <h1>Technical Library</h1>
-<p class="intro">Keep authorized service manuals, wiring diagrams, bulletins and training references in one private library. Source details stay with each document.</p>
+<p class="intro">Keep authorized service manuals, wiring diagrams, bulletins and training references in one private library. Source details stay with each document.</p></section>
 
 <section id="authPanel" class="panel auth">
   <div class="panel-head"><div class="panel-title">Secure sign-in required</div><span class="muted">PRIVATE LIBRARY</span></div>
@@ -51,8 +51,14 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
 </section>
 
 <div id="libraryApp" class="hidden">
-  <section class="panel">
-    <div class="panel-head"><div class="panel-title">Add a technical document</div><span id="accountLabel" class="muted"></span></div>
+  <section class="panel ik-knowledge-collection" aria-labelledby="collectionTitle">
+    <div class="panel-head"><div><h2 id="collectionTitle" class="panel-title">Your document collection</h2><span id="accountLabel" class="muted"></span></div><div class="actions" style="margin:0"><span id="docCount" class="muted">0 documents</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="signOut">Sign out</button></div></div>
+    <div class="toolbar"><input id="search" aria-label="Search private technical documents" type="search" placeholder="Search title, make, model, system, tags or notes…"><select id="filterCategory" aria-label="Filter document type"><option value="">All document types</option><option value="service_manual">Service manuals</option><option value="wiring_diagram">Wiring diagrams</option><option value="technical_bulletin">Technical bulletins</option><option value="troubleshooting_guide">Troubleshooting guides</option><option value="specification">Specifications</option><option value="training_reference">Training references</option><option value="other">Other</option></select></div>
+    <div id="documentList" class="doc-list"><div class="empty">Loading your private documents…</div></div>
+    <div id="listStatus" class="status" role="status">Your library is private. Only documents owned by this signed-in account are listed.</div>
+  </section>
+
+    <details class="panel ik-knowledge-upload" id="documentUpload"><summary>Add a technical document</summary>
     <form id="uploadForm">
       <div class="grid">
         <div class="field full"><label for="docTitle">Document title *</label><input id="docTitle" required maxlength="180" placeholder="Example: mDRIVE ATO2612F Service Manual"></div>
@@ -73,14 +79,7 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
       <div class="actions"><button class="btn primary" id="uploadButton" type="submit">Upload to Technical Library</button><button class="btn" type="reset">Clear form</button></div>
     </form>
     <div id="uploadStatus" class="status" role="status">Documents are private to the signed-in account. Uploads are private. Text extraction and OCR run locally in this browser; extracted bulletin data remains a review draft until you approve it.</div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head"><div class="panel-title">Your document collection</div><div class="actions" style="margin:0"><span id="docCount" class="muted">0 documents</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="signOut">Sign out</button></div></div>
-    <div class="toolbar"><input id="search" type="search" placeholder="Search title, make, model, system, tags or notes…"><select id="filterCategory"><option value="">All document types</option><option value="service_manual">Service manuals</option><option value="wiring_diagram">Wiring diagrams</option><option value="technical_bulletin">Technical bulletins</option><option value="troubleshooting_guide">Troubleshooting guides</option><option value="specification">Specifications</option><option value="training_reference">Training references</option><option value="other">Other</option></select></div>
-    <div id="documentList" class="doc-list"><div class="empty">Loading your private documents…</div></div>
-    <div id="listStatus" class="status" role="status">Your library is private. Only documents owned by this signed-in account are listed.</div>
-  </section>
+  </details>
 
 
   <section id="readerPanel" class="panel hidden">
@@ -106,320 +105,6 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
   </section>
 </div>
 </div>
-<script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.81.1";
-import { parseBulletinIntelligence } from "./js/bulletin-intelligence.js";
-const SUPABASE_URL = "https://wpxvaqmzxhxlrutklypm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_8Dhvi0M8P31FLB9kH5-RiA_5qyq9A0O";
-const BUCKET = "ironknuckle-technical-library";
-// Keep extracted reference text bounded to avoid oversized browser/database writes.
-const MAX_EXTRACT_CHARS = 1_500_000;
-const client = createClient(SUPABASE_URL, SUPABASE_KEY);
-const $ = id => document.getElementById(id);
-let user = null;
-let documents = [];
-const categories = {service_manual:"Service manual",wiring_diagram:"Wiring diagram",technical_bulletin:"Technical bulletin",troubleshooting_guide:"Troubleshooting guide",specification:"Specification",training_reference:"Training reference",other:"Other"};
-const sourceLabels = {oem_service_info:"OEM service information",oem_bulletin:"OEM technical bulletin",training_reference:"Training reference",other:"Other / not confirmed"};
-function esc(value){return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function setStatus(id,message,type=""){const el=$(id);el.textContent=message;el.className="status"+(type?" "+type:"");}
-function sizeLabel(bytes){if(bytes<1024*1024)return Math.max(1,Math.round(bytes/1024))+" KB";return (bytes/(1024*1024)).toFixed(1)+" MB";}
-function safeFileName(name){return name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||"document";}
-function showSignedIn(){ $("authPanel").classList.add("hidden"); $("libraryApp").classList.remove("hidden"); $("accountLabel").textContent=user.email||"Signed in"; }
-function showSignedOut(){ $("authPanel").classList.remove("hidden"); $("libraryApp").classList.add("hidden"); documents=[]; }
-function matches(row,query,category){const hay=[row.title,row.original_name,row.manufacturer,row.model,row.model_year,row.system,row.source_reference,row.revision,row.notes,row.extracted_text,(row.tags||[]).join(" "),sourceLabels[row.source_type],categories[row.category]].join(" ").toLowerCase();return (!query||hay.includes(query))&&(!category||row.category===category);}
-function renderDocuments(){
- const query=$("search").value.trim().toLowerCase(), category=$("filterCategory").value;
- const rows=documents.filter(row=>matches(row,query,category));
- $("docCount").textContent=documents.length+" document"+(documents.length===1?"":"s");
- const box=$("documentList");
- if(!rows.length){box.innerHTML='<div class="empty">'+(documents.length?'No documents match this search.':'Your Technical Library is empty. Upload your first service document above.')+'</div>';return;}
- box.innerHTML=rows.map(row=>'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">'+esc(categories[row.category]||"Other")+'</span></div><div class="doc-meta">'+esc([row.manufacturer,row.model,row.model_year,row.system].filter(Boolean).join(" · ")||"No equipment details added")+'<br>'+esc(sourceLabels[row.source_type]||"Other")+(row.source_reference?' · '+esc(row.source_reference):'')+(row.revision?' · '+esc(row.revision):'')+'<br>'+esc(row.original_name)+' · '+sizeLabel(Number(row.size_bytes)||0)+' · '+new Date(row.created_at).toLocaleDateString()+(row.tags?.length?'<br>Tags: '+esc(row.tags.join(", ")):'')+'<br>Text extraction: '+esc(row.extraction_status||"pending")+(row.extraction_page_count?' · '+row.extraction_page_count+' pages':'')+'</div>'+(row.notes?'<div class="doc-note">'+esc(row.notes)+'</div>':'')+'<div class="doc-actions"><button class="btn primary" data-preview="'+esc(row.id)+'">Open original</button>'+(row.mime_type==="application/pdf"?'<button class="btn" data-visual="'+esc(row.id)+'">View pages</button>':'')+'<button class="btn" data-read="'+esc(row.id)+'">Read extracted text</button><button class="btn" data-extract="'+esc(row.id)+'">Extract / re-extract</button>'+(row.category==="technical_bulletin"||row.source_type==="oem_bulletin"?'<button class="btn primary" data-bulletin="'+esc(row.id)+'">Read bulletin</button>':'')+'<button class="btn" data-download="'+esc(row.id)+'">Download</button><button class="btn danger" data-delete="'+esc(row.id)+'">Delete</button></div></article>').join("");
- box.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>openDocument(button.dataset.preview)));
- box.querySelectorAll("[data-visual]").forEach(button=>button.addEventListener("click",()=>openVisualViewer(button.dataset.visual)));
- box.querySelectorAll("[data-read]").forEach(button=>button.addEventListener("click",()=>readExtractedText(button.dataset.read)));
- box.querySelectorAll("[data-bulletin]").forEach(button=>button.addEventListener("click",()=>openBulletinReader(button.dataset.bulletin)));
- box.querySelectorAll("[data-extract]").forEach(button=>button.addEventListener("click",()=>runExtraction(button.dataset.extract)));
- box.querySelectorAll("[data-download]").forEach(button=>button.addEventListener("click",()=>downloadDocument(button.dataset.download)));
- box.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>deleteDocument(button.dataset.delete)));
-}
-
-function pdfTextLines(items){
- const lines=[];let current=[],lastY=null;
- for(const item of items||[]){
-  const value=String(item.str||"").trim();if(!value)continue;
-  const y=Number(item.transform?.[5]);
-  if(current.length&&Number.isFinite(y)&&Number.isFinite(lastY)&&Math.abs(y-lastY)>3){lines.push(current.join(" "));current=[];}
-  current.push(value);if(Number.isFinite(y))lastY=y;
- }
- if(current.length)lines.push(current.join(" "));
- return lines.join("\n");
-}
-async function extractFileText(file, onProgress=()=>{}){
- const type=file.type||"";
- const isPdf=type==="application/pdf"||file.name?.toLowerCase().endsWith(".pdf");
- const isImage=["image/jpeg","image/png","image/webp"].includes(type)||/\.(jpe?g|png|webp)$/i.test(file.name||"");
- const isText=type==="text/plain"||type==="text/csv"||type==="application/json"||/\.(txt|csv|json)$/i.test(file.name||"");
- if(isText)return {text:(await file.text()).slice(0,MAX_EXTRACT_CHARS),status:"extracted",pageCount:null,error:null,method:"text"};
- if(!isPdf&&!isImage)return {text:null,status:"unsupported",pageCount:null,error:"Supported: text-native or scanned PDF, JPG, PNG, WebP, TXT, CSV and JSON."};
- const {createWorker}=await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
- let worker=null, pdf=null, total=0, ocrCount=0, failedOcr=0;
- const pages=[];
- try{
-  if(isPdf){
-   const pdfjs=await getPdfJs();
-   pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
-  }
-  const pageCount=isPdf?pdf.numPages:1;
-  const maxPages=Math.min(pageCount,100);
-  for(let pageNo=1;pageNo<=maxPages;pageNo++){
-   onProgress("Reading page "+pageNo+" of "+pageCount+"…");
-   let line="", method="text";
-   if(isPdf){
-    const page=await pdf.getPage(pageNo),content=await page.getTextContent();
-    line=pdfTextLines(content.items).trim();
-    if(line.length<35){
-     try{
-      if(!worker)worker=await createWorker("eng",1,{logger:message=>{if(message.status==="recognizing text")onProgress("OCR page "+pageNo+" of "+pageCount+" · "+Math.round((message.progress||0)*100)+"%");}});
-      const viewport=page.getViewport({scale:2});
-      const canvas=document.createElement("canvas"),context=canvas.getContext("2d");
-      canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-      await page.render({canvasContext:context,viewport}).promise;
-      const recognized=await worker.recognize(canvas);
-      line=(recognized.data.text||"").trim();
-      method="ocr";ocrCount++;
-      canvas.width=0;canvas.height=0;
-      if(!line)failedOcr++;
-     }catch(ocrError){method="ocr failed";failedOcr++;line=line||("OCR failed: "+(ocrError.message||String(ocrError)));}
-    }
-   }else{
-    if(!worker)worker=await createWorker("eng",1,{logger:message=>{if(message.status==="recognizing text")onProgress("OCR image · "+Math.round((message.progress||0)*100)+"%");}});
-    const recognized=await worker.recognize(file);
-    line=(recognized.data.text||"").replace(/\s+/g," ").trim();
-    method="ocr";ocrCount++;if(!line)failedOcr++;
-   }
-   if(line)pages.push("[Page "+pageNo+(method==="text"?"":" · "+method)+"]\n"+line);
-   total+=line.length;
-   if(total>=MAX_EXTRACT_CHARS)break;
-  }
-  const extracted=pages.join("\n\n").slice(0,MAX_EXTRACT_CHARS);
-  const capped=pageCount>maxPages||total>MAX_EXTRACT_CHARS;
-  const errorParts=[];
-  if(failedOcr)errorParts.push(failedOcr+" page(s) had OCR errors or returned no text.");
-  if(capped)errorParts.push("Processing was capped at "+maxPages+" pages / 1.5 million characters.");
-  if(!extracted.trim())return {text:null,status:"unsupported",pageCount,error:errorParts.join(" ")||"No readable text was found.",method:ocrCount?"ocr":"text"};
-  return {text:extracted,status:"extracted",pageCount,error:errorParts.join(" ")||null,method:ocrCount?"text+ocr":"text"};
- }finally{if(worker)await worker.terminate();}
-}
-let activeBulletinDocumentId=null;
-function bulletinSummaryMarkup(data){
- const item=(label,content)=>'<div class="bulletin-item"><h3>'+esc(label)+'</h3><p>'+esc(content||"Not identified — verify in original")+'</p></div>';
- const codes=(data.faultCodes||[]).join(", ")||"No fault codes identified";
- const revisionSource=data.document?.revisionSource?.sourcePage?" · source p. "+data.document.revisionSource.sourcePage:"";
- const dateSource=data.document?.publicationDateSource?.sourcePage?" · source p. "+data.document.publicationDateSource.sourcePage:"";
- const steps=(data.procedureSteps||[]).map(step=>'<li><strong>Step '+esc(step.stepNumber)+'</strong> · '+esc(step.text)+' <span class="muted">(page '+esc(step.sourcePage??"unknown")+')</span></li>').join("");
- const warnings=(data.warnings||[]).map(warning=>'<div class="bulletin-warning">'+esc(warning)+'</div>').join("");
- return item("Bulletin number",data.document?.bulletinNumber)+item("Revision",(data.document?.revision||"Not identified")+revisionSource)+item("Publication date",(data.document?.publicationDate||"Not identified")+dateSource)+item("Fault codes",codes)+
- '<div class="bulletin-item"><h3>Applicability · '+(data.applicability||[]).length+' extracted lines</h3><ul>'+((data.applicability||[]).map(line=>'<li>'+esc(line.text)+' <span class="muted">(p. '+esc(line.sourcePage??"?")+')</span></li>').join("")||"<li>Not identified</li>")+'</ul></div>'+
- '<div class="bulletin-item"><h3>Exclusions · '+(data.exclusions||[]).length+' extracted lines</h3><ul>'+((data.exclusions||[]).map(line=>'<li>'+esc(line.text)+' <span class="muted">(p. '+esc(line.sourcePage??"?")+')</span></li>').join("")||"<li>Not identified</li>")+'</ul></div>'+
- '<div class="bulletin-item" style="grid-column:1/-1"><h3>Procedure · '+(data.procedureSteps||[]).length+' extracted steps</h3><ol>'+steps+'</ol></div>'+
- '<div class="bulletin-item" style="grid-column:1/-1"><h3>Results / decision criteria</h3><ul>'+((data.evaluation||[]).map(line=>'<li>'+esc(line.text)+' <span class="muted">(p. '+esc(line.sourcePage??"?")+')</span></li>').join("")||"<li>Not identified</li>")+'</ul></div>'+
- '<div class="bulletin-item" style="grid-column:1/-1"><h3>Replacement / warranty rules</h3><ul>'+((data.replacementRules||[]).map(line=>'<li>'+esc(line.text)+' <span class="muted">(p. '+esc(line.sourcePage??"?")+')</span></li>').join("")||"<li>Not identified</li>")+'</ul></div>'+
- '<div class="bulletin-item" style="grid-column:1/-1"><h3>Related references</h3><ul>'+((data.references||[]).map(ref=>'<li>'+esc(ref.reference)+' <span class="muted">(p. '+esc(ref.sourcePage??"?")+')</span></li>').join("")||"<li>None identified</li>")+'</ul></div>'+
- '<div class="bulletin-item" style="grid-column:1/-1"><h3>Warnings / review flags</h3>'+warnings+'</div>';
-}
-async function openBulletinReader(id){
- const row=documents.find(item=>item.id===id);if(!row)return;
- if(!row.extracted_text){setStatus("listStatus","Extract text from this document first. For scanned PDFs, the extraction now includes browser OCR.","bad");return;}
- activeBulletinDocumentId=id;
- $("bulletinDocumentTitle").textContent=row.title+" · "+row.original_name;
- let data;
- const {data:saved,error}=await client.from("bulletin_intelligence").select("*").eq("document_id",id).maybeSingle();
- if(error){setStatus("listStatus","Bulletin review storage is not available yet. Apply the bulletin_intelligence migration before using review/save: "+error.message,"bad");return;}
- if(saved){data=saved.extracted_data;$("bulletinReviewStatus").textContent="Saved status: "+saved.review_status;}
- else{
-  data=parseBulletinIntelligence(row.extracted_text,{title:row.title,manufacturer:row.manufacturer,model:row.model,source_reference:row.source_reference,revision:row.revision,pageCount:row.extraction_page_count,fileName:row.original_name});
-  $("bulletinReviewStatus").textContent="New extraction · candidate only";
- }
- $("bulletinSummary").innerHTML=bulletinSummaryMarkup(data);
- $("bulletinJsonEditor").value=JSON.stringify(data,null,2);
- $("bulletinReader").classList.remove("hidden");
- $("bulletinReader").scrollIntoView({behavior:"smooth",block:"start"});
-}
-async function saveBulletinIntelligence(approve=false){
- if(!activeBulletinDocumentId||!user)return;
- let extractedData;
- try{extractedData=JSON.parse($("bulletinJsonEditor").value);}catch(error){setStatus("bulletinReviewStatus","JSON is invalid: "+error.message,"bad");return;}
- if(!extractedData||typeof extractedData!=="object"||!extractedData.document||!Array.isArray(extractedData.procedureSteps)){setStatus("bulletinReviewStatus","The extraction is missing required document or procedure fields.","bad");return;}
- const reviewStatus=approve?"approved":"candidate";
- extractedData.reviewStatus=reviewStatus;
- const payload={document_id:activeBulletinDocumentId,owner_id:user.id,extracted_data:extractedData,review_status:reviewStatus,reviewed_at:approve?new Date().toISOString():null};
- const {error}=await client.from("bulletin_intelligence").upsert(payload,{onConflict:"document_id,owner_id"});
- if(error){setStatus("bulletinReviewStatus","Could not save bulletin review: "+error.message,"bad");return;}
- $("bulletinSummary").innerHTML=bulletinSummaryMarkup(extractedData);
- $("bulletinReviewStatus").textContent=approve?"Approved by reviewer · source must still be followed as written":"Saved as review candidate";
- setStatus("listStatus",approve?"Bulletin extraction marked approved. Confirmed content remains linked to its original document and page references.":"Bulletin extraction draft saved privately.","good");
-}
-function readExtractedText(id){
- const row=documents.find(item=>item.id===id);if(!row)return;
- $("readerTitle").textContent=row.title+" — extracted text";
- $("readerContent").textContent=row.extracted_text||row.extraction_error||"No extracted text is saved yet. Choose Extract / re-extract.";
- $("readerPanel").classList.remove("hidden");
- $("readerPanel").scrollIntoView({behavior:"smooth",block:"start"});
-}
-async function runExtraction(id){
- const row=documents.find(item=>item.id===id);if(!row)return;
- setStatus("listStatus","Downloading the private original and extracting text in this browser…");
- const {data:blob,error}=await client.storage.from(BUCKET).download(row.storage_path);
- if(error){setStatus("listStatus","Could not retrieve original: "+error.message,"bad");return;}
- try{
-   const result=await extractFileText(new File([blob],row.original_name,{type:row.mime_type}),message=>setStatus("listStatus",message));
-   const {error:updateError}=await client.from("technical_documents").update({extracted_text:result.text,extraction_status:result.status,extraction_page_count:result.pageCount,extracted_at:new Date().toISOString(),extraction_error:result.error}).eq("id",id);
-   if(updateError)throw updateError;
-   await loadDocuments();
-   setStatus("listStatus",result.status==="extracted"?"Text extracted and saved privately. Search can now find words inside this document.":(result.error||"This file type is not supported yet."),result.status==="extracted"?"good":"bad");
- }catch(error){
-   const message=error.message||String(error);
-   await client.from("technical_documents").update({extraction_status:"failed",extraction_error:message,extracted_at:new Date().toISOString()}).eq("id",id);
-   await loadDocuments();setStatus("listStatus","Text extraction failed: "+message,"bad");
- }
-}
-
-
-let viewerPdf=null,viewerDocument=null,viewerPage=1,viewerScale=1.5,viewerRenderTask=null,viewerRenderToken=0,pdfjsModulePromise=null;
-async function getPdfJs(){
- if(!pdfjsModulePromise)pdfjsModulePromise=import("https://esm.sh/pdfjs-dist@4.10.38/build/pdf.mjs").then(pdfjs=>{pdfjs.GlobalWorkerOptions.workerSrc="https://esm.sh/pdfjs-dist@4.10.38/build/pdf.worker.mjs";return pdfjs;});
- return pdfjsModulePromise;
-}
-async function openVisualViewer(id){
- const row=documents.find(item=>item.id===id);if(!row)return;
- if(row.mime_type!=="application/pdf"){setStatus("listStatus","Visual page viewing currently supports PDF documents.","bad");return;}
- setStatus("listStatus","Opening private PDF for page viewing…");
- try{
-  const {data:blob,error}=await client.storage.from(BUCKET).download(row.storage_path);if(error)throw error;
-  const pdfjs=await getPdfJs();viewerPdf=await pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
-  viewerDocument=row;viewerPage=1;viewerScale=1.5;$("viewerDocumentTitle").textContent=row.title+" · "+row.original_name;
-  $("visualViewer").classList.remove("hidden");await renderVisualPage();$("visualViewer").scrollIntoView({behavior:"smooth",block:"start"});
-  setStatus("listStatus","Private PDF opened. Use the page controls to inspect its illustrations.","good");
- }catch(error){setStatus("listStatus","Could not open PDF pages: "+(error.message||String(error)),"bad");}
-}
-async function renderVisualPage(){
- if(!viewerPdf)return;const token=++viewerRenderToken;
- if(viewerRenderTask){try{viewerRenderTask.cancel();}catch{}viewerRenderTask=null;}
- const page=await viewerPdf.getPage(viewerPage);if(token!==viewerRenderToken)return;
- const viewport=page.getViewport({scale:viewerScale}),canvas=$("viewerCanvas"),context=canvas.getContext("2d"),dpr=Math.min(window.devicePixelRatio||1,2);
- canvas.width=Math.floor(viewport.width*dpr);canvas.height=Math.floor(viewport.height*dpr);canvas.style.width=viewport.width+"px";canvas.style.height=viewport.height+"px";context.setTransform(dpr,0,0,dpr,0,0);
- $("viewerPageLabel").textContent="Page "+viewerPage+" of "+viewerPdf.numPages;$("viewerZoomLabel").textContent=Math.round(viewerScale*100)+"%";
- $("viewerPrev").disabled=viewerPage<=1;$("viewerNext").disabled=viewerPage>=viewerPdf.numPages;setStatus("viewerStatus","Rendering page "+viewerPage+"…");
- try{viewerRenderTask=page.render({canvasContext:context,viewport});await viewerRenderTask.promise;if(token===viewerRenderToken)setStatus("viewerStatus","Page ready. Save this page as a PNG if you are authorized to share it for review.","good");}
- catch(error){if(error?.name!=="RenderingCancelledException")setStatus("viewerStatus","Page render failed: "+(error.message||String(error)),"bad");}
-}
-function exportVisualPage(){
- const canvas=$("viewerCanvas");if(!viewerPdf||!viewerDocument||!canvas.width)return;
- canvas.toBlob(blob=>{if(!blob){setStatus("viewerStatus","Could not create page image.","bad");return;}
- const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=safeFileName(viewerDocument.title)+"-page-"+viewerPage+".png";
- document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
- setStatus("viewerStatus","Page image saved. Attach it here only if your authorization permits sharing it with an external AI service.","good");},"image/png");
-}
-
-async function loadDocuments(){
- if(!user)return;
- setStatus("listStatus","Loading your private document collection…");
- const {data,error}=await client.from("technical_documents").select("*").order("created_at",{ascending:false});
- if(error){setStatus("listStatus","Could not load documents: "+error.message,"bad");return;}
- documents=data||[];renderDocuments();
- setStatus("listStatus",documents.length+" private document(s) loaded. Files are stored in a private bucket.","good");
-}
-async function openDocument(id){
- const row=documents.find(item=>item.id===id);if(!row)return;
- const {data,error}=await client.storage.from(BUCKET).createSignedUrl(row.storage_path,300);
- if(error){setStatus("listStatus","Preview failed: "+error.message,"bad");return;}
- const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener";document.body.appendChild(link);link.click();link.remove();
-}
-async function downloadDocument(id){
- const row=documents.find(item=>item.id===id);if(!row)return;
- setStatus("listStatus","Preparing secure download…");
- const {data,error}=await client.storage.from(BUCKET).download(row.storage_path);
- if(error){setStatus("listStatus","Download failed: "+error.message,"bad");return;}
- const url=URL.createObjectURL(data),link=document.createElement("a");link.href=url;link.download=row.original_name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
- setStatus("listStatus","Download ready: "+row.original_name,"good");
-}
-async function deleteDocument(id){
- const row=documents.find(item=>item.id===id);if(!row||!confirm("Permanently delete "+row.original_name+" from your Technical Library?"))return;
- setStatus("listStatus","Deleting document…");
- const {error:storageError}=await client.storage.from(BUCKET).remove([row.storage_path]);
- if(storageError){setStatus("listStatus","File could not be deleted: "+storageError.message,"bad");return;}
- const {error:rowError}=await client.from("technical_documents").delete().eq("id",id);
- if(rowError){setStatus("listStatus","File was removed but its record could not be deleted: "+rowError.message,"bad");return;}
- documents=documents.filter(item=>item.id!==id);renderDocuments();setStatus("listStatus","Document deleted from your private library.","good");
-}
-async function uploadDocument(event){
- event.preventDefault();if(!user){setStatus("uploadStatus","Sign in before uploading.","bad");return;}
- const file=$("documentFile").files?.[0];if(!file){setStatus("uploadStatus","Choose a document first.","bad");return;}
- if(file.size>50*1024*1024){setStatus("uploadStatus","This file exceeds the 50 MB limit.","bad");return;}
- const allowed=["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/json","text/csv"];
- if(!allowed.includes(file.type)){setStatus("uploadStatus","Unsupported file type. Use PDF, JPG, PNG, WebP, TXT, JSON or CSV.","bad");return;}
- const title=$("docTitle").value.trim();if(!title){setStatus("uploadStatus","Enter a document title.","bad");return;}
- const path=user.id+"/documents/"+crypto.randomUUID()+"-"+safeFileName(file.name);
- const button=$("uploadButton");button.disabled=true;button.textContent="Uploading…";
- setStatus("uploadStatus","Uploading original file to private storage… please keep this page open.");
- const {error:uploadError}=await client.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
- if(uploadError){setStatus("uploadStatus","Upload failed: "+uploadError.message,"bad");button.disabled=false;button.textContent="Upload to Technical Library";return;}
- const tags=$("tags").value.split(",").map(value=>value.trim()).filter(Boolean).slice(0,30);
- let extraction={text:null,status:"pending",pageCount:null,error:null};
- try{extraction=await extractFileText(file,message=>setStatus("uploadStatus",message));}catch(error){extraction={text:null,status:"failed",pageCount:null,error:error.message||String(error)};}
- const payload={owner_id:user.id,title,category:$("category").value,source_type:$("sourceType").value,manufacturer:$("manufacturer").value.trim()||null,model:$("model").value.trim()||null,model_year:$("modelYear").value.trim()||null,system:$("system").value.trim()||null,source_reference:$("sourceReference").value.trim()||null,revision:$("revision").value.trim()||null,tags,notes:$("notes").value.trim()||null,storage_path:path,original_name:file.name,mime_type:file.type,size_bytes:file.size,extracted_text:extraction.text,extraction_status:extraction.status,extraction_page_count:extraction.pageCount,extracted_at:new Date().toISOString(),extraction_error:extraction.error};
- const {error:recordError}=await client.from("technical_documents").insert(payload);
- if(recordError){await client.storage.from(BUCKET).remove([path]);setStatus("uploadStatus","Document record could not be saved; the uploaded file was rolled back: "+recordError.message,"bad");button.disabled=false;button.textContent="Upload to Technical Library";return;}
- $("uploadForm").reset();await loadDocuments();setStatus("uploadStatus","Document uploaded. The original remains private; extraction status is shown on its document card.","good");
- button.disabled=false;button.textContent="Upload to Technical Library";
-}
-async function signIn(){
- const email=$("email").value.trim();if(!email){setStatus("authStatus","Enter your authorized account email.","bad");return;}
- $("signIn").disabled=true;setStatus("authStatus","Sending secure one-time sign-in link…");
- const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split("#")[0].split("?")[0]}});
- setStatus("authStatus",error?error.message:"Check your email for the sign-in link, then return to this page. New account creation is disabled.",error?"bad":"good");$("signIn").disabled=false;
-}
-// Register the listener immediately so a magic-link redirect cannot be missed.
-client.auth.onAuthStateChange((event,sessionNow)=>{
- user=sessionNow?.user||null;
- if(user){
-   showSignedIn();
-   // Do not call Supabase APIs inside onAuthStateChange; defer database work
-   // until the auth callback has returned to avoid an auth-lock deadlock.
-   if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"){
-     window.setTimeout(()=>loadDocuments().catch(error=>setStatus("listStatus","Could not load documents: "+(error.message||String(error)),"bad")),0);
-   }
- }else if(event==="INITIAL_SESSION"||event==="SIGNED_OUT"){
-   showSignedOut();
- }
-});
-async function init(){
- setStatus("authStatus","Checking your secure sign-in session…");
- const {data:{session},error}=await client.auth.getSession();
- if(error)throw error;
- user=session?.user||null;
- if(user){showSignedIn();await loadDocuments();}
- else showSignedOut();
-}
-
-$("closeVisualViewer").addEventListener("click",()=>{$("visualViewer").classList.add("hidden");if(viewerRenderTask){try{viewerRenderTask.cancel();}catch{}}viewerPdf=null;viewerDocument=null;});
-$("viewerPrev").addEventListener("click",()=>{if(viewerPage>1){viewerPage--;renderVisualPage();}});
-$("viewerNext").addEventListener("click",()=>{if(viewerPdf&&viewerPage<viewerPdf.numPages){viewerPage++;renderVisualPage();}});
-$("viewerZoomOut").addEventListener("click",()=>{viewerScale=Math.max(.6,viewerScale-.2);renderVisualPage();});
-$("viewerZoomIn").addEventListener("click",()=>{viewerScale=Math.min(3,viewerScale+.2);renderVisualPage();});
-$("viewerExport").addEventListener("click",exportVisualPage);
-
-$("signIn").addEventListener("click",signIn);
-$("uploadForm").addEventListener("submit",uploadDocument);
-$("refresh").addEventListener("click",loadDocuments);
-$("signOut").addEventListener("click",async()=>{const {error}=await client.auth.signOut();if(error)setStatus("listStatus",error.message,"bad");});
-$("search").addEventListener("input",renderDocuments);
-$("filterCategory").addEventListener("change",renderDocuments);
-$("closeReader").addEventListener("click",()=>$("readerPanel").classList.add("hidden"));
-$("closeBulletinReader").addEventListener("click",()=>{$("bulletinReader").classList.add("hidden");activeBulletinDocumentId=null;});
-$("saveBulletinDraft").addEventListener("click",()=>saveBulletinIntelligence(false));
-$("approveBulletin").addEventListener("click",()=>{if(confirm("Have you checked the extracted applicability, exclusions, revision and every procedure step against the original bulletin?"))saveBulletinIntelligence(true);});
-init().catch(error=>setStatus("authStatus",error.message||String(error),"bad"));
-</script>
+<script type="module" src="./js/technical-library-workspace.js"></script>
 </body>
 </html>

@@ -90,9 +90,6 @@
 @media(max-width:680px){.ik-guided.case-active .hero .eyebrow{display:none}.ik-guided.case-active .hero{padding:8px 0}.ik-guided.case-active #work,.ik-guided.case-active #workspace{padding:10px}.ik-guided .ik-action-list{font-size:15px}.ik-guided .ik-primary-actions .primary{width:100%}}
 
 /* Focus mode: keep administration reachable without consuming the test screen. */
-.ik-nav-menu{position:relative;flex:none}
-.ik-nav-menu>summary{cursor:pointer;min-height:44px;padding:11px 14px;border:1px solid var(--line);border-radius:8px;list-style:none;font-size:13px;font-weight:800}
-.ik-nav-links{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .ik-guided.case-active .hero{display:none}
 .ik-guided.case-active .ik-global-safety{margin:5px 0 8px}
 .ik-guided.case-active .ik-global-safety summary{font-size:12px;min-height:44px}
@@ -130,7 +127,7 @@
  .ik-guided.case-active .details-card>summary{letter-spacing:.02em;font-size:13px;line-height:1.4}
 }
 
-@media(max-width:680px){.ik-guided.case-active #fault-research>.eyebrow{display:none}.ik-guided.case-active .ik-fault-heading>p{margin-bottom:5px}.ik-guided.case-active .stephead{margin-bottom:6px}.ik-guided.case-active .ik-source-details>summary{min-height:44px}.ik-guided.case-active .ik-nav-menu[open]{max-width:50%}.ik-guided.case-active .ik-nav-links{flex-direction:column}.ik-guided .ik-egt-unit label,.ik-guided .ik-egt-field label{line-height:1.35}}
+@media(max-width:680px){.ik-guided.case-active #fault-research>.eyebrow{display:none}.ik-guided.case-active .ik-fault-heading>p{margin-bottom:5px}.ik-guided.case-active .stephead{margin-bottom:6px}.ik-guided.case-active .ik-source-details>summary{min-height:44px}.ik-guided .ik-egt-unit label,.ik-guided .ik-egt-field label{line-height:1.35}}
 
 .ik-guided .ik-mack-readings{padding:12px;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#101922}.ik-guided .ik-mack-readings h3{margin:0 0 6px;font-size:16px}.ik-guided .ik-mack-readings .field input{min-height:44px;font-size:16px}.ik-guided .ik-mack-readings .field label{font-size:12px;letter-spacing:.02em}
 

@@ -72,8 +72,34 @@ try {
     }
   }
 
+  // Production navigation no longer uses the retired disclosure menu.
+  // Archived snapshots are retained but must not become runtime dependencies.
+  const runtimeSources = [...htmlFiles];
+  for (const directory of [root, join(root, "js"), join(root, "css")]) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (entry.isFile() && [".js", ".mjs", ".css"].includes(extname(entry.name))) {
+        runtimeSources.push(join(directory, entry.name));
+      }
+    }
+  }
+  for (const file of runtimeSources) {
+    const source = await readFile(file, "utf8");
+    assert.doesNotMatch(source, /\bik-nav-(?:menu|links)\b/, "Retired navigation selector in " + file);
+    assert.doesNotMatch(source, /(?:^|["'\x60(\s])(?:\.\.?\/|\/)*backups\//m,
+      "Production source references archived backup directory: " + file);
+  }
+  const forgedCss = await readFile(join(root, "css/forged-workspace.css"), "utf8");
+  assert.match(forgedCss, /\.ik-forged-header :is\(a,summary\):focus-visible\{outline:3px solid #ffb34d;outline-offset:3px\}/,
+    "Shared keyboard focus indicator must remain available for links and summaries");
+
   // Keep the Diagnostic Command Center transparent about the evidence behind its recommendations.
-  const diagnostics = await readFile(join(root, "diagnostics.html"), "utf8");
+  const diagnosticsHtml = await readFile(join(root, "diagnostics.html"), "utf8");
+  const dccController = await readFile(join(root,"js","dcc-workspace.js"), "utf8");
+  const diagnostics = diagnosticsHtml + "\n" + dccController;
+  assert.equal(diagnosticsHtml.split('src="./js/dcc-workspace.js"').length,2);
+  assert.match(diagnosticsHtml, /<script type="module" src="\.\/js\/dcc-workspace\.js"><\/script>/);
+  assert.ok(diagnosticsHtml.indexOf('src="./js/dcc-workspace.js"') < diagnosticsHtml.indexOf('src="./js/cloud-vault.js"'), "DCC initialization must precede cloud vault");
+  assert.doesNotMatch(dccController,/from "\.\/js\//,"DCC module imports must resolve relative to js directory");
   assert.match(diagnostics, /recommendation\.explanation\|\|recommendation\.reason/,
     "Diagnostic Command Center must display the shared brain's evidence-based explanation");
   assert.match(diagnostics, /FINDINGS USED IN THIS DECISION/,
@@ -248,7 +274,11 @@ try {
   assert.match(diagnostics, /research\.providerDiagnostics/);
 
   // The Technical Library must OCR scanned sources and expose a reviewable, page-cited bulletin draft.
-  const technicalLibrary = await readFile(join(root, "technical-library.html"), "utf8");
+  const technicalLibraryPage = await readFile(join(root, "technical-library.html"), "utf8");
+  const technicalLibrary = technicalLibraryPage + "\n" + await readFile(join(root, "js\/technical-library-workspace.js"), "utf8");
+  assert.match(technicalLibraryPage, /<script type="module" src="\.\/js\/technical-library-workspace\.js"><\/script>/);
+  const localVaultPage = await readFile(join(root, "case-vault.html"), "utf8");
+  assert.match(localVaultPage, /<script type="module" src="\.\/js\/local-case-history\.js"><\/script>/);
   assert.match(technicalLibrary, /tesseract\.js@5/,
     "Technical Library must use open-source browser OCR for scanned pages");
   assert.match(technicalLibrary, /worker\.recognize\(canvas\)/,
@@ -271,7 +301,8 @@ try {
     "Bulletin approval must require an explicit reviewer action");
 
   // Guard the Learning Center's highest-risk interactive paths against silent regressions.
-  const learning = await readFile(join(root, "learning.html"), "utf8");
+  const learningHtml = await readFile(join(root, "learning.html"), "utf8");
+  const learning = [learningHtml, ...await Promise.all(["academy-electrical.js","academy-system-explorer.js","academy-differential-3d.js"].map(name => readFile(join(root,"js",name),"utf8")))].join("\n");
   for (const system of ["electrical", "engine", "aftertreatment", "transmission", "differential", "summary"]) {
     assert.match(learning, new RegExp("data-system=[\\\"']" + system + "[\\\"']"),
       "Learning Center system tab is missing: " + system);

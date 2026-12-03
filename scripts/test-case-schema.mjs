@@ -84,3 +84,43 @@ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_
 assert.equal(focusedWiringTarget({make:"Mack"},{code:"P204713"},{id:"circuit_test"}).workflow,"electronic_actuator");
 assert.equal(focusedWiringTarget({make:"Volvo"},{code:"P204713"},{id:"circuit_test"}),null);
 assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_turbo_second"}),null);
+
+
+// Saved evidence cannot silently turn into a different diagnostic workflow.
+{
+ const {caseRecordIssue,wiringWorkflowId,partitionCaseRecords}=await import("../js/case-history-integrity.js");
+ const workflows={j1939_network:[],starting_system:[]};
+ const good={id:"valid",product:"IronKnuckle WiringHound",workflowId:"starting_system",entries:{test:{faultCodes:[{code:"SPN639FMI2"}]}}};
+ const bad={id:"malformed",workflowId:"starting_system",entries:{test:null}};
+ const unsupported={id:"unsupported",workflowId:"future_workflow"};
+ const wrongProduct={id:"dcc",product:"IronKnuckle",workflowId:"starting_system"};
+ assert.equal(caseRecordIssue(good),"");
+ assert.equal(wiringWorkflowId(good,workflows),"starting_system");
+ assert.equal(wiringWorkflowId({...good,workflowId:"j1939_dropout"},workflows),"j1939_network");
+ for(const item of [null,bad,unsupported,wrongProduct,{id:"x",workflowId:"constructor"},{id:"x",workflowId:"starting_system",entries:{x:{faultCodes:[null]}}}])assert.equal(wiringWorkflowId(item,workflows),null);
+ const rows=[good,null,bad,unsupported],original=JSON.stringify(rows);
+ const {accepted,held}=partitionCaseRecords(rows,c=>!!wiringWorkflowId(c,workflows));
+ assert.deepEqual(accepted,[good]);assert.deepEqual(held,[null,bad,unsupported]);
+ assert.equal(JSON.stringify(rows),original);
+ assert.equal(caseRecordIssue({...good,entries:{x:{faultCodes:"not an array"}}}),"Malformed fault evidence");
+}
+
+
+// DCC supports legacy string measurements, but must not open corrupt evidence
+// or mistake another workspace's case for its own.
+{
+ const {dccRecordIssue,partitionCaseRecords}=await import("../js/case-history-integrity.js");
+ const valid={id:"dcc-valid",workflowId:"crank_no_start",vehicle:{make:"Mack"},entries:{test:{measurements:"12.4 V",faultCodes:[]}}};
+ const invalid={...valid,id:"broken",entries:{test:null}};
+ const foreign={...valid,product:"IronKnuckle WiringHound"};
+ const generated={...valid,workflowId:"fault_guidance_example",guidedFaultFlows:{fault_guidance_example:{steps:[{id:"test",choices:["Recorded"]}]}}};
+ assert.equal(dccRecordIssue(valid),"");
+ assert.equal(dccRecordIssue(generated),"");
+ assert.equal(dccRecordIssue({...generated,guidedFaultFlows:{fault_guidance_example:{steps:[null]}}}),"Malformed saved fault workflow");
+ assert.equal(dccRecordIssue(foreign),"Different diagnostic workspace");
+ assert.equal(dccRecordIssue({...valid,vehicle:null}),"Incomplete diagnostic record");
+ const originals=[valid,invalid,null,foreign],snapshot=JSON.stringify(originals);
+ const {accepted,held}=partitionCaseRecords(originals,item=>!dccRecordIssue(item));
+ assert.deepEqual(accepted,[valid]);assert.deepEqual(held,[invalid,null,foreign]);
+ assert.equal(JSON.stringify(originals),snapshot);
+}

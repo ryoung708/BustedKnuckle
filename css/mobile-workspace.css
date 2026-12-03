@@ -1,0 +1,90 @@
+/* Shared mobile workspace refinements; no diagnostic or mechanical state changes. */
+.ik-expand-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;margin:6px 0;border:1px solid #536170;border-radius:8px;background:#19232c;color:#f1f4f7;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.ik-expand-trigger:focus-visible,.ik-expand-close:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+.ik-expand-close{display:none}
+.ik-expanded{position:fixed!important;inset:0!important;z-index:10000!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;box-sizing:border-box!important;margin:0!important;padding:12px!important;padding-top:max(12px,env(safe-area-inset-top))!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important;background:#0b1117!important;border-radius:0!important;overflow:auto!important;overscroll-behavior:contain}
+.ik-expanded .ik-expand-close{position:sticky;top:0;z-index:20;display:block;width:100%;min-height:44px;margin:0 0 8px;padding:8px;border:1px solid #ff9f1c;border-radius:8px;background:#1a232c;color:#ffb34d;font:inherit;font-weight:800;cursor:pointer}
+body.ik-expanded-open{overflow:hidden}
+.ik-expanded.bench-workspace{display:block!important}
+.ik-expanded.bench-workspace .bench-meter{top:52px}
+.ik-expanded.bench-workspace .bench-actions,.ik-expanded.bench-workspace .circuit-board{margin-top:8px}
+.ik-expanded #stage,.ik-expanded .stage canvas,.ik-expanded .diff3d-stage{height:clamp(260px,58dvh,780px)!important;min-height:0!important}
+.ik-expanded .system-diagram svg,.ik-expanded #systemDiagram svg,.ik-expanded .board-layout>svg,.ik-expanded.diagram svg{width:100%;height:auto;max-height:none;min-width:0}
+.ik-expanded .stage{min-width:0}
+.ik-expanded .layout{min-height:0}
+.ik-learning-details{margin:10px 0;border:1px solid var(--line,#354250);border-radius:8px;padding:0 9px}
+.ik-learning-details>summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:750;color:var(--text,#f1f4f7)}
+.ik-learning-details>.facts{margin:0 0 9px}
+@media(max-width:720px){
+ html{-webkit-text-size-adjust:100%}
+ .ik-trainer-page .wrap{padding:10px 10px 28px}
+ .ik-trainer-page .top{flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0 8px}
+ .ik-trainer-page .top a{display:inline-flex;align-items:center;min-height:44px}
+ .ik-trainer-page .hero{padding:12px 0 10px}
+ .ik-trainer-page .hero h1{font-size:clamp(23px,6vw,32px);line-height:1.12}
+ .ik-trainer-page .hero p{font-size:12px;line-height:1.45}
+ .ik-trainer-page .viewer,.ik-trainer-page .model,.ik-trainer-page .panel,.ik-trainer-page .side{min-width:0}
+ .ik-trainer-page .toolbar,.ik-trainer-page .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+ .ik-trainer-page .toolbar>* ,.ik-trainer-page .controls>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .ik-trainer-page .toolbar button,.ik-trainer-page .control,.ik-trainer-page .part,.ik-trainer-page .panel button,.ik-trainer-page .lesson-tab{min-height:44px;white-space:normal}
+ .ik-trainer-page .toolbar label,.ik-trainer-page .controls span:has(select){grid-column:1/-1}
+ .ik-trainer-page select,.ik-trainer-page input:not([type=range]){min-height:44px;font-size:16px;max-width:100%}
+ .ik-trainer-page .toolbar input[type=range]{max-width:100%}
+ .ik-trainer-page .layout{grid-template-columns:minmax(0,1fr);min-height:0}
+ .ik-trainer-page #stage,.ik-trainer-page .stage canvas{height:clamp(260px,48dvh,460px)}
+ .ik-trainer-page .stage-hint,.ik-trainer-page .hint{max-width:calc(100% - 24px);font-size:9px}
+ .ik-trainer-page .cylinders{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ik-trainer-page .readout,.ik-trainer-page .contribution-grid{min-width:0}
+ .ik-trainer-page .stat{min-width:0;padding:7px}
+ .ik-trainer-page .stat strong{overflow-wrap:anywhere}
+ .ik-trainer-page .part-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ik-trainer-page .side,.ik-trainer-page .panel{padding:10px}
+ .ik-trainer-page .lesson-tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:6px}
+ .diff3d-stage{height:clamp(280px,48dvh,440px)!important;min-height:0!important}
+ .ik-guided.case-active .ik-forged-header .ik-flagship-emblem{width:36px;height:36px;flex-basis:36px}
+ .ik-guided.case-active .ik-direct-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .ik-guided.case-active .ik-direct-nav a{min-width:0;min-height:44px;font-size:10px;padding:5px;overflow-wrap:anywhere}
+ .ik-guided.case-active .ik-primary-actions{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px;align-items:stretch}
+ .ik-guided.case-active .ik-primary-actions .btn,.ik-guided.case-active .ik-primary-actions button{min-height:48px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+ .ik-guided.case-active #work,.ik-guided.case-active #workspace{min-width:0;padding:10px}
+ .ik-guided.case-active .ik-test-visual svg{width:100%;max-width:100%;height:auto}
+ .ik-guided.case-active .ik-test-visual{min-width:0;overflow-wrap:anywhere}
+ .ik-guided.case-active .stepnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .ik-guided.case-active .stepnav button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .ik-guided.case-active .ik-electrical-field{grid-template-columns:minmax(0,1fr) minmax(76px,104px) 24px}
+ .ik-guided.case-active .ik-observation{min-width:0;min-height:48px}
+}
+@media(max-height:440px) and (max-width:900px){.ik-expanded.bench-workspace .bench-meter{position:static}}
+
+.ik-expanded>.ik-expand-trigger{display:none}
+.ik-schematic-scroll-hint{display:none}
+@media(max-width:720px){
+ .ik-auxiliary-page .wrap{padding-left:10px;padding-right:10px}
+ .ik-auxiliary-page button:not([hidden]),.ik-auxiliary-page .btn,.ik-auxiliary-page .toolbar a,.ik-auxiliary-page header a{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .ik-auxiliary-page input:not([type=checkbox]):not([type=radio]):not([type=range]),.ik-auxiliary-page select,.ik-auxiliary-page textarea{font-size:16px;min-height:44px;max-width:100%;min-width:0}
+ .ik-auxiliary-page .panel,.ik-auxiliary-page .grid,.ik-auxiliary-page .layout{min-width:0}
+ .ik-auxiliary-page .toolbar{gap:6px}
+ .ik-auxiliary-page .stage{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ .ik-schematic-scroll-hint{display:block;font-size:12px;color:var(--muted,#a2afbc);margin:6px 0}
+ .ik-auxiliary-page .meter-inline{position:sticky;top:6px;z-index:3}
+}
+@media(max-height:440px){.ik-auxiliary-page .meter-inline{position:static}}
+
+/* Direct probe access for large schematics: same nodes, no precision tapping. */
+.ik-touch-probes{display:none}
+@media(max-width:720px){
+ .ik-touch-probes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+ .ik-touch-probes label{min-width:0;font-size:12px;font-weight:800;line-height:1.35}
+ .ik-touch-probes select{display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;padding:6px 3px;font-size:16px}
+ .ik-touch-red{color:#ff9d93}
+ .ik-touch-black{color:#a6d6f5}
+ .ik-touch-red select{border-color:#b75c55}
+ .ik-touch-black select{border-color:#578db0}
+ .ik-auxiliary-page .ik-training-sticky-meter{position:sticky;top:6px;z-index:3;padding:8px}
+ .ik-auxiliary-page .ik-training-sticky-meter .reading{font-size:26px;margin:2px}
+ .ik-auxiliary-page .meter-inline{gap:6px;padding:8px;flex-wrap:wrap}
+ .ik-auxiliary-page .meter-inline .reading{font-size:24px;min-width:0}
+ .ik-auxiliary-page .meter-inline small{text-align:left;overflow-wrap:anywhere}
+ .ik-auxiliary-page .ik-touch-probes select{scroll-margin-top:128px}
+}
+@media(max-height:440px){.ik-auxiliary-page .ik-training-sticky-meter{position:static}}
