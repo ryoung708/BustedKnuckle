@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from "./html-escape.js";
 // Only recommend existing workflows from exact Mack fault + current test.
 // No topology, terminal assignment or receiving observation is inferred.
 const codeOf=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -41,6 +42,6 @@ export function scopeFocusedHandoff(record,context){
 }
 export function focusedHandoffMarkup(record,step){
  const context=focusedHandoffContext(record,step);if(!context)return "";
- const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+
  return '<section class="ik-focused-handoff"><button type="button" class="btn" data-ik-handoff data-ik-focused-handoff>Continue in WiringHound · '+esc(context.label)+'</button><p class="small">Transfer saved '+esc(context.reportedCode)+' findings and select the suggested workflow. '+esc(context.reason)+'</p></section>';
 }

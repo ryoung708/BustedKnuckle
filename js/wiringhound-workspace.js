@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from "./html-escape.js";
 import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup} from "./diagnostic-handoff.js";
 import { createCaseRecord } from "./case-schema.js";
 import { findSimilarDiagnosticCases } from "./diagnostic-similar-cases.js";
@@ -72,7 +73,7 @@ function loadCases(){try{const v=JSON.parse(localStorage.getItem(STORE)||"[]");r
 function readMap(key){try{return JSON.parse(localStorage.getItem(key)||"{}")}catch{return {}}}
 function writeMap(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function persist(){localStorage.setItem(STORE,JSON.stringify(cases));renderLibrary()}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
 function titleFor(c){const v=c.vehicle||{};return [v.year,v.make,v.model,v.engineMake,v.engine].filter(Boolean).join(" ") || (c.complaint||"WiringHound diagnostic").slice(0,72)}
 function allText(c){const entries=Object.values(c.entries||{});return [titleFor(c),c.complaint,c.rootCause,c.repairPerformed,c.verification,...entries.flatMap(e=>[e.choice,e.notes,e.measurements?.actual,e.measurements?.testPoints,e.measurements?.condition,...(e.faultCodes||[]).flatMap(f=>[f.code,f.controller,f.status])])].join(" ").toLowerCase()}
 function makeCase(input){const now=new Date().toISOString();return {id:uid(),product:"IronKnuckle WiringHound",schemaVersion:4,createdAt:now,updatedAt:now,vehicle:{year:input.year||"",make:input.make||"",model:input.model||"",engine:input.engine||"",engineMake:input.engineMake||"",transmissionMake:input.transmissionMake||"",transmissionModel:input.transmissionModel||"",emissions:input.emissions||"",vinLast6:input.vinLast6||""},complaint:input.complaint||"",workflowId:input.workflowId||"j1939_network",currentStep:0,entries:{},status:"in-progress",finishedEarly:false,rootCause:"",repairPerformed:"",verification:"unverified",cloudId:null}}

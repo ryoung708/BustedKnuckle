@@ -177,3 +177,21 @@ for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_syst
  assert.equal(trainingForStep(wf,{id}),null);
  assert.equal(renderOptionalTraining(wf,{id}),"");
 }
+
+
+// Shared HTML escaping must preserve falsy values and encode all five HTML
+// metacharacters. It is not a URL, script, CSS or arbitrary HTML sanitizer.
+{
+ const {escapeHtml}=await import("../js/html-escape.js");
+ assert.equal(escapeHtml(null),"");assert.equal(escapeHtml(undefined),"");
+ assert.equal(escapeHtml(0),"0");assert.equal(escapeHtml(false),"false");
+ assert.equal(escapeHtml("<tag> & \"quote\" 'single'"),"&lt;tag&gt; &amp; &quot;quote&quot; &#39;single&#39;");
+ assert.equal(escapeHtml("&amp;"),"&amp;amp;");
+ assert.equal(escapeHtml("é😀"),"é😀");
+ const hostile='<img src=x onerror="alert(1)">';
+ const markup=recordedVehicleMarkup({engine:hostile,emissions:hostile,vinLast6:hostile});
+ assert.ok(!markup.includes(hostile));
+ assert.ok(markup.includes(escapeHtml(hostile)));
+ const actions=renderActionList(hostile);
+ assert.ok(!actions.includes(hostile));assert.ok(actions.includes(escapeHtml(hostile)));
+}
