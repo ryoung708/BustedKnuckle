@@ -624,6 +624,25 @@ try{
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
    await page.reload();
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
+   // Diesel Arena: evidence, interpretation and repair verification gates.
+   await page.goto(origin+"/learning.html");
+   await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
+   assert.equal(await page.locator("#interpret").isVisible(),false);
+   await page.locator("#pump").click();
+   assert.equal(await page.locator("#restriction").isVisible(),false);
+   await page.locator("#supply").click();
+   await page.locator("#restriction").click();
+   await page.locator("#wrong").click();
+   assert.equal(await page.locator("#repair").isVisible(),false);
+   await page.locator("#correct").click();
+   await page.locator("#apply").click();
+   assert.equal(await page.locator("#actual").innerText(),"85 bar");
+   await page.locator("#retest").click();
+   assert.equal(await page.locator("#actual").innerText(),"300 bar");
+   assert.match(await page.locator("#result").innerText(),/Scenario verified/);
+   await page.locator("#reset").click();
+   await page.locator("#supply").waitFor();
+   assert.equal(await page.locator("#verify").isVisible(),false);
    assert.equal(errors.length,0,errors.join("\n"));
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
