@@ -106,14 +106,11 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
 </div>
 </div>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.81.1";
+import { supabase as client } from "./js/supabase-client.js";
 import { parseBulletinIntelligence } from "./js/bulletin-intelligence.js";
-const SUPABASE_URL = "https://wpxvaqmzxhxlrutklypm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_8Dhvi0M8P31FLB9kH5-RiA_5qyq9A0O";
 const BUCKET = "ironknuckle-technical-library";
 // Keep extracted reference text bounded to avoid oversized browser/database writes.
 const MAX_EXTRACT_CHARS = 1_500_000;
-const client = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 let user = null;
 let documents = [];
