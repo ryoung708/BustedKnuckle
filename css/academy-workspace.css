@@ -183,6 +183,30 @@ body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:
 /* Do not display the default electrical hero while another subject initializes. */
 body[data-academy-view]:not([data-academy-ready="true"]) :is(.hero,.module-explorer,.summary-view){visibility:hidden}
 
+/* A single optional route: browse subjects or follow one skill level at a time. */
+body[data-academy-view] :is(.academy-curriculum-mode,.academy-path-view){display:none!important}
+body[data-academy-view="subjects"] .academy-curriculum-mode{display:flex!important}
+body[data-academy-view="paths"] .academy-path-view{display:block!important}
+body[data-academy-view="paths"] .academy-inner-back{display:inline-flex!important}
+.academy-path-view{max-width:860px;margin:16px auto;color:#e7efea}
+.academy-path-view h1{font-size:clamp(23px,4vw,32px);margin:8px 0}
+.academy-path-view h2{font-size:19px;margin:18px 0 10px}
+.academy-path-view p,.academy-path-view small{color:#aab6c2;line-height:1.4}
+.academy-path-view>label{display:block;margin:14px 0 5px;color:#aab6c2;font-size:12px;font-weight:700}
+#academyPathTrack{width:100%;min-height:44px;border:1px solid #557b69;border-radius:8px;background:#141f1a;color:#f1f4f7;font:inherit;padding:10px}
+.academy-curriculum-mode,.academy-path-mode,#academyPathLevels{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.academy-curriculum-mode a,.academy-path-mode a,#academyPathLevels a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border:1px solid #405e4e;border-radius:8px;background:#111820;color:#e5eee9;text-decoration:none;font-weight:700;font-size:13px}
+:is(.academy-curriculum-mode,.academy-path-mode,#academyPathLevels) a[aria-current="page"]{background:#20392d;border-color:#91d8b1;color:#b9efd2}
+#academyPathActivities{display:grid;gap:8px;margin-bottom:12px}
+.academy-path-activity{display:grid;grid-template-columns:38px minmax(0,1fr) 14px;align-items:center;gap:10px;padding:12px;border:1px solid #405e4e;border-radius:10px;background:#141c20;color:#e7efea;text-decoration:none;min-height:64px}
+.academy-path-activity strong,.academy-path-activity small{display:block}
+.academy-path-activity strong{font-size:15px}
+.academy-path-activity small{font-size:12px;margin-top:3px}
+.academy-path-index{display:grid;place-items:center;height:36px;background:#1b3025;border:1px solid #405e4e;border-radius:8px;color:#91d8b1;font-weight:800}
+.academy-path-activity>span:last-child{font-size:22px;color:#91d8b1}
+:is(.academy-path-view,.academy-curriculum-mode) :is(a,select):focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-path-note{font-size:11px}
+
 /* Original visual component models live inside the existing component lesson. */
 .academy-component-cutaway:not([hidden]){display:grid;gap:8px;margin:12px 0;padding:10px;background:#101a17;border:1px solid #405e4e;border-radius:10px;min-width:0}
 .academy-component-cutaway h4{font-size:15px;margin:0;color:#e7efea}

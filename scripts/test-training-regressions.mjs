@@ -108,7 +108,7 @@ const academyElectrical = await readFile(new URL("../js/academy-electrical.js", 
 const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
 const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
 const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
-const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-component-visuals.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-component-visuals.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-paths.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
 let priorScript = -1;
 for (const src of academyScriptOrder) {
  const marker = 'src="'+src+'"';
@@ -352,7 +352,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const preview=await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8");
  assert.ok(preview.includes('"js/academy-navigation.js"'),"Academy navigation must be explicitly included in the controlled preview");
  assert.ok(preview.includes('"js/academy-activities.js"'),"Academy activities must be explicitly included in the controlled preview");
- for(const [query,hash,view,system] of [["","","home","electrical"],["?view=subjects","","subjects","electrical"],["?view=progress","","progress","electrical"],["?lesson=drop","","lesson","electrical"],["?system=electrical","","curriculum","electrical"],["?system=electrical","#learningBench","meter","electrical"],["","#learningBench","meter","electrical"],["?system=aftertreatment","#moduleExplorer","system","aftertreatment"],["?view=practice&system=differential","#moduleExplorer","practice","differential"],["?system=differential","#moduleExplorer","practice","differential"],["?system=differential","","system","differential"],["?system=transmission","","system","transmission"]])assert.deepEqual(resolve(query,hash),{view,system});
+ for(const [query,hash,view,system] of [["","","home","electrical"],["?view=subjects","","subjects","electrical"],["?view=paths&track=network&level=intermediate","","paths","electrical"],["?view=progress","","progress","electrical"],["?lesson=drop","","lesson","electrical"],["?system=electrical","","curriculum","electrical"],["?system=electrical","#learningBench","meter","electrical"],["","#learningBench","meter","electrical"],["?system=aftertreatment","#moduleExplorer","system","aftertreatment"],["?view=practice&system=differential","#moduleExplorer","practice","differential"],["?system=differential","#moduleExplorer","practice","differential"],["?system=differential","","system","differential"],["?system=transmission","","system","transmission"]])assert.deepEqual(resolve(query,hash),{view,system});
  const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
  const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
  const destinations=html=>[...html.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
@@ -446,6 +446,19 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
  for(const item of [...model.network,...Object.values(model.scenarios)])assert.ok(item.answers[item.correct]);
  for(const p of ["academy-j1939.html","aftertreatment-trainer.html"])assert.match(await readFile(new URL("../"+p,import.meta.url),"utf8"),/academy-activities\.js/);
+}
+
+// Paths reference real destinations, never invent unavailable levels or count page visits as skills.
+{
+ const pathWindow={};new Function("window",await readFile(new URL("../js/academy-paths.js",import.meta.url),"utf8"))(pathWindow);
+ const model=pathWindow.IronKnuckleAcademyPaths;
+ assert.equal(model.tracks.length,6);
+ assert.equal(model.resolve("?track=invalid&level=invalid").track.id,"electrical");
+ assert.equal(model.resolve("?track=engine&level=advanced").level,"foundation");
+ assert.equal(model.resolve("?track=electrical&level=advanced").level,"advanced");
+ const destinations=new Set();
+ for(const track of model.tracks){assert.ok(track.levels.foundation.length);assert.ok(track.levels.intermediate.length);for(const activities of Object.values(track.levels))for(const [title,desc,url] of activities){assert.ok(title&&desc);assert.ok(!destinations.has(url),"Duplicate path destination "+url);destinations.add(url);assert.ok((await readFile(new URL("../"+url.split(/[?#]/)[0].replace(/^\.\//,""),import.meta.url),"utf8")).length>100);}}
+ assert.ok((await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8")).includes('"js/academy-paths.js"'));
 }
 
 // Component cutaways have distinct state visuals and explicit conceptual scope.
