@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.81.1";
+import { isOwnedAttachmentPath } from "./attachment-scope.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -233,9 +234,12 @@ Deno.serve(async (req: Request) => {
 
       const evidence = [];
       for (const file of attachments ?? []) {
+        if (!isOwnedAttachmentPath(file.storage_path, share.owner_id, share.case_id)) continue;
+        const remainingSeconds = Math.floor((Date.parse(share.expires_at) - Date.now()) / 1000);
+        if (remainingSeconds <= 0) return json({ error: "This case-sharing link has expired or is no longer available." }, 404);
         const { data: signed, error: signError } = await admin.storage
           .from(BUCKET)
-          .createSignedUrl(file.storage_path, FILE_TTL_SECONDS);
+          .createSignedUrl(file.storage_path, Math.min(FILE_TTL_SECONDS, remainingSeconds));
         evidence.push({
           id: file.id,
           name: file.original_name,

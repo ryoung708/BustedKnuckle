@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {isOwnedAttachmentPath as owned} from "../supabase/functions/share-case/attachment-scope.js";
+const owner="10000000-0000-4000-8000-000000000001",other="10000000-0000-4000-8000-000000000002",id="20000000-0000-4000-8000-000000000001",otherId="20000000-0000-4000-8000-000000000002";
+const base=owner+"/"+id+"/";
+assert.equal(owned(base+"1234-report.pdf",owner,id),true);
+for(const path of [other+"/"+id+"/report.pdf",owner+"/"+otherId+"/report.pdf",base+"../report.pdf",base+"%2e%2e",base+"a\\b.pdf",base+".",base+"..",base,"/"+base+"report.pdf",base+"file.pdf?query",null]) assert.equal(owned(path,owner,id),false,String(path));
+assert.equal(owned(base+"report.pdf",null,id),false);
+const source=readFileSync(new URL("../supabase/functions/share-case/index.ts",import.meta.url),"utf8");
+assert.match(source,/if \(!isOwnedAttachmentPath\(file\.storage_path, share\.owner_id, share\.case_id\)\) continue;/);
+assert.ok(source.indexOf("if (!isOwnedAttachmentPath")<source.indexOf(".createSignedUrl("));
+assert.match(source,/Math\.min\(FILE_TTL_SECONDS, remainingSeconds\)/);
+console.log("Case share attachment scope tests passed.");
