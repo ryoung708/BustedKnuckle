@@ -160,7 +160,7 @@ function renderSimilarCases(){
  }).join("");
 }
 function deleteDiagnosticCase(id){const s=sessions.find(x=>x.id===id);if(!s)return;const vehicle=[s.vehicle.year,s.vehicle.make,s.vehicle.model,s.vehicle.engineMake,s.vehicle.engine].filter(Boolean).join(" ")||"this investigation";if(!confirm("Permanently delete "+vehicle+" from this browser's Diagnostic Command Center library?\n\nExport the case first if you may need it later. This does not delete a separate WiringHound or cloud copy."))return;sessions=sessions.filter(x=>x.id!==id);if(active?.id===id){active=null;stepIndex=0;$("work").innerHTML='<div class="empty">Case deleted. Open another case or start a new investigation.</div>'}persist();}
-function renderHistory(){const box=$("history"),q=($("librarySearch")?.value||"").toLowerCase().trim(),filter=$("libraryFilter")?.value||"all";box.innerHTML="";const rows=sessions.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).filter(s=>{const hay=[s.vehicle.year,s.vehicle.make,s.vehicle.model,s.vehicle.engineMake,s.vehicle.engine,s.vehicle.emissions,s.complaint,s.rootCause,s.repairPerformed,s.workflowId,...Object.values(s.entries||{}).flatMap(e=>[e.choice,e.notes,JSON.stringify(e.measurements||{}),JSON.stringify(e.faultCodes||[])])].join(" ").toLowerCase();return (!q||hay.includes(q))&&(filter==="all"||s.status===filter)});$("libraryCount").textContent=sessions.length+" CASE"+(sessions.length===1?"":"S");if(!rows.length){box.innerHTML='<p class="small">'+(sessions.length?'No cases match this search/filter.':'No saved cases yet. Start an investigation and save your first step.')+'</p>';return}rows.forEach(s=>{const card=document.createElement("article");card.className="case-card"+(active?.id===s.id?" active":"");const vehicle=[s.vehicle.year,s.vehicle.make,s.vehicle.model,s.vehicle.engine].filter(Boolean).join(" ")||"Vehicle details not entered";const date=new Date(s.updatedAt).toLocaleString();const faultSummary=Object.values(s.entries||{}).flatMap(e=>e.faultCodes||[]).map(f=>f.code).filter(Boolean);card.innerHTML='<div class="case-card-head"><b>'+safe(vehicle)+'</b><span class="case-status">'+safe((s.status||"in-progress").replaceAll("-"," "))+'</span></div><p>'+safe(workflows[s.workflowId]?.title||s.workflowId)+' · '+safe(date)+'</p><p>'+safe(s.complaint||"No complaint description")+'</p>'+(s.rootCause?'<p><b>Cause:</b> '+safe(s.rootCause)+'</p>':'')+(faultSummary.length?'<p><b>Faults:</b> '+safe(faultSummary.join(', '))+'</p>':'')+'<div class="case-actions"><button class="btn" data-open="'+safe(s.id)+'">Open case</button><button class="btn" data-export="'+safe(s.id)+'">Export</button><button class="btn danger" data-delete="'+safe(s.id)+'" aria-label="Delete case">Delete</button></div>';card.querySelector("[data-open]").onclick=()=>{active=s;restoreFaultGuidanceFlows(active);const flow=workflows[s.workflowId];stepIndex=Math.min(s.currentStep||0,(flow?.steps?.length||1)-1);renderWork();renderHistory()};card.querySelector("[data-export]").onclick=()=>download("ironknuckle-case-"+s.id+".json",exportSession(s));card.querySelector("[data-delete]").onclick=()=>deleteDiagnosticCase(s.id);box.append(card)})}
+function renderHistory(){const box=$("history"),q=($("librarySearch")?.value||"").toLowerCase().trim(),filter=$("libraryFilter")?.value||"all";box.innerHTML="";const rows=sessions.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).filter(s=>{const hay=[s.vehicle.year,s.vehicle.make,s.vehicle.model,s.vehicle.engineMake,s.vehicle.engine,s.vehicle.emissions,s.complaint,s.rootCause,s.repairPerformed,s.workflowId,...Object.values(s.entries||{}).flatMap(e=>[e.choice,e.notes,JSON.stringify(e.measurements||{}),JSON.stringify(e.faultCodes||[])])].join(" ").toLowerCase();return (!q||hay.includes(q))&&(filter==="all"||s.status===filter)});$("libraryCount").textContent=sessions.length+" CASE"+(sessions.length===1?"":"S");if(!rows.length){box.innerHTML='<p class="small">'+(sessions.length?'No cases match this search/filter.':'No saved cases yet. Start an investigation and save your first step.')+'</p>';return}rows.forEach(s=>{const card=document.createElement("article");card.className="case-card"+(active?.id===s.id?" active":"");const vehicle=[s.vehicle.year,s.vehicle.make,s.vehicle.model,s.vehicle.engine].filter(Boolean).join(" ")||"Vehicle details not entered";const date=new Date(s.updatedAt).toLocaleString();const faultSummary=Object.values(s.entries||{}).flatMap(e=>e.faultCodes||[]).map(f=>f.code).filter(Boolean);card.innerHTML='<div class="case-card-head"><b>'+safe(vehicle)+'</b><span class="case-status">'+safe((s.status||"in-progress").replaceAll("-"," "))+'</span></div><p>'+safe(workflows[s.workflowId]?.title||s.workflowId)+' · '+safe(date)+'</p><p>'+safe(s.complaint||"No complaint description")+'</p>'+(s.rootCause?'<p><b>Cause:</b> '+safe(s.rootCause)+'</p>':'')+(faultSummary.length?'<p><b>Faults:</b> '+safe(faultSummary.join(', '))+'</p>':'')+'<div class="case-actions"><button class="btn" data-open="'+safe(s.id)+'">Open case</button><button class="btn" data-export="'+safe(s.id)+'">Export</button><button class="btn danger" data-delete="'+safe(s.id)+'" aria-label="Delete case">Delete</button></div>';card.querySelector("[data-open]").onclick=()=>{if(!resumeSavedDcc(s)){alert("This saved case needs review before its diagnostic workflow can be opened.");return;}renderWork();renderHistory()};card.querySelector("[data-export]").onclick=()=>download("ironknuckle-case-"+s.id+".json",exportSession(s));card.querySelector("[data-delete]").onclick=()=>deleteDiagnosticCase(s.id);box.append(card)})}
 function start(directKey=""){if(typeof directKey!=="string")directKey="";rememberVehiclePrefill();const plan=intakePlan();if(plan.unrecognized.length){alert("Review the unrecognized fault input before starting.");$("intakeFaultCodes").focus();return}if(!directKey&&plan.ranked.length&&$("workflow").value==="auto"&&(!$("complaint").value.trim()||$("complaint").value.trim()==="Engine fault code"))directKey=faultKey(plan.ranked[0].fault.code);const complaint=$("complaint").value.trim()||(directKey?"Fault investigation — "+plan.codes.join(", "):"");if(!complaint){alert("Enter the customer complaint first so IronKnuckle can build the diagnostic path.");$("complaint").focus();return}const detected=classifyDiagnosticComplaint(complaint),requested=$("workflow").value||"auto";if(!directKey&&requested==="auto"&&detected.route==="wiringhound"){openWiringWithComplaint();return}const workflowId=directKey?"check_engine_light":requested==="auto"?detected.workflowId:requested;active=createSession({year:$("year").value,make:$("make").value,model:$("model").value,engine:$("engine").value,engineMake:$("engineMake").value,transmissionMake:$("transmissionMake").value,transmissionModel:$("transmissionModel").value,emissions:$("emissions").value,vinLast6:$("vin").value,complaint,workflowId});const intakeCodes=plan.codes;if(intakeCodes.length){const firstStep=workflows[workflowId]?.steps?.[0];if(firstStep){active.entries[firstStep.id]={choice:"",measurements:{},notes:"Fault codes entered during investigation intake.",faultCodes:intakeCodes.map(code=>({id:"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),code,controller:intakeReportEvidence.get(faultKey(code))?.controller??intakeControllers.get(faultKey(code))??"",status:intakeStatuses.get(faultKey(code))||"unknown",source:"intake",...(intakeReportEvidence.has(faultKey(code))?{reportEvidence:intakeReportEvidence.get(faultKey(code))}:{})})),recordedAt:new Date().toISOString()};}}const handoff=takeDiagnosticHandoff(active);if(handoff)active.handoffReference=handoff;active.workflowGeneratedFromComplaint=!directKey&&requested==="auto";active.workflowReason=detected.reason;active.detectedWorkflow=detected.workflowId;stepIndex=0;sessions.push(active);saveCurrent();if(directKey){const row=collectCaseFaults(active).find(x=>faultKey(x.fault.code)===directKey);if(row){launchFaultGuidanceFor(row.stepId,row.index);return}}renderWork()}
 function saveCurrent(){if(!active)return;active.updatedAt=new Date().toISOString();const i=sessions.findIndex(s=>s.id===active.id);if(i>=0)sessions[i]=active;else sessions.push(active);persist();if(window.IronKnuckleCloud?.saveCase)window.IronKnuckleCloud.saveCase(active)}
 let editingFaultIndex=null;
@@ -393,6 +393,26 @@ function faultGuidancePlan(fault){
   {id:"fault_isolate",title:third,instruction:thirdInstruction,test:third,prompt:thirdInstruction,choices:["Fault isolated with repeatable evidence","Defect confirmed and corrected","Evidence points to another system","No defect isolated yet","Further OEM testing required"]},
   {id:"fault_verify",title:"Confirm cause and verify repair",instruction:"Record the physical cause only when supported by evidence, the repair performed and the before/after results. Recreate the original fault conditions where safe, rescan the reporting controller and confirm whether the fault returns.",test:"Before-and-after scan report and repeat of the original failure conditions",prompt:"Use the same operating conditions that originally set the code where safe; rescan the reporting controller and compare fault status.",choices:["Cause and repair verified","Repair complete; verification pending","Cause remains unconfirmed","Fault not currently present"],terminal:true}
  ]};
+}
+// A generated fault workflow belongs to the saved case, not to whatever
+// workflow happens to be registered in this page's in-memory catalog.
+function savedDccFlow(session){
+ const id=session?.workflowId;
+ if(typeof id!=="string"||session.product==="IronKnuckle WiringHound")return null;
+ const generated=id.startsWith("fault_guidance_");
+ const source=generated?session.guidedFaultFlows:workflows;
+ const flow=source&&Object.hasOwn(source,id)?source[id]:null;
+ return flow&&Array.isArray(flow.steps)&&flow.steps.length&&flow.steps.every(step=>step&&typeof step.id==="string"&&Array.isArray(step.choices))?flow:null;
+}
+function resumeSavedDcc(session){
+ if(!savedDccFlow(session)||!session.vehicle||!session.entries)return false;
+ active=session;
+ stepIndex=Math.max(0,Math.trunc(Number(session.currentStep)||0));
+ restoreFaultGuidanceFlows(session);
+ const flow=savedDccFlow(session);
+ if(!flow){active=null;stepIndex=0;return false;}
+ stepIndex=Math.min(stepIndex,flow.steps.length-1);
+ return true;
 }
 function restoreFaultGuidanceFlows(session){
  for(const entry of Object.values(session?.entries||{}))for(const fault of entry?.faultCodes||[])correctLegacyEgrDefinition(fault,session.vehicle);
@@ -657,21 +677,20 @@ function download(name,content){const a=document.createElement("a"),url=URL.crea
 function openWiringWithComplaint(){sendIntakeHandoff()}$("start").onclick=start;$("openWiring").onclick=openWiringWithComplaint;
 $("exportAll").onclick=()=>download("ironknuckle-case-library.json",JSON.stringify({product:"IronKnuckle",schemaVersion:1,exportedAt:new Date().toISOString(),sessions},null,2));
 $("importAll").onclick=()=>$("importFile").click();
-$("importFile").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.sessions||(parsed.session?[parsed.session]:[]);if(!Array.isArray(incoming))throw new Error("No case list found");let added=0;for(const source of incoming){const item=normalizeDccSession(source);if(!item||!item.id||!item.workflowId||!workflows[item.workflowId])continue;if(!sessions.some(x=>x.id===item.id)){sessions.push(item);added++}}persist();alert("Imported "+added+" new case(s). Existing matching case IDs were left unchanged.");}catch(err){alert("Could not import this file: "+err.message)}e.target.value=""};
+$("importFile").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.sessions||(parsed.session?[parsed.session]:[]);if(!Array.isArray(incoming))throw new Error("No case list found");let added=0;for(const source of incoming){const item=normalizeDccSession(source);if(!item||!item.id||!savedDccFlow(item))continue;if(!sessions.some(x=>x.id===item.id)){sessions.push(item);added++}}persist();alert("Imported "+added+" new case(s). Existing matching case IDs were left unchanged.");}catch(err){alert("Could not import this file: "+err.message)}e.target.value=""};
 $("librarySearch").oninput=renderHistory;$("libraryFilter").onchange=renderHistory;
 $("clearAll").onclick=()=>{if(confirm("Permanently delete all saved investigations from this browser profile? Export first if needed.")){sessions=[];active=null;document.body.classList.remove("case-active");document.querySelector(".ik-case-tools").open=true;localStorage.removeItem(STORE);renderHistory();$("work").innerHTML='<div class="empty">Local records cleared.</div>'}};
 
 window.addEventListener("ironknuckle:open-case", event => {
   const raw = normalizeDccSession(event.detail?.raw);
-  if (!raw?.id || !raw.workflowId || !workflows[raw.workflowId]) {
+  if (!raw?.id || !savedDccFlow(raw)) {
     alert("This case uses a different diagnostic workflow. Opening it in its original workspace.");
     return;
   }
   const existing = sessions.findIndex(item => item.id === raw.id);
   const copy = { ...raw, cloudId: event.detail.cloudId || raw.cloudId || null };
+  if (!resumeSavedDcc(copy)) { alert("This saved case needs review before its diagnostic workflow can be opened."); return; }
   if (existing >= 0) sessions[existing] = copy; else sessions.push(copy);
-  active = copy;
-  stepIndex = Math.max(0, Math.min(Number(copy.currentStep) || 0, workflows[copy.workflowId].steps.length - 1));
   saveCurrent();
   renderWork();
   renderHistory();
@@ -681,11 +700,11 @@ renderHistory();
 const requestedLocalCase = new URLSearchParams(location.search).get("localCaseId");
 if (requestedLocalCase) {
   const saved = sessions.find(item => String(item.id) === requestedLocalCase);
-  if (saved && workflows[saved.workflowId]) {
-    active = saved;
-    stepIndex = Math.max(0, Math.min(Number(saved.currentStep) || 0, workflows[saved.workflowId].steps.length - 1));
+  if (saved && resumeSavedDcc(saved)) {
     renderWork();
     renderHistory();
     document.getElementById("work")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    $("work").textContent="Saved case could not be opened. Check the case library or export the record for review.";
   }
 }
