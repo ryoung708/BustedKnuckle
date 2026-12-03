@@ -19,8 +19,8 @@ The historical SQL is retained as recorded, including legacy policy/function def
 
 ## Outstanding differences
 
-- The case-sharing migration is recorded under a different version in the database. The repository version also includes two additional case/owner indexes not present in that recorded SQL. Preserve the existing file until the effective indexes and appropriate corrective migration order have been verified.
-- The OEM specification records migration exists in the repository but not in the recorded database migration ledger. Verify the full effective schema, policies, grants and triggers before deciding how to reconcile.
+- The recorded case-sharing migration is recovered under `20261118173352_create_ironknuckle_case_shares.sql`. Two supplemental indexes from the former repository file are retained separately under its existing unrecorded version `20261118173500_case_share_additional_indexes.sql`. Both are required for fresh replay; the supplemental version must not be marked applied without reviewed staging evidence.
+- The OEM specification records migration remains an unrecorded, required replay step. Preserve its existing definition and subsequent architecture hardening; do not assume the historical ledger is complete.
 - Compare the complete replayed staging schema, policies, grants, functions and storage configuration with the intended production schema. In particular, verify the fault-record update policy, attachment path ownership and privileged service boundary.
 - Never run historical migrations against a production database simply because a filename was recovered. Do not repair or mark ledger entries applied without an independently validated replay and reviewed release plan.
 
