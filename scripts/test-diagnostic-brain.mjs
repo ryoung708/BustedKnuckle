@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { analyzeDiagnosticCase } from "../js/diagnostic-brain.js";
+import {scopeFaultEvidence,currentScanFaults} from "../js/fault-evidence-scope.js";
 import { getP016F00Guidance } from "../js/fault-guidance-routing.js";
 import { getMackP205B64Guidance } from "../js/oem-fault-guidance.js";
 import { workflows, createSession, recordStep, evaluateSession } from "../js/diagnostic-engine.js";
@@ -773,3 +774,26 @@ const pairCase={...k010EligibleCase,entries:{scan:{faultCodes:k010Codes.slice(0,
 assert.equal(analyzeDiagnosticCase(pairCase,p016fPlan.steps).recommendation.stepId,"p016f_cbr_filter");
 assert.equal(analyzeDiagnosticCase({...pairCase,entries:{...pairCase.entries,scan:{faultCodes:[{code:"P016F00",status:"active"}]}}},p016fPlan.steps).recommendation.state,"hold");
 assert.equal(analyzeDiagnosticCase({...pairCase,vehicle:{...pairCase.vehicle,emissions:""}},p016fPlan.steps).recommendation.state,"hold");
+
+// A corrected fault remains in stored history but must never authorize a new
+// decision, inflate evidence counts, or create an exact-code case match.
+for(const archivedKey of ["superseded::fault-identity::old","scan_reference::superseded::old","scan_reference::scan_reference::superseded::old"]){
+ const archived={faultCodes:[{code:"P205B64",controller:"EMS",status:"active"}],choice:"Historical finding",notes:"J1939 harness issue"};
+ const entries={...p205Prerequisites,[archivedKey]:archived,p205b_result:{choice:p205FinalChoice}};
+ const record={...p205Base,entries};
+ const blocked=analyzeDiagnosticCase(record,p205Steps);
+ assert.equal(blocked.recommendation.stepId,"p205b_applicability",archivedKey);
+ assert.equal(blocked.recommendation.state,"hold",archivedKey);
+ assert.equal(blocked.evidence.faultCodeCount,0,archivedKey);
+ assert.equal(currentScanFaults(record).length,0);
+ assert.equal(record.entries[archivedKey],archived,"Original history retained");
+ const flowId="fault_guidance_p205b";
+ const guided={...record,guidedFaultFlows:{[flowId]:{faultGuidance:true,steps:p205Steps}},entries:{[archivedKey]:archived,[flowId+"::p205b_applicability"]:p205Prerequisites.p205b_applicability}};
+ const scoped=scopeFaultEvidence(guided,p205Steps);
+ assert.equal(currentScanFaults(scoped).length,0);
+ assert.equal(analyzeDiagnosticCase(guided,p205Steps).recommendation.state,"hold");
+ const current={...guided,entries:{...guided.entries,scan:{faultCodes:[{code:"P205B64",controller:"EMS",status:"active"}]}}};
+ assert.equal(analyzeDiagnosticCase(current,p205Steps).recommendation.stepId,"p205b_connector");
+ const historicalCandidate={...verifiedReference,complaint:"",entries:{[archivedKey]:{faultCodes:[{code:"SPN 123 FMI 4"}]}}};
+ assert.equal(analyzeDiagnosticCase({...currentWithCode,complaint:""},powertrainSteps,{relatedCases:[historicalCandidate]}).verifiedCaseMatches.length,0);
+}

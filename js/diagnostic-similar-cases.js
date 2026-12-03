@@ -1,3 +1,4 @@
+import {currentScanFaults} from "./fault-evidence-scope.js";
 // Complaint-intake similarity search across technician local and private saved cases.
 // Similarity is a retrieval aid only; it never infers a diagnosis.
 const STOP = new Set(["this","that","with","from","when","where","what","have","been","were","will","your","into","then","than","only","both","after","before","under","over","there","their","they","them","does","did","could","would","should","fault","issue","case","test","check","reading","actual","vehicle","truck","engine","system","module","modules","found","not","yes","and","for","the","complaint","customer","reported"]);
@@ -6,8 +7,7 @@ function text(value) { return String(value ?? "").trim(); }
 function norm(value) { return text(value).toLowerCase(); }
 function tokens(value) { return [...new Set(norm(value).split(/[^a-z0-9]+/).filter(word => word.length > 3 && !STOP.has(word)))]; }
 function faultIdentities(record = {}) {
-  const fromEntries = (record.entries ? Object.values(record.entries) : [])
-    .flatMap(entry => Array.isArray(entry?.faultCodes) ? entry.faultCodes : []);
+  const fromEntries = currentScanFaults(record);
   const direct = Array.isArray(record.faultCodes) ? record.faultCodes : [];
   return [...fromEntries, ...direct].map(fault => {
     const item = typeof fault === "string" ? { code: fault } : (fault || {});

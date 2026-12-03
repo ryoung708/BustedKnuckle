@@ -30,13 +30,11 @@ function mackUqlsScope(vehicle = {}) {
 }
 const mackUqlsCodes = new Set(Object.keys(MACK_UQLS_YELLOW_CODES));
 function hasActiveMackUqlsFault(record = {}) {
-  return Object.values(record.entries || {}).some(entry =>
-    Array.isArray(entry?.faultCodes) && entry.faultCodes.some(fault => {
-      const code=clean(fault?.code).toUpperCase().replace(/[^A-Z0-9]/g,"");
-      const status=lower(fault?.status);
-      return mackUqlsCodes.has(code) && ["active","confirmed"].includes(status);
-    })
-  );
+  return currentScanFaults(record).some(fault => {
+    const code=clean(fault?.code).toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const status=lower(fault?.status);
+    return mackUqlsCodes.has(code) && ["active","confirmed"].includes(status);
+  });
 }
 const electricalWorkflowIds = new Set([
   "sensor_circuit","smart_sensor","electronic_actuator","starting_system","j1939_network","j1939_dropout","light_inop","general_electrical",
@@ -194,9 +192,8 @@ function tokens(text) {
   return [...new Set(lower(text).split(/[^a-z0-9]+/).filter(t => t.length > 3 && !stopWords.has(t)))];
 }
 function caseFaultCodes(record = {}) {
-  return (record.entries ? Object.values(record.entries) : [])
-    .flatMap(entry => Array.isArray(entry?.faultCodes) ? entry.faultCodes : [])
-    .map(f => lower(f.code).replace(/\s+/g, ""))
+  return currentScanFaults(record)
+    .map(f => lower(f?.code).replace(/\s+/g, ""))
     .filter(Boolean);
 }
 function caseSymptomText(record = {}) {

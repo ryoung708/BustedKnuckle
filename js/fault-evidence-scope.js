@@ -9,9 +9,18 @@ export function faultEntryKey(record,stepId){
 export function faultOutcome(record){
  return isFaultInvestigation(record)?record.guidedFaultOutcomes?.[record.workflowId]||{}:record;
 }
+// Historical entries are retained for display/export, not reasoning. Repeated
+// scan-reference wrapping must not turn an archived row into current evidence.
+export function isArchivedFaultEntry(key){
+ return String(key).replace(/^(?:scan_reference::)+/,"").startsWith("superseded::");
+}
 export function scopeFaultEvidence(record,steps){
- if(!record?.guidedFaultFlows||!Object.keys(record.guidedFaultFlows).length)return record;
- const scoped={},entries=record.entries||{},allowed=new Set((steps||[]).map(s=>s.id));
+ const original=record?.entries||{};
+ const entries=Object.fromEntries(Object.entries(original).filter(([key])=>!isArchivedFaultEntry(key)));
+ if(!record?.guidedFaultFlows||!Object.keys(record.guidedFaultFlows).length){
+  return Object.keys(entries).length===Object.keys(original).length?record:{...record,entries};
+ }
+ const scoped={},allowed=new Set((steps||[]).map(s=>s.id));
  for(const id of allowed){
   const entry=entries[faultEntryKey(record,id)];
   if(entry)scoped[id]=entry;
@@ -58,5 +67,5 @@ export function archiveFaultPlanEntries(record,flowId,version){
 
 // Archived plan rows are retained for history, not current scan decisions.
 export function currentScanFaults(record){
- return Object.entries(record?.entries||{}).filter(([key])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::superseded::")).flatMap(([,entry])=>Array.isArray(entry?.faultCodes)?entry.faultCodes:[]);
+ return Object.entries(record?.entries||{}).filter(([key])=>!isArchivedFaultEntry(key)).flatMap(([,entry])=>Array.isArray(entry?.faultCodes)?entry.faultCodes:[]);
 }

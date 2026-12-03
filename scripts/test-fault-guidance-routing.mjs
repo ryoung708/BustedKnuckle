@@ -348,7 +348,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 {const {correlateFaults}=await import("../js/dcc-fault-queue.js");const row=(code,controller)=>({fault:{code,controller,status:"active"}});const v={make:"Mack"};assert.equal(correlateFaults([row("P220013","EMS"),row("P220513","ACM")],v).length,0);assert.equal(correlateFaults([row("P220013","EMS"),row("P220513","ems")],v)[0].status,"current");assert.equal(correlateFaults([row("P220013","EMS"),row("P220513","")],v)[0].status,"confirm-status");}
 
 // Archived scan rows must not activate a current EPRV prerequisite.
-{const entries={codes:{faultCodes:[{code:"P016F-00",status:"active"}]},"superseded::4::old":{faultCodes:[{code:"P009B-13",status:"active"},{code:"P0087-00",status:"active"}]},p016f_confirm:{choice:"P016F-00 present; K01029637 combination not present; vehicle and current PTT applicability confirmed"}};const record={...pBase,entries};assert.equal(getP016F00Guidance({code:"P016F00"},record).caseFlags.hasEprvPrecursor,false);assert.equal(getP016F00Guidance({code:"P016F00"},record).caseFlags.hasK010Combination,false);assert.equal(analyzeDiagnosticCase(record,p016f.steps).recommendation.stepId,"p016f_low_side");const {scopeFaultEvidence,currentScanFaults}=await import("../js/fault-evidence-scope.js");const scoped=scopeFaultEvidence({...record,workflowId:"fault_guidance_a",guidedFaultFlows:{fault_guidance_a:{faultGuidance:true}}},p016f.steps);assert.equal(Object.values(scoped.entries).flatMap(e=>e.faultCodes||[]).length,3);assert.deepEqual(currentScanFaults(scoped).map(x=>x.code),["P016F-00"]);assert.equal(currentScanFaults({...record,entries:{"scan_reference::superseded::4::old":entries["superseded::4::old"]}}).length,0);}
+{const entries={codes:{faultCodes:[{code:"P016F-00",status:"active"}]},"superseded::4::old":{faultCodes:[{code:"P009B-13",status:"active"},{code:"P0087-00",status:"active"}]},p016f_confirm:{choice:"P016F-00 present; K01029637 combination not present; vehicle and current PTT applicability confirmed"}};const record={...pBase,entries};assert.equal(getP016F00Guidance({code:"P016F00"},record).caseFlags.hasEprvPrecursor,false);assert.equal(getP016F00Guidance({code:"P016F00"},record).caseFlags.hasK010Combination,false);assert.equal(analyzeDiagnosticCase(record,p016f.steps).recommendation.stepId,"p016f_low_side");const {scopeFaultEvidence,currentScanFaults}=await import("../js/fault-evidence-scope.js");const scoped=scopeFaultEvidence({...record,workflowId:"fault_guidance_a",guidedFaultFlows:{fault_guidance_a:{faultGuidance:true}}},p016f.steps);assert.equal(Object.values(scoped.entries).flatMap(e=>e.faultCodes||[]).length,1);assert.equal(record.entries["superseded::4::old"].faultCodes.length,2);assert.deepEqual(currentScanFaults(scoped).map(x=>x.code),["P016F-00"]);assert.equal(currentScanFaults({...record,entries:{"scan_reference::superseded::4::old":entries["superseded::4::old"]}}).length,0);}
 
 // Fuel measurements retain existing keys and capture applicable test context.
 {const {mackMeasurementFields,mackComparisonConfig,compareMackReadings}=await import("../js/mack-measurement-profiles.js");const vehicle={make:"Mack"};for(const [code,id] of [["P008A00","functional_fuel_compare"],["P008700","functional_fuel_compare"],["P228F00","functional_regulator_compare"],["P016F00","p016f_low_side"]]){const labels=mackMeasurementFields({code},vehicle,{id});assert.ok(labels.includes("Applicable low-side pressure limit"));assert.ok(labels.includes("Engine operating state / test conditions"));assert.ok(labels.includes("OEM procedure / specification reference"));assert.equal(new Set(labels).size,labels.length);}const config=mackComparisonConfig({code:"P008700"},vehicle,{id:"functional_fuel_compare"});assert.deepEqual(compareMackReadings(config,{"Requested rail pressure":"100 bar","Actual rail pressure":"90 bar"},true),{difference:10,unit:"bar"});assert.equal(compareMackReadings(config,{"Requested rail pressure":"100 bar","Actual rail pressure":"90 bar"},false),null);assert.deepEqual(mackMeasurementFields({code:"P008700"},{make:"Volvo"},{id:"functional_fuel_compare"}),[]);}
@@ -381,4 +381,24 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(record.entries[other+"::test"].choice,"Independent observation");
  const codeChange=correctCaseFaultIdentity({entries:{}},prior,{code:"P040100",controller:"EMS",status:"active"},"new-code");
  assert.equal(codeChange.id,"new-code");assert.equal(codeChange.reportEvidence,undefined);
+}
+
+// Focused and general transfers must not resurrect corrected fault identities.
+{
+ const {focusedHandoffContext,scopeFocusedHandoff}=await import("../js/focused-electrical-handoff.js");
+ const {createDiagnosticHandoff,createFocusedDiagnosticHandoff}=await import("../js/diagnostic-handoff.js");
+ const step={id:"functional_load_second",title:"Circuit test"},flow="fault_guidance_current";
+ const old={faultCodes:[{id:"old",code:"P113713",controller:"EMS",status:"active"}],notes:"Old archived note"};
+ const current={faultCodes:[{id:"current",code:"P113713",controller:"EMS",status:"active"}]};
+ const record={id:"source",vehicle:{make:"Mack",year:"2016"},workflowId:flow,activeFaultId:"current",guidedFaultFlows:{[flow]:{faultGuidance:true,steps:[step]}},entries:{"superseded::fault-identity::old":old,"scan_reference::scan_reference::superseded::old":old,scan:current,[flow+"::"+step.id]:{choice:"Saved test"}}};
+ assert.equal(focusedHandoffContext({...record,activeFaultId:"old"},step),null);
+ assert.ok(focusedHandoffContext(record,step));
+ const scoped=scopeFocusedHandoff(record,focusedHandoffContext(record,step));
+ assert.equal(Object.values(scoped.entries).flatMap(e=>e.faultCodes||[]).length,1);
+ for(const transfer of [createDiagnosticHandoff(record,"dcc","wiringhound"),createFocusedDiagnosticHandoff(record,step)]){
+  assert.equal(transfer.rows.flatMap(r=>r.faults).length,1);
+  assert.ok(transfer.rows.every(r=>!r.stage.includes("superseded::")&&!r.notes.includes("Old archived note")));
+  assert.ok(transfer.rows.some(r=>r.observation==="Saved test"));
+ }
+ assert.equal(record.entries["superseded::fault-identity::old"],old);
 }

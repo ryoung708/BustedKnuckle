@@ -55,3 +55,14 @@ const crossVehicle=findSimilarDiagnosticCases({system:"electrical",faultCodes:["
 assert.equal(crossVehicle.length,1);
 assert.match(crossVehicle[0].matchReason,/Cross-vehicle code match only/i);
 console.log("Complaint-intake similar-case tests passed.");
+
+// Corrected codes are historical, not fault matches in complaint intake.
+for(const key of ["superseded::fault-identity::old","scan_reference::superseded::old","scan_reference::scan_reference::superseded::old"]){
+ const old={faultCodes:[{code:"SPN 168",fmi:"0",controller:"VECU"}]};
+ const input={system:"electrical",faultCodes:[{code:"SPN 168",fmi:"0",controller:"VECU"}]};
+ const candidate={id:"old",workflowId:"j1939_network",entries:{[key]:old}};
+ assert.equal(findSimilarDiagnosticCases(input,[candidate],workflows).length,0);
+ assert.equal(findSimilarDiagnosticCases({system:"electrical",entries:{[key]:old}},[{...candidate,entries:{scan:old}}],workflows).length,0);
+ assert.equal(findSimilarDiagnosticCases(input,[{...candidate,entries:{...candidate.entries,scan:old}}],workflows).length,1);
+ assert.equal(candidate.entries[key],old);
+}

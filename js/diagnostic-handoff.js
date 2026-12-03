@@ -1,3 +1,4 @@
+import {isArchivedFaultEntry} from "./fault-evidence-scope.js";
 // Cross-workspace reference snapshot. No original case mutation, automatic pass,
 // attachment copying, URL disclosure, or new database permissions.
 import {focusedHandoffContext,scopeFocusedHandoff,focusedWiringTarget} from "./focused-electrical-handoff.js";
@@ -37,7 +38,7 @@ export function handoffMeasurementRows(measurements){
 }
 export function createDiagnosticHandoff(record,source,target,now=Date.now()){
  if(!record?.id||!APPS.includes(source)||!APPS.includes(target)||source===target)throw new TypeError("A saved source case and different destination are required.");
- const rows=Object.entries(record.entries||{}).filter(([,e])=>e&&typeof e==="object").slice(0,80).map(([id,e])=>({stage:clean(id,100),observation:clean(e.choice),measurements:handoffMeasurementRows(e.measurements),notes:clean(e.notes),faults:(Array.isArray(e.faultCodes)?e.faultCodes:[]).slice(0,40).map(f=>({code:clean(f?.code,100),controller:clean(f?.controller,100),status:clean(f?.status,50)})).filter(f=>f.code),attachmentCount:Array.isArray(e.evidence)?e.evidence.length:0}));
+ const rows=Object.entries(record.entries||{}).filter(([key,e])=>!isArchivedFaultEntry(key)&&e&&typeof e==="object").slice(0,80).map(([id,e])=>({stage:clean(id,100),observation:clean(e.choice),measurements:handoffMeasurementRows(e.measurements),notes:clean(e.notes),faults:(Array.isArray(e.faultCodes)?e.faultCodes:[]).slice(0,40).map(f=>({code:clean(f?.code,100),controller:clean(f?.controller,100),status:clean(f?.status,50)})).filter(f=>f.code),attachmentCount:Array.isArray(e.evidence)?e.evidence.length:0}));
  return {version:1,source,target,sourceCaseId:clean(record.id,160),sourceWorkflow:clean(record.workflowId,100),createdAt:now,vehicle:identity(record.vehicle),complaint:clean(record.complaint,2000),rows};
 }
 export function createFocusedDiagnosticHandoff(record,step,now=Date.now()){
