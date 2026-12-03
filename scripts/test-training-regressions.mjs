@@ -378,7 +378,12 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 
 // Procedural diesel audio: crank timing, selected-cylinder strength and transient shape.
 {
- const {dieselFireInterval,dieselCylinderStrength,synthesizeDieselPulse}=await import("../js/diesel-combustion-audio.js");
+ const {dieselFireInterval,dieselCylinderStrength,synthesizeDieselPulse,dieselTurboTone}=await import("../js/diesel-combustion-audio.js");
+ assert.equal(dieselTurboTone(900,0).gain,0);
+ assert.equal(dieselTurboTone(900,.8,true,true).gain,0);
+ assert.equal(dieselTurboTone(900,.8,false,false).gain,0);
+ assert.ok(dieselTurboTone(1800,1).frequency>dieselTurboTone(600,.25).frequency);
+ assert.ok(dieselTurboTone(1800,1).gain>dieselTurboTone(600,.25).gain);
  assert.equal(dieselFireInterval(600),1/30);
  assert.equal(dieselFireInterval(1200),1/60);
  assert.equal(dieselFireInterval(180),1/9);

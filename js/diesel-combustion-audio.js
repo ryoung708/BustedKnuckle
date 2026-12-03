@@ -27,6 +27,12 @@ export function synthesizeDieselPulse(sampleRate,load=0.25,cranking=false,seed=1
  }
  return out;
 }
+// Illustrative turbo tone, not a measured boost or shaft-speed model.
+export function dieselTurboTone(rpm,load,active=true,cranking=false){
+ const speed=Math.max(120,Math.min(1800,Number(rpm)||600));
+ const demand=Math.max(0,Math.min(1,Number(load)||0));
+ return {frequency:550+speed*.55+demand*500,gain:active&&!cranking?.035*demand*(speed/1800):0};
+}
 export function createDieselAudio(ctx,firingOrder){
  const master=ctx.createGain(),compressor=ctx.createDynamicsCompressor();
  master.gain.value=0;compressor.threshold.value=-18;compressor.knee.value=16;compressor.ratio.value=4;compressor.attack.value=.003;compressor.release.value=.11;
@@ -35,6 +41,22 @@ export function createDieselAudio(ctx,firingOrder){
  const pulses=[0,.5,1].map(load=>firingOrder.map(c=>buffer(load,false,137+c*79)));
  const starter=firingOrder.map(c=>buffer(0,true,911+c*31));
  const live=new Set();let state=null,nextTime=0,index=0,timer=null,key="";
+ let turbo=null,turboKey="";
+ function stopTurbo(){
+  if(turbo){const {source,gain}=turbo;turbo=null;try{source.stop();}catch{}source.disconnect();gain.disconnect();}
+  turboKey="";
+ }
+ function updateTurbo(next){
+  if(!next.active||next.cranking||ctx.state!=="running"){stopTurbo();return;}
+  const tone=dieselTurboTone(next.rpm,next.load,next.active,next.cranking);
+  if(!turbo){
+   const source=ctx.createOscillator(),gain=ctx.createGain();
+   source.type="sine";source.frequency.value=tone.frequency;gain.gain.value=0;
+   source.connect(gain);gain.connect(master);source.start();turbo={source,gain};
+  }
+  const k=[tone.frequency,tone.gain].join("|");
+  if(k!==turboKey){turboKey=k;turbo.source.frequency.setTargetAtTime(tone.frequency,ctx.currentTime,.15);turbo.gain.gain.setTargetAtTime(tone.gain,ctx.currentTime,.1);}
+ }
  function cancel(){if(timer!==null){clearInterval(timer);timer=null;}for(const source of live){try{source.stop();}catch{}}live.clear();nextTime=0;index=0;}
  function schedule(){
   if(!state?.active||ctx.state!=="running")return;
@@ -70,6 +92,7 @@ export function createDieselAudio(ctx,firingOrder){
   }
   if(next.active&&timer===null){schedule();timer=setInterval(schedule,25);}
   if(!next.active&&timer!==null)cancel();
+  updateTurbo(next);
  }
  return {ctx,setState,stop(){setState({active:false,cranking:false,volume:0});}};
 }
