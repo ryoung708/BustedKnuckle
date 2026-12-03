@@ -126,3 +126,7 @@ body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:
 .system-nav a.system-tab{text-decoration:none}
 #afterVerify,#afterReset{margin:6px 6px 0 0}
 @media(max-width:600px){.academy-choice-grid,.academy-evidence-grid{grid-template-columns:1fr}.academy-activity h2{font-size:18px}.academy-progress-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Stable navigation order across training bays and challenges. */
+.ik-forged-header .academy-workspace-nav a{min-height:44px;min-width:96px}
+@media(max-width:600px){.ik-forged-header .academy-workspace-nav a{flex:1 1 auto;min-width:0}}

@@ -873,6 +873,7 @@ try{
    await page.locator("#networkNext").click();
    await title("#networkPosition",/02 \/ 03/);
    await page.goto(origin+"/aftertreatment-trainer.html");
+   const trainingNav=page.getByRole("navigation",{name:"Workspace navigation"});assert.deepEqual(await trainingNav.locator("a").allTextContents(),["ACADEMY","WORKSHOP"]);
    await page.locator("#afterAnswers button").first().click();
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.locator("#afterBaseline").click();await page.locator("#afterLoad").click();

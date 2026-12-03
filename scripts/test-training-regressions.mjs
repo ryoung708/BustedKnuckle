@@ -356,8 +356,9 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(new Set([...practice,...cases]).size,10);
  assert.doesNotMatch(workshop,/system=aftertreatment/,"Do not duplicate a system lesson as a workshop bay");
  for(const href of [...practice,...cases])assert.ok((await readFile(new URL(href,new URL("../virtual-workshop.html",import.meta.url)),"utf8")).includes("<html"),"Missing destination: "+href);
- for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html"]){
-  assert.match(await readFile(new URL("../"+page,import.meta.url),"utf8"),/<a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
+ for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","aftertreatment-trainer.html"]){
+  const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
+  assert.match(html,/<a class="back" href="\.\/learning\.html">ACADEMY<\/a><a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
  }
  for(const page of ["diesel-engine-arena.html","diagnostic-challenge.html"]){
   assert.match(await readFile(new URL("../"+page,import.meta.url),"utf8"),/<a class="back" href="\.\/academy-challenges\.html">CHALLENGES<\/a>/);
