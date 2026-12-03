@@ -739,6 +739,33 @@ try{
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
    await page.reload();
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
+   // Academy should not request the 3D library during electrical lessons.
+   const academy3dRequests=[];
+   const record3d=req=>{if(req.url().includes("/three@0.161.0/"))academy3dRequests.push(req.url());};
+   page.on("request",record3d);
+   await page.goto(origin+"/learning.html?lesson=basic");
+   await title("#benchReading",/^12\.60 V$/);
+   assert.equal(academy3dRequests.length,0,"Electrical lesson eagerly loads 3D code");
+   // Exercise the real model on desktop and explicit CDN failure handling on other profiles.
+   if(name==="desktop"){
+    await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
+   }
+   await page.locator('[data-system="differential"]').click();
+   await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
+   assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
+   if(name==="desktop"){
+    await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
+    await page.locator('[data-diff-mode="left"]').click();
+    await title("#diffStatus",/LEFT TURN/);
+    await page.locator('[data-system="engine"]').click();
+    assert.equal(await page.locator("#diff3dStage").count(),0);
+    await page.locator('[data-system="differential"]').click();
+    await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
+    assert.equal(await page.locator("#diff3dStage canvas").count(),1);
+   }else{
+    await title("#diff3dStage",/3D model unavailable/);
+   }
+   page.off("request",record3d);
    await page.goto(origin+"/learning.html?system=aftertreatment");
    await title("#learningHeroTitle",/Follow the exhaust/i);
    assert.equal(await page.locator('[data-system="aftertreatment"]').getAttribute("aria-pressed"),"true");
