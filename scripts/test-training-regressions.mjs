@@ -154,7 +154,7 @@ const parseableEngineScript = engineScript.replace(/^import .*?;\s*/gm, "");
 assert.doesNotThrow(() => new Script(parseableEngineScript), "3D engine module script parses after its import is removed");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.ok(!homepage.includes('href="./engine-3d.html"'), "The 3D engine stays inside the Learning Center, not as a separate homepage card");
-assert.ok(learningPage.includes('href="./engine-3d.html"'), "The Engine Basics lesson links to the 3D engine model");
+assert.ok((await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8")).includes('href="./engine-3d.html"'), "Engine trainer has one Workshop catalog entry");
 
 console.log("IronKnuckle circuit and training regression tests passed.");
 
@@ -221,7 +221,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.doesNotMatch(learningPage,/\.circuit-board svg\{min-width:620px\}/);
  assert.match(learningPage,/\.circuit-board \.board-layout>svg\{width:100%;min-width:0;max-width:100%/);
  assert.match(learningPage,/\.mobile-probe-points button\{[^}]*min-height:44px/);
- assert.match(learningPage,/href="#learningBench"/);
+ assert.match(await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8"),/#learningBench/);
  assert.match(learningPage,/id="learningBench"/);
  assert.ok(learningPage.indexOf('id="selectRed"')<learningPage.indexOf('class="circuit-board"'));
  assert.match(learningPage,/placeBenchProbe\(point\.dataset\.point\)/);
@@ -340,25 +340,30 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 }
 
 
-// Virtual Workshop is a catalog of existing models, not a second simulator.
+// Academy navigation preserves deep links while separating learning, practice and cases.
 {
+ const nav=await readFile(new URL("../js/academy-navigation.js",import.meta.url),"utf8");
+ const win={};new Function("window",nav)(win);const resolve=win.IronKnuckleAcademyNavigation.resolve;
+ for(const [query,hash,view,system] of [["","","home","electrical"],["?view=subjects","","subjects","electrical"],["?view=progress","","progress","electrical"],["?lesson=drop","","lesson","electrical"],["?system=electrical","","curriculum","electrical"],["?system=electrical","#learningBench","meter","electrical"],["","#learningBench","meter","electrical"],["?system=aftertreatment","#moduleExplorer","system","aftertreatment"],["?view=practice&system=differential","#moduleExplorer","practice","differential"],["?system=transmission","","system","transmission"]])assert.deepEqual(resolve(query,hash),{view,system});
  const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
- const destinations=[...workshop.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
- assert.equal(destinations.length,10);
- assert.equal(new Set(destinations).size,10);
- for(const href of destinations){
-  const url=new URL(href, new URL("../virtual-workshop.html",import.meta.url));
-  assert.ok((await readFile(url,"utf8")).includes("<html"),"Missing Workshop destination: "+href);
+ const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
+ const destinations=html=>[...html.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
+ const practice=destinations(workshop),cases=destinations(challenges);
+ assert.equal(practice.length,8);assert.equal(cases.length,2);
+ assert.equal(new Set([...practice,...cases]).size,10);
+ for(const href of [...practice,...cases])assert.ok((await readFile(new URL(href,new URL("../virtual-workshop.html",import.meta.url)),"utf8")).includes("<html"),"Missing destination: "+href);
+ for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html"]){
+  assert.match(await readFile(new URL("../"+page,import.meta.url),"utf8"),/<a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
  }
- for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","diesel-engine-arena.html","diagnostic-challenge.html"]){
-  const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
-  assert.match(html,/<a class="back" href="\.\/virtual-workshop\.html">WORKSHOP<\/a>/);
+ for(const page of ["diesel-engine-arena.html","diagnostic-challenge.html"]){
+  assert.match(await readFile(new URL("../"+page,import.meta.url),"utf8"),/<a class="back" href="\.\/academy-challenges\.html">CHALLENGES<\/a>/);
  }
- assert.match(learningPage,/class="ik-workshop-launch" href="\.\/virtual-workshop\.html"/);
- assert.match(workshop,/data-ik-workspace="learning"/);
- assert.match(workshop,/simulated faults only/i);
- assert.doesNotMatch(workshop,/<script\b/);
+ assert.ok(academyHtml.includes('href="./learning.html?view=subjects"'));
+ assert.ok(academyHtml.includes('href="./virtual-workshop.html"'));
+ assert.ok(academyHtml.includes('href="./academy-challenges.html"'));
+ assert.doesNotMatch(homepage,/href="\.\/chassis-lab\.html"/);
  assert.doesNotMatch(homepage,/virtual-workshop\.html/);
+ assert.match(workshop,/simulated faults only/i);
 }
 
 
