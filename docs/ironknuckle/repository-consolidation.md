@@ -31,3 +31,7 @@ Twelve equivalent HTML text/quoted-attribute escaping implementations were repla
 ## Merge standard
 
 Require both IronKnuckle CI / Quality Gate and Diagnostic browser acceptance on the exact current PR head, mergeability, and post-merge verification. Never bypass failures. Keep changes bounded, with regression tests and documented limitations. Do not delete code or merge diagnostic engines merely because they appear similar.
+
+## Navigation and archive cleanup batch
+
+The inventory at main commit `fc925cc9e7804a5b55e42f1df025d8d9762c1ba2` identified 81 tracked backup files totaling 3,441,557 bytes. All 18 root HTML pages were inspected for retired `ik-nav-menu` / `ik-nav-links` usage and direct `backups/` references; none were found. This batch removes obsolete menu styling and a duplicated focus rule while retaining shared keyboard focus treatment. The page-integrity gate now guards root HTML and root/js/css runtime sources against retired menu selectors and explicit backup path references. This is a static check, not proof against computed URLs or external bookmarks. Backups remain intact: Pages publishing configuration could not be inspected, and deployment exclusion, historical references and recoverability still need verification before moving or removing files.
