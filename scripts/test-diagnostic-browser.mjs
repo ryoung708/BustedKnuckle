@@ -663,6 +663,61 @@ try{
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
    await page.reload();
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
+   // Learning Center: actual responsive schematic and shared probe model.
+   await page.goto(origin+"/learning.html");
+   await title("#benchReading",/^12\.60 V$/);
+   if(name==="mobile"){
+    for(const width of [320,375,390,430]){
+     await page.setViewportSize({width,height:844});
+     const geometry=await page.locator(".circuit-board .board-layout>svg").evaluate(svg=>{
+      const r=svg.getBoundingClientRect(),board=svg.closest(".circuit-board").getBoundingClientRect();
+      return {left:r.left,right:r.right,width:r.width,boardLeft:board.left,boardRight:board.right,viewport:document.documentElement.clientWidth,body:document.body.scrollWidth};
+     });
+     assert.ok(geometry.width>0&&geometry.left>=geometry.boardLeft&&geometry.right<=geometry.boardRight+1,JSON.stringify(geometry));
+     assert.ok(geometry.body<=geometry.viewport+2,"Learning Center overflow at "+width+": "+JSON.stringify(geometry));
+     const buttons=page.locator("[data-bench-point]");
+     assert.equal(await buttons.count(),9);
+     for(const button of await buttons.all()){
+      const box=await button.boundingBox();
+      assert.ok(box&&box.height>=44&&box.width>=44&&box.x>=0&&box.x+box.width<=width+1,"Touch point outside viewport at "+width);
+     }
+    }
+    await page.setViewportSize(viewport);
+    await page.locator('a[href="#learningBench"]').click();
+    await page.evaluate(()=>{const e=document.querySelector(".bench-workspace");window.scrollTo(0,window.scrollY+e.getBoundingClientRect().top+130);});
+    await page.waitForFunction(()=>{const m=document.querySelector(".bench-meter").getBoundingClientRect();return m.top>=0&&m.top<=10;});
+    await page.screenshot({path:"browser-evidence/mobile-learning-meter-sticky.png"});
+   }else{
+    assert.equal(await page.locator("[data-bench-point]").first().isVisible(),false);
+   }
+   const benchPoint=key=>page.locator(name==="mobile"?'[data-bench-point="'+key+'"]':'.probe-point[data-point="'+key+'"]');
+   await page.locator("#benchFault").selectOption("fuse");
+   await page.locator("#selectRed").click();
+   await benchPoint("fuseOut").click();
+   await title("#benchReading",/^0\.0+ V$/);
+   await title("#benchRedPosition",/^Red: C$/);
+   await page.locator("#selectBlack").click();
+   await benchPoint("fuseIn").click();
+   await title("#benchBlackPosition",/^Black: B$/);
+   if(name==="mobile"){
+    assert.equal(await benchPoint("fuseOut").getAttribute("data-red"),"true");
+    assert.equal(await benchPoint("fuseIn").getAttribute("data-black"),"true");
+    assert.equal(await benchPoint("fuseIn").getAttribute("aria-pressed"),"true");
+   }
+   await page.locator("#benchMode").selectOption("resistance");
+   await title("#benchReading",/^—$/);
+   assert.ok(await page.locator("#benchSafetyHint").isVisible());
+   await page.locator("#batteryIsolation").selectOption("isolated");
+   await title("#benchReading",/^OL$/);
+   assert.equal(await page.locator("#benchSafetyHint").isVisible(),false);
+   await page.locator("#benchMode").selectOption("voltage");
+   await page.locator("#batteryIsolation").selectOption("connected");
+   await page.locator("#benchFault").selectOption("good");
+   await page.locator("#resetProbes").click();
+   await title("#benchReading",/^12\.60 V$/);
+   await title("#benchRedPosition",/^Red: A$/);
+   await title("#benchBlackPosition",/^Black: I$/);
+   await screen("learning-meter",".bench-meter");
    // Diesel Arena: evidence, interpretation and repair verification gates.
    await page.goto(origin+"/learning.html");
    await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
