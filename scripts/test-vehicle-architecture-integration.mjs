@@ -57,6 +57,8 @@ assert.doesNotMatch(panel, /Checking exact vehicle applicability/);
 // Both knowledge workspaces must use the same pinned browser client.
 for(const page of ["technical-library.html","oem-specification-assistant.html"]){
  const html=await readFile(new URL("../"+page,import.meta.url),"utf8");
- assert.match(html,/import \{ supabase as client \} from "\.\/js\/supabase-client\.js"/);
- assert.doesNotMatch(html,/createClient\(|sb_publishable_|esm\.sh\/@supabase/);
+ const module=page==="technical-library.html"?await readFile(new URL("../js/technical-library-workspace.js",import.meta.url),"utf8"):html;
+ const expected=page==="technical-library.html"?'import { supabase as client } from "./supabase-client.js"':'import { supabase as client } from "./js/supabase-client.js"';
+ assert.ok(module.includes(expected));
+ assert.doesNotMatch(html+"\n"+module,/createClient\(|sb_publishable_|esm\.sh\/@supabase/);
 }

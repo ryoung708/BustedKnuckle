@@ -55,19 +55,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;bo
 </section>
 <div class="footer">IronKnuckle Case Vault · Personal history is separate from shared shop knowledge. Similar-case matches are research leads, not repair instructions.</div>
 </div>
-<script>
-(()=>{const keys=[{key:"ironknuckle.sessions.v1",type:"DCC",url:"./diagnostics.html"},{key:"ironknuckle.wiringhound.cases.v2",type:"WiringHound",url:"./wiringhound.html"}];const box=document.getElementById("localCases"),search=document.getElementById("localSearch"),count=document.getElementById("localCount");let rows=[];
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function load(){rows=[];for(const source of keys){try{const items=JSON.parse(localStorage.getItem(source.key)||"[]");if(Array.isArray(items))for(const item of items)if(item&&typeof item==="object"&&typeof item.id==="string"&&item.id)rows.push({item,source})}catch{}}}
-function textOf(row){return JSON.stringify(row.item).toLowerCase()}
-function title(row){const v=row.item.vehicle||{};const parts=[v.year,v.make||row.item.make,v.model||row.item.model,v.engine].filter(Boolean);return parts.join(" ")||String(row.item.complaint||"Untitled repair").slice(0,75)}
-function statusOf(item){return item.verification==="verified"?"verified":item.status==="completed"?"completed":item.status==="finished-early"?"followup":"open"}
-function timestamp(item){const n=Date.parse(item.updatedAt||item.createdAt||"");return Number.isFinite(n)?n:null}
-const statusLabels={verified:"Recorded verified",completed:"Completed",followup:"Needs follow-up",open:"In progress"};
-const sourceFilter=document.getElementById("localSource"),statusFilter=document.getElementById("localStatus");
-function render(){const q=search.value.trim().toLowerCase(),source=sourceFilter.value,status=statusFilter.value;const visible=rows.filter(r=>(!q||textOf(r).includes(q))&&(!source||r.source.type===source)&&(!status||statusOf(r.item)===status)).sort((a,b)=>(timestamp(b.item)??-Infinity)-(timestamp(a.item)??-Infinity));count.textContent=visible.length+" / "+rows.length+" cases";if(!visible.length){box.innerHTML='<div class="empty">'+(rows.length?"No local cases match that search.":"No local cases found on this browser yet. Start a case in Diagnostic Command Center or WiringHound.")+'</div>';return}box.innerHTML=visible.map((r,i)=>{const item=r.item;const status=statusLabels[statusOf(item)];const complaint=item.complaint||item.customerComplaint||"No complaint recorded";const faults=Object.values(item.entries||{}).flatMap(e=>e.faultCodes||[]).map(f=>f.code).filter(Boolean);return '<article class="case-card"><div class="case-head"><b>'+esc(title(r))+'</b><span class="status">'+esc(status)+'</span></div><p><b>'+esc(r.source.type)+'</b> · '+esc(complaint)+'</p>'+(faults.length?'<p>Faults: '+esc(faults.join(", "))+'</p>':'')+'<p>Last updated: '+esc(timestamp(item)===null?"Not recorded":new Date(timestamp(item)).toLocaleString())+'</p><div class="actions"><a class="btn" href="'+r.source.url+(r.source.type==="WiringHound"?"?caseId="+encodeURIComponent(item.id):"?localCaseId="+encodeURIComponent(item.id))+'">Open workspace</a></div></article>'}).join("")}
-search.addEventListener("input",render);sourceFilter.addEventListener("change",render);statusFilter.addEventListener("change",render);document.getElementById("clearLocalFilters").onclick=()=>{search.value="";sourceFilter.value="";statusFilter.value="";render()};load();render();
-})();
-</script>
+<script type="module" src="./js/local-case-history.js"></script>
 <script type="module" src="./js/cloud-vault.js"></script>
 </body></html>
