@@ -390,7 +390,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
   const idle=synthesizeDieselPulse(rate,0),loaded=synthesizeDieselPulse(rate,1),starter=synthesizeDieselPulse(rate,0,true);
   assert.equal(idle.length,Math.round(rate*.095));
   assert.ok(idle.every(Number.isFinite));
-  assert.equal(idle[0],0);assert.equal(idle.at(-1),0);
+  assert.equal(Math.abs(idle[0]),0);assert.equal(Math.abs(idle.at(-1)),0);
   assert.ok(Math.max(...loaded.map(Math.abs))<1);
   assert.ok(rms(loaded)>rms(idle));
   assert.ok(rms(starter)<rms(idle));
