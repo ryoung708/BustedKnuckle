@@ -28,3 +28,7 @@ The historical SQL is retained as recorded, including legacy policy/function def
 
 Use a disposable local or separately approved staging database. Run the full ordered migration history, compare effective schema and execute the [commercial account isolation acceptance plan](../docs/ironknuckle/commercial-release-acceptance.md) with synthetic accounts. Record results privately. No production migration history or database state was changed during recovery.
 
+
+## Automated local replay gate
+
+The Commercial database replay workflow initializes a disposable Supabase stack on a GitHub-hosted runner, replays the complete migration directory and executes schema smoke tests in `supabase/tests/database`. The CLI version is pinned. No remote project link, live credentials, production records, migration repair or deployment is used. The gate runs for database changes and can also be triggered manually. A successful result verifies a fresh replay in that local stack, not complete equivalence to production or real two-account isolation. Phase 2 must still validate the live-equivalent schema, test independent Auth/API/Storage sessions and resolve demonstrated authorization failures before founder provisioning.

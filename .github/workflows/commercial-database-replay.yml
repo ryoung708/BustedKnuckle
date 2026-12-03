@@ -1,0 +1,44 @@
+name: Commercial database replay
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/commercial-database-replay.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/commercial-database-replay.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commercial-db-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    name: Disposable Supabase migration replay and schema checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.5.0'
+      - name: Initialize local-only configuration
+        run: |
+          supabase --version
+          supabase init
+      - name: Replay migrations in disposable local stack
+        run: supabase start
+      - name: Verify replayed database schema
+        run: supabase test db
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop
