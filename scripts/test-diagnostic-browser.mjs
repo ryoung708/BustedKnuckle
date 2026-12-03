@@ -14,7 +14,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader"]});
 await mkdir("browser-evidence",{recursive:true});
 const stub='export const supabase={auth:{getSession:async()=>({data:{session:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:[],error:null})}; export const SUPABASE_URL="https://example.invalid";export const SUPABASE_PUBLISHABLE_KEY="test";';
 try{
@@ -22,6 +22,7 @@ try{
   const context=await browser.newContext({viewport,isMobile:name==="mobile",hasTouch:name==="mobile"});
   await context.route("**/*",route=>{
    const url=new URL(route.request().url());
+   if(url.href==="https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js")return route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/build/three.module.js")});
    if(url.origin!==origin)return route.abort();
    if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});
    return route.continue();
@@ -166,6 +167,27 @@ try{
    await page.locator("#verification").selectOption("verified");
    await page.locator("#saveOutcome").click();
    assert.equal(await page.locator("#verification").inputValue(),"pending","Do not mark untested repair verified");
+   // Exercise the real Three.js engine, not a renderer stub.
+   await page.goto(origin+"/engine-3d.html");
+   await page.locator("#stage canvas").waitFor();
+   await page.locator("#engineStop").click();
+   await page.locator("#resetBtn").click();
+   await page.locator("#stepBtn").click();
+   assert.equal(await page.locator("#angleValue").innerText(),"30°");
+   assert.match(await page.locator("#engineState").innerText(),/Study mode/);
+   await page.locator("#assemblyView").selectOption("turbo");
+   await page.locator("#focusCylinder").click();
+   assert.equal(await page.locator("#assemblyView").inputValue(),"all");
+   await page.locator("#assemblyView").selectOption("valves");
+   await page.locator("#cutawayBtn").click();
+   assert.equal(await page.locator("#assemblyView").inputValue(),"all");
+   await page.locator("#engineLoad").fill("75");
+   assert.equal(await page.locator("#loadValue").innerText(),"75%");
+   await page.locator("#engineStart").click();
+   await page.waitForFunction(()=>document.getElementById("engineState").textContent.includes("Running"),{},{timeout:15000});
+   await page.locator("#engineStop").click();
+   assert.equal(await page.locator("#rpmValue").innerText(),"0");
+   await screen("engine-lab","#stage");
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
