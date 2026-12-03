@@ -37,7 +37,7 @@
 .meter-console .explain{padding:12px;background:#0a1015;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;line-height:1.55}
 .bench-status{margin-top:10px;padding:11px;border-left:3px solid var(--green);background:#70c69a12;color:var(--muted);font-size:12px;line-height:1.5}
 .bench-status.warn{border-color:var(--amber);background:#ff9f1c12}
-@media(max-width:900px){.board-layout{grid-template-columns:minmax(0,1fr) 160px}}@media(max-width:720px){.bench-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.board-layout{grid-template-columns:1fr}.board-layout .meter-console{max-width:190px}.circuit-board svg{min-width:620px}.circuit-board{overflow-x:auto}}
+@media(max-width:900px){.board-layout{grid-template-columns:minmax(0,1fr) 160px}}@media(max-width:720px){.bench-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.board-layout{grid-template-columns:1fr}.board-layout .meter-console{max-width:190px}.circuit-board svg{min-width:0}.circuit-board{overflow-x:visible}}
 
 
 .probe-lead{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 0 3px #000)}
@@ -458,7 +458,67 @@
 @media(max-width:720px){.hero{padding:18px 14px}}
 </style>
 <link rel="stylesheet" href="./css/forged-workspace.css">
-</head><body><div class="wrap">
+<style id="learning-touch-layout">
+.mobile-probe-points,.mobile-point-letter,.electrical-launch .mobile-bench-jump{display:none}
+.learning-launch-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+@media(max-width:720px){
+.wrap .hero{margin:10px 0 12px;padding:14px 12px}
+.wrap .hero h1{font-size:clamp(24px,7vw,32px)}
+.wrap .ik-forged-header .ik-flagship-emblem{width:36px;height:36px;flex-basis:36px}
+.wrap .ik-forged-header .brand{font-size:11px;letter-spacing:.08em}
+.wrap .ik-forged-header .ik-direct-nav{flex:1 1 auto;justify-content:flex-end}
+.wrap .ik-forged-header .ik-direct-nav a{flex:0 1 auto;padding:5px 8px;font-size:10px}
+.learning-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:12px;overflow:visible;scroll-snap-type:none}
+.learning-path .path-step{min-width:0;padding:7px 6px}
+.path-step b{font-size:10px;letter-spacing:.02em}
+.path-step span{font-size:10px;line-height:1.25}
+.curriculum-heading{margin-top:12px}
+.curriculum-practice{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.curriculum-practice a{min-width:0;padding:9px;min-height:44px}
+.curriculum-practice a:last-child{grid-column:1/-1}
+.curriculum-practice b{font-size:12px}
+.curriculum-practice span{font-size:11px;line-height:1.3}
+.electrical-launch .mobile-bench-jump{display:inline-flex}
+.learning-launch-actions{justify-content:flex-start}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;margin-bottom:8px}
+.tab{min-width:0;min-height:44px;padding:6px}
+.choice{flex-basis:min(72vw,240px)}
+.facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fact{min-width:0;padding:9px}
+.diagram{margin:12px 0;padding:7px}
+.diagram .note{margin:8px 0 0}
+.answers{display:grid;grid-template-columns:minmax(0,1fr)}
+.answers button{text-align:left}
+.bench{min-width:0;scroll-margin-top:12px}
+.bench-controls{min-width:0}
+.bench-controls label,.bench-controls select{min-width:0}
+.bench-controls select{padding:8px 4px}
+.bench-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.bench-actions button{padding:6px;font-size:12px}
+#resetProbes,#activeProbeHint{grid-column:1/-1}
+.circuit-board{overflow:visible;padding:8px;min-width:0}
+.board-layout{grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.circuit-board .board-layout>svg{width:100%;min-width:0;max-width:100%;max-height:none;height:auto}
+.circuit-board #testPoints .sub-label{display:none}
+.circuit-board .mobile-point-letter{display:block;font-size:25px;font-weight:900;fill:#f1f4f7;text-anchor:middle;paint-order:stroke;stroke:#080d11;stroke-width:4px;pointer-events:none}
+.board-layout .meter-console{max-width:none;min-width:0}
+.virtual-meter{padding:9px}
+.mobile-probe-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+.mobile-probe-points button{min-width:0;min-height:44px;padding:5px 3px;border:1px solid var(--line);border-radius:7px;background:var(--raised);color:var(--text);font:inherit;font-size:11px;line-height:1.25;cursor:pointer}
+.mobile-probe-points button b{display:block;font-size:12px}
+.mobile-probe-points button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.mobile-probe-points button[data-red="true"]{box-shadow:inset 3px 0 #ff6868}
+.mobile-probe-points button[data-black="true"]{box-shadow:inset -3px 0 #69b7e8}
+.mobile-probe-points button[data-red="true"][data-black="true"]{box-shadow:inset 3px 0 #ff6868,inset -3px 0 #69b7e8}
+.circuit-board .explain{margin-top:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.bench-legend{gap:6px 10px}
+.bench>p.note{margin:8px 0 0}
+}
+@media(max-width:420px){
+.bench-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bench-controls label:first-child,.bench-controls label:last-child{grid-column:1/-1}
+}
+</style></head><body><div class="wrap">
 <header class="top ik-forged-header"><div class="ik-flagship-brand"><img class="ik-flagship-emblem" src="./assets/learning-emblem.svg" alt="" width="48" height="48"><div class="brand">IRON<span>KNUCKLE</span> / LEARNING</div></div><nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav></header>
 <section class="hero"><div class="eyebrow">Technician learning • visual first</div><h1 id="learningHeroTitle">See the circuit.<br>Understand the test.</h1><p id="learningHeroIntro">Learn. Diagnose. Repair. Choose a topic, study the diagram and practice the test before applying it in the bay.</p></section>
 <section class="learning-path" aria-label="IronKnuckle lesson method"><div class="path-step"><b>01 Understand</b><span>How the selected system works</span></div><div class="path-step"><b>02 Set up</b><span>Tools, safety and test conditions</span></div><div class="path-step"><b>03 Test</b><span>Where and how to measure</span></div><div class="path-step"><b>04 Interpret</b><span>What the evidence supports</span></div><div class="path-step"><b>05 Verify</b><span>Confirm the fault and repair</span></div></section>
@@ -472,7 +532,7 @@
  <button class="system-tab" type="button" data-system="summary"><span class="sys-icon">✓</span><span><b>Quick Summary</b><small>Key takeaways &amp; safe testing</small></span></button>
 </nav>
 <section class="curriculum-practice" aria-label="Applied diagnostic practice"><a href="./diesel-engine-arena.html"><b>Diesel Engine Arena</b><span>Practice evidence-led fuel system diagnostics →</span></a><a href="./j1939-trainer.html"><b>Vehicle networks</b><span>J1939 communication and termination practice →</span></a><a href="./diagnostic-challenge.html"><b>Diagnostic challenge</b><span>Apply meter skills to simulated faults →</span></a></section>
-<section class="electrical-launch" id="electricalLaunch"><div><strong>Electrical training bench</strong><p>Explore the interactive meter simulator or open the full chassis wiring lab.</p></div><a href="./chassis-lab.html">Open chassis lab →</a></section>
+<section class="electrical-launch" id="electricalLaunch"><div><strong>Electrical training bench</strong><p>Explore the interactive meter simulator or open the full chassis wiring lab.</p></div><div class="learning-launch-actions"><a class="mobile-bench-jump" href="#learningBench">Open meter bench ↓</a><a href="./chassis-lab.html">Open chassis lab →</a></div></section>
 <section class="electrical-launch" id="transmissionLaunch" style="display:none"><div><strong>Eaton Fuller-style 10-speed manual 3D model</strong><p>Explore the manual clutch, twin countershafts, five main-box positions and low/high range section in our original training model.</p></div><a href="./manual-10-speed.html">Open 10-speed manual trainer →</a></section>
 <a class="electrical-launch amt-trainer-launch" id="amt3dLaunch" href="./amt-transmission.html" style="display:none" aria-label="Open the IronKnuckle automated manual transmission 3D trainer"><div class="amt-launch-copy"><span class="amt-launch-kicker">IRONKNUCKLE ORIGINAL TRAINER <span aria-hidden="true">•</span> 3D INTERACTIVE</span><strong>Automated manual transmission</strong><p>Rotate the assembly and explore the clutch actuator, pneumatic shift hardware, gear engagement and torque flow in our original AMT model.</p><span class="amt-launch-cta">Explore the AMT trainer <span aria-hidden="true">→</span></span></div></a>
 <section class="electrical-launch" id="engine3dLaunch" style="display:none"><div><strong>Inline-six mechanical diagnostics — 3D model</strong><p>Follow the 720° cycle, select a cylinder and see how a controlled mechanical fault changes the event.</p></div><a href="./engine-3d.html">Open 3D engine model →</a></section>
@@ -494,7 +554,7 @@
 <nav class="tabs"><button class="tab active" data-filter="all">All</button><button class="tab" data-filter="circuits">Circuit basics</button><button class="tab" data-filter="meter">Meter skills</button><button class="tab" data-filter="testing">Testing tips</button></nav>
 <div class="layout"><aside class="list" id="lessonList"></aside><main class="panel" id="lessonPanel" aria-live="polite"></main></div>
 
-<section class="bench" aria-labelledby="benchTitle">
+<section class="bench" id="learningBench" aria-labelledby="benchTitle">
  <div class="eyebrow">Interactive training bench • simulated only</div>
  <h2 id="benchTitle">Build a fault. Test the circuit.</h2>
  <p>Choose a fault and switch condition. Select RED or BLACK, then click any labeled test point. The colored leads follow your probe placements and the virtual meter updates. All values are illustrative training examples—not vehicle specifications.</p>
@@ -512,6 +572,7 @@
    <select id="batteryIsolation"><option value="connected">Connected</option><option value="isolated">Disconnected — circuit isolated</option></select>
   </label>
  </div>
+ <div class="bench-actions"><button type="button" id="selectRed" class="active">Place RED probe</button><button type="button" id="selectBlack">Place BLACK probe</button><button type="button" id="resetProbes">Reset probe positions</button><span id="activeProbeHint" class="note" aria-live="polite">RED lead selected — click a test point.</span></div>
  <div class="circuit-board">
   <div class="board-layout">
   <svg viewBox="0 0 760 370" role="img" aria-label="Interactive simplified 12 volt battery, fuse, switch, lamp and ground circuit. Select circular test points to place meter probes.">
@@ -543,16 +604,16 @@
     <circle class="probe-point" data-point="ground" cx="585" cy="275" r="10"/><text class="sub-label" x="665" y="279">H • GROUND</text>
     <circle class="probe-point" data-point="negative" cx="115" cy="275" r="10"/><text class="sub-label" x="115" y="305">I • BATTERY −</text>
    </g>
-   <text id="lampState" x="585" y="355" fill="#a2afbc" font-size="12" text-anchor="middle">LAMP OFF</text>
+   <g aria-hidden="true"><text class="mobile-point-letter" x="115" y="100">A</text><text class="mobile-point-letter" x="190" y="100">B</text><text class="mobile-point-letter" x="260" y="100">C</text><text class="mobile-point-letter" x="330" y="100">D</text><text class="mobile-point-letter" x="405" y="100">E</text><text class="mobile-point-letter" x="525" y="100">F</text><text class="mobile-point-letter" x="670" y="211">G</text><text class="mobile-point-letter" x="670" y="279">H</text><text class="mobile-point-letter" x="115" y="330">I</text></g><text id="lampState" x="585" y="355" fill="#a2afbc" font-size="12" text-anchor="middle">LAMP OFF</text>
   </svg>
   <div class="meter-console" aria-live="polite">
   <div class="virtual-meter"><small>VIRTUAL METER</small><strong id="benchReading">12.6 V</strong><small id="benchMeterMode">DC VOLTS</small></div>
  </div>
   </div>
-  <div class="explain" id="benchExplain">Healthy example: select two test points to measure the potential difference between them.</div>
+  <div class="mobile-probe-points" role="group" aria-label="Choose a test point for the selected probe"><button type="button" data-bench-point="battery" aria-pressed="false"><b>A</b>Battery +</button><button type="button" data-bench-point="fuseIn" aria-pressed="false"><b>B</b>Fuse in</button><button type="button" data-bench-point="fuseOut" aria-pressed="false"><b>C</b>Fuse out</button><button type="button" data-bench-point="switchIn" aria-pressed="false"><b>D</b>Switch in</button><button type="button" data-bench-point="switch" aria-pressed="false"><b>E</b>Switch out</button><button type="button" data-bench-point="load" aria-pressed="false"><b>F</b>Load in</button><button type="button" data-bench-point="loadOut" aria-pressed="false"><b>G</b>Load out</button><button type="button" data-bench-point="ground" aria-pressed="false"><b>H</b>Ground</button><button type="button" data-bench-point="negative" aria-pressed="false"><b>I</b>Battery −</button></div><div class="explain" id="benchExplain">Healthy example: select two test points to measure the potential difference between them.</div>
   <div class="bench-legend"><span><i class="dot"></i> Normal path</span><span><i class="dot amber"></i> Fault area</span><span><i class="dot red"></i> Red probe</span><span><i class="dot blue"></i> Black probe</span></div>
  </div>
- <div class="bench-actions"><button type="button" id="selectRed" class="active">Place RED probe</button><button type="button" id="selectBlack">Place BLACK probe</button><button type="button" id="resetProbes">Reset probe positions</button><span id="activeProbeHint" class="note" aria-live="polite">RED lead selected — click a test point.</span></div>
+ 
  <div class="bench-status" id="benchStatus">Training task: introduce a fault, then use the meter to find which section is affected.</div>
  <p class="note">Safety and scope: this is a simplified low-voltage teaching model. The short-to-ground option represents a protective fuse opening in the simulation; it does not model real fault energy. Never use simulated values as pass/fail limits or apply this diagram to a vehicle without its wiring diagram and OEM procedure. Resistance/continuity modes require battery negative to be disconnected in this simulation; the switch may remain closed once the circuit is isolated.</p>
 </section>
@@ -584,7 +645,15 @@ function drawProbeLeads(){
  document.getElementById("blackTip").setAttribute("cx",bx);document.getElementById("blackTip").setAttribute("cy",by);
  document.getElementById("redTag").setAttribute("x",Math.min(675,rx+13));document.getElementById("redTag").setAttribute("y",ry-12);
  document.getElementById("blackTag").setAttribute("x",Math.min(675,bx+13));document.getElementById("blackTag").setAttribute("y",by+20);
- document.getElementById("activeProbeHint").textContent=(activeProbe==="red"?"RED":"BLACK")+" lead selected — click a test point.";
+ document.getElementById("activeProbeHint").textContent=(activeProbe==="red"?"RED":"BLACK")+" lead selected — choose a test point.";
+ document.querySelectorAll("[data-bench-point]").forEach(button=>{
+  const point=button.dataset.benchPoint;
+  button.dataset.red=String(point===probeRed);
+  button.dataset.black=String(point===probeBlack);
+  button.setAttribute("aria-pressed",String(point===(activeProbe==="red"?probeRed:probeBlack)));
+ });
+ document.getElementById("selectRed").setAttribute("aria-pressed",String(activeProbe==="red"));
+ document.getElementById("selectBlack").setAttribute("aria-pressed",String(activeProbe==="black"));
 }
 function benchModel(){
  const fault=benchFault.value,on=benchSwitch.value==="on",mode=benchMode.value,batteryIsolated=batteryIsolation.value==="isolated";
@@ -703,8 +772,10 @@ function benchModel(){
  };
  status.textContent=faultText[fault];
 }
-document.querySelectorAll(".probe-point").forEach(point=>point.addEventListener("click",()=>{if(activeProbe==="red")probeRed=point.dataset.point;else probeBlack=point.dataset.point;benchModel()}));
-document.getElementById("selectRed").addEventListener("click",()=>{activeProbe="red";document.getElementById("selectRed").classList.add("active");document.getElementById("selectBlack").classList.remove("active")});
+function placeBenchProbe(point){if(activeProbe==="red")probeRed=point;else probeBlack=point;benchModel()}
+document.querySelectorAll(".probe-point").forEach(point=>point.addEventListener("click",()=>placeBenchProbe(point.dataset.point)));
+document.querySelectorAll("[data-bench-point]").forEach(button=>button.addEventListener("click",()=>placeBenchProbe(button.dataset.benchPoint)));
+document.getElementById("selectRed").addEventListener("click",()=>{activeProbe="red";document.getElementById("selectRed").classList.add("active");document.getElementById("selectBlack").classList.remove("active");drawProbeLeads()});
 document.getElementById("selectBlack").addEventListener("click",()=>{activeProbe="black";document.getElementById("selectBlack").classList.add("active");document.getElementById("selectRed").classList.remove("active");drawProbeLeads()});
 document.getElementById("resetProbes").addEventListener("click",()=>{probeRed="battery";probeBlack="negative";benchModel()});
 [benchFault,benchSwitch,benchMode,batteryIsolation].forEach(el=>el.addEventListener("change",benchModel));
