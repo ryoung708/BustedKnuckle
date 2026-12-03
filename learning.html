@@ -551,7 +551,7 @@
 .bench-workspace .circuit-board svg{display:block}
 }
 @media(max-height:440px) and (max-width:720px){.bench-workspace .bench-meter{position:static}}
-</style></head><body><div class="wrap">
+</style><link rel="stylesheet" href="./css/mobile-workspace.css"></head><body><div class="wrap">
 <header class="top ik-forged-header"><div class="ik-flagship-brand"><img class="ik-flagship-emblem" src="./assets/learning-emblem.svg" alt="" width="48" height="48"><div class="brand">IRON<span>KNUCKLE</span> / LEARNING</div></div><nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav></header>
 <section class="hero"><div class="eyebrow">Technician learning • visual first</div><h1 id="learningHeroTitle">See the circuit.<br>Understand the test.</h1><p id="learningHeroIntro">Learn. Diagnose. Repair. Choose a topic, study the diagram and practice the test before applying it in the bay.</p></section>
 <section class="learning-path" aria-label="IronKnuckle lesson method"><div class="path-step"><b>01 Understand</b><span>How the selected system works</span></div><div class="path-step"><b>02 Set up</b><span>Tools, safety and test conditions</span></div><div class="path-step"><b>03 Test</b><span>Where and how to measure</span></div><div class="path-step"><b>04 Interpret</b><span>What the evidence supports</span></div><div class="path-step"><b>05 Verify</b><span>Confirm the fault and repair</span></div></section>
@@ -573,7 +573,7 @@
 <section class="module-explorer" id="moduleExplorer" hidden aria-live="polite">
  <div class="module-heading"><div><div class="eyebrow" id="moduleEyebrow">Interactive system map</div><h2 id="moduleTitle">Explore the system</h2><p id="moduleIntro"></p></div></div>
  <div class="component-list" id="componentList" aria-label="System components"></div>
- <div class="module-grid"><div class="system-diagram"><div id="systemDiagram"></div><p class="diagram-caption" id="diagramCaption"></p></div><aside class="component-panel" id="componentPanel"><div class="component-kicker">Component overview</div><h3>Select a component</h3><p>Choose any highlighted component to explore it.</p></aside></div>
+ <button type="button" class="ik-expand-trigger" data-ik-expand="learningSystemSurface" aria-controls="learningSystemSurface" aria-expanded="false">Expand system diagram ↗</button><div class="module-grid"><div class="system-diagram" id="learningSystemSurface"><div id="systemDiagram"></div><p class="diagram-caption" id="diagramCaption"></p></div><aside class="component-panel" id="componentPanel"><div class="component-kicker">Component overview</div><h3>Select a component</h3><p>Choose any highlighted component to explore it.</p></aside></div>
 </section>
 <section class="summary-view" id="summaryView" hidden>
  <div class="eyebrow">The bay-side reference</div><h2 style="margin:6px 0;font-size:24px">Understand the system. Then prove the fault with the correct test.</h2>
@@ -605,7 +605,7 @@
    <select id="batteryIsolation"><option value="connected">Connected</option><option value="isolated">Disconnected — circuit isolated</option></select>
   </label>
  </div>
- <div class="bench-workspace">
+ <button type="button" class="ik-expand-trigger" data-ik-expand="learningBenchSurface" aria-controls="learningBenchSurface" aria-expanded="false">Expand test bench ↗</button><div class="bench-workspace" id="learningBenchSurface">
  <div class="meter-console bench-meter" aria-live="polite" aria-atomic="true"><div class="virtual-meter"><small>VIRTUAL METER</small><strong id="benchReading">12.6 V</strong><small id="benchMeterMode">DC VOLTS</small><div class="meter-probe-summary"><span id="benchRedPosition">Red: A</span><span id="benchBlackPosition">Black: I</span></div><p id="benchSafetyHint" hidden>Disconnect battery negative before Ω / continuity testing.</p></div></div>
  <div class="bench-actions"><button type="button" id="selectRed" class="active">Red probe</button><button type="button" id="selectBlack">Black probe</button><button type="button" id="resetProbes">Reset probes</button><span id="activeProbeHint" class="note" aria-live="polite">RED lead selected — click a test point.</span></div>
  <div class="circuit-board">
@@ -664,7 +664,7 @@ const lessons=[
 ];
 const requestedLesson=new URLSearchParams(location.search).get("lesson");
 let active=lessons.some(x=>x.id===requestedLesson)?requestedLesson:"basic",filter="all";const list=document.getElementById("lessonList"),panel=document.getElementById("lessonPanel");
-function render(){list.innerHTML="";lessons.filter(x=>filter==="all"||x.cat===filter).forEach(x=>{const b=document.createElement("button");b.className="choice"+(x.id===active?" active":"");b.innerHTML="<b>"+x.title+"</b><small>"+x.desc+"</small>";b.onclick=()=>{active=x.id;render()};list.appendChild(b)});const l=lessons.find(x=>x.id===active);panel.innerHTML='<div class="eyebrow">'+l.cat.toUpperCase()+'</div><h2>'+l.title+'</h2><p class="intro">'+l.intro+'</p><div class="diagram">'+l.svg+'<p class="note">Simplified educational illustration. Use the correct vehicle wiring diagram and OEM procedure for actual testing.</p></div><div class="facts">'+l.facts.map(x=>'<div class="fact"><b>'+x[0]+'</b><p>'+x[1]+'</p></div>').join("")+'</div><div class="tip '+(l.cat==="meter"||l.cat==="testing"?"warn":"")+'">'+l.tip+'</div><section class="quiz"><h3>'+l.q+'</h3><div class="answers">'+l.a.map((x,i)=>'<button data-a="'+i+'">'+x+'</button>').join("")+'</div><div class="feedback" id="feedback">Quick check: choose an answer.</div></section>';panel.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const ok=Number(b.dataset.a)===l.correct;const f=document.getElementById("feedback");f.textContent=(ok?"Correct. ":"Not quite. ")+l.why;f.style.color=ok?"#70c69a":"#ffb34d"})}
+function render(){list.innerHTML="";lessons.filter(x=>filter==="all"||x.cat===filter).forEach(x=>{const b=document.createElement("button");b.className="choice"+(x.id===active?" active":"");b.innerHTML="<b>"+x.title+"</b><small>"+x.desc+"</small>";b.onclick=()=>{active=x.id;render()};list.appendChild(b)});const l=lessons.find(x=>x.id===active);panel.innerHTML='<div class="eyebrow">'+l.cat.toUpperCase()+'</div><h2>'+l.title+'</h2><p class="intro">'+l.intro+'</p><button type="button" class="ik-expand-trigger" data-ik-expand="learningLessonDiagram" aria-controls="learningLessonDiagram" aria-expanded="false">Expand circuit diagram ↗</button><div class="diagram" id="learningLessonDiagram">'+l.svg+'<p class="note">Simplified educational illustration. Use the correct vehicle wiring diagram and OEM procedure for actual testing.</p></div><details class="ik-learning-details" '+(matchMedia("(min-width:721px)").matches?"open":"")+'><summary>How it works · lesson details</summary><div class="facts">'+l.facts.map(x=>'<div class="fact"><b>'+x[0]+'</b><p>'+x[1]+'</p></div>').join("")+'</div></details><div class="tip '+(l.cat==="meter"||l.cat==="testing"?"warn":"")+'">'+l.tip+'</div><section class="quiz"><h3>'+l.q+'</h3><div class="answers">'+l.a.map((x,i)=>'<button data-a="'+i+'">'+x+'</button>').join("")+'</div><div class="feedback" id="feedback">Quick check: choose an answer.</div></section>';panel.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const ok=Number(b.dataset.a)===l.correct;const f=document.getElementById("feedback");f.textContent=(ok?"Correct. ":"Not quite. ")+l.why;f.style.color=ok?"#70c69a":"#ffb34d"})}
 
 const benchFault=document.getElementById("benchFault"),benchSwitch=document.getElementById("benchSwitch"),benchMode=document.getElementById("benchMode"),batteryIsolation=document.getElementById("batteryIsolation");
 let activeProbe="red",probeRed="battery",probeBlack="negative";
@@ -1703,4 +1703,4 @@ window.initIronKnuckleDifferential3D=initDifferential3D;
 const observer=new MutationObserver(()=>{if($("diff3dStage")&&!$("diff3dStage").dataset.ready)initDifferential3D();});observer.observe(document.body,{childList:true,subtree:true});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if($("diff3dStage"))initDifferential3D();});else if($("diff3dStage"))initDifferential3D();
 })();
-</script></body></html>
+</script><script src="./js/expanded-training-view.js" defer></script></body></html>
