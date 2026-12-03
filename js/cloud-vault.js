@@ -1,3 +1,4 @@
+import {dccRecordIssue} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
 import { createCaseRecord } from "./case-schema.js";
@@ -152,8 +153,10 @@ function renderCloudCases() {
 }
 async function syncLocalCases() {
   if (!user) return;
-  const local = localCases();
-  if (!local.length) { status("No local cases found in this browser to sync.", "CONNECTED"); return; }
+  const all = localCases();
+  const local = Array.isArray(all)?all.filter(raw=>!dccRecordIssue(raw)):[];
+  const excluded = Array.isArray(all)?all.length-local.length:1;
+  if (!local.length) { status(excluded?"Stored records need review before syncing; local copies are unchanged.":"No local cases found in this browser to sync.", excluded?"PARTIAL":"CONNECTED"); return; }
   const map = caseMap();
   let saved = 0, failed = 0;
   status("Uploading " + local.length + " older local case(s)…", "SYNCING");
@@ -185,7 +188,7 @@ async function syncLocalCases() {
   }
   saveCaseMap(map);
   await loadCloudCases();
-  status(saved + " older case(s) uploaded" + (failed ? "; " + failed + " failed." : ".") + " Local copies were kept.", failed ? "PARTIAL" : "CONNECTED");
+  status(saved + " older case(s) uploaded" + (failed ? "; " + failed + " failed." : ".") + (excluded?" "+excluded+" record(s) excluded for review.":"") + " Local copies were kept.", failed||excluded ? "PARTIAL" : "CONNECTED");
 }
 
 function cloudStatus(raw) {

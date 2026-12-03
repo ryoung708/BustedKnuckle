@@ -986,6 +986,25 @@ try{
    assert.equal(await damaged.getByRole("link",{name:"Open workspace"}).count(),0);
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records);
    assert.deepEqual(recoveryErrors,[],"Recovery pages must render without errors");
+
+   // DCC must preserve held records even when a valid backup is imported.
+   const dccRecords=[{id:"valid-dcc",workflowId:"crank_no_start",workflowVersion:2,vehicle:{make:"Mack"},entries:{},complaint:"Stored DCC case",status:"in-progress",currentStep:0},{id:"unsupported-dcc",workflowId:"unknown",vehicle:{},entries:{}},{id:"broken-dcc",workflowId:"crank_no_start",vehicle:{},entries:{bad:null}},null];
+   await recovery.evaluate(records=>localStorage.setItem("ironknuckle.sessions.v1",JSON.stringify(records)),dccRecords);
+   await recovery.goto(origin+"/diagnostics.html");
+   await recovery.locator(".library-panel > summary").click();
+   await recovery.locator("#dccLocalCaseWarning").waitFor({state:"visible"});
+   assert.match(await recovery.locator("#dccLocalCaseWarning").innerText(),/3 stored record/);
+   assert.equal(await recovery.locator("#history .case-card").count(),1);
+   assert.match(await recovery.locator("#history").innerText(),/Stored DCC case/);
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1"))),dccRecords);
+   recovery.on("dialog",dialog=>dialog.accept());
+   const imported={...dccRecords[0],id:"imported-dcc",complaint:"Imported valid DCC case"};
+   await recovery.locator("#importFile").setInputFiles({name:"fixture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({sessions:[imported]}))});
+   await recovery.waitForFunction(()=>document.querySelectorAll("#history .case-card").length===2);
+   const retained=await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")));
+   assert.deepEqual(retained,[dccRecords[0],imported,...dccRecords.slice(1)]);
+   assert.deepEqual(recoveryErrors,[],"DCC must remain usable with held records");
+
    await recoveryContext.close();
 
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
