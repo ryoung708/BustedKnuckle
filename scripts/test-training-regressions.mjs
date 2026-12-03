@@ -473,6 +473,8 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 {
  const win={};new Function("window",await readFile(new URL("../js/academy-live-data.js",import.meta.url),"utf8"))(win);const lab=win.IronKnuckleLiveData;
  assert.equal(lab.families.length,4);assert.equal(lab.get("unknown",0),null);
+ for(const id of ["fuel","boost","dpf","sensor"])assert.equal(lab.initialFamily("?system="+id),id);
+ assert.equal(lab.initialFamily("?system=unknown"),"fuel");assert.equal(lab.initialFamily(""),"fuel");
  for(const family of lab.families){assert.equal(family.cases.length,2);assert.deepEqual(family.cases[0].actual,family.cases[1].actual);assert.notEqual(family.cases[0].correct,family.cases[1].correct);
  for(let i=0;i<2;i++){const run=lab.session(family.id,i);assert.equal(run.verify(),false);assert.equal(run.observe(0),false);assert.equal(run.answer(run.scenario.correct),false);while(!run.captured)run.step();assert.equal(run.ready,false);assert.equal(run.observe(0),true);assert.equal(run.observe(0),true);assert.equal(run.ready,false);assert.equal(run.observe(1),true);assert.equal(run.ready,true);assert.equal(run.answer((run.scenario.correct+1)%3),false);assert.equal(run.verify(),false);assert.equal(run.answer(run.scenario.correct),true);assert.equal(run.verify(),true);assert.equal(run.verify(),false);assert.equal(run.verified,true);}}
 }
