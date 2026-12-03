@@ -18,7 +18,7 @@
 <section class="hero"><div class="eyebrow">Shop-floor mechanical fundamentals</div><h1>Inline-Six Mechanical Diagnostics</h1><p>Start with the mechanical event. Select a cylinder, follow its 720° cycle, introduce a controlled fault and inspect what changes. This simplified training model is built to teach diagnostic thinking—not represent a specific OEM engine.</p></section>
 <div class="layout">
 <section class="viewer"><div class="viewer-head"><b>CRANKSHAFT &amp; VALVETRAIN / INLINE-SIX</b><span>Drag to orbit · scroll or pinch to zoom</span></div><div id="stage"><div class="stage-hint">CRANKSHAFT • CONNECTING RODS • PISTONS • CAMSHAFT • VALVES</div></div>
-<div class="toolbar"><button class="tool primary" id="playBtn">Ⅱ Pause</button><button class="tool" id="stepBtn">Step 30°</button><button class="tool" id="resetBtn">Reset view</button><button class="tool active" id="cutawayBtn">Cutaway: ON</button><button class="tool active" id="labelsBtn">Labels: ON</button><button class="tool" id="explodeBtn">Exploded view: OFF</button></div>
+<div class="toolbar"><button class="tool primary" id="playBtn">Ⅱ Pause</button><button class="tool" id="stepBtn">Step 30°</button><label class="tool" for="playbackRate">Playback <select id="playbackRate"><option value="0.01">1% · slow</option><option value="0.05" selected>5% · study</option><option value="0.25">25%</option><option value="1">Real time</option></select></label><button class="tool" id="resetBtn">Reset view</button><button class="tool" id="focusCylinder" type="button">Focus selected cylinder</button><button class="tool active" id="cutawayBtn">Cutaway: ON</button><button class="tool active" id="labelsBtn">Labels: ON</button><button class="tool" id="explodeBtn">Exploded view: OFF</button></div>
 <div class="legend"><span><i class="dot"></i>Normal operation</span><span><i class="dot red"></i>Faulted component</span><span><i class="dot blue"></i>Air / intake</span><span><i class="dot amber"></i>Combustion / exhaust</span></div></section>
 <aside class="panel">
 <h2>Operating conditions</h2><p class="panel-intro">Use the crank angle to follow the four-stroke sequence. The crankshaft completes 720° per cycle; the camshaft turns at half crankshaft speed. Timing shown is simplified for instruction.</p>
@@ -42,10 +42,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.m
 const stage=document.getElementById('stage');
 const scene=new THREE.Scene();scene.background=null;
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(9,7.2,12);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc7d8e5,0x1b2228,2.1));
 const key=new THREE.DirectionalLight(0xffe0b8,3.1);key.position.set(5,10,8);key.castShadow=true;scene.add(key);
 const rim=new THREE.DirectionalLight(0x69b7e8,1.6);rim.position.set(-8,3,-7);scene.add(rim);
+const fill=new THREE.DirectionalLight(0xdce9f2,1.4);fill.position.set(-5,4,9);scene.add(fill);
 const root=new THREE.Group();scene.add(root);
 const mat=(color,metalness=.45,roughness=.38,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,depthWrite:!transparent});
 const iron=mat(0x566574,.82,.3),dark=mat(0x26333e,.72,.34),steel=mat(0xb9c6ce,.9,.22),aluminum=mat(0x8b9aa5,.8,.28),amber=mat(0xff9f1c,.48,.3),blue=mat(0x3696cf,.35,.3),rubber=mat(0x171d22,.15,.75),glass=mat(0x607d8c,.35,.3,true,.19),red=mat(0xff4545,.35,.25);
@@ -70,12 +71,16 @@ const camGroup=new THREE.Group();root.add(camGroup);camGroup.position.y=2.35;con
 const crankLabel=tag('CRANKSHAFT',new THREE.Vector3(0,-1.75,1.5)),camLabel=tag('CAMSHAFT',new THREE.Vector3(0,2.65,-.7));
 for(let i=0;i<6;i++){
  const x=cylX(i),tdc=[0,120,240,240,120,0][i];
- const liner=cylinder(.53,.53,1.8,dark);liner.position.set(x,.58,0);
+ const liner=mesh(new THREE.CylinderGeometry(.53,.53,1.8,40,1,true,Math.PI/2,Math.PI),dark);liner.position.set(x,.58,0);
  const pistonGroup=new THREE.Group();root.add(pistonGroup);
- const piston=cylinder(.48,.48,.27,steel,pistonGroup,40);piston.position.set(0,0,0);pistonGroup.position.set(x,.1,0);
+ const piston=cylinder(.48,.48,.27,steel,pistonGroup,40);piston.position.set(0,0,0);
+ // Illustrative ring pack and crown detail; not an OEM piston design.
+ for(const y of [.095,.045,-.045]){const ring=mesh(new THREE.TorusGeometry(.478,.012,8,48),dark,pistonGroup);ring.rotation.x=Math.PI/2;ring.position.y=y;}
+ const crownRim=mesh(new THREE.TorusGeometry(.32,.018,10,48),aluminum,pistonGroup);crownRim.rotation.x=Math.PI/2;crownRim.position.y=.136;pistonGroup.position.set(x,.1,0);
  const pin=mesh(new THREE.SphereGeometry(.12,16,12),amber,pistonGroup);pin.position.set(0,-.12,0);
  const rod=new THREE.Group();root.add(rod);rod.position.set(x,-1.1,0);
  const rodShaft=box(.16,.9,.2,aluminum,rod);rodShaft.position.y=.48;
+ const rodWeb=box(.085,.76,.215,dark,rod);rodWeb.position.y=.48;
  const rodCap=cylinder(.24,.24,.22,steel,rod,24);rodCap.rotation.x=Math.PI/2;rodCap.position.y=0;
  const crankThrow=new THREE.Group();crankGroup.add(crankThrow);crankThrow.position.set(x,0,0);
  const journal=cylinder(.17,.17,.85,amber,crankThrow,24);journal.rotation.z=Math.PI/2;journal.position.y=.48;const cheekA=box(.18,.62,.25,steel,crankThrow);cheekA.position.set(-.43,.24,0);const cheekB=box(.18,.62,.25,steel,crankThrow);cheekB.position.set(.43,.24,0);
@@ -83,8 +88,11 @@ for(let i=0;i<6;i++){
  const valves=[];
  for(let v=0;v<2;v++){const z=v===0?.45:-.45;const stem=cylinder(.045,.045,.48,steel,valveGroup,12);stem.position.set(x,1.95,z);const face=cylinder(.16,.16,.08,amber,valveGroup,24);face.position.set(x,1.69,z);valves.push({stem,face,base:1.95,z,v});}
  const injector=cylinder(.11,.11,.38,amber);injector.position.set(x,2.05,0);
- const burn=mesh(new THREE.SphereGeometry(.28,20,16),amber);burn.position.set(x,1.15,0);burn.material=mat(0xff8a19,.15,.25,true,.65);burn.visible=false;
- const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valves,injector,burn,liner,phaseName:'Power',fault:'none'};
+ const burn=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xff9a26,transparent:true,opacity:.7,depthWrite:false}));burn.castShadow=false;burn.receiveShadow=false;burn.visible=false;
+ const flameCore=mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.9,depthWrite:false}),burn);flameCore.scale.setScalar(.55);
+ const spray=new THREE.Group();root.add(spray);spray.position.set(x,1.64,0);spray.visible=false;
+ for(let j=0;j<6;j++){const a=j*Math.PI/3;const jet=rodBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(.22*Math.cos(a),-.30,.22*Math.sin(a)),.012,new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:.8}),spray);jet.castShadow=false;jet.receiveShadow=false;}
+ const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valves,injector,burn,spray,liner,phaseName:'Power',fault:'none'};
  cylinders.push(cylinderObj);
  const label=tag('CYL '+(i+1),new THREE.Vector3(x,2.6,.65));
  const hit=mesh(new THREE.SphereGeometry(.62,16,12),new THREE.MeshBasicMaterial({color:0xff9f1c,transparent:true,opacity:0,depthWrite:false}),root,'Cylinder '+(i+1));hit.position.set(x,.85,.65);hit.userData.cylinder=i+1;selectables.push({mesh:hit,title:'Cylinder '+(i+1),desc:'Select this cylinder to inspect its four-stroke events and run a fault simulation.'});
@@ -108,7 +116,9 @@ function updateModel(){
  cylinders.forEach(c=>{
   const p=cycleState(c,angle);c.phaseName=p.phase;
   const theta=THREE.MathUtils.degToRad(angle-c.tdc);
-  const stroke= Math.cos(theta)*.48;
+  const radius=.48,rodLength=1.1;
+  const lateral=radius*Math.sin(theta);
+  const stroke=radius*Math.cos(theta)+Math.sqrt(rodLength*rodLength-lateral*lateral)-rodLength;
   c.pistonGroup.position.y=.05+stroke;
   const crankPoint=new THREE.Vector3(c.x,-1.1+Math.cos(theta)*.48,Math.sin(theta)*.48);
   const pistonPin=new THREE.Vector3(c.x,.0+stroke,0);
@@ -118,11 +128,18 @@ function updateModel(){
   const intakeOpen=p.phase==='Intake'&&!(faulted&&fault==='intake');
   const exhaustOpen=p.phase==='Exhaust'&&!(faulted&&fault==='exhaust');
   c.valves.forEach((v,j)=>{const open=j===0?intakeOpen:exhaustOpen;const lift=open?.16:0;v.stem.position.y=v.base-lift;v.face.position.y=1.69-lift;});
-  c.burn.visible=p.phase==='Power'&&!(faulted&&(fault==='injector'||fault==='compression'||fault==='intake'));
-  c.burn.scale.setScalar(c.burn.visible?(.8+.35*Math.sin(p.progress*Math.PI)):0.001);
-  c.burn.material= faulted?red:amber;
+  // Illustrative injection window around firing TDC, not calibrated OEM timing.
+  c.spray.visible=cutaway&&(p.local>=710||p.local<15)&&!(faulted&&fault==='injector');
+  const combustionProgress=p.local/65;
+  c.burn.visible=cutaway&&p.phase==='Power'&&combustionProgress<1&&!(faulted&&(fault==='injector'||fault==='compression'||fault==='intake'));
+  const crown=c.pistonGroup.position.y+.135,roof=1.65;
+  const chamberHeight=Math.max(.01,roof-crown);
+  const spread=.12+.31*Math.sin(Math.PI*Math.min(1,combustionProgress));
+  c.burn.position.set(c.x,crown+chamberHeight*.5,0);
+  c.burn.scale.set(spread,Math.min(chamberHeight*.46,spread),spread);
+  c.burn.material.opacity=Math.max(0,.85*(1-combustionProgress));
  });
- turbine.rotation.x-=.015+(rpm/1800)*.08;
+ // Turbo motion is illustrative, not a modeled shaft-speed measurement.
  document.getElementById('angleValue').textContent=Math.round(angle)+'°';
  document.getElementById('phaseValue').textContent=cycleState(cylinders[selected-1],angle).phase;
  document.getElementById('rpmValue').textContent=String(rpm);
@@ -139,11 +156,12 @@ document.querySelectorAll('.fault-choice').forEach(b=>b.addEventListener('click'
 document.getElementById('rpm').addEventListener('input',e=>{rpm=Number(e.target.value);updateModel();});
 document.getElementById('playBtn').addEventListener('click',e=>{running=!running;e.currentTarget.textContent=running?'Ⅱ Pause':'▶ Play';});
 document.getElementById('stepBtn').addEventListener('click',()=>{running=false;document.getElementById('playBtn').textContent='▶ Play';angle=(angle+30)%720;updateModel();});
-document.getElementById('resetBtn').addEventListener('click',()=>{camera.position.set(9,7.2,12);target.set(0,.2,0);angle=0;updateModel();});
-document.getElementById('cutawayBtn').addEventListener('click',e=>{cutaway=!cutaway;e.currentTarget.classList.toggle('active',cutaway);e.currentTarget.textContent='Cutaway: '+(cutaway?'ON':'OFF');block.material= cutaway?glass:iron;head.visible=!cutaway;rockerCover.visible=!cutaway;});
+document.getElementById('resetBtn').addEventListener('click',()=>{yaw=.65;pitch=.48;distance=15;target.set(0,.2,0);cameraUpdate();angle=0;updateModel();});
+document.getElementById('cutawayBtn').addEventListener('click',e=>{cutaway=!cutaway;e.currentTarget.classList.toggle('active',cutaway);e.currentTarget.textContent='Cutaway: '+(cutaway?'ON':'OFF');block.material= cutaway?glass:iron;head.visible=!cutaway;rockerCover.visible=!cutaway;updateModel();});
 document.getElementById('labelsBtn').addEventListener('click',e=>{labels=!labels;e.currentTarget.classList.toggle('active',labels);e.currentTarget.textContent='Labels: '+(labels?'ON':'OFF');});
 document.getElementById('explodeBtn').addEventListener('click',e=>{exploded=!exploded;e.currentTarget.classList.toggle('active',exploded);e.currentTarget.textContent='Exploded view: '+(exploded?'ON':'OFF');head.position.y=exploded?2.45:1.55;rockerCover.position.y=exploded?2.95:2.08;});
 let target=new THREE.Vector3(0,.2,0),dragging=false,lastX=0,lastY=0,yaw=.65,pitch=.48,distance=15;
+document.getElementById('focusCylinder').addEventListener('click',()=>{target.set(cylinders[selected-1].x,.85,0);yaw=0;pitch=.12;distance=7;cameraUpdate();});
 function cameraUpdate(){pitch=THREE.MathUtils.clamp(pitch,-.05,1.35);camera.position.set(target.x+distance*Math.sin(yaw)*Math.cos(pitch),target.y+distance*Math.sin(pitch),target.z+distance*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(target);}
 stage.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;stage.setPointerCapture(e.pointerId);});
 stage.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.008;pitch+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY;cameraUpdate();});
@@ -152,5 +170,8 @@ stage.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.c
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 stage.addEventListener('click',e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(selectables.map(s=>s.mesh),false);if(hits.length){const item=selectables.find(s=>s.mesh===hits[0].object);if(item){partInfo.innerHTML='<b>'+item.title+'</b><p>'+item.desc+'</p>';if(item.mesh.userData.cylinder)selectCylinder(item.mesh.userData.cylinder);}}});
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(stage);resize();cameraUpdate();
-let previous=performance.now();function animate(now){const dt=Math.min((now-previous)/1000,.05);previous=now;if(running){angle=(angle+rpm*6*dt)%720;updateModel();}renderer.render(scene,camera);labelTargets.forEach(t=>{const p=t.pos.clone().project(camera);const x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*stage.clientHeight;t.el.style.left=x+'px';t.el.style.top=y+'px';t.el.style.display=labels&&p.z<1?'block':'none';});requestAnimationFrame(animate);}updateModel();requestAnimationFrame(animate);
+let playbackRate=.05;
+const speedControl=document.getElementById('playbackRate');
+speedControl.addEventListener('change',()=>{playbackRate=Number(speedControl.value);});
+let previous=performance.now();function animate(now){const dt=Math.min((now-previous)/1000,.05);previous=now;if(document.hidden){requestAnimationFrame(animate);return;}if(running){angle=(angle+rpm*6*dt*playbackRate)%720;turbine.rotation.x-=(.9+(rpm/1800)*4.8)*dt*playbackRate;updateModel();}renderer.render(scene,camera);labelTargets.forEach(t=>{const p=t.pos.clone().project(camera);const x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*stage.clientHeight;t.el.style.left=x+'px';t.el.style.top=y+'px';t.el.style.display=labels&&p.z<1?'block':'none';});requestAnimationFrame(animate);}updateModel();requestAnimationFrame(animate);
 </script></body></html>
