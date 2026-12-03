@@ -167,3 +167,15 @@ body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:
 .academy-observation-state{display:block;font-size:10px;color:#aab6c2;margin:4px 0}
 .academy-observation-state.recorded{color:#91d8b1}
 @media(max-width:360px){.academy-demo-readings{grid-template-columns:1fr}.academy-demo-readings>div{display:flex;align-items:center;justify-content:space-between;gap:8px}}
+
+/* Visual-first instruction system: no unnecessary steps or hidden safety conditions. */
+.academy-visual-guide{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;padding:0}
+.academy-visual-guide li{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;background:#101b17;border:1px solid #405e4e;border-radius:8px;color:#e7efea;font-size:13px;line-height:1.35;font-weight:650;text-align:left}
+.academy-visual-guide li svg{width:24px!important;height:24px!important;max-width:24px!important;flex:0 0 24px;margin:0!important;border:0!important;background:none!important;color:#91d8b1}
+.academy-visual-guide li span{min-width:0;overflow-wrap:anywhere}
+.academy-visual-guide li small{display:block;color:#91d8b1;font-size:10px;font-weight:800;letter-spacing:.08em;margin-bottom:2px}
+.academy-component-details{margin:10px 0}
+.academy-component-details summary{font-weight:700;cursor:pointer;color:#a8d8bc;min-height:44px;padding:10px 0;box-sizing:border-box;line-height:1.4}
+.academy-component-details summary:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+.academy-scope-note{font-size:12px!important;color:#aab6c2!important;line-height:1.4}
+@media(max-width:600px){.academy-visual-guide{grid-template-columns:1fr;gap:5px;margin:9px 0}.academy-visual-guide li{padding:8px 10px;gap:9px;min-height:40px}.academy-visual-guide li span{display:flex;gap:8px;align-items:baseline}.academy-visual-guide li small{margin:0;flex:none}.academy-visual-guide li svg{width:20px!important;height:20px!important;flex-basis:20px}}

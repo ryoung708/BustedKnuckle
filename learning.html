@@ -568,7 +568,8 @@
 
 
 <section class="module-explorer" id="moduleExplorer" hidden aria-live="polite">
- <div class="module-heading"><div><div class="eyebrow" id="moduleEyebrow">Interactive system map</div><h2 id="moduleTitle">Explore the system</h2><p id="moduleIntro"></p></div></div>
+ <div class="module-heading"><div><div class="eyebrow" id="moduleEyebrow">Interactive system map</div><h2 id="moduleTitle">Explore the system</h2><details class="academy-component-details"><summary>About this system</summary><p id="moduleIntro"></p></details></div></div>
+ <div id="academySystemGuide"></div>
  <div class="component-list" id="componentList" aria-label="System components"></div>
  <button type="button" class="ik-expand-trigger" data-ik-expand="learningSystemSurface" aria-controls="learningSystemSurface" aria-expanded="false">Expand system diagram ↗</button><div class="module-grid"><div class="system-diagram" id="learningSystemSurface"><div id="systemDiagram"></div><p class="diagram-caption" id="diagramCaption"></p></div><aside class="component-panel" id="componentPanel"><div class="component-kicker">Component overview</div><h3>Select a component</h3><p>Choose any highlighted component to explore it.</p></aside></div>
 </section>
@@ -587,7 +588,7 @@
 <section class="bench" id="learningBench" aria-labelledby="benchTitle">
  <div class="eyebrow">Interactive training bench • simulated only</div>
  <h2 id="benchTitle">Build a fault. Test the circuit.</h2>
- <p>Choose a fault. Select a probe, then a test point. Watch the meter and circuit respond. Simulated values are not vehicle specifications.</p>
+ <ol class="academy-visual-guide" aria-label="Quick instructions"><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span><small>01</small>Choose a simulated fault</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l4-7 4 14 4-7h2"/></svg><span><small>02</small>Select the meter mode and probes</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><small>03</small>Compare readings; isolate power before Ω</span></li></ol><p class="academy-scope-note">Simulated values are not vehicle specifications.</p>
  <div class="bench-controls">
   <label for="benchFault">Insert a fault
    <select id="benchFault"><option value="good">Healthy circuit</option><option value="open">Open feed wire</option><option value="resistive">High resistance at connection</option><option value="ground">Poor ground connection</option><option value="fuse">Open fuse</option><option value="lamp">Burnt-out lamp</option><option value="short">Short to ground (fuse opens)</option></select>

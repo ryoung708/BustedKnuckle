@@ -845,6 +845,8 @@ try{
    await title("#lessonSourceCurrent",/^4\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^2\.00 A$/);await page.locator("#lessonTopology").selectOption("series");await title("#lessonSourceCurrent",/^0\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^1\.00 A$/);
    await page.goto(origin+"/learning.html?lesson=drop");await page.locator("#lessonConnection").selectOption("3");await title("#lessonDropVoltage",/^4\.00 V$/);await page.locator("#lessonLoadToggle").click();await title("#lessonDropVoltage",/^0\.00 V$/);
    await page.goto(origin+"/learning.html?system=aftertreatment");await page.locator('#componentList [data-part="dpf"]').click();await title("#checkQuestion",/DPF primarily collect/);
+   assert.equal(await page.locator("#academySystemGuide li").count(),3);
+   const componentDetails=page.locator("#componentPanel .academy-component-details");assert.equal(await componentDetails.evaluate(el=>el.open),false);await componentDetails.locator("summary").click();assert.ok(await componentDetails.locator(".component-facts").isVisible());
    await page.goto(origin+"/learning.html");
    await page.locator(".ik-workshop-launch").click();
    await title("h1",/^Virtual Workshop$/);
@@ -971,9 +973,11 @@ try{
    await screen("learning-meter",".bench-meter");
    await page.goto(origin+"/learning.html?lesson=basic");
    const details=page.locator(".ik-learning-details");
-   assert.equal(await details.evaluate(el=>el.open),name!=="mobile");
+   assert.equal(await details.evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#academyLessonGuide li").count(),3);
+   assert.ok(await page.locator("#lessonPanel .tip").isVisible());
    await details.locator("summary").click();
-   assert.equal(await details.evaluate(el=>el.open),name==="mobile");
+   assert.equal(await details.evaluate(el=>el.open),true);
    const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
    await lessonExpand.click();
    assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
