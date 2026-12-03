@@ -18,7 +18,7 @@
 <section class="hero"><div class="eyebrow">Shop-floor mechanical fundamentals</div><h1>Inline-Six Mechanical Diagnostics</h1><p>Start with the mechanical event. Select a cylinder, follow its 720° cycle, introduce a controlled fault and inspect what changes. This simplified training model is built to teach diagnostic thinking—not represent a specific OEM engine.</p></section>
 <div class="layout">
 <section class="viewer"><div class="viewer-head"><b>CRANKSHAFT &amp; VALVETRAIN / INLINE-SIX</b><span>Drag to orbit · scroll or pinch to zoom</span></div><div id="stage"><div class="stage-hint">CRANKSHAFT • CONNECTING RODS • PISTONS • CAMSHAFT • VALVES</div></div>
-<div class="toolbar"><button class="tool primary" id="playBtn">Ⅱ Pause</button><button class="tool" id="stepBtn">Step 30°</button><label class="tool" for="playbackRate">Playback <select id="playbackRate"><option value="0.01">1% · slow</option><option value="0.05" selected>5% · study</option><option value="0.25">25%</option><option value="1">Real time</option></select></label><button class="tool" id="resetBtn">Reset view</button><button class="tool" id="focusCylinder" type="button">Focus selected cylinder</button><button class="tool active" id="cutawayBtn">Cutaway: ON</button><button class="tool active" id="labelsBtn">Labels: ON</button><button class="tool" id="explodeBtn">Exploded view: OFF</button></div>
+<div class="toolbar"><button class="tool primary" id="engineStart">Start engine</button><button class="tool" id="engineStop">Stop engine</button><span id="engineState" role="status">Stopped</span><button class="tool" id="playBtn">▶ Study playback</button><button class="tool" id="stepBtn">Step 30°</button><label class="tool" for="playbackRate">Playback <select id="playbackRate"><option value="0.01">1% · slow</option><option value="0.05" selected>5% · study</option><option value="0.25">25%</option><option value="1">Real time</option></select></label><button class="tool" id="resetBtn">Reset view</button><button class="tool" id="focusCylinder" type="button">Focus selected cylinder</button><button class="tool active" id="cutawayBtn">Cutaway: ON</button><button class="tool active" id="labelsBtn">Labels: ON</button><button class="tool" id="explodeBtn">Exploded view: OFF</button></div>
 <div class="legend"><span><i class="dot"></i>Normal operation</span><span><i class="dot red"></i>Faulted component</span><span><i class="dot blue"></i>Air / intake</span><span><i class="dot amber"></i>Combustion / exhaust</span></div></section>
 <aside class="panel">
 <h2>Operating conditions</h2><p class="panel-intro">Use the crank angle to follow the four-stroke sequence. The crankshaft completes 720° per cycle; the camshaft turns at half crankshaft speed. Timing shown is simplified for instruction.</p>
@@ -106,7 +106,9 @@ const turbine=new THREE.Group();turboGroup.add(turbine);
 for(let i=0;i<8;i++){const blade=box(.08,.62,.12,aluminum,turbine);blade.position.set(0,0,0);blade.rotation.z=i*Math.PI/4;blade.position.y=Math.sin(i*Math.PI/4)*.22;blade.position.z=Math.cos(i*Math.PI/4)*.22;}
 tag('TURBO / EXHAUST-DRIVEN',new THREE.Vector3(5.5,1.65,-1.6));
 const firingOrder=[1,5,3,6,2,4],fireOffsets={};firingOrder.forEach((c,i)=>fireOffsets[c]=i*120);
-let selected=1,fault='none',angle=0,rpm=900,running=true,cutaway=true,labels=true,exploded=false;
+let selected=1,fault='none',angle=0,rpm=900,running=false,cutaway=true,labels=true,exploded=false;
+let engineState='stopped',startupElapsed=0;
+const setEngineState=state=>{engineState=state;document.getElementById('engineState').textContent=({stopped:'Stopped',study:'Study mode · illustrative',cranking:'Cranking · simulated',running:'Running · simulated'})[state];};
 const info=document.getElementById('cylinderInfo'),partInfo=document.getElementById('partInfo'),faultStatus=document.getElementById('faultStatus');
 const phases=['Power','Exhaust','Intake','Compression'];
 function cycleState(c,crank){const local=((crank-fireOffsets[c.index]+720)%720+720)%720;const phaseIndex=Math.floor(local/180);return{phase:phases[phaseIndex],local,progress:(local%180)/180};}
@@ -129,9 +131,9 @@ function updateModel(){
   const exhaustOpen=p.phase==='Exhaust'&&!(faulted&&fault==='exhaust');
   c.valves.forEach((v,j)=>{const open=j===0?intakeOpen:exhaustOpen;const lift=open?.16:0;v.stem.position.y=v.base-lift;v.face.position.y=1.69-lift;});
   // Illustrative injection window around firing TDC, not calibrated OEM timing.
-  c.spray.visible=cutaway&&(p.local>=710||p.local<15)&&!(faulted&&fault==='injector');
+  c.spray.visible=(engineState==='running'||engineState==='study')&&cutaway&&(p.local>=710||p.local<15)&&!(faulted&&fault==='injector');
   const combustionProgress=p.local/65;
-  c.burn.visible=cutaway&&p.phase==='Power'&&combustionProgress<1&&!(faulted&&(fault==='injector'||fault==='compression'||fault==='intake'));
+  c.burn.visible=(engineState==='running'||engineState==='study')&&cutaway&&p.phase==='Power'&&combustionProgress<1&&!(faulted&&(fault==='injector'||fault==='compression'||fault==='intake'));
   const crown=c.pistonGroup.position.y+.135,roof=1.65;
   const chamberHeight=Math.max(.01,roof-crown);
   const spread=.12+.31*Math.sin(Math.PI*Math.min(1,combustionProgress));
@@ -142,7 +144,7 @@ function updateModel(){
  // Turbo motion is illustrative, not a modeled shaft-speed measurement.
  document.getElementById('angleValue').textContent=Math.round(angle)+'°';
  document.getElementById('phaseValue').textContent=cycleState(cylinders[selected-1],angle).phase;
- document.getElementById('rpmValue').textContent=String(rpm);
+ document.getElementById('rpmValue').textContent=String(engineState==='stopped'?0:engineState==='cranking'?180:rpm);
  const c=cylinders[selected-1],p=cycleState(c,angle);
  info.innerHTML='<b>Cylinder '+selected+' / '+p.phase+' stroke</b><p>'+phaseDescription(c,p.phase)+'</p>';
  renderFaultStatus();
@@ -154,8 +156,10 @@ function selectCylinder(n){selected=n;document.querySelectorAll('.cyl-btn').forE
 document.getElementById('cylinderButtons').addEventListener('click',e=>{const b=e.target.closest('[data-cylinder]');if(b)selectCylinder(Number(b.dataset.cylinder));});
 document.querySelectorAll('.fault-choice').forEach(b=>b.addEventListener('click',()=>{fault=b.dataset.fault;document.querySelectorAll('.fault-choice').forEach(x=>x.classList.toggle('active',x===b));updateModel();}));
 document.getElementById('rpm').addEventListener('input',e=>{rpm=Number(e.target.value);updateModel();});
-document.getElementById('playBtn').addEventListener('click',e=>{running=!running;e.currentTarget.textContent=running?'Ⅱ Pause':'▶ Play';});
-document.getElementById('stepBtn').addEventListener('click',()=>{running=false;document.getElementById('playBtn').textContent='▶ Play';angle=(angle+30)%720;updateModel();});
+document.getElementById('engineStart').addEventListener('click',()=>{if(engineState==='cranking'||engineState==='running')return;startupElapsed=0;setEngineState('cranking');running=true;document.getElementById('playBtn').textContent='Ⅱ Pause';updateModel();});
+document.getElementById('engineStop').addEventListener('click',()=>{setEngineState('stopped');running=false;document.getElementById('playBtn').textContent='▶ Study playback';updateModel();});
+document.getElementById('playBtn').addEventListener('click',e=>{if(engineState==='stopped')setEngineState('study');running=!running;e.currentTarget.textContent=running?'Ⅱ Pause':'▶ Resume';updateModel();});
+document.getElementById('stepBtn').addEventListener('click',()=>{running=false;setEngineState('study');document.getElementById('playBtn').textContent='▶ Study playback';angle=(angle+30)%720;updateModel();});
 document.getElementById('resetBtn').addEventListener('click',()=>{yaw=.65;pitch=.48;distance=15;target.set(0,.2,0);cameraUpdate();angle=0;updateModel();});
 document.getElementById('cutawayBtn').addEventListener('click',e=>{cutaway=!cutaway;e.currentTarget.classList.toggle('active',cutaway);e.currentTarget.textContent='Cutaway: '+(cutaway?'ON':'OFF');block.material= cutaway?glass:iron;head.visible=!cutaway;rockerCover.visible=!cutaway;updateModel();});
 document.getElementById('labelsBtn').addEventListener('click',e=>{labels=!labels;e.currentTarget.classList.toggle('active',labels);e.currentTarget.textContent='Labels: '+(labels?'ON':'OFF');});
@@ -173,5 +177,5 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w
 let playbackRate=.05;
 const speedControl=document.getElementById('playbackRate');
 speedControl.addEventListener('change',()=>{playbackRate=Number(speedControl.value);});
-let previous=performance.now();function animate(now){const dt=Math.min((now-previous)/1000,.05);previous=now;if(document.hidden){requestAnimationFrame(animate);return;}if(running){angle=(angle+rpm*6*dt*playbackRate)%720;turbine.rotation.x-=(.9+(rpm/1800)*4.8)*dt*playbackRate;updateModel();}renderer.render(scene,camera);labelTargets.forEach(t=>{const p=t.pos.clone().project(camera);const x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*stage.clientHeight;t.el.style.left=x+'px';t.el.style.top=y+'px';t.el.style.display=labels&&p.z<1?'block':'none';});requestAnimationFrame(animate);}updateModel();requestAnimationFrame(animate);
+let previous=performance.now();function animate(now){const dt=Math.min((now-previous)/1000,.05);previous=now;if(document.hidden){requestAnimationFrame(animate);return;}if(running){if(engineState==='cranking'){startupElapsed+=dt;if(startupElapsed>=2)setEngineState('running');}const effectiveRpm=engineState==='cranking'?180:rpm;angle=(angle+effectiveRpm*6*dt*playbackRate)%720;turbine.rotation.x-=(.9+(rpm/1800)*4.8)*dt*playbackRate;updateModel();}renderer.render(scene,camera);labelTargets.forEach(t=>{const p=t.pos.clone().project(camera);const x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*stage.clientHeight;t.el.style.left=x+'px';t.el.style.top=y+'px';t.el.style.display=labels&&p.z<1?'block':'none';});requestAnimationFrame(animate);}updateModel();requestAnimationFrame(animate);
 </script></body></html>
