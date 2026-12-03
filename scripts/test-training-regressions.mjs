@@ -489,3 +489,19 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  if(i===2){assert.equal(s.repair("tail").ok,false);assert.deepEqual(repair(s,"feed"),{tail:false,brake:true});assert.equal(s.verified,false);assert.equal(s.repair("tail").ok,false);gather(s);assert.deepEqual(repair(s,"tail"),{tail:true,brake:true})}
  assert.equal(s.verified,true);assert.equal(s.retest(),null);assert.equal(s.repaired,i===0?1:2);}
 }
+
+// Skill Passport retains previous records, counts distinct assessments only and ignores unknown/corrupt values.
+{
+ const w={};for(const name of ["academy-progress","academy-activities","academy-live-data","academy-multi-fault"])new Function("window",await readFile(new URL("../js/"+name+".js",import.meta.url),"utf8"))(w);
+ const api=w.IronKnuckleAcademyProgress,map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const initial=api.passport(storage);assert.deepEqual(initial.knowledge,{count:0,total:51});assert.deepEqual(initial.practice,{count:0,total:23});assert.equal(initial.groups.length,11);
+ assert.equal(api.recordAssessment(storage,"component:engine:turbo",false),false);assert.equal(api.recordAssessment(storage,"component:engine:unknown",true),false);
+ assert.equal(api.recordAssessment(undefined,"component:engine:turbo",true),false);
+ api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).answer("basic",true);api.recordActivity(storage,"j1939-termination",true);api.recordActivity(storage,"aftertreatment-sensor",true);
+ assert.equal(api.recordAssessment(storage,"component:engine:turbo",true),true);assert.equal(api.recordAssessment(storage,"component:engine:turbo",true),true);assert.equal(api.assessed(storage,"component:engine:turbo"),true);
+ for(const family of w.IronKnuckleLiveData.families)for(const scenario of family.cases)assert.equal(api.recordAssessment(storage,"live:"+scenario.id,true),true);
+ for(const scenario of w.IronKnuckleMultiFault.cases)assert.equal(api.recordAssessment(storage,"multi:"+scenario.id,true),true);
+ assert.deepEqual(api.passport(storage).knowledge,{count:3,total:51});assert.deepEqual(api.passport(storage).practice,{count:12,total:23});
+ const groups={"engine":["air","turbo","charge-air-cooler","intake","injector","piston","crank","camshaft","rocker","intake-valve","exhaust-valve","cooling","oil","exhaust"],"aftertreatment":["engineout","egt1","egt-dpf-in","egt-dpf-out","egt-scr-out","doc","dpf","def","scr","nox","egt2","outlet"],"transmission":["bell","input","counter","main","collar","output","oil"],"differential":["housing","hog","driveshaft","pinion","ring","carrier","spider","axles","bearings"]};for(const [system,ids] of Object.entries(groups))for(const id of ids){assert.ok(w.IronKnuckleAcademyActivities.componentCheck(system,id));assert.equal(api.recordAssessment(storage,"component:"+system+":"+id,true),true)}
+ assert.equal(api.passport(storage).knowledge.count,44);map.set("ironknuckle.academy.passport.v1","not json");assert.equal(api.passport(storage).knowledge.count,2);assert.equal(api.passport(storage).practice.count,1);
+}

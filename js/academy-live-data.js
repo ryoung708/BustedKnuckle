@@ -34,6 +34,6 @@ function render(){run=session(select.value,index);const {family:f,scenario:s}=ru
 }
 $("liveNext").onclick=()=>{run.step();plot();sync();if(run.captured)$("liveFeedback").textContent="The trend is captured. Collect both independent observations."};
 $("liveCapture").onclick=()=>{while(!run.captured)run.step();plot();sync();$("liveFeedback").textContent="The trend is captured. Collect both independent observations."};
-$("liveVerify").onclick=()=>{if(run.verify()){$("liveResult").textContent="Simulated retest: the reported trend now follows the case reference after the modeled correction. Exercise verified; this is not a vehicle repair result.";sync()}};
+$("liveVerify").onclick=()=>{if(run.verify()){let storage;try{storage=root.localStorage}catch{}const saved=root.IronKnuckleAcademyProgress.recordAssessment(storage,"live:"+run.scenario.id,true);$("liveResult").textContent="Simulated retest: the reported trend now follows the case reference after the modeled correction. Exercise verified; this is not a vehicle repair result."+(saved?" Passport recorded.":" Storage unavailable; not saved.");sync()}};
 $("liveReset").onclick=render;$("liveNextCase").onclick=()=>{index=(index+1)%run.family.cases.length;render()};select.onchange=()=>{index=0;render()};render();
 })(window);
