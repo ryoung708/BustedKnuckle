@@ -28,3 +28,7 @@ Capture exact operation, expected result, observed response and affected row cou
 4. Build verified, idempotent billing lifecycle and staging tests for trial, cancellation, expired/past-due, refund, event ordering and outage. No real charges or public signup before release approval.
 
 Release gate: both repository CI gates, independent staging account tests, verified recovery, reviewed deployment diff and explicit production release decision. No completion claims based only on the prototype.
+
+## Automated local API acceptance
+
+The database replay workflow also runs a local-only integration test with two synthetic Auth users and separate sessions. It verifies positive and negative case access, owner edits, resource-owner reassignment, document metadata access and private file downloads. The test uses only local CLI credentials without printing them and refuses non-local API endpoints. A passing result covers this subset of the acceptance matrix; child-reference integrity, shared-link behavior, real deployment parity, backup/restore, founder grants and billing remain separate checks. No production account or live security finding is part of this test.
