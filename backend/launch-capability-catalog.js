@@ -20,6 +20,7 @@ export const WORKSPACE_CATALOG=Object.freeze([
  row("j1939-trainer.html","workspace",["virtual_workshop"]),
  row("diesel-engine-arena.html","workspace",["virtual_workshop"]),
  row("diagnostic-challenge.html","workspace",["virtual_workshop"]),
+ row("academy-multi-fault.html","workspace",["virtual_workshop"]),
  row("technical-library.html","workspace",["technical_library"]),
  row("oem-specification-assistant.html","workspace",["oem_specifications"]),
  row("mdrive-ato2612f-12.html","legacy-redirect",[],"amt-transmission.html")
