@@ -268,7 +268,11 @@ try {
   assert.match(diagnostics, /research\.providerDiagnostics/);
 
   // The Technical Library must OCR scanned sources and expose a reviewable, page-cited bulletin draft.
-  const technicalLibrary = await readFile(join(root, "technical-library.html"), "utf8");
+  const technicalLibraryPage = await readFile(join(root, "technical-library.html"), "utf8");
+  const technicalLibrary = technicalLibraryPage + "\n" + await readFile(join(root, "js\/technical-library-workspace.js"), "utf8");
+  assert.match(technicalLibraryPage, /<script type="module" src="\.\/js\/technical-library-workspace\.js"><\/script>/);
+  const localVaultPage = await readFile(join(root, "case-vault.html"), "utf8");
+  assert.match(localVaultPage, /<script type="module" src="\.\/js\/local-case-history\.js"><\/script>/);
   assert.match(technicalLibrary, /tesseract\.js@5/,
     "Technical Library must use open-source browser OCR for scanned pages");
   assert.match(technicalLibrary, /worker\.recognize\(canvas\)/,
