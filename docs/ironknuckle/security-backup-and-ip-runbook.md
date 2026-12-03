@@ -73,3 +73,7 @@ Before a production authorization migration:
 5. Treat new plans and team-sharing permissions as separate server-side authorization work; do not grant broad access to implement billing.
 
 Do not publish actual project authorization findings, account identifiers, private case data, or credentials in this public repository. Metadata audit results do not establish exploitability or demonstrate that two actual accounts are isolated.
+
+## Controlled hosting preview
+
+Use `node scripts/build-hosting-preview.mjs /absolute/new-directory` to produce a local, explicitly allowlisted browser preview. The target must not exist and must be outside the source repository. The existing browser acceptance job exercises this package instead of serving the checkout; the preview is not published or uploaded. New client assets require intentional manifest review. Exclude backups, internal documentation, server code, database migrations and development tooling from deployment. This preserves current client behavior; existing browser-delivered diagnostic logic and data remain inspectable. Do not treat the preview as a secure paid product or upload it to a public host without separate review. Confirm a private source backup, replacement hosting and login protections before changing GitHub visibility.
