@@ -1,3 +1,4 @@
+import {caseRecordIssue} from "./case-history-integrity.js";
 // Shared, local-only vehicle intake memory for DCC and WiringHound.
 const STORAGE_KEY = "ironknuckle.vehicle-intake.last.v1";
 const FIELD_MAP = {
@@ -33,10 +34,11 @@ function latestSavedCase() {
   for (const key of ["ironknuckle.sessions.v1", "ironknuckle.wiringhound.cases.v2"]) {
     try {
       const list = JSON.parse(localStorage.getItem(key) || "[]");
-      if (Array.isArray(list)) rows.push(...list);
+      if (Array.isArray(list)) rows.push(...list.filter(item=>!caseRecordIssue(item)));
     } catch {}
   }
-  rows.sort((a,b) => Date.parse(b.updatedAt || b.createdAt || 0) - Date.parse(a.updatedAt || a.createdAt || 0));
+  const time=item=>{const n=Date.parse(item.updatedAt||item.createdAt||"");return Number.isFinite(n)?n:-Infinity;};
+  rows.sort((a,b)=>time(b)-time(a));
   return rows.map(fromCase).find(hasDetails) || null;
 }
 export function applyVehiclePrefill() {

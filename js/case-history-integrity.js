@@ -1,0 +1,25 @@
+// Storage-boundary checks: reject malformed evidence without changing it.
+const record=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+export function caseRecordIssue(item){
+ if(!record(item)||typeof item.id!=="string"||!item.id.trim())return "Missing case identity";
+ if(item.vehicle!=null&&!record(item.vehicle))return "Malformed vehicle context";
+ for(const key of ["complaint","status","verification"])if(item[key]!=null&&typeof item[key]!=="string")return "Malformed "+key;
+ if(item.entries!=null&&!record(item.entries))return "Malformed evidence entries";
+ for(const entry of Object.values(item.entries||{})){
+  if(!record(entry))return "Malformed evidence entry";
+  if(entry.measurements!=null&&!record(entry.measurements))return "Malformed measurements";
+  if(entry.faultCodes!=null&&(!Array.isArray(entry.faultCodes)||entry.faultCodes.some(f=>!record(f))))return "Malformed fault evidence";
+ }
+ return "";
+}
+export function wiringWorkflowId(item,workflows){
+ if(caseRecordIssue(item))return null;
+ if(item.product&&item.product!=="IronKnuckle WiringHound")return null;
+ const id=item.workflowId==="j1939_dropout"?"j1939_network":item.workflowId;
+ return typeof id==="string"&&Object.hasOwn(workflows,id)?id:null;
+}
+export function partitionCaseRecords(items,accept){
+ const accepted=[],held=[];
+ for(const item of items) (accept(item)?accepted:held).push(item);
+ return {accepted,held};
+}

@@ -965,6 +965,29 @@ try{
    assert.match(await knowledge.locator("#localCases").innerText(),/Recorded verified/i);
    assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
    await knowledge.close();
+   // A damaged evidence row or unknown workflow must not crash history or be opened.
+   const records=[{id:"safe-case",product:"IronKnuckle WiringHound",workflowId:"starting_system",complaint:"Stored starting test",entries:{},vehicle:{},status:"in-progress",currentStep:0},{id:"future-case",workflowId:"unsupported",complaint:"Unsupported workflow"},{id:"damaged-case",workflowId:"starting_system",complaint:"Damaged evidence",entries:{broken:null},verification:"verified"},null];
+   const recoveryContext=await browser.newContext({viewport,storageState:{cookies:[],origins:[{origin,localStorage:[{name:"ironknuckle.wiringhound.cases.v2",value:JSON.stringify(records)}]}]}});
+   await recoveryContext.route("**/*",route=>{const url=new URL(route.request().url());if(url.origin!==origin)return route.abort();if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});return route.continue();});
+   const recovery=await recoveryContext.newPage(),recoveryErrors=[];
+   recovery.on("pageerror",error=>recoveryErrors.push(error.message));
+   await recovery.goto(origin+"/wiringhound.html");
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records,"Recovery fixture must exist before evaluating the UI");
+   assert.deepEqual(recoveryErrors,[],"Recovery workspace failed to initialize");
+   await recovery.locator("#localCaseWarning").waitFor({state:"visible"});
+   assert.match(await recovery.locator("#localCaseWarning").innerText(),/3 stored record/);
+   assert.equal(await recovery.locator("#caseList .case-card").count(),1);
+   assert.match(await recovery.locator("#caseList").innerText(),/Stored starting test/);
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records);
+   await recovery.goto(origin+"/case-vault.html");
+   const damaged=recovery.locator("#localCases .case-card").filter({hasText:"Damaged evidence"});
+   await damaged.waitFor();
+   assert.match(await damaged.innerText(),/Needs record review/i);
+   assert.equal(await damaged.getByRole("link",{name:"Open workspace"}).count(),0);
+   assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records);
+   assert.deepEqual(recoveryErrors,[],"Recovery pages must render without errors");
+   await recoveryContext.close();
+
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");
   }catch(error){await page.screenshot({path:"browser-evidence/"+name+"-failure.png",fullPage:true});throw error;}
   finally{await context.close();}
