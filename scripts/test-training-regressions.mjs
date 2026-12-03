@@ -258,3 +258,20 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
   assert.match(html,/touchProbes\.sync\(\)/);
  }
 }
+
+
+// J1939 reference is 0 V, not 1 V. Check actual solver numerics against
+// independent closed-form bounds and disconnected-path behavior.
+{
+ const src=j1939Script.slice(j1939Script.indexOf("function solveResistance("),j1939Script.indexOf("function measuredResistance("));
+ const makeSolver=new Function("s","modules","moduleNodes","moduleInputOhms",src+";return solveResistance");
+ const solve=(patch,a,b)=>makeSolver({off:[],fault:"healthy",ecmTermConnected:true,endTermConnected:true,...patch},[0,1,2,3,4,5],[0,1,2,3,4,4],1e7)(a,b);
+ // Center to center: 120.1 Ω and 120.2 Ω in parallel, plus high-impedance inputs.
+ const expected=1/(1/120.1+1/120.2);
+ assert.ok(Math.abs(solve({},2,7)-expected)<0.01);
+ assert.ok(Math.abs(solve({},2,7)-solve({},7,2))<1e-8);
+ assert.ok(Math.abs(solve({endTermConnected:false},2,7)-120.1)<0.02);
+ assert.ok(Math.abs(solve({fault:"shortGround"},2,10)-0.4)<1e-8);
+ assert.equal(solve({off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},2,7),Infinity);
+ assert.ok(Math.abs(solve({fault:"openH",off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},0,2)-0.1)<1e-8);
+}

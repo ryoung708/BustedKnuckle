@@ -110,6 +110,16 @@ try{
    await dcc("Start enable missing",/Isolate the start inhibit/i);
    await dcc("Inhibit cause corrected",/start authorization/i);
    await dcc("Enable and sync appear valid",/fuel supply/i);
+   const optionalTraining=page.locator(".ik-test-training");
+   await optionalTraining.locator("summary").click();
+   const link=optionalTraining.locator("a");
+   assert.equal(await link.getAttribute("href"),"./diesel-engine-arena.html");
+   const [trainingTab]=await Promise.all([context.waitForEvent("page"),link.click()]);
+   await trainingTab.waitForLoadState("domcontentloaded");
+   assert.match(await trainingTab.locator("h1").innerText(),/Cranks but will not start/i);
+   await trainingTab.close();
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/fuel supply/i);
+   assert.equal(await page.locator(".choice-list input:checked").count(),0);
    await dcc("Fuel supply meets specification",/injection delivery/i);
    await dcc("Injection delivery and authorization meet OEM criteria",/air, exhaust/i);
    await dcc("Concern isolated and corrected; prerequisites now pass",/Confirm root cause/i);
@@ -658,7 +668,7 @@ try{
     await title("#reading",/^0\.20 V$/);
     await page.locator("#key").click();
     await page.locator("#ohms").click();
-    await title("#reading",/^60\.[0-9] Ω$/);
+    await title("#reading",/^60\.1 Ω$/);
     await page.locator("#reset").click();
     assert.equal(await blackPoint().inputValue(),"gnd");
     await screen("j1939-probe-selection","#touchProbePoints");
@@ -704,6 +714,9 @@ try{
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
    await page.reload();
    assert.match(await page.locator("#passportProgress").innerText(),/1 \/ 8/);
+   await page.goto(origin+"/learning.html?system=aftertreatment");
+   await title("#learningHeroTitle",/Follow the exhaust/i);
+   assert.equal(await page.locator('[data-system="aftertreatment"]').getAttribute("aria-pressed"),"true");
    // Learning Center: actual responsive schematic and shared probe model.
    await page.goto(origin+"/learning.html");
    await title("#benchReading",/^12\.60 V$/);
