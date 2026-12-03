@@ -275,3 +275,26 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(solve({off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},2,7),Infinity);
  assert.ok(Math.abs(solve({fault:"openH",off:[0,1,2,3,4,5],ecmTermConnected:false,endTermConnected:false},0,2)-0.1)<1e-8);
 }
+
+
+// All active interior pages share the homepage-derived identity and artwork.
+// The retired mDrive redirect intentionally remains outside the design system.
+{
+ const families={"diagnostics.html":"diagnostics","wiringhound.html":"diagnostics","learning.html":"learning","case-vault.html":"learning","technical-library.html":"technical","chassis-lab.html":"learning","engine-3d.html":"learning","amt-transmission.html":"learning","manual-10-speed.html":"learning","transmission.html":"learning","diagnostic-challenge.html":"learning","j1939-trainer.html":"learning","diesel-engine-arena.html":"learning","oem-specification-assistant.html":"technical","fault-studio.html":"technical"};
+ for(const [filename,family] of Object.entries(families)){
+  const html=await readFile(new URL("../"+filename,import.meta.url),"utf8");
+  assert.ok(html.includes('data-ik-workspace="'+family+'"'),"Incorrect workspace family: "+filename);
+  assert.equal((html.match(/href="\.\/css\/forged-workspace\.css"/g)||[]).length,1,"Missing or duplicate identity stylesheet: "+filename);
+  const header=html.match(/<header\b[\s\S]*?<\/header>/)?.[0]||"";
+  assert.match(header,/ik-forged-header/);
+  assert.match(header,/ik-flagship-emblem/);
+  const artwork=header.match(/src="(\.\/assets\/[^"]+-emblem\.svg)"/)?.[1];
+  assert.ok(artwork,"Missing emblem: "+filename);
+  assert.ok((await readFile(new URL("../"+artwork.slice(2),import.meta.url),"utf8")).includes("<svg"));
+ }
+ const css=await readFile(new URL("../css/forged-workspace.css",import.meta.url),"utf8");
+ assert.match(css,/--ik-brand-accent:#ffb34d/);
+ assert.match(css,/--ik-brand-accent:#91d8b1/);
+ assert.match(css,/--ik-brand-accent:#ffbd69/);
+ assert.doesNotMatch(homepage,/data-ik-workspace=/,"Do not opt the approved homepage into interior styling");
+}
