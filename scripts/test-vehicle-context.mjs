@@ -48,3 +48,22 @@ assert.equal(classifyComplaint("no crank/ no start").id,"starting_system");
 assert.equal(classifyComplaint("headlamp inoperative").id,"light_inop");
 for(const [currentStep,s] of startingSteps.entries())for(const [i,choice] of s.choices.entries()){const d=startingRecommendation({currentStep,entries:{[s.id]:{choice}}});assert.ok(["hold","next","review"].includes(d.state));assert.ok(startingSteps.some(x=>x.id===d.stepId));if(startingSteps.some(x=>x.id===s.targets[i]))assert.equal(d.stepId,s.targets[i]);}
 assert.equal(startingRecommendation({currentStep:0,entries:{}}).state,"hold");
+
+
+// Corrupt history must not prevent otherwise valid vehicle intake.
+{
+ const {applyVehiclePrefill}=await import("../js/vehicle-intake-prefill.js");
+ const previous=Object.fromEntries(["localStorage","location","document"].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ const fields=Object.fromEntries(["year","make","model","engineMake","engine","transmissionMake","transmissionModel","emissions","vin"].map(key=>[key,{value:"",dispatchEvent(){}}]));
+ const records=[null,{id:"broken",vehicle:{make:"Incorrect"},updatedAt:"2030-01-01",entries:{bad:null}},{id:"valid",vehicle:{make:"Mack",engine:"MP8",year:"2022"},updatedAt:"2026-01-01",entries:{}}];
+ const stored=JSON.stringify(records);
+ try{
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem(key){return key==="ironknuckle.sessions.v1"?stored:null;}}});
+  Object.defineProperty(globalThis,"location",{configurable:true,value:{search:""}});
+  Object.defineProperty(globalThis,"document",{configurable:true,value:{getElementById(id){return fields[id]||null;},dispatchEvent(){}}});
+  const result=applyVehiclePrefill();
+  assert.equal(result.profile.make,"Mack");assert.equal(fields.engine.value,"MP8");
+  assert.equal(fields.year.value,"2022");
+  assert.equal(globalThis.localStorage.getItem("ironknuckle.sessions.v1"),stored);
+ }finally{for(const [key,descriptor] of Object.entries(previous)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
+}
