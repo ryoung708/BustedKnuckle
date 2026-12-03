@@ -15,9 +15,9 @@ assert.equal(getLearningProfile("generic-differential").system,"differential");
 assert.doesNotMatch(page,/learningProfileSelect|learningProfileStatus|learning-profiles\.js/);
 assert.doesNotMatch(page,/mdrive-ato2612f-12\.html|mdrive3dLaunch/i);
 // The AMT trainer is presented as one direct launch card, not an embedded iframe.
-assert.match(page,/id="amt3dLaunch"/);
-assert.match(page,/href="\.\/amt-transmission\.html"/);
-assert.match(page,/trainer-launch/);
+const workshop=await readFile(new URL("../virtual-workshop.html",import.meta.url),"utf8");
+assert.equal((workshop.match(/href="\.\/amt-transmission\.html"/g)||[]).length,1);
+assert.doesNotMatch(page,/id="amt3dLaunch"|href="\.\/amt-transmission\.html"/);
 assert.doesNotMatch(page,/amt-trainer-embed|iframe src="\.\/amt-transmission\.html"/);
-assert.match(page,/manual-10-speed\.html/);
+assert.equal((workshop.match(/href="\.\/manual-10-speed\.html"/g)||[]).length,1);
 console.log("Learning Center profile cleanup and AMT launch-card tests passed.");

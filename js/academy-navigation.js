@@ -8,7 +8,7 @@
   if(view==="subjects"||view==="progress")return {view,system:"electrical"};
   if(systems.includes(system)){
    if(system==="electrical")return {view:"curriculum",system};
-   return {view:view==="practice"&&["differential","aftertreatment"].includes(system)?"practice":"system",system};
+   return {view:system==="differential"&&(view==="practice"||hash==="#moduleExplorer")?"practice":"system",system};
   }
   return {view:"home",system:"electrical"};
  }

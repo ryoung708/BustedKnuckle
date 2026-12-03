@@ -85,3 +85,6 @@ body[data-academy-view="system"] .module-explorer[style*="block"],body[data-acad
 .academy-bay-group summary span{display:block;font-size:13px;margin-left:18px}
 .academy-bay-group .ik-workshop-grid{padding:0 0 12px}
 @media(max-width:760px){.academy-hub-grid{grid-template-columns:1fr}.academy-entry{min-height:96px}.academy-entry h2{font-size:18px}.academy-hub-heading{padding-top:12px}}
+
+body[data-academy-view="system"] #systemDiagram svg [data-part]{cursor:pointer}
+body[data-academy-view="system"] #systemDiagram svg [data-part].selected{stroke:#ffb34d;stroke-width:4}

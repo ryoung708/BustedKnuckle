@@ -799,6 +799,10 @@ try{
     await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(repositoryRoot,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
    }
    await page.goto(origin+"/learning.html?system=differential");
+   await title("#moduleTitle",/How differential torque reaches the wheels/);
+   assert.equal(await page.locator("#diff3dStage").count(),0);
+   assert.equal(academy3dRequests.length,0);
+   await page.goto(origin+"/learning.html?view=practice&system=differential");
    await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
    assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
    if(name==="desktop"){
@@ -807,7 +811,7 @@ try{
     await title("#diffStatus",/LEFT TURN/);
     await page.goto(origin+"/learning.html?system=engine");
     assert.equal(await page.locator("#diff3dStage").count(),0);
-    await page.goto(origin+"/learning.html?system=differential");
+    await page.goto(origin+"/learning.html?view=practice&system=differential");
     await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
     assert.equal(await page.locator("#diff3dStage canvas").count(),1);
    }else{
@@ -835,8 +839,8 @@ try{
    await page.locator(".ik-workshop-launch").click();
    await title("h1",/^Virtual Workshop$/);
    const bays=page.locator(".ik-workshop-bay");
-   assert.equal(await bays.count(),8);
-   assert.equal(await page.locator(".academy-bay-group").count(),6);
+   assert.equal(await bays.count(),7);
+   assert.equal(await page.locator(".academy-bay-group").count(),5);
    assert.equal(await bays.first().isVisible(),false);
    await screen("virtual-workshop",".academy-bays");
    await page.getByText("Drivetrain bay",{exact:true}).click();
