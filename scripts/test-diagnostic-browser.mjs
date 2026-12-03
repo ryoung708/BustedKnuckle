@@ -22,7 +22,7 @@ try{
   const context=await browser.newContext({viewport,isMobile:name==="mobile",hasTouch:name==="mobile"});
   await context.route("**/*",route=>{
    const url=new URL(route.request().url());
-   if(url.href==="https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js")return route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/build/three.module.js")});
+   if(["https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"].includes(url.href))return route.fulfill({contentType:"text/javascript",path:resolve(root,"node_modules/three/build/three.module.js")});
    if(url.origin!==origin)return route.abort();
    if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});
    return route.continue();
@@ -205,6 +205,15 @@ try{
    assert.match(await page.locator("#contributionGrid .selected").innerText(),/35%/);
    await page.locator('[data-fault="none"]').click();
    await screen("engine-lab","#stage");
+   const engineExpand=page.locator('[data-ik-expand="engineView"]');
+   await engineExpand.click();
+   assert.equal(await page.locator("#engineView").getAttribute("aria-modal"),"true");
+   assert.equal(await page.locator("#stage canvas").count(),1);
+   const expandedEngine=await page.locator("#engineView").boundingBox();
+   assert.ok(expandedEngine&&expandedEngine.width>=viewport.width-2);
+   await page.keyboard.press("Escape");
+   assert.equal(await engineExpand.getAttribute("aria-expanded"),"false");
+   assert.equal(await page.locator("#rpmValue").innerText(),"0");
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
@@ -718,6 +727,38 @@ try{
    await title("#benchRedPosition",/^Red: A$/);
    await title("#benchBlackPosition",/^Black: I$/);
    await screen("learning-meter",".bench-meter");
+   const details=page.locator(".ik-learning-details");
+   assert.equal(await details.evaluate(el=>el.open),name!=="mobile");
+   await details.locator("summary").click();
+   assert.equal(await details.evaluate(el=>el.open),name==="mobile");
+   const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
+   await lessonExpand.click();
+   assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
+   await page.locator(".ik-expand-close").click();
+   assert.equal(await lessonExpand.getAttribute("aria-expanded"),"false");
+   const benchExpand=page.locator('[data-ik-expand="learningBenchSurface"]');
+   await benchExpand.click();
+   assert.equal(await page.locator("#learningBenchSurface").getAttribute("aria-modal"),"true");
+   await page.locator("#selectRed").click();
+   await benchPoint("load").click();
+   await title("#benchRedPosition",/^Red: F$/);
+   await page.locator(".ik-expand-close").click();
+   await title("#benchRedPosition",/^Red: F$/);
+   assert.equal(await benchExpand.getAttribute("aria-expanded"),"false");
+   if(name==="mobile"){
+    for(const trainer of ["manual-10-speed.html","amt-transmission.html"]){
+     await page.goto(origin+"/"+trainer);
+     await page.locator("#gear").selectOption("2");
+     const expand=page.locator('[data-ik-expand="transmissionView"]');
+     await expand.click();
+     assert.equal(await page.locator("#transmissionView").getAttribute("aria-modal"),"true");
+     assert.equal(await page.locator("#stage").count(),1);
+     await page.locator("#gear").selectOption("3");
+     await page.locator(".ik-expand-close").click();
+     assert.equal(await page.locator("#gear").inputValue(),"3");
+     await screen(trainer.replace(".html",""),"#stage");
+    }
+   }
    // Diesel Arena: evidence, interpretation and repair verification gates.
    await page.goto(origin+"/learning.html");
    await page.getByRole("link",{name:/Diesel Engine Arena/}).click();
