@@ -1,4 +1,5 @@
 import {interpretFaultCode} from "./fault-interpreter.js";
+import {archiveFaultPlanEntries} from "./fault-evidence-scope.js";
 export const faultKey=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 // Accept compact codes or scan-style code lists; report unmatched text, never
 // infer an omitted FMI or suffix. Repeated exact codes are collapsed at intake only.
@@ -111,4 +112,28 @@ export function correlateReportEvents(items){
  if(matches.length)pairs.push({faults:[a,b],matches,title:"Nearby reported fault events",reason:"Compare event conditions and controller availability. Confirm actual network topology and shared supply or return paths before testing; timing alone does not establish a common cause."});
  }
  return pairs;
+}
+
+// A correction to the actual code or reporting controller is a different
+// investigation identity. Do not reuse the previous plan, result or scan metadata.
+export function correctCaseFaultIdentity(record,prior,fields,newId){
+ if(!prior)return {...fields,id:newId};
+ const same=faultKey(prior.code)===faultKey(fields.code)&&controllerKey(prior)===controllerKey(fields);
+ if(same)return {...prior,...fields,id:prior.id||newId};
+ const entries=record.entries||=(Object.create(null));
+ const oldId=flowKey(prior);
+ const prefix="superseded::fault-identity::"+String(prior.id||newId);
+ let key=prefix,n=1;while(Object.hasOwn(entries,key))key=prefix+"::"+n++;
+ entries[key]={faultCodes:[{...prior}],notes:"Original fault identity retained after correction; historical reference only."};
+ if(prior.id){
+  archiveFaultPlanEntries(record,oldId,"identity-correction");
+  if(record.guidedFaultOutcomes?.[oldId]){
+   record.supersededFaultOutcomes||={};
+   record.supersededFaultOutcomes[oldId]=record.guidedFaultOutcomes[oldId];
+   delete record.guidedFaultOutcomes[oldId];
+  }
+ }
+ // Retain the old plan and original research as historical data, but never
+ // attach them to the replacement fault. The replacement gets a new ID.
+ return {...fields,id:newId};
 }

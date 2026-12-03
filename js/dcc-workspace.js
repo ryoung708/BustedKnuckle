@@ -8,7 +8,7 @@ workflows.unexpected_shutdown=unexpectedShutdownWorkflow;
 import {findSimilarDiagnosticCases} from "./diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./fault-interpreter.js";
-import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference} from "./dcc-fault-queue.js";
+import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
 import {renderStepBulletins} from "./dcc-step-bulletins.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries} from "./fault-evidence-scope.js";
 import {getMackFunctionalFaultGuidance} from "./mack-functional-fault-guidance.js";
@@ -170,6 +170,7 @@ function currentGuidedFault(){
  const id=active?.activeFaultId;
  if(!id)return null;
  for(const [stepId,record] of Object.entries(active.entries||{})){
+  if(stepId.startsWith("superseded::")||stepId.startsWith("scan_reference::"))continue;
   const index=(record?.faultCodes||[]).findIndex(item=>item.id===id);
   if(index>=0)return {fault:record.faultCodes[index],stepId,index};
  }
@@ -430,7 +431,7 @@ function faultQueueShortcut(){
 function caseFaultsMarkup(){
  const faults=rankFaults(collectCaseFaults(active),active.vehicle);
  if(!faults.length)return "";
- return '<div class="case-faults"><b>SUGGESTED DIAGNOSTIC ORDER</b><p class="small">Advisory only; open any fault. Verify relationships and scan status.</p>'+correlationMarkup(faults,active.vehicle)+faults.map(({fault,stepId,index,reason,verified},order)=>'<div class="case-fault-row"><strong>'+safe(fault.code)+'</strong><small>'+safe(fault.description||interpretFaultCode([active.vehicle?.make,fault.code].filter(Boolean).join(' ')).description||'Definition not confirmed')+'</small><small>'+safe(fault.status||"status unknown")+' · '+(verified?"Verified investigation":"Open investigation")+'</small><small>'+'Suggested #'+(order+1)+' · '+safe(reason)+'</small>'+(fault.id===active.activeFaultId?'<span>DIAGNOSING</span>':'<button class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">OPEN</button>')+'</div>').join("")+'</div>';
+ return '<div class="case-faults"><b>SUGGESTED DIAGNOSTIC ORDER</b><p class="small">Advisory only; open any fault. Verify relationships and scan status.</p>'+correlationMarkup(faults,active.vehicle)+faults.map(({fault,stepId,index,reason,verified},order)=>'<div class="case-fault-row"><strong>'+safe(fault.code)+'</strong><small>'+safe(fault.description||interpretFaultCode([active.vehicle?.make,fault.code].filter(Boolean).join(' ')).description||'Definition not confirmed')+'</small><small>'+safe(fault.controller||"Controller not specified")+' · '+safe(fault.status||"status unknown")+' · '+(verified?"Verified investigation":"Open investigation")+'</small><small>'+'Suggested #'+(order+1)+' · '+safe(reason)+'</small>'+(fault.id===active.activeFaultId?'<span>DIAGNOSING</span>':'<button class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">OPEN</button>')+'</div>').join("")+'</div>';
 }
 function faultCodeMarkup(entry,stepId=""){
  const codes=Array.isArray(entry.faultCodes)?entry.faultCodes:[];
@@ -645,7 +646,7 @@ const faultPreview=()=>{const manufacturer=$("make")?.value||"";const result=int
  const list=Array.isArray(active.entries[entryKey]?.faultCodes)?active.entries[entryKey].faultCodes:[];
  const manufacturer=String(active?.vehicle?.make||"").trim();
  const interpreted=interpretFaultCode((manufacturer?manufacturer+" ":"")+code),prior=editingFaultIndex===null?null:list[editingFaultIndex];
- const item={...(prior||{}),id:prior?.id||"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),code,description:interpreted.description||"",controller:$("faultController").value.trim(),status:$("faultStatus").value,confidence:interpreted.confidence||"unverified",source:interpreted.source||"",sourceUrl:interpreted.sourceUrl||""};
+ const item=correctCaseFaultIdentity(active,prior,{code,description:interpreted.description||"",controller:$("faultController").value.trim(),status:$("faultStatus").value,confidence:interpreted.confidence||"unverified",source:interpreted.source||"",sourceUrl:interpreted.sourceUrl||""},"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8));
  const targetIndex=editingFaultIndex===null?list.length:editingFaultIndex;
  if(editingFaultIndex===null)list.push(item);else list[editingFaultIndex]=item;
  active.entries[entryKey]={...(active.entries[entryKey]||entry),faultCodes:list};

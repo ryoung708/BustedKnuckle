@@ -429,6 +429,32 @@ try{
    assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
    const restoredFaultCase=await page.evaluate(id=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===id),savedFaultCase.id);
    assert.deepEqual(restoredFaultCase.entries,savedFaultCase.entries,"Resuming a generated fault must preserve stored evidence");
+   // Correct an existing investigated code in the original scan, not its evidence.
+   const correctionFixture=structuredClone(restoredFaultCase);
+   correctionFixture.id="fixture-fault-identity-correction";
+   correctionFixture.workflowId="check_engine_light";correctionFixture.currentStep=0;delete correctionFixture.activeFaultId;
+   const oldFault=correctionFixture.entries.complaint.faultCodes.find(f=>f.code==="P008A00");
+   assert.ok(oldFault);
+   const oldFlow="fault_guidance_"+oldFault.id.replace(/[^a-z0-9]+/gi,"_");
+   const oldKeys=Object.keys(correctionFixture.entries).filter(k=>k.startsWith(oldFlow+"::"));
+   assert.ok(oldKeys.length);
+   await page.evaluate(fixture=>{const cases=JSON.parse(localStorage.getItem("ironknuckle.sessions.v1"));cases.push(fixture);localStorage.setItem("ironknuckle.sessions.v1",JSON.stringify(cases));},correctionFixture);
+   await page.goto(origin+"/diagnostics.html?localCaseId="+correctionFixture.id);
+   const row=page.locator(".fault-code-item").filter({has:page.getByText("P008A00",{exact:true})});
+   await row.locator("[data-edit-fault]").click();
+   await page.locator("#faultCode").fill("P040100");
+   await page.locator("#faultController").fill("EMS");
+   await page.locator("#addFaultCode").click();
+   const corrected=await page.evaluate(id=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===id),correctionFixture.id);
+   const replacement=corrected.entries.complaint.faultCodes.find(f=>f.code==="P040100");
+   assert.ok(replacement&&replacement.id!==oldFault.id);
+   for(const key of oldKeys)assert.ok(!Object.hasOwn(corrected.entries,key)&&Object.entries(corrected.entries).some(([k,e])=>k.startsWith("superseded::identity-correction::"+key)&&JSON.stringify(e)===JSON.stringify(correctionFixture.entries[key])));
+   await page.locator(".fault-code-item").filter({has:page.getByText("P040100",{exact:true})}).getByRole("button",{name:"Diagnose this fault"}).click();
+   await page.waitForFunction(()=>document.querySelector("#work .step-focus:not(#fault-research) h2")?.textContent.length>0);
+   const newCase=await page.evaluate(id=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===id),correctionFixture.id);
+   assert.equal(newCase.workflowId,"fault_guidance_"+replacement.id.replace(/[^a-z0-9]+/gi,"_"));
+   assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
+
 
    assert.equal(errors.length,0,errors.join("\\n"));
    for(const make of ["Mack","Volvo"]){
