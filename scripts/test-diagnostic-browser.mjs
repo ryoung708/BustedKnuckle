@@ -415,6 +415,17 @@ try{
    await openFault("P016F00");
    await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
    await screen("dcc-p016f",".ik-test-visual");
+
+   // Reopen a generated fault workflow from a fresh document, not the in-memory catalog.
+   const savedFaultCase=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.complaint==="Synthetic multi-fault test"));
+   assert.ok(savedFaultCase?.workflowId?.startsWith("fault_guidance_"));
+   assert.ok(savedFaultCase.guidedFaultFlows[savedFaultCase.workflowId]);
+   await page.goto(origin+"/diagnostics.html?localCaseId="+encodeURIComponent(savedFaultCase.id));
+   await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
+   assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
+   const restoredFaultCase=await page.evaluate(id=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===id),savedFaultCase.id);
+   assert.deepEqual(restoredFaultCase.entries,savedFaultCase.entries,"Resuming a generated fault must preserve stored evidence");
+
    assert.equal(errors.length,0,errors.join("\\n"));
    for(const make of ["Mack","Volvo"]){
     await page.goto(origin+"/diagnostics.html");
