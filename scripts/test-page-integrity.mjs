@@ -295,7 +295,8 @@ try {
     "Bulletin approval must require an explicit reviewer action");
 
   // Guard the Learning Center's highest-risk interactive paths against silent regressions.
-  const learning = await readFile(join(root, "learning.html"), "utf8");
+  const learningHtml = await readFile(join(root, "learning.html"), "utf8");
+  const learning = [learningHtml, ...await Promise.all(["academy-electrical.js","academy-system-explorer.js","academy-differential-3d.js"].map(name => readFile(join(root,"js",name),"utf8")))].join("\n");
   for (const system of ["electrical", "engine", "aftertreatment", "transmission", "differential", "summary"]) {
     assert.match(learning, new RegExp("data-system=[\\\"']" + system + "[\\\"']"),
       "Learning Center system tab is missing: " + system);
