@@ -61,6 +61,21 @@ const block=box(10.1,2.1,2.25,glass,root,'Engine block / cutaway');block.positio
 const sump=box(9.3,.65,2.05,dark);sump.position.set(0,-1.45,0);
 const head=box(10.0,.7,2.2,aluminum);head.position.set(0,1.55,0);head.visible=false;selectables.push({mesh:head,title:'Cylinder head',desc:'The head contains the intake and exhaust ports, valves, injector locations and the combustion-chamber roof.'});
 const rockerCover=box(9.6,.35,1.7,dark);rockerCover.position.set(0,2.08,0);rockerCover.visible=false;
+// Exterior casting detail stays attached to its parent during exploded views.
+const castingDetails=new THREE.Group();block.add(castingDetails);castingDetails.visible=false;
+for(const side of [-1,1]){
+ for(let i=0;i<7;i++){
+  const rib=box(.15,1.62,.12,iron,castingDetails);rib.position.set((i-3)*1.43,0,side*1.15);
+ }
+ for(const y of [-.85,.85]){const flange=box(9.9,.13,.19,dark,castingDetails);flange.position.set(0,y,side*1.13);}
+ for(let i=0;i<6;i++){
+  const bolt=cylinder(.085,.085,.09,steel,head,6);bolt.rotation.x=Math.PI/2;bolt.position.set(cylX(i),.13,side*1.12);
+ }
+}
+for(let i=0;i<6;i++){
+ const rib=box(.12,.07,1.5,aluminum,rockerCover);rib.position.set(cylX(i),.19,0);
+}
+for(let i=0;i<8;i++){const rib=box(.13,.12,1.9,iron,sump);rib.position.set((i-3.5)*1.15,-.32,0);}
 const intake=box(8.7,.42,.48,blue);intake.position.set(0,1.1,1.48);selectables.push({mesh:intake,title:'Intake manifold',desc:'Routes clean, pressurized air to each cylinder. A restriction or boost leak can reduce the available air charge.'});
 const exhaust=box(8.7,.42,.48,amber);exhaust.position.set(0,1.05,-1.48);selectables.push({mesh:exhaust,title:'Exhaust manifold',desc:'Collects exhaust gas from the cylinders and directs it toward the turbocharger turbine.'});
 const crankGroup=new THREE.Group();root.add(crankGroup);crankGroup.position.y=-1.1;
@@ -192,9 +207,9 @@ document.getElementById('engineStop').addEventListener('click',()=>{setEngineSta
 document.getElementById('playBtn').addEventListener('click',e=>{if(engineState==='stopped')setEngineState('study');running=!running;e.currentTarget.textContent=running?'Ⅱ Pause':'▶ Resume';updateModel();});
 document.getElementById('stepBtn').addEventListener('click',()=>{running=false;setEngineState('study');document.getElementById('playBtn').textContent='▶ Study playback';angle=(angle+30)%720;updateModel();});
 document.getElementById('resetBtn').addEventListener('click',()=>{restoreAssembly();yaw=.65;pitch=.48;distance=15;target.set(0,.2,0);cameraUpdate();angle=0;updateModel();});
-document.getElementById('cutawayBtn').addEventListener('click',e=>{restoreAssembly();cutaway=!cutaway;e.currentTarget.classList.toggle('active',cutaway);e.currentTarget.textContent='Cutaway: '+(cutaway?'ON':'OFF');block.material= cutaway?glass:iron;head.visible=!cutaway;rockerCover.visible=!cutaway;updateModel();});
+document.getElementById('cutawayBtn').addEventListener('click',e=>{restoreAssembly();cutaway=!cutaway;e.currentTarget.classList.toggle('active',cutaway);e.currentTarget.textContent='Cutaway: '+(cutaway?'ON':'OFF');block.material= cutaway?glass:iron;castingDetails.visible=!cutaway;head.visible=!cutaway;rockerCover.visible=!cutaway;updateModel();});
 document.getElementById('labelsBtn').addEventListener('click',e=>{labels=!labels;e.currentTarget.classList.toggle('active',labels);e.currentTarget.textContent='Labels: '+(labels?'ON':'OFF');});
-document.getElementById('explodeBtn').addEventListener('click',e=>{exploded=!exploded;e.currentTarget.classList.toggle('active',exploded);e.currentTarget.textContent='Exploded view: '+(exploded?'ON':'OFF');head.position.y=exploded?2.45:1.55;rockerCover.position.y=exploded?2.95:2.08;});
+document.getElementById('explodeBtn').addEventListener('click',e=>{restoreAssembly();exploded=!exploded;e.currentTarget.classList.toggle('active',exploded);e.currentTarget.textContent='Exploded view: '+(exploded?'ON':'OFF');head.position.y=exploded?2.45:1.55;rockerCover.position.y=exploded?2.95:2.08;});
 let target=new THREE.Vector3(0,.2,0),dragging=false,lastX=0,lastY=0,yaw=.65,pitch=.48,distance=15;
 document.getElementById('focusCylinder').addEventListener('click',()=>{restoreAssembly();target.set(cylinders[selected-1].x,.85,0);yaw=0;pitch=.12;distance=7;cameraUpdate();});
 const assemblyView=document.getElementById('assemblyView');
@@ -207,7 +222,7 @@ stage.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-las
 stage.addEventListener('pointerup',()=>dragging=false);stage.addEventListener('pointercancel',()=>dragging=false);
 stage.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance+e.deltaY*.008,7,27);cameraUpdate();},{passive:false});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-stage.addEventListener('click',e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(selectables.map(s=>s.mesh),false);if(hits.length){const item=selectables.find(s=>s.mesh===hits[0].object);if(item){partInfo.innerHTML='<b>'+item.title+'</b><p>'+item.desc+'</p>';if(item.mesh.userData.cylinder)selectCylinder(item.mesh.userData.cylinder);}}});
+stage.addEventListener('click',e=>{if(dragging||assemblyView.value!=='all')return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(selectables.map(s=>s.mesh),false);if(hits.length){const item=selectables.find(s=>s.mesh===hits[0].object);if(item){partInfo.innerHTML='<b>'+item.title+'</b><p>'+item.desc+'</p>';if(item.mesh.userData.cylinder)selectCylinder(item.mesh.userData.cylinder);}}});
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(stage);resize();cameraUpdate();
 let playbackRate=.05;
 const speedControl=document.getElementById('playbackRate');
