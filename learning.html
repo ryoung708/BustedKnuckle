@@ -1502,13 +1502,24 @@ tabs.forEach(t=>t.addEventListener("click",()=>selectSystem(t.dataset.system)));
 </script>
 
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js";
-import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js";
 (()=>{
-let renderer,scene,camera,controls,frame=0,mode="straight",root,ring,carrier,pinion,wheels=[],axles=[],spiders=[],sideGears=[];
 const $=id=>document.getElementById(id);
-function initDifferential3D(){
- const stage=$("diff3dStage");if(!stage||stage.dataset.ready==="1")return;stage.dataset.ready="1";
+let libraries;
+function loadLibraries(){
+ return libraries??=(Promise.all([
+  import("https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"),
+  import("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js")
+ ]).catch(error=>{libraries=null;throw error}));
+}
+async function initDifferential3D(){
+ const stage=$("diff3dStage");if(!stage||stage.dataset.ready)return;stage.dataset.ready="loading";
+ let renderer,scene,camera,controls,frame=0,mode="straight",root,ring,carrier,pinion,wheels=[],axles=[],spiders=[],sideGears=[];
+ let THREE,OrbitControls;
+ try{[THREE,{OrbitControls}]=await loadLibraries();}
+ catch(error){if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D library could not load.";}return;}
+ if(!stage.isConnected)return;
+ try{
+ stage.dataset.ready="1";
  const w=Math.max(stage.clientWidth,320),h=Math.max(stage.clientHeight,420);
  scene=new THREE.Scene();scene.background=new THREE.Color(0x101c26);
  camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(-8.8,6.2,10.5);
@@ -1701,8 +1712,9 @@ function initDifferential3D(){
  // Ground plane and labels.
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,22),mat(0x101a22,.1,.9));floor.rotation.x=-Math.PI/2;floor.position.y=-3.7;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(18,36,0x38505d,0x243641);grid.position.y=-3.68;scene.add(grid);
- const resize=new ResizeObserver(()=>{if(!stage.isConnected)return;const W=stage.clientWidth,H=stage.clientHeight;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});resize.observe(stage); const animate=()=>{if(!stage.isConnected){resize.disconnect();renderer.dispose();return;}frame++;if(mode!=="pause"){driveshaftSpin.rotation.z+=.035;pinionDrive.rotation.z+=.035;ring.rotation.x-=.007;const leftRatio=mode==="left"?.55:mode==="right"?1.45:1;const rightRatio=mode==="left"?1.45:mode==="right"?.55:1;const ratios=[leftRatio,rightRatio];axles.forEach((o,i)=>{o.rotation.x-=.018*ratios[i];});wheels.forEach((o,i)=>{o.rotation.x-=.018*ratios[i];});sideGears.forEach((o,i)=>{o.rotation.x-=.025*ratios[i];});spiders.forEach(o=>{if(mode==="left"||mode==="right")o.rotation.z+=.08;else o.rotation.z*=.98;});}controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate(); const status=$("diffStatus");if(status)status.textContent="Power path: driveshaft → hypoid pinion → ring gear → carrier → side gears → axle shafts → wheels.";
+ const resize=new ResizeObserver(()=>{if(!stage.isConnected)return;const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});resize.observe(stage); const animate=()=>{if(!stage.isConnected){resize.disconnect();controls.dispose();const geometries=new Set(),materials=new Set();scene.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)for(const m of [].concat(obj.material))materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();return;}if(document.hidden||!stage.getClientRects().length){requestAnimationFrame(animate);return;}frame++;if(mode!=="pause"){driveshaftSpin.rotation.z+=.035;pinionDrive.rotation.z+=.035;ring.rotation.x-=.007;const leftRatio=mode==="left"?.55:mode==="right"?1.45:1;const rightRatio=mode==="left"?1.45:mode==="right"?.55:1;const ratios=[leftRatio,rightRatio];axles.forEach((o,i)=>{o.rotation.x-=.018*ratios[i];});wheels.forEach((o,i)=>{o.rotation.x-=.018*ratios[i];});sideGears.forEach((o,i)=>{o.rotation.x-=.025*ratios[i];});spiders.forEach(o=>{if(mode==="left"||mode==="right")o.rotation.z+=.08;else o.rotation.z*=.98;});}controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate(); const status=$("diffStatus");if(status)status.textContent="Power path: driveshaft → hypoid pinion → ring gear → carrier → side gears → axle shafts → wheels.";
  const controlsRoot=$("diffControls");controlsRoot?.querySelectorAll("[data-diff-mode]").forEach(btn=>btn.addEventListener("click",()=>{mode=btn.dataset.diffMode;controlsRoot.querySelectorAll("[data-diff-mode]").forEach(x=>x.classList.toggle("active",x===btn));if(status)status.textContent=mode==="left"?"LEFT TURN: left wheel is the inside wheel and turns slower; right/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="right"?"RIGHT TURN: right wheel is the inside wheel and turns slower; left/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="pause"?"PAUSED: all drivetrain rotation is stopped.":"STRAIGHT LINE: both axle shafts, side gears and wheels turn at the same speed; spider pinions travel with the carrier without spinning on the cross-pin."; }));
+ }catch(error){controls?.dispose();renderer?.dispose();if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable on this device. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D rendering could not start.";}}
 }
 window.initIronKnuckleDifferential3D=initDifferential3D;
 const observer=new MutationObserver(()=>{if($("diff3dStage")&&!$("diff3dStage").dataset.ready)initDifferential3D();});observer.observe(document.body,{childList:true,subtree:true});
