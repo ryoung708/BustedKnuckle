@@ -163,7 +163,16 @@ for(const [workflow,id,href] of [
  ["j1939_network","resistance","./j1939-trainer.html"],
  ["light_inop","load","./chassis-lab.html"],
  ["crank_no_start","fuel","./diesel-engine-arena.html"],
- ["aftertreatment_fault","data","./learning.html?system=aftertreatment#moduleExplorer"]
+ ["aftertreatment_fault","data","./live-data-lab.html?system=dpf"],
+ ["aftertreatment_fault","inspection","./learning.html?system=aftertreatment"],
+ ["engine_power_loss","airfuel","./live-data-lab.html?system=boost"],
+ ["engine_power_loss","exhaust","./live-data-lab.html?system=dpf"],
+ ["crank_no_start","injection_check","./live-data-lab.html?system=fuel"],
+ ["crank_no_start","injection_isolate","./live-data-lab.html?system=fuel"],
+ ["j1939_network","baseline","./academy-j1939.html"],
+ ["sensor_circuit","sensor_supply","./learning.html?lesson=voltage"],
+ ["sensor_circuit","sensor_signal","./live-data-lab.html?system=sensor"],
+ ["power_loss","main_disconnect","./learning.html?lesson=drop"]
 ]){
  const step=Object.freeze({id});
  assert.equal(trainingForStep(workflow,step).href,href);
@@ -172,6 +181,9 @@ for(const [workflow,id,href] of [
  assert.match(markup,/target="_blank" rel="noopener noreferrer"/);
  assert.match(markup,/Simulated training only/);
  assert.match(markup,/actual vehicle evidence/);
+ assert.match(markup,/^<details class="ik-test-training"><summary>Optional training/);
+ assert.equal((markup.match(/<a /g)||[]).length,1);
+ assert.doesNotMatch(markup,/<details[^>]*\sopen(?:\s|=|>)/);
 }
 for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_system","constructor"],["__proto__","drop"],["fault_guidance_p008a00_0","fault_test"]]){
  assert.equal(trainingForStep(wf,{id}),null);

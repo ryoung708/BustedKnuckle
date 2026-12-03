@@ -146,6 +146,7 @@ try{
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/fuel supply/i);
    assert.equal(await page.locator(".choice-list input:checked").count(),0);
    await dcc("Fuel supply meets specification",/injection delivery/i);
+   const injectionTraining=page.locator(".ik-test-training");assert.equal(await injectionTraining.evaluate(el=>el.open),false);await injectionTraining.locator("summary").click();const injectionLink=injectionTraining.locator("a");assert.equal(await injectionLink.getAttribute("href"),"./live-data-lab.html?system=fuel");const [fuelTab]=await Promise.all([context.waitForEvent("page"),injectionLink.click()]);await fuelTab.waitForLoadState("domcontentloaded");await fuelTab.locator("#liveFamily option").first().waitFor({state:"attached"});assert.equal(await fuelTab.locator("#liveFamily").inputValue(),"fuel");await fuelTab.locator("#liveCapture").click();await fuelTab.close();await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/injection delivery/i);assert.equal(await page.locator(".choice-list input:checked").count(),0);
    await dcc("Injection delivery and authorization meet OEM criteria",/air, exhaust/i);
    await dcc("Concern isolated and corrected; prerequisites now pass",/Confirm root cause/i);
    await page.locator("#saveOutcome").waitFor({state:"visible"});
@@ -201,6 +202,7 @@ try{
    assert.match(await page.locator("#ikLimitResult").innerText(),/Within your entered limit/);
    await wh(0,/signal and scan data/i);
    assert.equal(await page.locator("#ikElectrical_signal").inputValue(),"");
+   const sensorTraining=page.locator("#workspace .ik-test-training");assert.equal(await sensorTraining.count(),1);assert.equal(await sensorTraining.evaluate(el=>el.open),false);await sensorTraining.locator("summary").click();const sensorLink=sensorTraining.locator("a");assert.equal(await sensorLink.getAttribute("href"),"./live-data-lab.html?system=sensor");const [sensorTab]=await Promise.all([context.waitForEvent("page"),sensorLink.click()]);await sensorTab.waitForLoadState("domcontentloaded");await sensorTab.locator("#liveFamily option").first().waitFor({state:"attached"});assert.equal(await sensorTab.locator("#liveFamily").inputValue(),"sensor");await sensorTab.locator("#liveCapture").click();await sensorTab.close();await title(".step-title",/signal and scan data/i);assert.equal(await page.locator("#ikElectrical_signal").inputValue(),"");
    await page.locator('[data-observation="-1"]').click();await page.locator("#nextStep").click();
    await title(".step-title",/signal and scan data/i);
    await page.locator("#outcomeDetails > summary").click();

@@ -63,3 +63,7 @@
  .ik-guided.case-active .ik-current-test{padding:12px}
  .ik-guided .ik-test-result{padding:10px}
 }
+
+/* A single optional, collapsed learning link after the actual test actions. */
+.ik-guided .ik-current-test .ik-test-training>summary{min-height:44px;align-content:center;font-size:12px;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+.ik-guided .ik-current-test .ik-test-training>summary:focus-visible,.ik-guided .ik-current-test .ik-test-training a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
