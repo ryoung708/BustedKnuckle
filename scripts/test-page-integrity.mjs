@@ -72,6 +72,26 @@ try {
     }
   }
 
+  // Production navigation no longer uses the retired disclosure menu.
+  // Archived snapshots are retained but must not become runtime dependencies.
+  const runtimeSources = [...htmlFiles];
+  for (const directory of [root, join(root, "js"), join(root, "css")]) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (entry.isFile() && [".js", ".mjs", ".css"].includes(extname(entry.name))) {
+        runtimeSources.push(join(directory, entry.name));
+      }
+    }
+  }
+  for (const file of runtimeSources) {
+    const source = await readFile(file, "utf8");
+    assert.doesNotMatch(source, /\\bik-nav-(?:menu|links)\\b/, "Retired navigation selector in " + file);
+    assert.doesNotMatch(source, /(?:^|["'\\x60(\\s])(?:\\.\\.?\\/|\\/)*backups\\//m,
+      "Production source references archived backup directory: " + file);
+  }
+  const forgedCss = await readFile(join(root, "css/forged-workspace.css"), "utf8");
+  assert.match(forgedCss, /\\.ik-forged-header :is\\(a,summary\\):focus-visible\\{outline:3px solid #ffb34d;outline-offset:3px\\}/,
+    "Shared keyboard focus indicator must remain available for links and summaries");
+
   // Keep the Diagnostic Command Center transparent about the evidence behind its recommendations.
   const diagnostics = await readFile(join(root, "diagnostics.html"), "utf8");
   assert.match(diagnostics, /recommendation\.explanation\|\|recommendation\.reason/,
