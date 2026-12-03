@@ -742,6 +742,23 @@ try{
    await page.goto(origin+"/learning.html?system=aftertreatment");
    await title("#learningHeroTitle",/Follow the exhaust/i);
    assert.equal(await page.locator('[data-system="aftertreatment"]').getAttribute("aria-pressed"),"true");
+   // Academy progress is distinct correct quick checks, not course certification.
+   await page.goto(origin+"/learning.html?lesson=basic");
+   await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
+   await page.reload();
+   await title("#academyProgressText",/^0 of 6/);
+   await page.locator('#lessonPanel [data-a="1"]').click();
+   await title("#academyProgressText",/^0 of 6/);
+   await page.locator('#lessonPanel [data-a="0"]').click();
+   await title("#academyProgressText",/^1 of 6/);
+   await page.locator('#lessonPanel [data-a="0"]').click();
+   await title("#academyProgressText",/^1 of 6/);
+   await page.goto(origin+"/learning.html?lesson=drop");
+   await page.reload();
+   await page.locator("#academyResume").click();
+   await title("#lessonPanel h2",/Voltage drop/i);
+   await title("#academyProgressText",/^1 of 6/);
+   await screen("academy-progress",".ik-academy-progress");
    // Learning Center: actual responsive schematic and shared probe model.
    await page.goto(origin+"/learning.html");
    await title("#benchReading",/^12\.60 V$/);
