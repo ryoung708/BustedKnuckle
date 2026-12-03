@@ -104,3 +104,23 @@ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_
  assert.equal(JSON.stringify(rows),original);
  assert.equal(caseRecordIssue({...good,entries:{x:{faultCodes:"not an array"}}}),"Malformed fault evidence");
 }
+
+
+// DCC supports legacy string measurements, but must not open corrupt evidence
+// or mistake another workspace's case for its own.
+{
+ const {dccRecordIssue,partitionCaseRecords}=await import("../js/case-history-integrity.js");
+ const valid={id:"dcc-valid",workflowId:"crank_no_start",vehicle:{make:"Mack"},entries:{test:{measurements:"12.4 V",faultCodes:[]}}};
+ const invalid={...valid,id:"broken",entries:{test:null}};
+ const foreign={...valid,product:"IronKnuckle WiringHound"};
+ const generated={...valid,workflowId:"fault_guidance_example",guidedFaultFlows:{fault_guidance_example:{steps:[{id:"test",choices:["Recorded"]}]}}};
+ assert.equal(dccRecordIssue(valid),"");
+ assert.equal(dccRecordIssue(generated),"");
+ assert.equal(dccRecordIssue({...generated,guidedFaultFlows:{fault_guidance_example:{steps:[null]}}}),"Malformed saved fault workflow");
+ assert.equal(dccRecordIssue(foreign),"Different diagnostic workspace");
+ assert.equal(dccRecordIssue({...valid,vehicle:null}),"Incomplete diagnostic record");
+ const originals=[valid,invalid,null,foreign],snapshot=JSON.stringify(originals);
+ const {accepted,held}=partitionCaseRecords(originals,item=>!dccRecordIssue(item));
+ assert.deepEqual(accepted,[valid]);assert.deepEqual(held,[invalid,null,foreign]);
+ assert.equal(JSON.stringify(originals),snapshot);
+}
