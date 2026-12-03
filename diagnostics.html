@@ -57,7 +57,7 @@
 <h2 style="margin-top:12px">Diagnostic Case Library <span class="library-count" id="libraryCount">0 CASES</span></h2>
 <p class="muted">Search cases saved in this browser. Sign in to sync them to your private vault.</p>
 <div class="library-toolbar"><input id="librarySearch" type="search" placeholder="Search vehicle, symptom, fault codes, notes, cause..."><select id="libraryFilter" aria-label="Filter cases"><option value="all">All cases</option><option value="in-progress">In progress</option><option value="ready-for-review">Ready for review</option><option value="confirmed">Confirmed repair</option><option value="needs-more-evidence">Needs more evidence</option></select></div>
-<div class="library-list" id="history"></div>
+<p id="dccLocalCaseWarning" class="small" role="status" hidden></p><div class="library-list" id="history"></div>
 <div class="actions"><button class="btn" id="exportAll">Export library JSON</button><button class="btn" id="importAll">Import cases JSON</button><input id="importFile" type="file" accept="application/json,.json" hidden><button class="btn" id="clearAll">Delete local records</button></div>
 <p class="small">Library is local to this browser profile. Export regular backups. Imported cases are added without replacing existing records with matching IDs.</p>
 </div></details></details></aside>
