@@ -187,6 +187,23 @@ try{
    await page.waitForFunction(()=>document.getElementById("engineState").textContent.includes("Running"),{},{timeout:15000});
    await page.locator("#engineStop").click();
    assert.equal(await page.locator("#rpmValue").innerText(),"0");
+   // Learning modes share one model and preserve the selected fault and cylinder.
+   await page.locator('[data-mode="diagnose"]').click();
+   await page.locator('[data-cylinder="3"]').click();
+   await page.locator('[data-fault="compression"]').click();
+   assert.match(await page.locator("#faultStatus").innerText(),/Low compression on cylinder 3/);
+   assert.match(await page.locator("#contributionGrid .selected").innerText(),/35%/);
+   await page.locator('[data-mode="explore"]').click();
+   assert.equal(await page.locator("#faultStatus").isVisible(),false);
+   assert.equal(await page.locator("#partInfo").isVisible(),true);
+   await page.locator('[data-mode="operate"]').click();
+   assert.equal(await page.locator("#partInfo").isVisible(),false);
+   assert.equal(await page.locator("#rpm").isVisible(),true);
+   await page.locator('[data-mode="diagnose"]').click();
+   assert.equal(await page.locator('[data-mode="diagnose"]').getAttribute("aria-pressed"),"true");
+   assert.match(await page.locator("#faultStatus").innerText(),/Low compression on cylinder 3/);
+   assert.match(await page.locator("#contributionGrid .selected").innerText(),/35%/);
+   await page.locator('[data-fault="none"]').click();
    await screen("engine-lab","#stage");
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
