@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
 import { createCaseRecord } from "./case-schema.js";
 
@@ -22,9 +23,7 @@ function caseMap() {
   catch { return {}; }
 }
 function saveCaseMap(value) { localStorage.setItem(MAP_STORE, JSON.stringify(value)); }
-function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
+
 function titleFor(raw) {
   const v = raw?.vehicle || {};
   return [v.year, v.make, v.model, v.engine].filter(Boolean).join(" ") || raw?.complaint?.slice(0,80) || "Untitled diagnostic case";

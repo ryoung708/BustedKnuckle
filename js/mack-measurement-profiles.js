@@ -1,6 +1,7 @@
+import {escapeHtml as esc} from "./html-escape.js";
 import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
 // Exact Mack catalog profiles only. Measurements support technician observations, never infer a pass/fail.
-const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+
 export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P204364": "uqls",
   "P205C00": "uqls",

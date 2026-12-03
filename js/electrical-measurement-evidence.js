@@ -1,5 +1,6 @@
+import {escapeHtml as esc} from "./html-escape.js";
 // Technician-supplied criteria, never a built-in OEM limit or automatic diagnosis.
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 const num=x=>typeof x==="number"?Number.isFinite(x)?x:null:/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(x??"").trim())&&Number.isFinite(Number(x))?Number(x):null;
 export function evaluateRecordedLimit({reading,lower,upper,source,condition,confirmed}={}){
  const x=num(reading),lo=num(lower),hi=num(upper);
