@@ -357,8 +357,8 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const challenges=await readFile(new URL("../academy-challenges.html",import.meta.url),"utf8");
  const destinations=html=>[...html.matchAll(/class="ik-workshop-bay" href="([^"]+)"/g)].map(m=>m[1]);
  const practice=destinations(workshop),cases=destinations(challenges);
- assert.equal(practice.length,8);assert.equal(cases.length,2);
- assert.equal(new Set([...practice,...cases]).size,10);
+ assert.equal(practice.length,9);assert.equal(cases.length,2);
+ assert.equal(new Set([...practice,...cases]).size,11);
  assert.doesNotMatch(workshop,/system=aftertreatment/,"Do not duplicate a system lesson as a workshop bay");
  for(const href of [...practice,...cases])assert.ok((await readFile(new URL(href,new URL("../virtual-workshop.html",import.meta.url)),"utf8")).includes("<html"),"Missing destination: "+href);
  for(const page of ["engine-3d.html","manual-10-speed.html","amt-transmission.html","chassis-lab.html","j1939-trainer.html","aftertreatment-trainer.html"]){
@@ -467,4 +467,12 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(model.models.length,6);assert.equal(model.get("engine","unknown"),null);
  for(const item of model.models){assert.equal(model.get(item.system,item.id),item);assert.equal(item.states.length,2);assert.equal(item.parts.length,3);const a=model.diagram(item,0),b=model.diagram(item,1);assert.match(a,/role="img"/);assert.notEqual(a,b);assert.ok(item.states.every(s=>s.action&&s.result));assert.throws(()=>model.diagram(item,2),RangeError)}
  assert.ok((await readFile(new URL("../scripts/build-hosting-preview.mjs",import.meta.url),"utf8")).includes('"js/academy-component-visuals.js"'));
+}
+
+// Identical symptoms have distinct independent evidence; verification requires collection and correct interpretation.
+{
+ const win={};new Function("window",await readFile(new URL("../js/academy-live-data.js",import.meta.url),"utf8"))(win);const lab=win.IronKnuckleLiveData;
+ assert.equal(lab.families.length,4);assert.equal(lab.get("unknown",0),null);
+ for(const family of lab.families){assert.equal(family.cases.length,2);assert.deepEqual(family.cases[0].actual,family.cases[1].actual);assert.notEqual(family.cases[0].correct,family.cases[1].correct);
+ for(let i=0;i<2;i++){const run=lab.session(family.id,i);assert.equal(run.verify(),false);assert.equal(run.observe(0),false);assert.equal(run.answer(run.scenario.correct),false);while(!run.captured)run.step();assert.equal(run.ready,false);assert.equal(run.observe(0),true);assert.equal(run.observe(0),true);assert.equal(run.ready,false);assert.equal(run.observe(1),true);assert.equal(run.ready,true);assert.equal(run.answer((run.scenario.correct+1)%3),false);assert.equal(run.verify(),false);assert.equal(run.answer(run.scenario.correct),true);assert.equal(run.verify(),true);assert.equal(run.verify(),false);assert.equal(run.verified,true);}}
 }
