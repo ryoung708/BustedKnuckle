@@ -1367,6 +1367,11 @@ function animateEngineCrank(){
   big:document.getElementById("rod-big-end-"+i),
   web:svg.querySelector('[data-crank-index="'+i+'"]'),
   piston:pistons[i],
+  intake:intakeValves.find(v=>Number(v.dataset.cylinder)===i),
+  exhaust:exhaustValves.find(v=>Number(v.dataset.cylinder)===i),
+  rocker:rockers.find(v=>Number(v.dataset.cylinder)===i),
+  intakeBridge:bridges.find(v=>Number(v.dataset.cylinder)===i&&v.dataset.valve==="intake"),
+  exhaustBridge:bridges.find(v=>Number(v.dataset.cylinder)===i&&v.dataset.valve==="exhaust"),
   fuel:svg.querySelector(".fuel-event"+(i?".f"+(i+1):"")),
   flash:svg.querySelector(".combustion-flash"+(i?".f"+(i+1):""))
  }));
@@ -1395,14 +1400,14 @@ function animateEngineCrank(){
    const valveState=window.IronKnuckleEngineCycle.getValveState(cycleDegrees);
    const {intakeOpen,exhaustOpen}=valveState;
    const lift=7;
-   const iv=intakeValves.find(v=>Number(v.dataset.cylinder)===i),ev=exhaustValves.find(v=>Number(v.dataset.cylinder)===i);
+   const iv=part.intake,ev=part.exhaust;
    if(iv)iv.setAttribute("transform","translate(0 "+(intakeOpen?lift:0)+")");
    if(ev)ev.setAttribute("transform","translate(0 "+(exhaustOpen?lift:0)+")");
    const valveActive=intakeOpen||exhaustOpen;
-   const rocker=rockers.find(v=>Number(v.dataset.cylinder)===i),pivotX=rocker?Number(rocker.dataset.pivotX):centers[i];
+   const rocker=part.rocker,pivotX=rocker?Number(rocker.dataset.pivotX):centers[i];
    if(rocker&&Number.isFinite(pivotX))rocker.setAttribute("transform","rotate("+(valveActive?3*Math.sin(crankAngle*2):0)+" "+pivotX+" 333)");
-   const intakeBridge=bridges.find(v=>Number(v.dataset.cylinder)===i&&v.dataset.valve==="intake");
-   const exhaustBridge=bridges.find(v=>Number(v.dataset.cylinder)===i&&v.dataset.valve==="exhaust");   if(intakeBridge)intakeBridge.setAttribute("transform","translate(0 "+(intakeOpen?lift:0)+")");
+   const intakeBridge=part.intakeBridge;
+   const exhaustBridge=part.exhaustBridge;   if(intakeBridge)intakeBridge.setAttribute("transform","translate(0 "+(intakeOpen?lift:0)+")");
    if(exhaustBridge)exhaustBridge.setAttribute("transform","translate(0 "+(exhaustOpen?lift:0)+")");
    if(part.flash){
     const progress=sinceFire/260;
