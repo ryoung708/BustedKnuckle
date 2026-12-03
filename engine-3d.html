@@ -92,7 +92,10 @@ for(let i=0;i<6;i++){
  const flameCore=mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.9,depthWrite:false}),burn);flameCore.scale.setScalar(.55);
  const spray=new THREE.Group();root.add(spray);spray.position.set(x,1.64,0);spray.visible=false;
  for(let j=0;j<6;j++){const a=j*Math.PI/3;const jet=rodBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(.22*Math.cos(a),-.30,.22*Math.sin(a)),.012,new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:.8}),spray);jet.castShadow=false;jet.receiveShadow=false;}
- const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valves,injector,burn,spray,liner,phaseName:'Power',fault:'none'};
+ const flow=new THREE.Group();root.add(flow);flow.visible=false;
+ const flowMat=new THREE.MeshBasicMaterial({color:0x69b7e8,transparent:true,opacity:.8,depthWrite:false});
+ for(let j=0;j<5;j++){const particle=mesh(new THREE.SphereGeometry(.045,8,6),flowMat,flow);particle.castShadow=false;particle.receiveShadow=false;}
+ const cylinderObj={index:i+1,x,tdc,pistonGroup,rod,crankThrow,valves,injector,burn,spray,flow,flowMat,liner,phaseName:'Power',fault:'none'};
  cylinders.push(cylinderObj);
  const label=tag('CYL '+(i+1),new THREE.Vector3(x,2.6,.65));
  const hit=mesh(new THREE.SphereGeometry(.62,16,12),new THREE.MeshBasicMaterial({color:0xff9f1c,transparent:true,opacity:0,depthWrite:false}),root,'Cylinder '+(i+1));hit.position.set(x,.85,.65);hit.userData.cylinder=i+1;selectables.push({mesh:hit,title:'Cylinder '+(i+1),desc:'Select this cylinder to inspect its four-stroke events and run a fault simulation.'});
@@ -132,6 +135,10 @@ function updateModel(){
   c.valves.forEach((v,j)=>{const open=j===0?intakeOpen:exhaustOpen;const lift=open?.16:0;v.stem.position.y=v.base-lift;v.face.position.y=1.69-lift;});
   // Illustrative injection window around firing TDC, not calibrated OEM timing.
   c.spray.visible=(engineState==='running'||engineState==='study')&&cutaway&&(p.local>=710||p.local<15)&&!(faulted&&fault==='injector');
+  // Directional teaching particles, not a fluid dynamics model.
+  const flowActive=engineState!=='stopped'&&cutaway&&(intakeOpen||exhaustOpen);
+  c.flow.visible=flowActive;
+  if(flowActive){c.flowMat.color.setHex(intakeOpen?0x69b7e8:0xe9a05d);c.flow.children.forEach((particle,j)=>{const t=(p.progress+j/5)%1;const u=intakeOpen?t:1-t;particle.position.set(c.x,1.55-.65*u,(intakeOpen?1:-1)*(.95*(1-u)));});}
   const combustionProgress=p.local/65;
   c.burn.visible=(engineState==='running'||engineState==='study')&&cutaway&&p.phase==='Power'&&combustionProgress<1&&!(faulted&&(fault==='injector'||fault==='compression'||fault==='intake'));
   const crown=c.pistonGroup.position.y+.135,roof=1.65;
@@ -177,5 +184,5 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w
 let playbackRate=.05;
 const speedControl=document.getElementById('playbackRate');
 speedControl.addEventListener('change',()=>{playbackRate=Number(speedControl.value);});
-let previous=performance.now();function animate(now){const dt=Math.min((now-previous)/1000,.05);previous=now;if(document.hidden){requestAnimationFrame(animate);return;}if(running){if(engineState==='cranking'){startupElapsed+=dt;if(startupElapsed>=2)setEngineState('running');}const effectiveRpm=engineState==='cranking'?180:rpm;angle=(angle+effectiveRpm*6*dt*playbackRate)%720;turbine.rotation.x-=(.9+(rpm/1800)*4.8)*dt*playbackRate;updateModel();}renderer.render(scene,camera);labelTargets.forEach(t=>{const p=t.pos.clone().project(camera);const x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*stage.clientHeight;t.el.style.left=x+'px';t.el.style.top=y+'px';t.el.style.display=labels&&p.z<1?'block':'none';});requestAnimationFrame(animate);}updateModel();requestAnimationFrame(animate);
+let previous=performance.now();function animate(now){const dt=Math.min((now-previous)/1000,.05);previous=now;if(document.hidden){requestAnimationFrame(animate);return;}if(running){if(engineState==='cranking'){startupElapsed+=dt;if(startupElapsed>=2)setEngineState('running');}const effectiveRpm=engineState==='cranking'?180:rpm;angle=(angle+effectiveRpm*6*dt*playbackRate)%720;turbine.rotation.x-=(.9+(effectiveRpm/1800)*4.8)*dt*playbackRate;updateModel();}renderer.render(scene,camera);labelTargets.forEach(t=>{const p=t.pos.clone().project(camera);const x=(p.x*.5+.5)*stage.clientWidth,y=(-p.y*.5+.5)*stage.clientHeight;t.el.style.left=x+'px';t.el.style.top=y+'px';t.el.style.display=labels&&p.z<1?'block':'none';});requestAnimationFrame(animate);}updateModel();requestAnimationFrame(animate);
 </script></body></html>
