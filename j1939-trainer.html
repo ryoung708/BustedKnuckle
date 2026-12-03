@@ -66,9 +66,11 @@ function solveResistance(start,end){
  const unknown=[...reachable].filter(i=>i!==ground),idx=new Map(unknown.map((v,i)=>[v,i]));
  const m=unknown.length,A=Array.from({length:m},()=>Array(m+1).fill(0));
  for(const [a,b,r] of edges){
+  if(!reachable.has(a)||!reachable.has(b))continue;
   const c=1/r;
-  if(a!==ground){const ia=idx.get(a);A[ia][ia]+=c;if(b!==ground)A[ia][idx.get(b)]-=c;else A[ia][m]+=c}
-  if(b!==ground){const ib=idx.get(b);A[ib][ib]+=c;if(a!==ground)A[ib][idx.get(a)]-=c;else A[ib][m]+=c}
+  // The reference is fixed at 0 V: its contribution to the RHS is zero.
+  if(a!==ground){const ia=idx.get(a);A[ia][ia]+=c;if(b!==ground)A[ia][idx.get(b)]-=c}
+  if(b!==ground){const ib=idx.get(b);A[ib][ib]+=c;if(a!==ground)A[ib][idx.get(a)]-=c}
  }
  // Inject 1 A at the red probe node; the black probe is the 0 V reference.
  if(start!==ground)A[idx.get(start)][m]+=1;
