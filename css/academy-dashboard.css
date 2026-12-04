@@ -52,8 +52,10 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 .academy-unit-lesson .academy-unit-objective{color:#f2c17b;font-size:15px;line-height:1.5}
 .academy-unit-lesson ol{padding-left:22px;line-height:1.55;color:#d3dfe6}
 .academy-unit-lesson li{margin:9px 0}
-.academy-unit-exercise{border:1px solid #80613a;border-radius:10px;padding:14px;margin:16px 0;background:#1b252b}
-.academy-unit-exercise p{font-size:14px;line-height:1.55;color:#d3dfe6}
+.academy-unit-exercise,.academy-unit-check{border:1px solid #80613a;border-radius:10px;padding:14px;margin:16px 0;background:#1b252b}
+.academy-unit-exercise p,.academy-unit-check p{font-size:14px;line-height:1.55;color:#d3dfe6}
 .academy-unit-exercise summary,.academy-unit-reference>summary{cursor:pointer;color:#ffc06a;font-weight:750;padding:10px 0}
 .academy-unit-reference{margin:12px 0;padding:12px;border:1px solid #435762;border-radius:10px}
 #moduleExplorer[data-lesson-unit="engine"] #dieselFoundation[hidden]{display:none!important}
+
+.academy-unit-check fieldset,.academy-electrical-application{min-width:0;border:1px solid #435762;border-radius:8px;padding:12px;margin:12px 0}.academy-unit-check legend,.academy-electrical-application legend{color:#f1dfc4;font-weight:650;padding:0 4px}.academy-unit-check button,.academy-electrical-application button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
