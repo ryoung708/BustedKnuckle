@@ -461,7 +461,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 {
  const pathWindow={};new Function("window",await readFile(new URL("../js/academy-paths.js",import.meta.url),"utf8"))(pathWindow);
  const model=pathWindow.IronKnuckleAcademyPaths;
- assert.equal(model.tracks.length,6);
+ assert.equal(model.tracks.length,6);assert.deepEqual(Object.fromEntries(Object.entries(model.outlines).map(([k,v])=>[k,v.length])),{engine:7,aftertreatment:3,transmission:6,differential:5,network:3});for(const [track,units] of Object.entries(model.outlines)){const seen=new Set();for(const [id,title,desc] of units){assert.ok(id&&title&&desc&&!seen.has(id));seen.add(id);const url=model.unitHref(track,id);assert.ok((await readFile(new URL("../"+url.split(/[?#]/)[0].replace(/^\.\//,""),import.meta.url),"utf8")).length>100);}}
  assert.equal(model.resolve("?track=invalid&level=invalid").track.id,"electrical");
  assert.equal(model.resolve("?track=engine&level=advanced").level,"foundation");
  assert.equal(model.resolve("?track=electrical&level=advanced").level,"advanced");
@@ -505,6 +505,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 {
  const w={};for(const name of ["academy-progress","academy-activities","academy-live-data","academy-multi-fault"])new Function("window",await readFile(new URL("../js/"+name+".js",import.meta.url),"utf8"))(w);
  const api=w.IronKnuckleAcademyProgress,map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ assert.equal(api.lastLesson(storage),null);assert.equal(api.rememberLesson(storage,"engine","invalid"),false);assert.equal(api.rememberLesson(storage,"engine","airflow"),true);assert.equal(api.lastLesson(storage).track,"engine");assert.equal(api.lastLesson(storage).id,"airflow");assert.equal(api.lessonPassed(storage,"engine","airflow"),false);const visit=api.createProgress(storage,api.electricalIds);visit.visit("basic");assert.equal(api.lastLesson(storage).id,"airflow");assert.equal(api.rememberLesson(storage,"electrical","basic"),true);assert.equal(api.lastLesson(storage).id,"basic");map.delete("ironknuckle.academy.quickchecks.v1");
  const initial=api.passport(storage);assert.deepEqual(initial.knowledge,{count:0,total:81});assert.deepEqual(initial.practice,{count:0,total:23});assert.equal(initial.groups.length,14);
  assert.equal(api.recordAssessment(storage,"component:engine:turbo",false),false);assert.equal(api.recordAssessment(storage,"lesson:engine:four-strokes",false),false);assert.equal(api.assessed(storage,"lesson:engine:four-strokes"),false);assert.equal(api.recordAssessment(storage,"lesson:engine:unknown",true),false);assert.equal(api.recordAssessment(storage,"component:engine:unknown",true),false);
  assert.equal(api.recordAssessment(undefined,"component:engine:turbo",true),false);
