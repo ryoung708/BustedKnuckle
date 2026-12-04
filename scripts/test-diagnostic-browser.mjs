@@ -865,15 +865,15 @@ try{
    assert.equal(await page.locator("#lessonList").isVisible(),false);
    assert.equal(await page.locator("#basicCurrentArrows").getAttribute("visibility"),"hidden");
    assert.equal(await page.locator("#basicCircuitWires").getAttribute("stroke"),"#738994");
-   await title("#basicLessonStage",/Step 1 of 3 · Learn/);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);await page.locator("#basicLessonContinue").click();await title("#basicLessonStage",/Step 2 of 3 · Practice/);
+   await title("#basicLessonStage",/Step 1 of 3 · Learn/);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);assert.equal(await page.locator(".academy-stage-tabs button[aria-current=step]").textContent(),"1. Learn");assert.equal(await page.locator(".academy-stage-tabs button[aria-current=step]").evaluate(el=>getComputedStyle(el).color),"rgb(255, 209, 145)");assert.ok(await page.locator("#learningLessonDiagram").evaluate(el=>!!(el.compareDocumentPosition(document.getElementById("lessonObjective"))&Node.DOCUMENT_POSITION_FOLLOWING)));await page.locator("#basicLessonContinue").click();await title("#basicLessonStage",/Step 2 of 3 · Practice/);await title("#basicPracticeTask",/1 of 2/);
    await page.getByRole("button",{name:"Close switch"}).click();
    assert.equal(await page.locator("#basicCurrentArrows").getAttribute("visibility"),"visible");
    assert.equal(await page.locator("#basicCircuitWires").getAttribute("stroke"),"#70c69a");
    assert.match(await page.locator("#basicDiagramState").textContent(),/conventional current flows/);
    assert.match(await page.locator("#learningLessonDiagram svg").getAttribute("aria-label"),/Closed switch/);
-   await title("#basicCurrent",/^2 A$/);await title("#basicLoad",/^ON$/);
+   await title("#basicCurrent",/^2 A$/);await title("#basicLoad",/^ON$/);await title("#basicPracticeTask",/2 of 2/);
    await page.getByRole("button",{name:"Open switch"}).click();
-   await title("#basicCurrent",/^0 A$/);await title("#basicLoad",/^OFF$/);
+   await title("#basicCurrent",/^0 A$/);await title("#basicLoad",/^OFF$/);await title("#basicPracticeTask",/Practice complete/);
    assert.equal(await page.locator("#basicCurrentArrows").getAttribute("visibility"),"hidden");
    assert.equal(await page.locator("#basicCircuitWires").getAttribute("stroke"),"#738994");
    await page.locator("#basicLessonContinue").click();await title("#basicLessonStage",/Step 3 of 3 · Test/);assert.equal(await page.locator("#learningLessonDiagram").isVisible(),false);
@@ -1211,7 +1211,7 @@ try{
    await screen("learning-meter",".bench-meter");
    await page.goto(origin+"/learning.html?lesson=basic");
    await title("#basicLessonStage",/Step 1 of 3 · Learn/);
-   await title("#lessonObjective",/Current is the flow of charge/);
+   await title("#lessonObjective",/Current is the flow of charge/);assert.equal(await page.locator(".academy-visual-concepts>div").count(),4);await screen("academy-basic-learn","#lessonPanel");
    assert.equal(await page.locator("#lessonPractice").isVisible(),false);assert.equal(await page.locator("#lessonEvidence").isVisible(),false);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);
    assert.equal(await page.locator("#lessonPanel .ik-learning-details").count(),0);assert.equal(await page.locator("#academyLessonGuide").count(),0);
    await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
