@@ -532,6 +532,18 @@ assert.match(academyHtml, /class="ik-workshop-launch" href="\.\/virtual-workshop
 // Diesel lesson entry reuses the system explorer rather than a second course page.
 const dieselUnitPath=await readFile(new URL("../js/academy-paths.js",import.meta.url),"utf8");
 assert.match(dieselUnitPath,/system=engine&unit=four-strokes/);
-assert.match(academyExplorer,/unitIds=\["four-strokes","valve-timing","airflow","fuel-delivery","boost","cooling-lubrication","no-start"\]/);
+assert.match(academyExplorer,/dieselUnitIds=\["four-strokes","valve-timing","airflow","fuel-delivery","boost","cooling-lubrication","no-start"\]/);
 assert.match(academyExplorer,/Diesel lesson navigation/);
 assert.match(academyExplorer,/dieselLessonReference/);
+
+// Transmission units use the existing explorer, one renderer and existing labs.
+const transmissionData=JSON.parse(academyExplorer.match(/const transmissionLessons=(\[[^\n]+\]);/)[1]);
+assert.deepEqual(transmissionData.map(l=>l.id),["torque-flow","gear-ratios","gear-engagement","range-splitter","amt-control","diagnostic-reasoning"]);
+for(const l of transmissionData){assert.ok(l.title&&l.objective&&l.steps.length>=3&&l.parts.length&&l.exercise.length===2);assert.ok(["./manual-10-speed.html","./amt-transmission.html"].includes(l.lab[0]));}
+assert.match(dieselUnitPath,/system=transmission&unit=torque-flow/);
+
+// Drivetrain adds lesson metadata to the existing curriculum, not a second lesson array.
+const drivelineData=JSON.parse(academyExplorer.match(/const drivelineLessons=(\[[^\n]+\]);/)[1]);
+assert.deepEqual(drivelineData.map(l=>l.id),["final-drive","differential-action","vibration","gear-noise","lubrication"]);
+for(const l of drivelineData)assert.ok(l.title&&l.objective&&l.steps.length>=3&&l.parts.length&&l.exercise.length===2);
+assert.match(dieselUnitPath,/system=differential&unit=final-drive/);

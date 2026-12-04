@@ -46,8 +46,8 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 /* Preserve the workshop route's established hook without legacy spacing. */
 .academy-hub .academy-course-nav .ik-workshop-launch{margin:0;min-width:0}
 
-/* Diesel course units use the existing explorer as optional supporting reference. */
-#moduleExplorer[data-lesson-unit="engine"] .academy-unit-lesson{background:#142027;border-color:#435762;padding:clamp(14px,3vw,24px)}
+/* Course units use the existing explorer as optional supporting reference. */
+#moduleExplorer[data-lesson-unit] .academy-unit-lesson{background:#142027;border-color:#435762;padding:clamp(14px,3vw,24px)}
 .academy-unit-lesson h2{font-size:clamp(22px,4vw,30px);line-height:1.15;margin:16px 0 8px}
 .academy-unit-lesson .academy-unit-objective{color:#f2c17b;font-size:15px;line-height:1.5}
 .academy-unit-lesson ol{padding-left:22px;line-height:1.55;color:#d3dfe6}
