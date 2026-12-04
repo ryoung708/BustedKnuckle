@@ -811,6 +811,7 @@ try{
    assert.equal(await page.locator("#drivelineConcept").count(),0);
    await page.locator("#drivelineInstruction select").selectOption("1");
    await title("#drivelineInstruction",/carrier speed is the average/);
+   if(await page.locator("#drivelineInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#drivelineInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#drivelineInstruction .academy-unit-resources summary").click();}
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
    await title("#componentPanel h3",/Spider & side gears/);
    assert.equal(await page.locator('#drivelineInstruction a[href="./learning.html?view=practice&system=differential#moduleExplorer"]').count(),1);
@@ -937,18 +938,21 @@ try{
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-termination");
    await title("#networkLessonTitle",/^Topology and termination$/);
    assert.equal(await page.locator("#networkLessonSelect option").count(),3);
+   assert.equal(await page.locator("#networkExplanation").isVisible(),false);await page.locator("#networkAnswers button").nth(0).click();assert.ok(await page.locator("#networkExplanation").isVisible());
    assert.equal(await page.locator("#networkWaveDemo").isVisible(),false);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),true);
    await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await svgTitle("#networkEndALabel",/^Open$/);await page.locator("#networkTeachingCase").selectOption("one");await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/cannot locate the missing path/);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-isolation");
    await title("#networkPrediction",/transmission branch/);
+   assert.equal(await page.locator("#networkExplanation").isVisible(),false);await page.locator("#networkAnswers button").nth(1).click();assert.ok(await page.locator("#networkExplanation").isVisible());
    await page.locator("#networkTeachingCase").selectOption("shared");assert.equal(await page.locator('[data-network-module="engine"]').getAttribute("stroke"),"#ffb34d");await page.locator("#networkTeachingAnswers button").nth(2).click();await title("#networkTeachingFeedback",/Multiple missing modules/);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),false);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-interpretation");
    assert.equal(await page.locator("#networkWaveDemo").evaluate(el=>el.open),true);
    await title("#networkPredictionReason",/voltage difference/);
+   assert.equal(await page.locator("#networkExplanation").isVisible(),false);await page.locator("#networkAnswers button").nth(0).click();assert.ok(await page.locator("#networkExplanation").isVisible());
    await page.locator("#networkWaveShort").click();await title("#networkWaveDifference",/^Collapsed$/);await page.locator("#networkTeachingCase").selectOption("dtc");await page.locator("#networkTeachingAnswers button").nth(2).click();await title("#networkTeachingFeedback",/SPN identifies a parameter/);
    assert.equal(await page.locator("#networkNext").isEnabled(),false);
    await page.goto(origin+"/aftertreatment-trainer.html");
@@ -968,14 +972,17 @@ try{
    await page.goto(origin+"/learning.html?view=paths&track=aftertreatment");
    await page.locator('#academyPathActivities [data-lesson-id="restriction"]').click();
    await title("#afterLessonPosition",/^LESSON 01 \/ 03$/);
+   assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
    await title("#afterConcept",/Regeneration is not an ash-removal process/);
    await page.locator("#afterModelCondition").selectOption("high");await title("#afterModelReadings",/8 kPa/);await page.locator("#afterModelChoices button").nth(1).click();await title("#afterModelFeedback",/same filter can have a larger difference/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 02 \/ 03$/);
+   assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
    await page.locator("#afterModelCondition").selectOption("offset");await title("#afterModelReadings",/4 kPa/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/independent reading and indicated reading disagree/);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
+   assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
    await title("#afterObjective",/NOx feedback/);
    await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
@@ -991,6 +998,7 @@ try{
    await title("#dieselInstruction h3",/Diesel foundation/);
    assert.equal(await page.locator("#dieselInstruction select option").count(),7);
    await page.locator("#dieselInstruction select").selectOption("1");
+   if(await page.locator("#dieselInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#dieselInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#dieselInstruction .academy-unit-resources summary").click();}
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
    await title("#componentPanel h3",/Camshaft/);
    await page.locator("#dieselInstruction select").selectOption("2");
@@ -1017,12 +1025,15 @@ try{
    await page.getByRole("button",{name:"Compression",exact:true}).click();await title("#dieselCrankAngle",/^630°$/);await title("#dieselCamAngle",/^315°$/);await title("#dieselValveReadout",/^Both closed$/);
    await page.getByRole("button",{name:"Intake",exact:true}).click();await title("#dieselValveReadout",/^Intake open$/);
    assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#dieselInstruction .academy-unit-resources").evaluate(el=>el.open),false);
+   assert.deepEqual(await page.locator("#dieselInstruction .academy-instruction-kicker").allTextContents(),["01 · LEARN","02 · EXPLORE"]);
    await page.locator("#dieselInstruction .academy-unit-exercise summary").click();
    await title("#dieselInstruction .academy-unit-exercise",/Both valves are closed/);
    await page.getByRole("navigation",{name:"Diesel lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=engine&unit=valve-timing");
    await title("#dieselInstruction > div > h2",/^Mechanical timing and valve train$/);
    await page.getByRole("button",{name:"Exhaust",exact:true}).click();await title("#dieselCrankAngle",/^270°$/);await title("#dieselCamAngle",/^135°$/);await title("#dieselValveReadout",/^Exhaust open$/);
+   if(await page.locator("#dieselInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#dieselInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#dieselInstruction .academy-unit-resources summary").click();}
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
    assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Camshaft/);
@@ -1039,6 +1050,8 @@ try{
    await page.locator('#academyPathActivities [data-lesson-id="torque-flow"]').click();
    await title("#transmissionInstruction > div > h2",/^Clutch and torque flow$/);
    assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#transmissionInstruction .academy-unit-resources").evaluate(el=>el.open),false);
+   assert.deepEqual(await page.locator("#transmissionInstruction .academy-instruction-kicker").allTextContents(),["01 · LEARN","02 · EXPLORE"]);
    assert.equal(await page.locator("#transmissionInstruction > label > select option").count(),6);
    await title("#transmissionFlowReading",/^Neutral:/);await page.locator("#transmissionGear").selectOption("selected");await title("#transmissionFlowReading",/path complete/);await page.locator("#transmissionClutch").selectOption("released");await title("#transmissionFlowReading",/engine drive is interrupted/);
    await page.getByRole("navigation",{name:"Transmission lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
@@ -1048,6 +1061,7 @@ try{
    await svgTitle("#transmissionSpeed",/^400 rpm$/);await svgTitle("#transmissionTorque",/^2,000 N·m$/);await page.locator("#transmissionRatio").selectOption("0.8");await svgTitle("#transmissionSpeed",/^2,000 rpm$/);await svgTitle("#transmissionTorque",/^400 N·m$/);
    await page.locator("#transmissionInstruction .academy-unit-exercise summary").click();
    await title("#transmissionInstruction .academy-unit-exercise",/400 rpm and 2,000 N·m/);
+   if(await page.locator("#transmissionInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#transmissionInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#transmissionInstruction .academy-unit-resources summary").click();}
    await page.locator("#transmissionInstruction").getByRole("button",{name:"Explore Countershaft / layshaft",exact:true}).click();
    assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Countershaft/);
@@ -1067,6 +1081,8 @@ try{
    await svgTitle("#drivelineCarrierSpeed",/^300 rpm$/);await svgTitle("#drivelineCarrierTorque",/^2,400 N·m$/);await page.locator("#drivelineRatio").selectOption("5");await svgTitle("#drivelineCarrierSpeed",/^240 rpm$/);await svgTitle("#drivelineCarrierTorque",/^3,000 N·m$/);
    assert.equal(await page.locator("#drivelineInstruction > label > select option").count(),5);
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#drivelineInstruction .academy-unit-resources").evaluate(el=>el.open),false);
+   assert.deepEqual(await page.locator("#drivelineInstruction .academy-instruction-kicker").allTextContents(),["01 · LEARN","02 · EXPLORE"]);
    await page.locator("#drivelineInstruction .academy-unit-exercise summary").click();
    await title("#drivelineInstruction .academy-unit-exercise",/300 rpm and 2,400 N·m/);
    await page.getByRole("navigation",{name:"Drivetrain lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
@@ -1074,6 +1090,7 @@ try{
    await title("#drivelineInstruction > div > h2",/^Open differential during a turn$/);
    await page.locator("#drivelineLessonCheck fieldset").nth(0).locator("button").nth(2).click();await page.locator("#drivelineLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#drivelineLessonCheckSubmit").click();await title("#drivelineLessonCheckResult",/Lesson check recorded/);await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="transmission-lessons"] strong',/^1 \/ 6$/);await title('[data-skill="differential-lessons"] strong',/^1 \/ 5$/);await page.goto(origin+"/learning.html?system=differential&unit=differential-action");
    await page.locator("#drivelineTurn").selectOption("left");await svgTitle("#drivelineLeftSpeed",/^80 rpm$/);await svgTitle("#drivelineRightSpeed",/^120 rpm$/);await page.locator("#drivelineTurn").selectOption("right");await svgTitle("#drivelineLeftSpeed",/^120 rpm$/);await svgTitle("#drivelineRightSpeed",/^80 rpm$/);
+   if(await page.locator("#drivelineInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#drivelineInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#drivelineInstruction .academy-unit-resources summary").click();}
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Spider & side gears/);
