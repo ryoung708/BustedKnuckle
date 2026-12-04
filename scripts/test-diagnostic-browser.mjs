@@ -929,6 +929,7 @@ try{
    await title("#networkFeedback",/^Not quite/);
    await page.locator("#networkAnswers button").first().click();
    await title("#networkFeedback",/^Correct/);
+   await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").first().click();await title("#networkApplicationFeedback",/^Reconsider/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").nth(1).click();await title("#networkCheckResult",/Lesson check recorded/);
    await page.locator("#networkNext").click();
    await title("#networkPosition",/02 \/ 03/);
    await page.goto(origin+"/learning.html?view=paths&track=network");
@@ -958,7 +959,7 @@ try{
    assert.equal(await page.locator("#afterStageInterpret").getAttribute("aria-current"),"step");await title("#afterLoadState",/^OBSERVED$/);
    await page.locator("#afterAnswers button").nth(1).click();
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
-   await page.locator("#afterAnswers button").first().click();await page.locator("#afterVerify").click();
+   await page.locator("#afterAnswers button").first().click();assert.equal(await page.locator("#afterVerify").isEnabled(),false);await page.locator("#afterApplicationAnswers button").first().click();await title("#afterApplicationFeedback",/^Reconsider/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);await page.locator("#afterApplicationAnswers button").nth(1).click();assert.equal(await page.locator("#afterVerify").isEnabled(),true);await page.locator("#afterVerify").click();
    await title("#afterVerified",/Exercise verified/);
    assert.equal(await page.locator(".academy-stage-done").count(),3);
    await screen("aftertreatment-evidence",".academy-evidence-grid");
