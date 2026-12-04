@@ -53,12 +53,13 @@
 body[data-academy-view] .academy-hub,body[data-academy-view] .hero,body[data-academy-view] .ik-academy-method,body[data-academy-view] .ik-academy-progress,body[data-academy-view] .curriculum-heading,body[data-academy-view] .curriculum-note,body[data-academy-view] .system-nav,body[data-academy-view] .tabs,body[data-academy-view] .layout,body[data-academy-view] .bench,body[data-academy-view] .module-explorer,body[data-academy-view] .summary-view,body[data-academy-view] .academy-home-back,body[data-academy-view] .academy-inner-back,body[data-academy-view] .academy-subject-back,body[data-academy-view] .academy-workshop-back,body[data-academy-view] .academy-electrical-back{display:none!important}
 body[data-academy-view="home"] .academy-hub{display:block!important}
 body[data-academy-view="home"] .academy-home-back,body[data-academy-view="subjects"] .academy-inner-back,body[data-academy-view="progress"] .academy-inner-back,body[data-academy-view="curriculum"] .academy-subject-back,body[data-academy-view="system"] .academy-subject-back,body[data-academy-view="practice"] .academy-workshop-back,body[data-academy-view="meter"] .academy-workshop-back,body[data-academy-view="lesson"] .academy-electrical-back{display:inline-flex!important}
-body[data-academy-view="subjects"] :is(.curriculum-heading,.curriculum-note),body[data-academy-view="curriculum"] :is(.hero,.ik-academy-method),body[data-academy-view="system"] .hero,body[data-academy-view="practice"] .hero{display:block!important}
+body[data-academy-view="subjects"] :is(.curriculum-heading,.curriculum-note),body[data-academy-view="system"] .hero,body[data-academy-view="practice"] .hero{display:block!important}
 body[data-academy-view="subjects"] .system-nav,body[data-academy-view="progress"] .ik-academy-progress{display:grid!important}
-body[data-academy-view="curriculum"] .tabs{display:flex!important}
+body[data-academy-view] .academy-electrical-outline{display:none!important}
+body[data-academy-view="curriculum"] .academy-electrical-outline{display:block!important}
 body[data-academy-view="curriculum"] .layout,body[data-academy-view="lesson"] .layout{display:block!important}
 body[data-academy-view="curriculum"] #lessonPanel,body[data-academy-view="lesson"] #lessonList{display:none!important}
-body[data-academy-view="curriculum"] #lessonList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));overflow:visible;gap:10px;padding:0;background:none;border:0}
+body[data-academy-view="curriculum"] #lessonList{display:grid;grid-template-columns:1fr;overflow:visible;gap:14px;padding:0;background:none;border:0}
 body[data-academy-view="curriculum"] .choice{min-height:74px;white-space:normal}
 body[data-academy-view="meter"] .bench{display:block!important}
 body[data-academy-view="system"] .module-explorer[style*="block"],body[data-academy-view="practice"] .module-explorer[style*="block"],body[data-academy-view="system"] .summary-view[style*="block"]{display:block!important}
@@ -244,3 +245,31 @@ body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage p{font-
 body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage p:last-child{margin-bottom:0}
 body[data-academy-view="lesson"] #lessonPanel .academy-instruction-concept{border-top:1px solid #40515c;padding-top:10px;margin-top:10px}
 body[data-academy-view="lesson"] #lessonPanel #lessonKnowledgeCheck{border:1px solid #80613a;border-radius:12px;padding:14px}
+
+/* Sequential electrical curriculum replaces the flat topic catalog. */
+.academy-electrical-outline{background:#142027;border:1px solid #435762;border-radius:14px;padding:clamp(16px,3vw,26px);margin:14px 0}
+.academy-electrical-outline h1{font-size:clamp(25px,4vw,38px);line-height:1.1;margin:8px 0}
+.academy-electrical-outline p{color:#cbd6df;line-height:1.5}
+.academy-outline-progress{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:16px 0}
+.academy-outline-progress>div{flex:1 1 220px}
+.academy-outline-progress progress{display:block;width:100%;margin:8px 0;accent-color:#ffad34}
+.academy-outline-progress a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border-radius:9px;background:#ffad34;color:#13171a;font-weight:850;text-decoration:none}
+.academy-outline-note{font-size:12px;margin:0}
+.academy-course-module{border:1px solid #354956;border-radius:12px;overflow:hidden;background:#121b22}
+.academy-module-header{padding:16px 18px;background:#1b2b35;border-bottom:1px solid #354956}
+.academy-module-header h2{margin:5px 0;font-size:20px}
+.academy-module-header p{margin:4px 0;color:#c4d0d9;font-size:13px}
+.academy-module-header small{color:#91d8b1}
+#lessonList .academy-outline-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:13px 16px;border:0;border-bottom:1px solid #354956;border-radius:0;min-height:68px}
+#lessonList .academy-outline-row:last-child{border-bottom:0}
+#lessonList .academy-outline-row:hover{background:#24323a}
+.academy-outline-number{color:#ffb34d;font-weight:850;font-size:20px}
+.academy-outline-row b,.academy-outline-row small{display:block;line-height:1.4}
+.academy-outline-status{font-size:12px;color:#ffcf8e}
+.academy-basic-roles,.academy-basic-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.academy-basic-roles>div,.academy-basic-readout>div{background:#10191f;border:1px solid #3b505d;border-radius:8px;padding:10px}
+.academy-basic-roles strong,.academy-basic-readout small{display:block;font-size:11px;color:#ffb34d;margin-bottom:4px}
+.academy-basic-readout{grid-template-columns:repeat(3,minmax(0,1fr))}
+.academy-basic-readout strong{font-size:20px;color:#e9f2f5}
+#basicCircuitExplanation{color:#c7d7e0;line-height:1.5;font-size:14px}
+@media(max-width:480px){#lessonList .academy-outline-row{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:12px}.academy-outline-status{grid-column:2}.academy-outline-progress a{width:100%}.academy-basic-readout strong{font-size:17px}}
