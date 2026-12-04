@@ -922,6 +922,17 @@ try{
    await screen("aftertreatment-evidence",".academy-evidence-grid");
    await page.locator("#afterScenario").selectOption("sensor");
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.goto(origin+"/learning.html?view=paths&track=aftertreatment");
+   await page.getByRole("link",{name:/Start aftertreatment lessons/}).click();
+   await title("#afterLessonPosition",/^LESSON 01 \/ 03$/);
+   await title("#afterConcept",/Regeneration is not an ash-removal process/);
+   await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
+   await title("#afterLessonPosition",/^LESSON 02 \/ 03$/);
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
+   await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
+   await title("#afterObjective",/NOx feedback/);
+   assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
    await title("#academyLightingProgress",/^1 \/ 8$/);
@@ -986,7 +997,7 @@ try{
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
    await page.goto(origin+"/learning.html?system=transmission");
    assert.equal(await page.locator("#transmissionInstruction").count(),0);
-   // Academy progress is distinct correct quick checks, not course certification.
+      // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
    await page.reload();
