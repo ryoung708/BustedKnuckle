@@ -1042,6 +1042,7 @@ try{
    await page.getByRole("navigation",{name:"Transmission lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=transmission&unit=gear-ratios");
    await title("#transmissionInstruction > div > h2",/^Gear ratios and torque multiplication$/);
+   assert.equal(await page.locator("#transmissionLessonCheckSubmit").isEnabled(),false);await page.locator("#transmissionLessonCheck fieldset").nth(0).locator("button").first().click();await page.locator("#transmissionLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#transmissionLessonCheckSubmit").click();await title("#transmissionLessonCheckResult",/^1 of 2 correct/);assert.equal(await page.evaluate(()=>window.IronKnuckleAcademyProgress.assessed(localStorage,"lesson:transmission:gear-ratios")),false);await page.locator("#transmissionLessonCheck fieldset").nth(0).locator("button").nth(2).click();await page.locator("#transmissionLessonCheckSubmit").click();await title("#transmissionLessonCheckResult",/Lesson check recorded/);
    await svgTitle("#transmissionSpeed",/^400 rpm$/);await svgTitle("#transmissionTorque",/^2,000 N·m$/);await page.locator("#transmissionRatio").selectOption("0.8");await svgTitle("#transmissionSpeed",/^2,000 rpm$/);await svgTitle("#transmissionTorque",/^400 N·m$/);
    await page.locator("#transmissionInstruction .academy-unit-exercise summary").click();
    await title("#transmissionInstruction .academy-unit-exercise",/400 rpm and 2,000 N·m/);
@@ -1069,6 +1070,7 @@ try{
    await page.getByRole("navigation",{name:"Drivetrain lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=differential&unit=differential-action");
    await title("#drivelineInstruction > div > h2",/^Open differential during a turn$/);
+   await page.locator("#drivelineLessonCheck fieldset").nth(0).locator("button").nth(2).click();await page.locator("#drivelineLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#drivelineLessonCheckSubmit").click();await title("#drivelineLessonCheckResult",/Lesson check recorded/);await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="transmission-lessons"] strong',/^1 \/ 6$/);await title('[data-skill="differential-lessons"] strong',/^1 \/ 5$/);await page.goto(origin+"/learning.html?system=differential&unit=differential-action");
    await page.locator("#drivelineTurn").selectOption("left");await svgTitle("#drivelineLeftSpeed",/^80 rpm$/);await svgTitle("#drivelineRightSpeed",/^120 rpm$/);await page.locator("#drivelineTurn").selectOption("right");await svgTitle("#drivelineLeftSpeed",/^120 rpm$/);await svgTitle("#drivelineRightSpeed",/^80 rpm$/);
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
