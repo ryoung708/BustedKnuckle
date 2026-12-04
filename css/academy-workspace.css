@@ -276,3 +276,7 @@ body[data-academy-view="lesson"] #lessonPanel #lessonKnowledgeCheck{border:1px s
 
 /* Read the principle and make a prediction before using the original visual. */
 .academy-lesson-concepts{display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr);gap:8px 12px;margin:12px 0 0;align-items:start}.academy-lesson-concepts dt{font-weight:800;color:#ffb34d;font-size:13px}.academy-lesson-concepts dd{margin:0;color:#d3dce3;font-size:13px;line-height:1.5}#lessonModelReading{font-weight:800;color:#f2c17b;font-size:15px}
+
+/* Existing J1939 lesson presentation, consolidated from the page. */
+.academy-network-inline-visual{margin:14px 0}.academy-network-inline-visual [hidden],#networkLessonSelect[hidden],#networkLessonSelectLabel[hidden]{display:none!important}.academy-network-prediction{font-weight:650}
+#networkTeachingModel[hidden]{display:none!important}

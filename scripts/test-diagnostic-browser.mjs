@@ -938,14 +938,17 @@ try{
    assert.equal(await page.locator("#networkLessonSelect option").count(),3);
    assert.equal(await page.locator("#networkWaveDemo").isVisible(),false);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),true);
+   await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await svgTitle("#networkEndALabel",/^Open$/);await page.locator("#networkTeachingCase").selectOption("one");await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/cannot locate the missing path/);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-isolation");
    await title("#networkPrediction",/transmission branch/);
+   await page.locator("#networkTeachingCase").selectOption("shared");assert.equal(await page.locator('[data-network-module="engine"]').getAttribute("stroke"),"#ffb34d");await page.locator("#networkTeachingAnswers button").nth(2).click();await title("#networkTeachingFeedback",/Multiple missing modules/);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),false);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-interpretation");
    assert.equal(await page.locator("#networkWaveDemo").evaluate(el=>el.open),true);
    await title("#networkPredictionReason",/voltage difference/);
+   await page.locator("#networkWaveShort").click();await title("#networkWaveDifference",/^Collapsed$/);await page.locator("#networkTeachingCase").selectOption("dtc");await page.locator("#networkTeachingAnswers button").nth(2).click();await title("#networkTeachingFeedback",/SPN identifies a parameter/);
    assert.equal(await page.locator("#networkNext").isEnabled(),false);
    await page.goto(origin+"/aftertreatment-trainer.html");
    const trainingNav=page.getByRole("navigation",{name:"Workspace navigation"});assert.deepEqual(await trainingNav.locator("a").allTextContents(),["ACADEMY","WORKSHOP"]);
@@ -1058,7 +1061,7 @@ try{
    await page.getByRole("link",{name:/Start drivetrain lessons/}).click();
    await title("#drivelineInstruction > div > h2",/^Final drive and torque path$/);
    await svgTitle("#drivelineCarrierSpeed",/^300 rpm$/);await svgTitle("#drivelineCarrierTorque",/^2,400 N·m$/);await page.locator("#drivelineRatio").selectOption("5");await svgTitle("#drivelineCarrierSpeed",/^240 rpm$/);await svgTitle("#drivelineCarrierTorque",/^3,000 N·m$/);
-   assert.equal(await page.locator("#drivelineInstruction select option").count(),5);
+   assert.equal(await page.locator("#drivelineInstruction > label > select option").count(),5);
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),false);
    await page.locator("#drivelineInstruction .academy-unit-exercise summary").click();
    await title("#drivelineInstruction .academy-unit-exercise",/300 rpm and 2,400 N·m/);
