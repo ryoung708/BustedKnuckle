@@ -6,7 +6,7 @@
  const levels=[["foundation","Foundation","Understand the system"],["intermediate","Practice & reference","Operate and test"],["advanced","Advanced","Diagnose and verify"]];
  function resolve(search){const q=new URLSearchParams(search),track=tracks.find(t=>t.id===q.get("track"))||tracks[0];const level=levels.some(([id])=>id===q.get("level")&&track.levels[id])?q.get("level"):"foundation";return {track,level}}
  function href(track,level){return "./learning.html?view=paths&track="+encodeURIComponent(track)+"&level="+encodeURIComponent(level)}
- function unitHref(track,id){return track==="network"?"./academy-j1939.html?lesson="+encodeURIComponent(id):track==="aftertreatment"?"./aftertreatment-trainer.html?lesson="+encodeURIComponent(id):"./learning.html?system="+encodeURIComponent(track)+"&unit="+encodeURIComponent(id)}
+ function unitHref(track,id){return track==="electrical"?"./learning.html?lesson="+encodeURIComponent(id):track==="network"?"./academy-j1939.html?lesson="+encodeURIComponent(id):track==="aftertreatment"?"./aftertreatment-trainer.html?lesson="+encodeURIComponent(id):"./learning.html?system="+encodeURIComponent(track)+"&unit="+encodeURIComponent(id)}
  root.IronKnuckleAcademyPaths=Object.freeze({resolve,href,tracks,levels,outlines,unitHref});
  if(!root.document||root.document.body.dataset.academyView!=="paths")return;
  const d=root.document,{track,level}=resolve(root.location.search),pick=d.getElementById("academyPathTrack"),tabs=d.getElementById("academyPathLevels"),list=d.getElementById("academyPathActivities");
