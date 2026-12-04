@@ -950,7 +950,24 @@ try{
    await page.locator("#dieselInstruction select").selectOption("6");
    await title("#dieselInstruction",/Distinguish no-crank from crank\/no-start/);
    await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
-   // Academy progress is distinct correct quick checks, not course certification.
+   // Lesson-first diesel route: one sequence, optional component reference, no new credit.
+   await page.goto(origin+"/learning.html?view=paths&track=engine");
+   await page.getByRole("link",{name:/Start diesel lessons/}).click();
+   await page.waitForURL("**/learning.html?system=engine&unit=four-strokes");
+   await title("#dieselInstruction > div > h2",/^Four-stroke operation$/);
+   assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),false);
+   await page.locator("#dieselInstruction .academy-unit-exercise summary").click();
+   await title("#dieselInstruction .academy-unit-exercise",/Both valves are closed/);
+   await page.getByRole("navigation",{name:"Diesel lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
+   await page.waitForURL("**/learning.html?system=engine&unit=valve-timing");
+   await title("#dieselInstruction > div > h2",/^Mechanical timing and valve train$/);
+   await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
+   assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),true);
+   await title("#componentPanel h3",/Camshaft/);
+   await page.goto(origin+"/learning.html?system=engine&unit=no-start");
+   await title("#dieselInstruction > div > h2",/Crank\/no-start/);
+   assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
+      // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
    await page.reload();
