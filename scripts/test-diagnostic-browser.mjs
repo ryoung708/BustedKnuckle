@@ -1210,6 +1210,31 @@ try{
    assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
    await page.locator(".ik-expand-close").click();
    assert.equal(await lessonExpand.getAttribute("aria-expanded"),"false");
+   // Visual evidence must track the lesson controls, including boundary states.
+   await page.goto(origin+"/learning.html?lesson=ohms-law");
+   await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});
+   await svgTitle("#ohmsVisualResistance",/^6 Ω$/);await svgTitle("#ohmsVisualCurrent",/^2\.00 A$/);await svgTitle("#ohmsVisualPower",/^24\.00 W$/);
+   await page.goto(origin+"/learning.html?lesson=isolate");
+   await page.locator("#shortIsolation").selectOption("b");await svgTitle("#shortIsolationState",/B isolated/);
+   await page.locator("#shortIsolation").selectOption("a");await svgTitle("#shortIsolationState",/unintended path remains/);
+   await page.goto(origin+"/learning.html?lesson=sensors");
+   await page.locator("#sensorCondition").selectOption("signal");assert.equal(await page.locator("#evidenceLink1").getAttribute("d"),"M218 80H222M230 80H234");
+   await page.locator("#sensorCondition").selectOption("normal");assert.equal(await page.locator("#evidenceLink1").getAttribute("d"),"M218 80H234");
+   await page.goto(origin+"/learning.html?lesson=actuators");
+   await page.locator("#actuatorCondition").selectOption("on");assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#70c69a");
+   await page.locator("#actuatorCondition").selectOption("open");assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#91a9b6");
+   await page.goto(origin+"/learning.html?lesson=schematics");
+   await page.locator("#schematicCondition").selectOption("shared");assert.equal(await page.locator("#evidenceSharedFeed").getAttribute("d"),"M148 35H170V49M170 61V78");
+   await page.locator("#schematicCondition").selectOption("branch");assert.equal(await page.locator("#evidenceBranchB").getAttribute("d"),"M170 78H210M224 78H255V110");assert.equal(await page.locator("#evidenceLoadA").getAttribute("stroke"),"#70c69a");
+   await page.goto(origin+"/learning.html?lesson=current");
+   await page.locator("#currentCondition").selectOption("both");assert.equal(await page.locator("#evidenceClamp").getAttribute("height"),"44");
+   await page.locator("#currentCondition").selectOption("sleep");assert.equal(await page.locator("#evidenceClamp").getAttribute("height"),"20");
+   await page.goto(origin+"/learning.html?lesson=pwm");
+   for(const [n,width] of [[0,"0"],[5,"150"],[10,"300"]]){await page.locator("#lessonPwmHigh").evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event("input",{bubbles:true}))},n);assert.equal(await page.locator("#pwmHighWindow").getAttribute("width"),width);}
+   await page.goto(origin+"/learning.html?lesson=electrical-case");
+   assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#91a9b6");
+   await page.locator("#caseCondition").selectOption("measure");assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#ffb34d");
+   await page.locator("#caseCondition").selectOption("verify");assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#70c69a");
    // Every electrical lesson keeps its four stages and safety tip; optional
    // reference paragraphs must add context rather than repeat visible copy.
    for(const id of ["basic","ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]){
