@@ -85,3 +85,14 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 #lessonPanel.academy-focused-lesson .answers{display:grid;grid-template-columns:1fr;gap:8px}
 #lessonPanel.academy-focused-lesson .answers button,#lessonPanel.academy-focused-lesson .academy-electrical-application button{font:inherit;font-size:14px;line-height:1.45;min-height:44px;text-align:left;padding:12px}
 @media(max-width:360px){#lessonPanel.academy-focused-lesson .academy-visual-concepts{grid-template-columns:1fr}}
+
+/* Component instruction appears before operating steps, on lesson routes only. */
+.academy-unit-lesson .academy-mechanical-intro{margin:10px 0 16px}
+.academy-unit-lesson .academy-mechanical-intro h3{font-size:20px;margin:0 0 6px}
+.academy-unit-lesson .academy-mechanical-intro h4{font-size:16px;margin:14px 0 8px}
+.academy-unit-lesson .academy-mechanical-intro p{color:#d2dfe7;line-height:1.5;margin:0}
+.academy-unit-lesson .academy-mechanical-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.academy-unit-lesson .academy-mechanical-parts>div{background:#15222b;border:1px solid #344a58;border-radius:8px;padding:11px;min-width:0}
+.academy-unit-lesson .academy-mechanical-parts dt{color:#ffbe6a;font-weight:750;line-height:1.3}
+.academy-unit-lesson .academy-mechanical-parts dd{color:#d2dfe7;font-size:14px;line-height:1.45;margin:5px 0 0}
+@media(max-width:560px){.academy-unit-lesson .academy-mechanical-parts{grid-template-columns:1fr}}
