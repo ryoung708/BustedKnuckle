@@ -1211,7 +1211,7 @@ try{
    await screen("learning-meter",".bench-meter");
    await page.goto(origin+"/learning.html?lesson=basic");
    await title("#basicLessonStage",/Step 1 of 3 · Learn/);
-   await title("#lessonObjective",/Current is the flow of charge/);assert.equal(await page.locator(".academy-visual-concepts>div").count(),4);await screen("academy-basic-learn","#lessonPanel");
+   await title("#lessonObjective",/Current is the flow of charge/);assert.equal(await page.locator(".academy-visual-concepts>div").count(),5);assert.deepEqual(await page.locator("#lessonObjective dt").allTextContents(),["01 · Power source","02 · Conductors (wires)","03 · Switch (control)","04 · Load","05 · Ground return"]);assert.equal(await page.locator("#learningLessonDiagram [data-basic-part]").count(),5);await svgTitle("[data-basic-part=conductors]",/Conductors/);await title("#lessonObjective",/bonded chassis path/);await screen("academy-basic-learn","#lessonPanel");
    assert.equal(await page.locator("#lessonPractice").isVisible(),false);assert.equal(await page.locator("#lessonEvidence").isVisible(),false);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);
    assert.equal(await page.locator("#lessonPanel .ik-learning-details").count(),0);assert.equal(await page.locator("#academyLessonGuide").count(),0);
    await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
