@@ -865,6 +865,7 @@ try{
    assert.equal(await page.locator("#lessonList").isVisible(),false);
    assert.equal(await page.locator("#basicCurrentArrows").getAttribute("visibility"),"hidden");
    assert.equal(await page.locator("#basicCircuitWires").getAttribute("stroke"),"#738994");
+   await title("#basicLessonStage",/Step 1 of 3 · Learn/);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);await page.locator("#basicLessonContinue").click();await title("#basicLessonStage",/Step 2 of 3 · Practice/);
    await page.getByRole("button",{name:"Close switch"}).click();
    assert.equal(await page.locator("#basicCurrentArrows").getAttribute("visibility"),"visible");
    assert.equal(await page.locator("#basicCircuitWires").getAttribute("stroke"),"#70c69a");
@@ -875,6 +876,7 @@ try{
    await title("#basicCurrent",/^0 A$/);await title("#basicLoad",/^OFF$/);
    assert.equal(await page.locator("#basicCurrentArrows").getAttribute("visibility"),"hidden");
    assert.equal(await page.locator("#basicCircuitWires").getAttribute("stroke"),"#738994");
+   await page.locator("#basicLessonContinue").click();await title("#basicLessonStage",/Step 3 of 3 · Test/);assert.equal(await page.locator("#learningLessonDiagram").isVisible(),false);
    await page.getByRole("link",{name:"Next lesson →"}).click();
    await title("#lessonPanel h2",/Ohm.s law/);await title(".academy-lesson-position",/^LESSON 02 \/ 18$/);await page.getByRole("link",{name:"Next lesson →"}).click();await title("#lessonPanel h2",/Series vs. parallel/);
    await title(".academy-lesson-position",/^LESSON 03 \/ 18$/);
@@ -1123,6 +1125,7 @@ try{
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
    await page.reload();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 18/);
+   await page.getByRole("button",{name:"3. Test",exact:true}).click();
    await page.locator('#lessonPanel [data-a="1"]').click();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 18/);
    await page.locator('#lessonPanel [data-a="0"]').click();
@@ -1207,15 +1210,12 @@ try{
    await title("#benchBlackPosition",/^Black: I$/);
    await screen("learning-meter",".bench-meter");
    await page.goto(origin+"/learning.html?lesson=basic");
-   const stages=await page.locator("#lessonPanel > #lessonObjective, #lessonPanel > #lessonPractice, #lessonPanel > #lessonEvidence, #lessonPanel > #lessonKnowledgeCheck").evaluateAll(nodes=>nodes.map(n=>n.id));assert.deepEqual(stages,["lessonObjective","lessonPractice","lessonEvidence","lessonKnowledgeCheck"]);
-   await title("#lessonPractice",/Predict lamp current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
-   assert.ok(await page.locator("#lessonObjective").isVisible());
-   const details=page.locator(".ik-learning-details");
-   assert.equal(await details.evaluate(el=>el.open),false);
-   assert.equal(await page.locator("#academyLessonGuide li").count(),3);
-   assert.ok(await page.locator("#lessonPanel .tip").isVisible());
-   await details.locator("summary").click();
-   assert.equal(await details.evaluate(el=>el.open),true);
+   await title("#basicLessonStage",/Step 1 of 3 · Learn/);
+   await title("#lessonObjective",/Current is the flow of charge/);
+   assert.equal(await page.locator("#lessonPractice").isVisible(),false);assert.equal(await page.locator("#lessonEvidence").isVisible(),false);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);
+   assert.equal(await page.locator("#lessonPanel .ik-learning-details").count(),0);assert.equal(await page.locator("#academyLessonGuide").count(),0);
+   await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
+   assert.equal(await page.locator("#lessonObjective").isVisible(),false);assert.ok(await page.locator("#lessonPanel .tip").isVisible());
    const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
    await lessonExpand.click();
    assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
@@ -1248,7 +1248,7 @@ try{
    await page.locator("#caseCondition").selectOption("verify");assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#70c69a");
    // Every electrical lesson keeps its four stages and safety tip; optional
    // reference paragraphs must add context rather than repeat visible copy.
-   for(const id of ["basic","ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]){
+   for(const id of ["ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]){
     await page.goto(origin+"/learning.html?lesson="+id);
     for(const stage of ["lessonObjective","lessonPractice","lessonEvidence","lessonKnowledgeCheck"])assert.ok(await page.locator("#"+stage).isVisible(),id+" missing "+stage);
     assert.ok(await page.locator("#lessonPanel .tip").isVisible(),id+" missing safety guidance");
