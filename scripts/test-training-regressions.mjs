@@ -507,3 +507,15 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  const groups={"engine":["air","turbo","charge-air-cooler","intake","injector","piston","crank","camshaft","rocker","intake-valve","exhaust-valve","cooling","oil","exhaust"],"aftertreatment":["engineout","egt1","egt-dpf-in","egt-dpf-out","egt-scr-out","doc","dpf","def","scr","nox","egt2","outlet"],"transmission":["bell","input","counter","main","collar","output","oil"],"differential":["housing","hog","driveshaft","pinion","ring","carrier","spider","axles","bearings"]};for(const [system,ids] of Object.entries(groups))for(const id of ids){assert.ok(w.IronKnuckleAcademyActivities.componentCheck(system,id));assert.equal(api.recordAssessment(storage,"component:"+system+":"+id,true),true)}
  assert.equal(api.passport(storage).knowledge.count,44);const expanded=api.createProgress(storage,["basic","ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);assert.equal(expanded.count,1);assert.equal(expanded.total,18);assert.equal(expanded.answer("pwm",false),false);assert.equal(expanded.answer("pwm",true),true);assert.equal(api.passport(storage).knowledge.count,45);map.set("ironknuckle.academy.passport.v1","not json");assert.equal(api.passport(storage).knowledge.count,3);assert.equal(api.passport(storage).practice.count,1);
 }
+
+// Academy landing: retain route contracts and use actual passport assessments.
+const dashboardHome=await readFile(new URL("../js/academy-course-home.js",import.meta.url),"utf8");
+const dashboardCSS=await readFile(new URL("../css/academy-dashboard.css",import.meta.url),"utf8");
+assert.doesNotThrow(()=>new Script(dashboardHome));
+assert.equal((academyHtml.match(/data-course-group=/g)||[]).length,6);
+for(const id of ["electrical","engine","aftertreatment","transmission","differential","network"]){const art=await readFile(new URL("../assets/academy-"+id+".svg",import.meta.url),"utf8");assert.match(art,/<svg[^>]*viewBox=/);assert.ok(academyHtml.includes("./assets/academy-"+id+".svg"))}
+assert.match(dashboardHome,/api\.passport\(storage\)/);assert.match(dashboardCSS,/prefers|@media\(max-width:560px\)/);assert.match(academyHtml,/id="academyCourseBrief"/);
+
+const academyPreviewManifest=await readFile(new URL('../scripts/build-hosting-preview.mjs',import.meta.url),'utf8');
+for(const file of ["assets/academy-electrical.svg","assets/academy-engine.svg","assets/academy-aftertreatment.svg","assets/academy-transmission.svg","assets/academy-differential.svg","assets/academy-network.svg","assets/academy-truck.svg","css/academy-dashboard.css"])assert.ok(academyPreviewManifest.includes(JSON.stringify(file)), 'Missing Academy preview asset: '+file);
+assert.match(academyHtml, /class="ik-workshop-launch" href="\.\/virtual-workshop\.html"/);
