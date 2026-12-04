@@ -939,7 +939,7 @@ try{
    await title("#networkFeedback",/^Not quite/);
    await page.locator("#networkAnswers button").first().click();
    await title("#networkFeedback",/^Correct/);
-   await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").first().click();await title("#networkApplicationFeedback",/^Reconsider/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").nth(1).click();await title("#networkCheckResult",/Lesson check recorded/);
+   await title("#networkApplicationQuestion",/60 Ω.*intermittent communication loss/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").first().click();await title("#networkApplicationFeedback",/^Reconsider/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").nth(1).click();await title("#networkCheckResult",/Lesson check recorded/);
    await page.locator("#networkNext").click();
    await title("#networkPosition",/02 \/ 03/);
    await page.goto(origin+"/learning.html?view=paths&track=network");
@@ -992,7 +992,7 @@ try{
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
    assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
-   await title("#afterObjective",/NOx feedback/);
+   await title("#afterObjective",/NOx feedback/);await title("#afterConcept",/apparent concentration reduction/);await title("#afterConcept",/400 − 100/);await title("#afterConcept",/75%/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
