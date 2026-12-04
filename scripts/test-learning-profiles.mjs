@@ -21,3 +21,7 @@ assert.doesNotMatch(page,/id="amt3dLaunch"|href="\.\/amt-transmission\.html"/);
 assert.doesNotMatch(page,/amt-trainer-embed|iframe src="\.\/amt-transmission\.html"/);
 assert.equal((workshop.match(/href="\.\/manual-10-speed\.html"/g)||[]).length,1);
 console.log("Learning Center profile cleanup and AMT launch-card tests passed.");
+
+// Preserve the existing trainer lesson surfaces and evidence-led instruction.
+for(const file of ["manual-10-speed.html","amt-transmission.html"]){const source=await readFile(new URL("../"+file,import.meta.url),"utf8");assert.equal((source.match(/id="lessonContent"/g)||[]).length,1);const match=source.match(/const lessonEvidence=(\{[^\n]+\});/);assert.ok(match,file+" evidence data");const evidence=JSON.parse(match[1]);assert.deepEqual(Object.keys(evidence),["torque","engagement","shift","range","diagnostics"]);for(const notes of Object.values(evidence)){assert.equal(notes.length,4);assert.ok(notes.every(s=>typeof s==="string"&&s.trim().length>0))}assert.match(source,/renderLesson\(document\.querySelector/);}
+const manualTrainer=await readFile(new URL("../manual-10-speed.html",import.meta.url),"utf8");assert.match(manualTrainer,/relativeOutputSpeed=outputSpeed\/\(ratios\[0\]\*\.32\)/);assert.doesNotMatch(manualTrainer,/countershafts turn in opposite directions/);
