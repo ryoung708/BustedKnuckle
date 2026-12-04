@@ -445,6 +445,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.deepEqual(model.visualGuide("unknown"),[]);
  assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
  assert.deepEqual(Object.keys(model.networkInstruction),model.network.map(item=>item.id));
+ assert.deepEqual(Object.keys(model.networkLessonDetail),model.network.map(item=>item.id));for(const detail of Object.values(model.networkLessonDetail))assert.ok(detail.prompt&&detail.reason&&detail.visual);
  for(const lesson of Object.values(model.networkInstruction)){for(const key of ["title","objective","example","verify"])assert.ok(typeof lesson[key]==="string"&&lesson[key].trim().length>0);assert.equal(lesson.steps.length,3);assert.ok(lesson.steps.every(step=>step.length===2&&step.every(x=>typeof x==="string"&&x.trim().length>0)))}
  const networkLessonPage=await readFile(new URL("../academy-j1939.html",import.meta.url),"utf8");for(const id of ["networkLessonTitle","networkObjective","networkLessonSteps","networkWorkedExample","networkVerification"])assert.equal(networkLessonPage.split('id="'+id+'"').length,2);assert.match(networkLessonPage,/href="\.\/j1939-trainer\.html"/);
  assert.deepEqual(Object.keys(model.afterInstruction).sort(),Object.keys(model.scenarios).sort());
