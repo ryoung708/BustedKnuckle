@@ -38,6 +38,7 @@ try{
   page.on("pageerror",error=>errors.push(error.message));page.on("dialog",dialog=>dialog.accept());
   page.setDefaultTimeout(10000);
   async function title(selector,pattern){await page.locator(selector).waitFor({state:"visible"});assert.match(await page.locator(selector).innerText(),pattern);}
+  async function svgTitle(selector,pattern){const node=page.locator(selector);await node.waitFor({state:"visible"});assert.match(await node.textContent(),pattern);}
   async function screen(label,selector){
    // The case may rerender after async persistence; reacquire a detached visual.
    // Retry only transient detach errors. Missing visuals and layout failures still fail.
@@ -936,7 +937,7 @@ try{
    assert.equal(await page.locator("#networkLessonSelect option").count(),3);
    assert.equal(await page.locator("#networkWaveDemo").isVisible(),false);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),true);
-   await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await title("#networkEndALabel",/^Open$/);await page.locator("#networkTeachingCase").selectOption("one");await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/cannot locate the missing path/);
+   await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await svgTitle("#networkEndALabel",/^Open$/);await page.locator("#networkTeachingCase").selectOption("one");await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/cannot locate the missing path/);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-isolation");
    await title("#networkPrediction",/transmission branch/);
