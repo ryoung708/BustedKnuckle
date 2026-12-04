@@ -273,3 +273,6 @@ body[data-academy-view="lesson"] #lessonPanel #lessonKnowledgeCheck{border:1px s
 .academy-basic-readout strong{font-size:20px;color:#e9f2f5}
 #basicCircuitExplanation{color:#c7d7e0;line-height:1.5;font-size:14px}
 @media(max-width:480px){#lessonList .academy-outline-row{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:12px}.academy-outline-status{grid-column:2}.academy-outline-progress a{width:100%}.academy-basic-readout strong{font-size:17px}}
+
+/* Read the principle and make a prediction before using the original visual. */
+.academy-lesson-concepts{display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr);gap:8px 12px;margin:12px 0 0;align-items:start}.academy-lesson-concepts dt{font-weight:800;color:#ffb34d;font-size:13px}.academy-lesson-concepts dd{margin:0;color:#d3dce3;font-size:13px;line-height:1.5}#lessonModelReading{font-weight:800;color:#f2c17b;font-size:15px}
