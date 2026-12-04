@@ -61,3 +61,27 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 .academy-unit-check fieldset,.academy-electrical-application{min-width:0;border:1px solid #435762;border-radius:8px;padding:12px;margin:12px 0}.academy-unit-check legend,.academy-electrical-application legend{color:#f1dfc4;font-weight:650;padding:0 4px}.academy-unit-check button,.academy-electrical-application button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
 
 .academy-path-course-progress{background:#17252c;border:1px solid #435762;border-radius:12px;padding:14px;margin:12px 0;display:grid;gap:9px}.academy-path-course-progress h3,.academy-path-course-progress p{margin:0}.academy-path-course-progress progress{width:100%;height:9px;accent-color:#70c69a}.academy-path-continue{display:block;background:#253a43;border:1px solid #91a9b6;border-radius:8px;padding:12px;text-align:center;color:#f5f7f9;font-weight:750;text-decoration:none}.academy-path-lesson-state{color:#b8d2dc;font-size:11px;text-align:right;max-width:105px}.academy-path-lesson{min-width:0}.academy-course-brief[hidden]{display:none!important}@media(max-width:480px){.academy-path-lesson-state{max-width:70px;font-size:10px;overflow-wrap:anywhere}.academy-path-lesson small{overflow-wrap:anywhere}}
+
+/* Focused lesson workspace: intentionally scoped away from the Academy home. */
+#lessonPanel.academy-focused-lesson #basicLessonFlow{display:grid;gap:7px;margin:12px 0}
+#lessonPanel.academy-focused-lesson .academy-stage-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#lessonPanel.academy-focused-lesson .academy-stage-tabs button,#lessonPanel.academy-focused-lesson .academy-stage-footer button{appearance:none;-webkit-appearance:none;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:9px 8px;color:#dce5ed;background:#1d2a33;border:1px solid #455662;border-radius:8px;cursor:pointer;white-space:normal}
+#lessonPanel.academy-focused-lesson .academy-stage-tabs button[aria-current="step"]{background:#49351b;color:#ffd191;border-color:#ffa321;box-shadow:inset 0 -3px #ffa321}
+#lessonPanel.academy-focused-lesson #basicLessonStage{margin:0;color:#aabac5;font-size:12px}
+#lessonPanel.academy-focused-lesson .diagram{margin:10px 0 5px;padding:7px}
+#lessonPanel.academy-focused-lesson .diagram:not([role="dialog"]) svg{max-height:none}
+#lessonPanel.academy-focused-lesson .ik-expand-trigger{font-size:12px;min-height:44px;margin:0 0 10px;padding:8px 12px}
+#lessonPanel.academy-focused-lesson .academy-instruction-stage{padding:10px 0;border:0;background:transparent;margin:10px 0}
+#lessonPanel.academy-focused-lesson .academy-instruction-stage h3{font-size:19px;line-height:1.25;margin:0 0 9px}
+#lessonPanel.academy-focused-lesson .academy-visual-concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#lessonPanel.academy-focused-lesson .academy-visual-concepts>div{padding:10px;background:#15222b;border:1px solid #344a58;border-radius:8px;min-width:0}
+#lessonPanel.academy-focused-lesson .academy-visual-concepts dt{color:#ffbe6a;font-weight:750;font-size:13px}
+#lessonPanel.academy-focused-lesson .academy-visual-concepts dd{margin:5px 0 0;color:#d2dfe7;font-size:13px;line-height:1.45}
+#lessonPanel.academy-focused-lesson .academy-key-concept,#lessonPanel.academy-focused-lesson .academy-practice-task{padding:10px 12px;background:#203028;border-left:3px solid #70c69a;border-radius:5px;color:#d8eee1;font-size:14px}
+#lessonPanel.academy-focused-lesson .academy-stage-footer{display:flex;gap:8px;margin-top:16px;align-items:stretch}
+#lessonPanel.academy-focused-lesson .academy-stage-footer button{flex:1}
+#lessonPanel.academy-focused-lesson .academy-stage-footer #basicLessonContinue{background:#e6a13c;border-color:#e6a13c;color:#171a1d}
+#lessonPanel.academy-focused-lesson button:focus-visible{outline:2px solid #ffb34d;outline-offset:3px}
+#lessonPanel.academy-focused-lesson .answers{display:grid;grid-template-columns:1fr;gap:8px}
+#lessonPanel.academy-focused-lesson .answers button,#lessonPanel.academy-focused-lesson .academy-electrical-application button{font:inherit;font-size:14px;line-height:1.45;min-height:44px;text-align:left;padding:12px}
+@media(max-width:360px){#lessonPanel.academy-focused-lesson .academy-visual-concepts{grid-template-columns:1fr}}
