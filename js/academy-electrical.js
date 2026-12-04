@@ -62,18 +62,39 @@ function mountElectronicEvidence(l,host,section){
  diagram.setAttribute("viewBox","0 0 340 178");diagram.setAttribute("aria-label",model.title+" — conceptual evidence diagram");
  const ns="http://www.w3.org/2000/svg",element=(name,attrs,parent=diagram)=>{const node=d.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));parent.append(node);return node};
  const txt=(x,y,value,size=11)=>{const node=element("text",{x,y,"font-size":size,fill:"#e0ebf0","text-anchor":"middle"});node.textContent=value;return node};
- diagram.replaceChildren();let values=[];
+ diagram.replaceChildren();let values=[],paths=[],clamp=null;
+ const path=(shape,id)=>element("path",{id,d:shape,stroke:"#91a9b6","stroke-width":3,fill:"none","stroke-linecap":"round"});
  if(l.id==="schematics"){
-  element("path",{d:"M85 35H170V78M170 78H85V110M170 78H255V110",stroke:"#91a9b6","stroke-width":3,fill:"none"});
+  paths=[path("M148 35H170V78","evidenceSharedFeed"),path("M170 78H85V110","evidenceBranchA"),path("M170 78H255V110","evidenceBranchB")];
   element("rect",{x:22,y:12,width:126,height:35,rx:6,fill:"#192832",stroke:"#8ba5b4"});txt(85,26,"Protected feed");values.push(txt(85,40,""));
   element("circle",{cx:170,cy:78,r:5,fill:"#ffb34d"});txt(202,70,"Splice S1");values.push(txt(170,94,""));
-  for(const [x,label] of [[85,"Load A"],[255,"Load B"]]){element("rect",{x:x-43,y:110,width:86,height:28,rx:5,fill:"#192832",stroke:"#8ba5b4"});txt(x,128,label)}values.push(txt(170,154,""));txt(170,171,"Conceptual branch identifiers",10);
+  for(const [x,label,id] of [[85,"Load A","A"],[255,"Load B","B"]]){element("rect",{id:"evidenceLoad"+id,x:x-43,y:110,width:86,height:28,rx:5,fill:"#192832",stroke:"#8ba5b4"});txt(x,128,label)}values.push(txt(170,154,""));txt(170,171,"Conceptual branch identifiers",10);
  }else{
   const xs=[58,170,282];for(let i=0;i<3;i++){const x=xs[i];element("rect",{x:x-48,y:48,width:96,height:64,rx:7,fill:"#192832",stroke:"#8ba5b4"});txt(x,65,model.nodes[i],10);values.push(txt(x,92,"",11));}
-  for(let i=0;i<2;i++){const x=xs[i];element("path",{d:"M"+(x+48)+" 80H"+(xs[i+1]-48),stroke:"#70c69a","stroke-width":3,fill:"none"});txt((x+xs[i+1])/2,33,model.links[i],10)}
-  element("path",{d:"M58 112V139H282V112",stroke:"#738994","stroke-width":2,fill:"none"});txt(170,161,model.foot,9);
+  for(let i=0;i<2;i++){const x=xs[i];paths.push(path("M"+(x+48)+" 80H"+(xs[i+1]-48),"evidenceLink"+i));txt((x+xs[i+1])/2,33,model.links[i],10)}
+  paths.push(path("M58 112V139H282V112","evidenceReturn"));txt(170,161,model.foot,9);
+  if(l.id==="current"){diagram.setAttribute("viewBox","0 0 340 224");const feed=path("M40 182H300","clampFeed"),ret=path("M300 206H40","clampReturn");feed.setAttribute("stroke","#70c69a");ret.setAttribute("stroke","#69b7e8");element("path",{d:"M210 178L219 182L210 186M130 202L121 206L130 210",fill:"none",stroke:"#dce8ef","stroke-width":2});clamp=element("rect",{id:"evidenceClamp",x:157,y:172,width:26,height:20,rx:8,fill:"none",stroke:"#ffb34d","stroke-width":3});txt(70,177,"Feed",9);txt(70,200,"Return",9);}
  }
- function update(){const item=model.cases.find(c=>c[0]===select.value);item[2].forEach((value,i)=>{values[i].textContent=value;values[i].setAttribute("font-size",value.length>15?"8":"11")});reading.textContent=item[2].join(" · ");reason.textContent=item[3];}
+ function update(){const item=model.cases.find(c=>c[0]===select.value),state=item[0],neutral="#91a9b6",focus="#ffb34d",active="#70c69a";item[2].forEach((value,i)=>{values[i].textContent=value;values[i].setAttribute("font-size",value.length>15?"8":"11")});reading.textContent=item[2].join(" · ");reason.textContent=item[3];
+ const paint=(index,color)=>paths[index].setAttribute("stroke",color);
+ paths.forEach(p=>p.setAttribute("stroke",neutral));
+ if(l.id==="schematics"){
+  paths[0].setAttribute("d",state==="shared"?"M148 35H170V49M170 61V78":"M148 35H170V78");
+  paths[2].setAttribute("d",state==="branch"?"M170 78H210M224 78H255V110":"M170 78H255V110");
+  paint(0,state==="shared"?focus:active);paint(1,state==="shared"?neutral:active);paint(2,state==="branch"?focus:state==="shared"?neutral:active);
+  for(const [id,on] of [["A",state!=="shared"],["B",state==="normal"]])diagram.querySelector("#evidenceLoad"+id).setAttribute("stroke",on?active:neutral);
+ }else if(l.id==="sensors"){
+  paint(0,state==="reference"?focus:active);paint(1,state==="signal"?focus:state==="reference"?focus:active);
+  paths[1].setAttribute("d",state==="signal"?"M218 80H222M230 80H234":"M218 80H234");
+ }else if(l.id==="actuators"){
+  paint(0,state==="feed"?focus:neutral);paint(1,state==="open"?focus:state==="on"?active:neutral);paint(2,state==="on"?active:neutral);
+ }else if(l.id==="current"){
+  clamp.setAttribute("height",state==="both"?44:20);
+ }else if(l.id==="electrical-case"){
+  paint(2,state==="measure"?focus:state==="verify"?active:neutral);
+ }
+ diagram.setAttribute("aria-label",model.title+". "+item[1]+". "+reading.textContent+". "+(l.id==="current"?(state==="both"?"Clamp encloses both conductors.":"Clamp encloses feed only."):"Highlighted sections identify the teaching evidence, not confirmed component failures."));
+ }
  select.onchange=update;section.append(heading,label,reading,reason);update();return true;
  }
  function mountFoundationPractice(l,host){if(!["ohms-law","pwm","electrical-case","protection","relay","voltage","resistance","isolate","battery","starting","charging","sensors","actuators","schematics","current"].includes(l.id))return;const section=document.createElement("section");section.className="academy-inline-demo";if(mountElectronicEvidence(l,host,section)){if(l.id==="electrical-case"){const a=document.createElement("a");a.href="./learning.html?view=meter";a.textContent="Practice with the existing meter bench →";section.append(a)}}else if(["voltage","resistance","isolate","battery","starting","charging"].includes(l.id)){
