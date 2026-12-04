@@ -1,7 +1,7 @@
 /* Academy practice progress is local, not certification or repair evidence. */
 (function(root){
  const key="ironknuckle.academy.quickchecks.v1";
- const electricalIds=Object.freeze(["basic","ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);
+ const electricalIds=Object.freeze(["basic","ohms-law","electrical-power","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);
  function quickState(storage){try{const data=JSON.parse(storage.getItem(key)||"{}");return data&&typeof data==="object"&&!Array.isArray(data)?data:{}}catch{return {}}}
  function createProgress(storage,lessonIds){
   const allowed=new Set(lessonIds);let answered=new Set(),last=null;
@@ -39,7 +39,7 @@
  function recordAssessment(storage,id,passed){if(passed!==true||!extraIds.includes(id))return false;const done=readArray(storage,passportKey,extraIds);done.add(id);try{storage.setItem(passportKey,JSON.stringify([...done]));return true}catch{return false}}
  function passport(storage){const old=overview(storage),done=readArray(storage,passportKey,extraIds);
  const groups=[
- {id:"electrical",kind:"knowledge",count:old.electrical,total:18,href:"./learning.html?system=electrical"},
+ {id:"electrical",kind:"knowledge",count:old.electrical,total:electricalIds.length,href:"./learning.html?system=electrical"},
  {id:"network",kind:"knowledge",count:old.network,total:3,href:"./academy-j1939.html"},
  ...extraGroups.filter(g=>g.kind==="knowledge").map(g=>({id:g.id,kind:g.kind,count:g.ids.filter(id=>done.has(id)).length,total:g.ids.length,href:g.href})),
  {id:"aftertreatment",kind:"practice",count:old.aftertreatment,total:3,href:"./aftertreatment-trainer.html"},
