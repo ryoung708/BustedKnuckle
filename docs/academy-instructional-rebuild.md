@@ -1,0 +1,31 @@
+# Academy instructional rebuild
+
+## Evidence and scope
+Reviewed main learning.html, js/academy-navigation.js, js/academy-paths.js, js/academy-electrical.js and js/academy-progress.js. This is a targeted architecture and electrical content audit, not a full technical review of every simulator.
+
+- Existing paths group six subjects by difficulty and link to activities; retain destinations and replace the activity-first catalog with ordered courses.
+- Electrical has six existing lessons (basic, parallel, voltage, resistance, drop, isolate), diagrams and binary checks. Preserve IDs and deepen instruction.
+- Existing progress uses local quickchecks, activities, lighting and passport keys. Preserve all keys and existing assessment semantics; a visit is not mastery.
+- Existing component maps and labs are supporting resources, not evidence of complete courses.
+- Additional subject-by-subject review remains required before claiming comprehensive coverage.
+
+## Curriculum
+Electrical foundation sequence: safety and meter setup; voltage/current/resistance and Ohm's law; series and parallel; protection and switching; voltage measurement; isolated resistance and continuity; loaded voltage drop; open and short isolation; diagram interpretation; batteries, starting and charging; parasitic draw; sensors and waveforms; guided diagnosis and verification.
+Existing lessons must be reused, not copied into competing pages. Missing lessons must be labeled unavailable until authored and reviewed.
+External coverage benchmark: https://www.ase.com/uploads/ASE_MedHeavyTruck_Study_Guide_2025_V2.pdf (T6). Independent curriculum, no ASE endorsement or certification claim.
+
+## Acceptance criteria
+- Existing Academy home becomes course-first with resume, course tiles, practice labs, challenges and Skill Passport; preserve legacy deep links.
+- Each lesson has objective, component or concept identification, operation, failure, safe testing, interpretation, verification and assessment where applicable.
+- Original or licensed visuals; generic teaching values explicitly labeled, OEM procedures verified before publication.
+- Separate lesson reading/resume from successful assessment; no fabricated progress, no new competing passport.
+- Keyboard access, narrow mobile layout, no horizontal overflow, reduced motion support.
+- Regression and browser acceptance must pass on exact PR head before merge.
+- No unrelated DCC, WiringHound, subscription or authentication changes.
+
+## Release sequence
+1. Inventory and curriculum contract.
+2. Existing home and path integration; route and storage compatibility tests.
+3. Electrical lesson expansion and practical assessment.
+4. Engine and fuel, air and aftertreatment, networks, drivetrain and remaining subjects.
+5. Full technical and mobile audit.
