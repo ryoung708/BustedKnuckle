@@ -967,7 +967,26 @@ try{
    await page.goto(origin+"/learning.html?system=engine&unit=no-start");
    await title("#dieselInstruction > div > h2",/Crank\/no-start/);
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
-      // Academy progress is distinct correct quick checks, not course certification.
+      // Transmission units use the same lesson renderer and optional component reference.
+   await page.goto(origin+"/learning.html?view=paths&track=transmission");
+   await page.getByRole("link",{name:/Start transmission lessons/}).click();
+   await title("#transmissionInstruction > div > h2",/^Clutch and torque flow$/);
+   assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#transmissionInstruction select option").count(),6);
+   await page.getByRole("navigation",{name:"Transmission lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
+   await page.waitForURL("**/learning.html?system=transmission&unit=gear-ratios");
+   await title("#transmissionInstruction > div > h2",/^Gear ratios and torque multiplication$/);
+   await page.locator("#transmissionInstruction .academy-unit-exercise summary").click();
+   await title("#transmissionInstruction .academy-unit-exercise",/400 rpm and 2,000 N·m/);
+   await page.locator("#transmissionInstruction").getByRole("button",{name:"Explore Countershaft / layshaft",exact:true}).click();
+   assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),true);
+   await title("#componentPanel h3",/Countershaft/);
+   await page.goto(origin+"/learning.html?system=transmission&unit=diagnostic-reasoning");
+   await title("#transmissionInstruction > div > h2",/fault isolation and verification/);
+   assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
+   await page.goto(origin+"/learning.html?system=transmission");
+   assert.equal(await page.locator("#transmissionInstruction").count(),0);
+   // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
    await page.reload();
