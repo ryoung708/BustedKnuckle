@@ -38,6 +38,7 @@ try{
   page.on("pageerror",error=>errors.push(error.message));page.on("dialog",dialog=>dialog.accept());
   page.setDefaultTimeout(10000);
   async function title(selector,pattern){await page.locator(selector).waitFor({state:"visible"});assert.match(await page.locator(selector).innerText(),pattern);}
+  async function svgTitle(selector,pattern){const node=page.locator(selector);await node.waitFor({state:"visible"});assert.match(await node.textContent(),pattern);}
   async function screen(label,selector){
    // The case may rerender after async persistence; reacquire a detached visual.
    // Retry only transient detach errors. Missing visuals and layout failures still fail.
@@ -1037,7 +1038,7 @@ try{
    await page.getByRole("navigation",{name:"Transmission lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=transmission&unit=gear-ratios");
    await title("#transmissionInstruction > div > h2",/^Gear ratios and torque multiplication$/);
-   await title("#transmissionSpeed",/^400 rpm$/);await title("#transmissionTorque",/^2,000 N·m$/);await page.locator("#transmissionRatio").selectOption("0.8");await title("#transmissionSpeed",/^2,000 rpm$/);await title("#transmissionTorque",/^400 N·m$/);
+   await svgTitle("#transmissionSpeed",/^400 rpm$/);await svgTitle("#transmissionTorque",/^2,000 N·m$/);await page.locator("#transmissionRatio").selectOption("0.8");await svgTitle("#transmissionSpeed",/^2,000 rpm$/);await svgTitle("#transmissionTorque",/^400 N·m$/);
    await page.locator("#transmissionInstruction .academy-unit-exercise summary").click();
    await title("#transmissionInstruction .academy-unit-exercise",/400 rpm and 2,000 N·m/);
    await page.locator("#transmissionInstruction").getByRole("button",{name:"Explore Countershaft / layshaft",exact:true}).click();
@@ -1056,6 +1057,7 @@ try{
    await page.goto(origin+"/learning.html?view=paths&track=differential");
    await page.getByRole("link",{name:/Start drivetrain lessons/}).click();
    await title("#drivelineInstruction > div > h2",/^Final drive and torque path$/);
+   await svgTitle("#drivelineCarrierSpeed",/^300 rpm$/);await svgTitle("#drivelineCarrierTorque",/^2,400 N·m$/);await page.locator("#drivelineRatio").selectOption("5");await svgTitle("#drivelineCarrierSpeed",/^240 rpm$/);await svgTitle("#drivelineCarrierTorque",/^3,000 N·m$/);
    assert.equal(await page.locator("#drivelineInstruction select option").count(),5);
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),false);
    await page.locator("#drivelineInstruction .academy-unit-exercise summary").click();
@@ -1063,7 +1065,7 @@ try{
    await page.getByRole("navigation",{name:"Drivetrain lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=differential&unit=differential-action");
    await title("#drivelineInstruction > div > h2",/^Open differential during a turn$/);
-   await page.locator("#drivelineTurn").selectOption("left");await title("#drivelineLeftSpeed",/^80 rpm$/);await title("#drivelineRightSpeed",/^120 rpm$/);await page.locator("#drivelineTurn").selectOption("right");await title("#drivelineLeftSpeed",/^120 rpm$/);await title("#drivelineRightSpeed",/^80 rpm$/);
+   await page.locator("#drivelineTurn").selectOption("left");await svgTitle("#drivelineLeftSpeed",/^80 rpm$/);await svgTitle("#drivelineRightSpeed",/^120 rpm$/);await page.locator("#drivelineTurn").selectOption("right");await svgTitle("#drivelineLeftSpeed",/^120 rpm$/);await svgTitle("#drivelineRightSpeed",/^80 rpm$/);
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Spider & side gears/);
