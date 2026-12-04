@@ -62,7 +62,7 @@ function mountElectronicEvidence(l,host,section){
  diagram.setAttribute("viewBox","0 0 340 178");diagram.setAttribute("aria-label",model.title+" — conceptual evidence diagram");
  const ns="http://www.w3.org/2000/svg",element=(name,attrs,parent=diagram)=>{const node=d.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));parent.append(node);return node};
  const txt=(x,y,value,size=11)=>{const node=element("text",{x,y,"font-size":size,fill:"#e0ebf0","text-anchor":"middle"});node.textContent=value;return node};
- diagram.replaceChildren();let values=[],paths=[],clamp=null;
+ diagram.replaceChildren();let values=[],paths=[],clamp=null,foot=null;
  const path=(shape,id)=>element("path",{id,d:shape,stroke:"#91a9b6","stroke-width":3,fill:"none","stroke-linecap":"round"});
  if(l.id==="schematics"){
   paths=[path("M148 35H170V78","evidenceSharedFeed"),path("M170 78H85V110","evidenceBranchA"),path("M170 78H255V110","evidenceBranchB")];
@@ -72,7 +72,7 @@ function mountElectronicEvidence(l,host,section){
  }else{
   const xs=[58,170,282];for(let i=0;i<3;i++){const x=xs[i];element("rect",{x:x-48,y:48,width:96,height:64,rx:7,fill:"#192832",stroke:"#8ba5b4"});txt(x,65,model.nodes[i],10);values.push(txt(x,92,"",11));}
   for(let i=0;i<2;i++){const x=xs[i];paths.push(path("M"+(x+48)+" 80H"+(xs[i+1]-48),"evidenceLink"+i));txt((x+xs[i+1])/2,33,model.links[i],10)}
-  paths.push(path("M58 112V139H282V112","evidenceReturn"));txt(170,161,model.foot,9);
+  paths.push(path("M58 112V139H282V112","evidenceReturn"));foot=txt(170,161,model.foot,9);
   if(l.id==="current"){diagram.setAttribute("viewBox","0 0 340 224");const feed=path("M40 182H300","clampFeed"),ret=path("M300 206H40","clampReturn");feed.setAttribute("stroke","#70c69a");ret.setAttribute("stroke","#69b7e8");element("path",{d:"M210 178L219 182L210 186M130 202L121 206L130 210",fill:"none",stroke:"#dce8ef","stroke-width":2});clamp=element("rect",{id:"evidenceClamp",x:157,y:172,width:26,height:20,rx:8,fill:"none",stroke:"#ffb34d","stroke-width":3});txt(70,177,"Feed",9);txt(70,200,"Return",9);}
  }
  function update(){const item=model.cases.find(c=>c[0]===select.value),state=item[0],neutral="#91a9b6",focus="#ffb34d",active="#70c69a";item[2].forEach((value,i)=>{values[i].textContent=value;values[i].setAttribute("font-size",value.length>15?"8":"11")});reading.textContent=item[2].join(" · ");reason.textContent=item[3];
@@ -87,13 +87,13 @@ function mountElectronicEvidence(l,host,section){
   paint(0,state==="reference"?focus:active);paint(1,state==="signal"?focus:state==="reference"?focus:active);
   paths[1].setAttribute("d",state==="signal"?"M218 80H222M230 80H234":"M218 80H234");
  }else if(l.id==="actuators"){
-  paint(0,state==="feed"?focus:neutral);paint(1,state==="open"?focus:state==="on"?active:neutral);paint(2,state==="on"?active:neutral);
+  paint(0,state==="feed"?focus:state==="on"?active:neutral);paint(1,state==="open"?focus:state==="on"?active:neutral);paint(2,state==="on"?active:neutral);
  }else if(l.id==="current"){
   clamp.setAttribute("height",state==="both"?44:20);
  }else if(l.id==="electrical-case"){
-  paint(2,state==="measure"?focus:state==="verify"?active:neutral);
+  paint(2,state==="measure"?focus:state==="verify"?active:neutral);foot.textContent=state==="complaint"?"Ideal 12 V source and 6 Ω lamp · cause not established":state==="measure"?"Illustrative 3 Ω unwanted return resistance":"Simulated return resistance corrected";
  }
- diagram.setAttribute("aria-label",model.title+". "+item[1]+". "+reading.textContent+". "+(l.id==="current"?(state==="both"?"Clamp encloses both conductors.":"Clamp encloses feed only."):"Highlighted sections identify the teaching evidence, not confirmed component failures."));
+ diagram.setAttribute("aria-label",model.title+". "+item[1]+". "+reading.textContent+". "+(l.id==="current"?(state==="both"?"Clamp encloses both conductors.":"Clamp encloses feed only."):"Highlighted sections identify modeled evidence, not confirmed vehicle failures."));
  }
  select.onchange=update;section.append(heading,label,reading,reason);update();return true;
  }
