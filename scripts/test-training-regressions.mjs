@@ -461,7 +461,7 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 {
  const pathWindow={};new Function("window",await readFile(new URL("../js/academy-paths.js",import.meta.url),"utf8"))(pathWindow);
  const model=pathWindow.IronKnuckleAcademyPaths;
- assert.equal(model.tracks.length,6);
+ assert.equal(model.tracks.length,6);assert.deepEqual(Object.fromEntries(Object.entries(model.outlines).map(([k,v])=>[k,v.length])),{engine:7,aftertreatment:3,transmission:6,differential:5,network:3});for(const [track,units] of Object.entries(model.outlines)){const seen=new Set();for(const [id,title,desc] of units){assert.ok(id&&title&&desc&&!seen.has(id));seen.add(id);const url=model.unitHref(track,id);assert.ok((await readFile(new URL("../"+url.split(/[?#]/)[0].replace(/^\.\//,""),import.meta.url),"utf8")).length>100);}}
  assert.equal(model.resolve("?track=invalid&level=invalid").track.id,"electrical");
  assert.equal(model.resolve("?track=engine&level=advanced").level,"foundation");
  assert.equal(model.resolve("?track=electrical&level=advanced").level,"advanced");

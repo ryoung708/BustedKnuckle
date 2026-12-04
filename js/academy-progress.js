@@ -46,5 +46,6 @@
  ...extraGroups.filter(g=>g.kind==="practice").map(g=>({id:g.id,kind:g.kind,count:g.ids.filter(id=>done.has(id)).length,total:g.ids.length,href:g.href}))
  ];const summary=kind=>groups.filter(g=>g.kind===kind).reduce((out,g)=>({count:out.count+g.count,total:out.total+g.total}),{count:0,total:0});
  return {groups,knowledge:summary("knowledge"),practice:summary("practice"),next:groups.find(g=>g.count<g.total)||null}}
- root.IronKnuckleAcademyProgress=Object.freeze({createProgress,recordActivity,overview,recordAssessment,assessed,passport});
+ function lessonPassed(storage,track,id){if(track==="network")return activityIds.slice(0,3).includes(id)&&readArray(storage,activityKey,activityIds).has(id);if(track==="aftertreatment")return ["restriction","sensor","dosing"].includes(id)&&readArray(storage,activityKey,activityIds).has("aftertreatment-"+id);if(["engine","transmission","differential"].includes(track))return assessed(storage,"lesson:"+track+":"+id);return false}
+ root.IronKnuckleAcademyProgress=Object.freeze({createProgress,recordActivity,overview,recordAssessment,assessed,lessonPassed,passport});
 })(window);

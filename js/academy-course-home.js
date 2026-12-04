@@ -16,7 +16,7 @@
  const groups=api.passport(storage).groups;
  for(const tile of d.querySelectorAll("[data-course-group]")){
   const g=groups.find(g=>g.id===tile.dataset.courseGroup);if(!g)continue;
-  tile.querySelector("[data-course-score]").textContent=g.count+" / "+g.total+" checks passed";
+  tile.querySelector("[data-course-score]").textContent=g.count+" / "+g.total+" lesson checks recorded";
   const bar=tile.querySelector("progress");bar.max=g.total;bar.value=g.count;
  }
 })(window);

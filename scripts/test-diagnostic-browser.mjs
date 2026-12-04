@@ -845,9 +845,9 @@ try{
    await title(".curriculum-heading",/Learning Center/);
    await page.locator('.academy-curriculum-mode a[href="./learning.html?view=paths"]').click();
    await page.waitForURL("**/learning.html?view=paths");await title("#academyPathHeading",/Guided learning paths/);
-   await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});assert.equal(await page.locator("#academyPathActivities a").count(),2);
+   await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});assert.equal(await page.locator("#academyPathActivities a").count(),1);await title("#academyPathActivities a",/Electrical Fundamentals curriculum/);
    await page.getByRole("navigation",{name:"Skill level"}).getByRole("link",{name:"Advanced"}).click();await page.waitForURL("**/learning.html?view=paths&track=electrical&level=advanced");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Diagnose and verify/);assert.equal(await page.locator("#academyPathActivities a").count(),1);
-   await page.locator("#academyPathTrack").selectOption("network");await page.waitForURL("**/learning.html?view=paths&track=network&level=foundation");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Understand the system/);assert.equal(await page.locator("#academyPathLevels a").count(),2);
+   await page.locator("#academyPathTrack").selectOption("network");await page.waitForURL("**/learning.html?view=paths&track=network&level=foundation");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Understand the system/);assert.equal(await page.locator("#academyPathLevels a").count(),2);assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),3);await title(".academy-path-course-progress",/lesson checks recorded/);
    await page.locator('.academy-path-mode a[href="./learning.html?view=subjects"]').click();await title(".curriculum-heading",/Learning Center/);
    await page.locator('[data-system="electrical"]').click();
    await page.waitForURL("**/learning.html?system=electrical");
@@ -933,7 +933,7 @@ try{
    await page.locator("#networkNext").click();
    await title("#networkPosition",/02 \/ 03/);
    await page.goto(origin+"/learning.html?view=paths&track=network");
-   await page.getByRole("link",{name:/Start vehicle network lessons/}).click();
+   await page.locator('#academyPathActivities [data-lesson-id="j1939-termination"]').click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-termination");
    await title("#networkLessonTitle",/^Topology and termination$/);
    assert.equal(await page.locator("#networkLessonSelect option").count(),3);
@@ -966,7 +966,7 @@ try{
    await page.locator("#afterScenario").selectOption("sensor");
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=paths&track=aftertreatment");
-   await page.getByRole("link",{name:/Start aftertreatment lessons/}).click();
+   await page.locator('#academyPathActivities [data-lesson-id="restriction"]').click();
    await title("#afterLessonPosition",/^LESSON 01 \/ 03$/);
    await title("#afterConcept",/Regeneration is not an ash-removal process/);
    await page.locator("#afterModelCondition").selectOption("high");await title("#afterModelReadings",/8 kPa/);await page.locator("#afterModelChoices button").nth(1).click();await title("#afterModelFeedback",/same filter can have a larger difference/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
@@ -1009,7 +1009,8 @@ try{
    await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
    // Lesson-first diesel route: one sequence, optional component reference, no new credit.
    await page.goto(origin+"/learning.html?view=paths&track=engine");
-   await page.getByRole("link",{name:/Start diesel lessons/}).click();
+   assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),7);
+   await page.locator('#academyPathActivities [data-lesson-id="four-strokes"]').click();
    await page.waitForURL("**/learning.html?system=engine&unit=four-strokes");
    await title("#dieselInstruction > div > h2",/^Four-stroke operation$/);
    assert.equal(await page.locator("#dieselLessonCheckSubmit").isEnabled(),false);await page.locator("#dieselLessonCheck fieldset").nth(0).locator("button").first().click();assert.equal(await page.locator("#dieselLessonCheckSubmit").isEnabled(),false);await page.locator("#dieselLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);assert.equal(await page.evaluate(()=>window.IronKnuckleAcademyProgress.assessed(localStorage,"lesson:engine:four-strokes")),false);await page.locator("#dieselLessonCheck fieldset").nth(0).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/2 of 2 correct · Lesson check recorded/);await page.locator("#dieselLessonCheckSubmit").click();await page.reload();await title("#dieselLessonCheckResult",/previously recorded/);await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-lessons"] strong',/^1 \/ 7$/);await page.goto(origin+"/learning.html?system=engine&unit=four-strokes");
@@ -1035,7 +1036,7 @@ try{
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
       // Transmission units use the same lesson renderer and optional component reference.
    await page.goto(origin+"/learning.html?view=paths&track=transmission");
-   await page.getByRole("link",{name:/Start transmission lessons/}).click();
+   await page.locator('#academyPathActivities [data-lesson-id="torque-flow"]').click();
    await title("#transmissionInstruction > div > h2",/^Clutch and torque flow$/);
    assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),false);
    assert.equal(await page.locator("#transmissionInstruction > label > select option").count(),6);
@@ -1061,7 +1062,7 @@ try{
    assert.equal(await page.locator("#transmissionInstruction").count(),0);
       // Drivetrain lesson sequence preserves the existing practice and assessment surfaces.
    await page.goto(origin+"/learning.html?view=paths&track=differential");
-   await page.getByRole("link",{name:/Start drivetrain lessons/}).click();
+   await page.locator('#academyPathActivities [data-lesson-id="final-drive"]').click();
    await title("#drivelineInstruction > div > h2",/^Final drive and torque path$/);
    await svgTitle("#drivelineCarrierSpeed",/^300 rpm$/);await svgTitle("#drivelineCarrierTorque",/^2,400 N·m$/);await page.locator("#drivelineRatio").selectOption("5");await svgTitle("#drivelineCarrierSpeed",/^240 rpm$/);await svgTitle("#drivelineCarrierTorque",/^3,000 N·m$/);
    assert.equal(await page.locator("#drivelineInstruction > label > select option").count(),5);
