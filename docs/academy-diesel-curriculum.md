@@ -15,3 +15,6 @@ Never loosen high-pressure fuel lines while running or pressurized. Use OEM depr
 
 ## Acceptance
 Preserve legacy routes and passport IDs. Separate reading from assessed mastery. Reuse existing component controls and simulators. Provide keyboard access and narrow-screen layouts. Verify regression and browser acceptance on the exact PR head. No DCC or WiringHound changes.
+
+## Instructional expansion
+The existing diesel lesson selector now includes seven instructional topics: four-stroke operation, mechanical timing, air/exhaust flow, fuel delivery and injection, boost evidence, cooling/lubrication and no-start/rough-running reasoning. The added lessons use worked evidence examples and link to existing practice labs, rather than creating a duplicate simulator or assessment. Existing 14 component checks remain the only component knowledge-credit source. Outstanding: OEM-specific architecture diagrams, dedicated model-specific pressure/temperature interpretation, interactive cooling/lubrication exercises, field technical review and browser validation. This is generic training, not an OEM service procedure.
