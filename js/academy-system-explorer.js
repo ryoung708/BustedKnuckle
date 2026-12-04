@@ -657,12 +657,39 @@ function mountDieselEvidence(unit,host,course="diesel"){
  h.textContent=model.title;intro.textContent=model.intro;label.textContent="Choose a teaching case ";select.id=course+"EvidenceCase";for(const item of model.cases){const option=d.createElement("option");option.value=item.id;option.textContent=item.label;select.append(option)}label.append(select);graphic.id=course+"EvidenceGraphic";question.id=course+"EvidenceQuestion";answers.id=course+"EvidenceAnswers";answers.className="academy-choice-grid";result.id=course+"EvidenceResult";result.setAttribute("role","status");note.textContent="Evidence map, not a mechanical, plumbing or wiring schematic. Formative reasoning only; use the existing knowledge checks and practice trainers for recorded credit.";
  section.append(h,intro,label,graphic,question,answers,result,note);
  const ns="http://www.w3.org/2000/svg";
+ // Symbols illustrate the evidence stage; no implied component-level test points.
+ const symbols={
+  tank:"M5 9H35V29H5ZM9 19H31M11 5H22V9",
+  pump:"M20 5A15 15 0 1 0 20 35A15 15 0 1 0 20 5M13 13L29 20L13 27Z",
+  rail:"M5 9H35V15H5ZM9 15V24M20 15V24M31 15V24M6 24H12M17 24H23M28 24H34",
+  injector:"M5 6H13V21L9 28L5 21ZM16 6H24V21L20 28L16 21ZM27 6H35V21L31 28L27 21",
+  cylinder:"M8 5V32M32 5V32M8 5H32M12 18H28V25H12ZM20 25V35M20 5V12",
+  leak:"M3 20H14M26 20H37M14 16L26 24M20 14V4M15 9L20 4L25 9",
+  gauge:"M6 29A15 15 0 1 1 34 29M20 22L28 12M10 29H30",
+  control:"M4 8H36V32H4ZM9 16H14V12H24V25H31",
+  coolant:"M20 4C15 12 9 18 9 24A11 11 0 0 0 31 24C31 18 25 12 20 4Z",
+  radiator:"M7 6H33V34H7ZM12 10V30M17 10V30M23 10V30M28 10V30",
+  bearing:"M20 5A15 15 0 1 0 20 35A15 15 0 1 0 20 5M20 12A8 8 0 1 0 20 28A8 8 0 1 0 20 12",
+  inspect:"M17 5A11 11 0 1 0 17 27A11 11 0 1 0 17 5M25 24L36 35",
+  crank:"M7 20H12L17 10H25L29 20H34M20 10V30M14 30H26",
+  signal:"M3 25H10V10H20V25H30V10H37"
+ };
+ function dieselVisual(item){
+  const id=item.id;
+  if(unit==="fuel-delivery")return {title:id==="unit"?"UNIT INJECTOR · local pressure generation":"COMMON RAIL · shared high-pressure reservoir",icons:id==="unit"?["tank","pump","rail","injector","cylinder"]:["tank","pump","pump","rail","injector"],flow:true,colors:id==="unit"?["#69b7e8","#69b7e8","#69b7e8","#e9a13a"]:["#69b7e8","#69b7e8","#e9a13a","#e9a13a"],footer:id==="unit"?"Blue: supply · amber: locally pressurized injection":"Blue: supply · amber: high-pressure side (conceptual)"};
+  if(unit==="boost")return {title:id==="leak"?"AIR DELIVERY · confirmed leak":id==="control"?"CONTROL / FEEDBACK · discrepancy":"MEASUREMENT · disagreement",icons:id==="leak"?["pump","leak","cylinder","gauge"]:id==="control"?["control","signal","pump","gauge"]:["pump","gauge","signal","inspect"],flow:false,footer:"Compare observations; highlights indicate evidence, not a failed part."};
+  if(unit==="cooling-lubrication")return {title:id==="coolant"?"COOLING · simplified circulation":id==="oil"?"LUBRICATION · supply path":"HIGH TEMPERATURE · evidence incomplete",icons:id==="coolant"?["pump","coolant","control","radiator"]:id==="oil"?["tank","pump","rail","bearing"]:["gauge","coolant","radiator","inspect"],flow:id!=="hot",colors:id==="coolant"?["#69b7e8","#69b7e8","#69b7e8"]:["#e9a13a","#e9a13a","#e9a13a"],footer:id==="coolant"?"Return to pump is conceptual; actual bypass routing varies.":id==="oil"?"Illustrative oil supply; return and bypass paths omitted.":"Warning is not a component diagnosis."};
+  return {title:id==="no-crank"?"NO CRANK · rotation absent":id==="rough"?"ROUGH RUNNING · compare independent causes":"CRANK / NO START · separate the evidence",icons:id==="no-crank"?["control","inspect","signal","crank"]:id==="rough"?["cylinder","inspect","injector","control"]:id==="sync"?["crank","signal","control","injector"]:["crank","signal","pump","injector"],flow:false,footer:"Each observation is separate; investigate unknowns safely."};
+ }
  function draw(){
  const item=model.cases.find(x=>x.id===select.value);graphic.replaceChildren();answers.replaceChildren();result.textContent="Choose the conclusion supported by the displayed evidence.";question.textContent=item.question;
- const svg=d.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 340 "+(item.nodes.length*67+16));svg.setAttribute("role","img");svg.setAttribute("aria-label",item.nodes.map((name,i)=>name+": "+item.values[i]).join("; "));svg.style.cssText="display:block;width:100%;max-width:460px;margin:10px auto";
+ const visual=course==="diesel"?dieselVisual(item):null,offset=visual?30:0,height=item.nodes.length*67+16+(visual?52:0);const svg=d.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 340 "+height);if(visual)svg.setAttribute("data-diesel-visual",item.id);svg.setAttribute("role","img");svg.setAttribute("aria-label",item.nodes.map((name,i)=>name+": "+item.values[i]).join("; "));svg.style.cssText="display:block;width:100%;max-width:460px;margin:10px auto";
  const element=(tag,attrs,text)=>{const el=d.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text)el.textContent=text;svg.append(el);return el};
- element("rect",{x:2,y:2,width:336,height:item.nodes.length*67+12,rx:9,fill:"#101b23"});
- item.nodes.forEach((name,i)=>{const y=12+i*67,focused=i===item.highlight;if(i>0){element("path",{d:"M170 "+(y-14)+"V"+y+" M165 "+(y-5)+"L170 "+y+"L175 "+(y-5),stroke:"#8099a8","stroke-width":2,fill:"none"});}element("rect",{x:22,y,width:296,height:51,rx:6,fill:focused?"#433526":"#20343f",stroke:focused?"#ffb34d":"#617e8c","stroke-width":focused?2:1,"data-evidence-node":i});element("text",{x:170,y:y+19,fill:"#e8f0f4","font-size":13,"font-weight":"700","text-anchor":"middle"},name);element("text",{x:170,y:y+37,fill:focused?"#ffd99d":"#b8d1df","font-size":12,"text-anchor":"middle"},item.values[i]);});graphic.append(svg);
+ element("rect",{x:2,y:2,width:336,height:height-4,rx:9,fill:"#101b23"});
+ if(visual)element("text",{x:170,y:23,fill:"#dce8ef","font-size":11,"font-weight":"700","text-anchor":"middle","data-diesel-visual-title":""},visual.title);
+ item.nodes.forEach((name,i)=>{const y=12+offset+i*67,focused=i===item.highlight,x=visual?195:170;if(i>0&&(!visual||visual.flow)){element("path",{d:"M170 "+(y-16)+"V"+y+" M165 "+(y-5)+"L170 "+y+"L175 "+(y-5),stroke:visual?.colors?.[i-1]||"#8099a8","stroke-width":2,fill:"none","data-evidence-flow":i});}element("rect",{x:22,y,width:296,height:51,rx:6,fill:focused?"#433526":"#20343f",stroke:focused?"#ffb34d":"#617e8c","stroke-width":focused?2:1,"data-evidence-node":i});if(visual){element("path",{d:symbols[visual.icons[i]],transform:"translate(33 "+(y+5)+")",stroke:focused?"#ffb34d":"#91b9d1","stroke-width":2,fill:"none","stroke-linecap":"round","stroke-linejoin":"round","data-diesel-symbol":visual.icons[i]});}element("text",{x,y:y+19,fill:"#e8f0f4","font-size":13,"font-weight":"700","text-anchor":"middle"},name);element("text",{x,y:y+37,fill:focused?"#ffd99d":"#b8d1df","font-size":12,"text-anchor":"middle"},item.values[i]);});
+ if(visual){if(unit==="cooling-lubrication"&&item.id==="coolant")element("path",{d:"M318 268H329V68H318M323 64L318 68L323 72",stroke:"#69b7e8","stroke-width":1.5,fill:"none","data-coolant-return":""});element("text",{x:170,y:height-14,fill:"#b8d1df","font-size":9,"text-anchor":"middle","data-diesel-visual-note":""},visual.footer);}
+ graphic.append(svg);
  item.choices.forEach((copy,i)=>{const button=d.createElement("button");button.type="button";button.textContent=copy;button.setAttribute("aria-pressed","false");button.addEventListener("click",()=>{answers.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b===button));b.classList.remove("academy-answer-correct","academy-answer-incorrect")});const ok=i===item.correct;button.classList.add(ok?"academy-answer-correct":"academy-answer-incorrect");result.textContent=ok?"Supported. "+item.reason:"That conclusion is not supported by the displayed evidence. Reconsider what was actually established and choose again.";});answers.append(button);});
  }
  select.onchange=draw;draw();host.before(section);
