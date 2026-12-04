@@ -1186,6 +1186,23 @@ try{
    assert.equal(await page.locator("#learningLessonDiagram").getAttribute("role"),"dialog");
    await page.locator(".ik-expand-close").click();
    assert.equal(await lessonExpand.getAttribute("aria-expanded"),"false");
+   // Every electrical lesson keeps its four stages and safety tip; optional
+   // reference paragraphs must add context rather than repeat visible copy.
+   for(const id of ["basic","ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]){
+    await page.goto(origin+"/learning.html?lesson="+id);
+    for(const stage of ["lessonObjective","lessonPractice","lessonEvidence","lessonKnowledgeCheck"])assert.ok(await page.locator("#"+stage).isVisible(),id+" missing "+stage);
+    assert.ok(await page.locator("#lessonPanel .tip").isVisible(),id+" missing safety guidance");
+    const result=await page.locator("#lessonPanel").evaluate(panel=>{
+     const visible=new Set([...panel.querySelectorAll("#lessonObjective p,#lessonObjective dd,#lessonPractice p,#lessonEvidence p")].map(n=>n.textContent.trim()));
+     const reference=panel.querySelector(".ik-learning-details");
+     const copies=reference?[...reference.querySelectorAll(".intro,.fact p")].map(n=>n.textContent.trim()):[];
+     return {duplicates:copies.filter(copy=>visible.has(copy)),empty:!!reference&&!copies.length,inline:!!panel.querySelector(".academy-lesson-concepts"),referenceFacts:reference?.querySelectorAll(".fact").length||0};
+    });
+    assert.deepEqual(result.duplicates,[],id+" repeated reference");
+    assert.equal(result.empty,false,id+" empty reference");
+    if(result.inline)assert.equal(result.referenceFacts,0,id+" repeats inline facts");
+   }
+   await page.goto(origin+"/learning.html?lesson=basic");
    await page.goto(origin+"/learning.html?view=meter");
    const benchExpand=page.locator('[data-ik-expand="learningBenchSurface"]');
    await benchExpand.click();

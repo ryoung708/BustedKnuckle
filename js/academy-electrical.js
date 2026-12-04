@@ -22,7 +22,20 @@ function mountInstructionalSteps(lesson,host){
  const evidence=make("lessonEvidence","03 · APPLY","What the evidence means",example[1]);
  for(const [label,copy] of [["Recognize the failure",steps[2]],["Choose the test",steps[3]],["Verify the result",steps[4]]]){const h=d.createElement("h4"),p=d.createElement("p");h.textContent=label;p.textContent=copy;evidence.append(h,p)}
  reference.before(evidence);
- reference.querySelector("summary").textContent="Reference terms and additional context";
+ // Keep reference-only context, not a second copy of the instructional stages.
+ const visibleCopy=new Set([...steps,...example].map(copy=>copy.trim()));
+ const inlineFacts=objective.querySelector(".academy-lesson-concepts");
+ if(inlineFacts)for(const [,copy] of lesson.facts)visibleCopy.add(copy.trim());
+ const referenceIntro=reference.querySelector(".intro"),referenceFacts=reference.querySelector(".facts");
+ if(referenceIntro&&visibleCopy.has(referenceIntro.textContent.trim()))referenceIntro.remove();
+ if(referenceFacts){
+  for(const fact of referenceFacts.querySelectorAll(".fact")){
+   if(visibleCopy.has(fact.querySelector("p").textContent.trim()))fact.remove();
+  }
+  if(!referenceFacts.children.length)referenceFacts.remove();
+ }
+ if(!reference.querySelector(".intro,.facts"))reference.remove();
+ else reference.querySelector("summary").textContent="Additional reference context";
  quiz.id="lessonKnowledgeCheck";const check=d.createElement("span");check.className="academy-instruction-kicker";check.textContent="04 · CHECK YOUR UNDERSTANDING";quiz.prepend(check);
 }
 
