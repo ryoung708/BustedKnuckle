@@ -547,3 +547,6 @@ const drivelineData=JSON.parse(academyExplorer.match(/const drivelineLessons=(\[
 assert.deepEqual(drivelineData.map(l=>l.id),["final-drive","differential-action","vibration","gear-noise","lubrication"]);
 for(const l of drivelineData)assert.ok(l.title&&l.objective&&l.steps.length>=3&&l.parts.length&&l.exercise.length===2);
 assert.match(dieselUnitPath,/system=differential&unit=final-drive/);
+
+// Diesel teaching visuals share the original valve-state model; no parallel timing implementation.
+assert.match(academyExplorer,/IronKnuckleEngineCycle\.getValveState\(angle\)/);assert.match(academyExplorer,/state\.angle\/2/);assert.match(academyExplorer,/mountDieselAirPath\(section\.querySelector/);
