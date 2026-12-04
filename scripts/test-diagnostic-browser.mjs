@@ -1089,6 +1089,11 @@ try{
    await page.locator('#lessonPanel [data-a="1"]').click();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 18/);
    await page.locator('#lessonPanel [data-a="0"]').click();
+   assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 18/);
+   await page.locator('#electricalApplicationCheck [data-application-answer="0"]').click();
+   assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 18/);
+   await page.locator('#electricalApplicationCheck [data-application-answer="1"]').click();
+   await title("#electricalLessonCheckResult",/Both questions correct/);
    assert.match(await page.locator("#academyProgressText").textContent(),/^1 of 18/);
    await page.locator('#lessonPanel [data-a="0"]').click();
    assert.match(await page.locator("#academyProgressText").textContent(),/^1 of 18/);
