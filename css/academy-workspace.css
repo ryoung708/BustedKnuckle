@@ -282,3 +282,13 @@ body[data-academy-view="lesson"] #lessonPanel #lessonKnowledgeCheck{border:1px s
 #networkTeachingModel[hidden]{display:none!important}
 
 .academy-application-check{min-width:0;border:1px solid #435762;border-radius:8px;padding:12px;margin:14px 0}.academy-application-check legend{padding:0 4px;color:#f1dfc4;font-weight:650}.academy-application-check button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+
+/* Foundational component explanations within course lessons. */
+.academy-course-intro{margin:12px 0 18px}
+.academy-course-intro h3{font-size:20px;margin:0 0 8px}
+.academy-course-intro p{line-height:1.5;margin:0 0 12px}
+.academy-course-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.academy-course-parts>div{padding:11px;border:1px solid #344a58;background:#15222b;border-radius:8px;min-width:0}
+.academy-course-parts dt{font-weight:750;color:#ffbe6a;line-height:1.35}
+.academy-course-parts dd{margin:5px 0 0;line-height:1.45;font-size:14px;color:#d2dfe7}
+@media(max-width:560px){.academy-course-parts{grid-template-columns:1fr}}
