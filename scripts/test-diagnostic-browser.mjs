@@ -936,14 +936,17 @@ try{
    assert.equal(await page.locator("#networkLessonSelect option").count(),3);
    assert.equal(await page.locator("#networkWaveDemo").isVisible(),false);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),true);
+   await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await title("#networkEndALabel",/^Open$/);await page.locator("#networkTeachingCase").selectOption("one");await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/cannot locate the missing path/);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-isolation");
    await title("#networkPrediction",/transmission branch/);
+   await page.locator("#networkTeachingCase").selectOption("shared");assert.equal(await page.locator('[data-network-module="engine"]').getAttribute("stroke"),"#ffb34d");await page.locator("#networkTeachingAnswers button").nth(2).click();await title("#networkTeachingFeedback",/Multiple missing modules/);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),false);
    await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-interpretation");
    assert.equal(await page.locator("#networkWaveDemo").evaluate(el=>el.open),true);
    await title("#networkPredictionReason",/voltage difference/);
+   await page.locator("#networkWaveShort").click();await title("#networkWaveDifference",/^Collapsed$/);await page.locator("#networkTeachingCase").selectOption("dtc");await page.locator("#networkTeachingAnswers button").nth(2).click();await title("#networkTeachingFeedback",/SPN identifies a parameter/);
    assert.equal(await page.locator("#networkNext").isEnabled(),false);
    await page.goto(origin+"/aftertreatment-trainer.html");
    const trainingNav=page.getByRole("navigation",{name:"Workspace navigation"});assert.deepEqual(await trainingNav.locator("a").allTextContents(),["ACADEMY","WORKSHOP"]);
