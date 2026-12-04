@@ -806,7 +806,8 @@ try{
    await title("#moduleTitle",/How differential torque reaches the wheels/);
    assert.equal(await page.locator("#drivelineInstruction").count(),1);
    assert.equal(await page.locator("#dieselInstruction").count(),0);
-   assert.equal(await page.locator("#drivelineInstruction select option").count(),5);
+   assert.equal(await page.locator("#drivelineInstruction > label > select option").count(),5);
+   await title("#drivelineCarrierSpeed",/^300 rpm$/);await title("#drivelineCarrierTorque",/^2,400 N·m$/);await page.locator("#drivelineRatio").selectOption("5");await title("#drivelineCarrierSpeed",/^240 rpm$/);await title("#drivelineCarrierTorque",/^3,000 N·m$/);
    await page.locator("#drivelineInstruction select").selectOption("1");
    await title("#drivelineInstruction",/carrier speed is the average/);
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
@@ -1059,10 +1060,14 @@ try{
    await page.getByRole("navigation",{name:"Drivetrain lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=differential&unit=differential-action");
    await title("#drivelineInstruction > div > h2",/^Open differential during a turn$/);
+   await page.locator("#drivelineTurn").selectOption("left");await title("#drivelineLeftSpeed",/^80 rpm$/);await title("#drivelineRightSpeed",/^120 rpm$/);await page.locator("#drivelineTurn").selectOption("right");await title("#drivelineLeftSpeed",/^120 rpm$/);await title("#drivelineRightSpeed",/^80 rpm$/);
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Spider & side gears/);
+   await page.goto(origin+"/learning.html?system=differential&unit=vibration");await page.locator("#drivelineEvidenceCase").selectOption("road");await page.locator("#drivelineEvidenceAnswers button").nth(1).click();await title("#drivelineEvidenceResult",/road-speed-related pattern/);
+   await page.goto(origin+"/learning.html?system=differential&unit=gear-noise");await page.locator("#drivelineEvidenceCase").selectOption("bearing");await page.locator("#drivelineEvidenceAnswers button").nth(2).click();await title("#drivelineEvidenceResult",/different properties/);
    await page.goto(origin+"/learning.html?system=differential&unit=lubrication");
+   await page.locator("#drivelineEvidenceCase").selectOption("leak");await page.locator("#drivelineEvidenceAnswers button").first().click();await title("#drivelineEvidenceResult",/Locate the leak/);
    await title("#drivelineInstruction > div > h2",/Lubrication/);
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
    // Academy progress is distinct correct quick checks, not course certification.
