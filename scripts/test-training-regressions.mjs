@@ -547,3 +547,9 @@ const drivelineData=JSON.parse(academyExplorer.match(/const drivelineLessons=(\[
 assert.deepEqual(drivelineData.map(l=>l.id),["final-drive","differential-action","vibration","gear-noise","lubrication"]);
 for(const l of drivelineData)assert.ok(l.title&&l.objective&&l.steps.length>=3&&l.parts.length&&l.exercise.length===2);
 assert.match(dieselUnitPath,/system=differential&unit=final-drive/);
+
+// Diesel teaching visuals share the original valve-state model; no parallel timing implementation.
+assert.match(academyExplorer,/IronKnuckleEngineCycle\.getValveState\(angle\)/);assert.match(academyExplorer,/state\.angle\/2/);assert.match(academyExplorer,/mountDieselAirPath\(section\.querySelector/);
+
+// Diesel evidence cases are formative and reuse the existing unit renderer.
+const dieselEvidenceData=JSON.parse(academyExplorer.match(/const dieselEvidenceModels=(\{[^\n]+\});/)[1]);assert.deepEqual(Object.keys(dieselEvidenceData),["fuel-delivery","boost","cooling-lubrication","no-start"]);for(const model of Object.values(dieselEvidenceData)){assert.ok(model.title&&model.intro&&model.cases.length>=3);for(const item of model.cases){assert.equal(item.nodes.length,item.values.length);assert.ok(item.highlight>=0&&item.highlight<item.nodes.length);assert.ok(item.choices[item.correct]&&item.reason&&item.question)}}
