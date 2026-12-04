@@ -963,12 +963,15 @@ try{
    await page.getByRole("link",{name:/Start aftertreatment lessons/}).click();
    await title("#afterLessonPosition",/^LESSON 01 \/ 03$/);
    await title("#afterConcept",/Regeneration is not an ash-removal process/);
+   await page.locator("#afterModelCondition").selectOption("high");await title("#afterModelReadings",/8 kPa/);await page.locator("#afterModelChoices button").nth(1).click();await title("#afterModelFeedback",/same filter can have a larger difference/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 02 \/ 03$/);
+   await page.locator("#afterModelCondition").selectOption("offset");await title("#afterModelReadings",/4 kPa/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/independent reading and indicated reading disagree/);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
    await title("#afterObjective",/NOx feedback/);
+   await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
