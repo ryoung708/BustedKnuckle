@@ -917,7 +917,12 @@ try{
    await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
    await title("#academyLightingProgress",/^1 \/ 8$/);
    await title('[data-skill="live-data"] strong',/^2 \/ 8$/);await title('[data-skill="multi-fault"] strong',/^1 \/ 3$/);
-   await page.goto(origin+"/learning.html?system=engine");await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
+   await page.goto(origin+"/learning.html?system=engine");
+   await title("#dieselStrokeEvidence",/Intake valve: open. Exhaust valve: closed/);
+   for(const [stroke,expected] of [["Compression",/Intake valve: closed. Exhaust valve: closed/],["Power",/Intake valve: closed. Exhaust valve: closed/],["Exhaust",/Intake valve: closed. Exhaust valve: open/],["Intake",/Intake valve: open. Exhaust valve: closed/]]){
+    const button=page.locator("#dieselFoundation").getByRole("button",{name:stroke,exact:true});await button.click();await title("#dieselStrokeEvidence",expected);assert.equal(await button.getAttribute("aria-pressed"),"true");
+   }
+   await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
