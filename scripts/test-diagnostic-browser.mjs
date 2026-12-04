@@ -804,9 +804,18 @@ try{
    }
    await page.goto(origin+"/learning.html?system=differential");
    await title("#moduleTitle",/How differential torque reaches the wheels/);
+   assert.equal(await page.locator("#drivelineInstruction").count(),1);
+   assert.equal(await page.locator("#dieselInstruction").count(),0);
+   assert.equal(await page.locator("#drivelineInstruction select option").count(),5);
+   await page.locator("#drivelineInstruction select").selectOption("1");
+   await title("#drivelineInstruction",/carrier speed is the average/);
+   await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
+   await title("#componentPanel h3",/Spider & side gears/);
+   assert.equal(await page.locator('#drivelineInstruction a[href="./learning.html?view=practice&system=differential#moduleExplorer"]').count(),1);
    assert.equal(await page.locator("#diff3dStage").count(),0);
    assert.equal(academy3dRequests.length,0);
    await page.goto(origin+"/learning.html?view=practice&system=differential");
+   assert.equal(await page.locator("#drivelineInstruction").count(),0);
    await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
    assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
    if(name==="desktop"){
