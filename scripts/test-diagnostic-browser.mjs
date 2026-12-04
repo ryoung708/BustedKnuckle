@@ -1016,7 +1016,11 @@ try{
    assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Camshaft/);
    await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
+   await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
+   await page.goto(origin+"/learning.html?system=engine&unit=boost");await page.locator("#dieselEvidenceCase").selectOption("signal");await page.locator("#dieselEvidenceAnswers button").nth(2).click();await title("#dieselEvidenceResult",/measurement|pressure signal disagreement/i);
+   await page.goto(origin+"/learning.html?system=engine&unit=cooling-lubrication");await page.locator("#dieselEvidenceCase").selectOption("oil");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/Loss of oil pressure/);
    await page.goto(origin+"/learning.html?system=engine&unit=no-start");
+   await page.locator("#dieselEvidenceCase").selectOption("no-crank");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/not supported/);await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/No-crank and crank\/no-start/);
    await title("#dieselInstruction > div > h2",/Crank\/no-start/);
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
       // Transmission units use the same lesson renderer and optional component reference.
