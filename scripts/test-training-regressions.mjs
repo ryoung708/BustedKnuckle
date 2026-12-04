@@ -515,3 +515,7 @@ assert.doesNotThrow(()=>new Script(dashboardHome));
 assert.equal((academyHtml.match(/data-course-group=/g)||[]).length,6);
 for(const id of ["electrical","engine","aftertreatment","transmission","differential","network"]){const art=await readFile(new URL("../assets/academy-"+id+".svg",import.meta.url),"utf8");assert.match(art,/<svg[^>]*viewBox=/);assert.ok(academyHtml.includes("./assets/academy-"+id+".svg"))}
 assert.match(dashboardHome,/api\.passport\(storage\)/);assert.match(dashboardCSS,/prefers|@media\(max-width:560px\)/);assert.match(academyHtml,/id="academyCourseBrief"/);
+
+const academyPreviewManifest=await readFile(new URL('../scripts/build-hosting-preview.mjs',import.meta.url),'utf8');
+for(const file of ["assets/academy-electrical.svg","assets/academy-engine.svg","assets/academy-aftertreatment.svg","assets/academy-transmission.svg","assets/academy-differential.svg","assets/academy-network.svg","assets/academy-truck.svg","css/academy-dashboard.css"])assert.ok(academyPreviewManifest.includes(JSON.stringify(file)), 'Missing Academy preview asset: '+file);
+assert.match(academyHtml, /class="ik-workshop-launch" href="\.\/virtual-workshop\.html"/);

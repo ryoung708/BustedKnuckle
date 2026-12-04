@@ -42,3 +42,6 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 .academy-course-brief dd{font-size:13px;color:#c7d1d8;line-height:1.45;margin:2px 0 0}
 @media(max-width:560px){.academy-hub .academy-hub-heading{min-height:154px;padding:18px 14px;background-position:center,right -55px center,center}.academy-hub .academy-course-tile{grid-template-columns:1fr;align-content:start;gap:5px;padding:10px}.academy-hub .academy-course-art{width:clamp(62px,21vw,92px);margin:auto}.academy-course-copy strong{font-size:14px}.academy-hub .academy-course-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.academy-hub .academy-course-resume{grid-template-columns:64px minmax(0,1fr)}}
 @media(max-width:340px){.academy-hub .academy-course-resume{grid-template-columns:1fr}.academy-course-resume>img{display:none}}
+
+/* Preserve the workshop route's established hook without legacy spacing. */
+.academy-hub .academy-course-nav .ik-workshop-launch{margin:0;min-width:0}
