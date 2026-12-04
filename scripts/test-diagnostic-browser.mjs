@@ -932,7 +932,11 @@ try{
    await page.goto(origin+"/learning.html?lesson=drop");
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyProgressText",/^1 of 18/);
-   assert.equal(await page.locator("#academyNextIncomplete").getAttribute("href"),"./learning.html?lesson=parallel");
+   assert.equal(await page.locator("#academyNextIncomplete").getAttribute("href"),"./learning.html?lesson=ohms-law");
+   await page.goto(origin+"/learning.html");
+   await title("#academyHomeCourseProgress",/^1 of 18/);
+   assert.equal(await page.locator("#academyHomeResume").getAttribute("href"),"./learning.html?lesson=drop");
+   await page.goto(origin+"/learning.html?view=progress");
    await screen("academy-progress",".ik-academy-progress");
    await page.locator("#academyResume").click();
    await title("#lessonPanel h2",/Voltage drop/i);
