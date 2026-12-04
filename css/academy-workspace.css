@@ -234,3 +234,13 @@ body[data-academy-view="paths"] .academy-inner-back{display:inline-flex!importan
 .academy-passport a:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
 #passportNext{grid-column:1/-1;display:flex;align-items:center;min-height:44px;padding:8px 12px;background:#20392d;border:1px solid #557b69;border-radius:8px;color:#b9efd2;text-decoration:none;font-weight:750}
 @media(max-width:600px){.academy-passport{grid-template-columns:1fr}}
+
+/* One lesson-first reading sequence; reuse diagrams, practice controls and quick checks. */
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage{margin:16px 0 12px;padding:15px;border:1px solid #3b505d;border-radius:12px;background:#142027}
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-kicker{display:block;color:#ffb34d;font-size:11px;letter-spacing:.11em;font-weight:850;margin:0 0 7px}
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage h3{font-size:19px;line-height:1.2;margin:0 0 8px}
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage h4{font-size:14px;margin:14px 0 4px;color:#e5edf3}
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage p{font-size:14px;line-height:1.55;color:#d3dce3;margin:0 0 8px}
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-stage p:last-child{margin-bottom:0}
+body[data-academy-view="lesson"] #lessonPanel .academy-instruction-concept{border-top:1px solid #40515c;padding-top:10px;margin-top:10px}
+body[data-academy-view="lesson"] #lessonPanel #lessonKnowledgeCheck{border:1px solid #80613a;border-radius:12px;padding:14px}
