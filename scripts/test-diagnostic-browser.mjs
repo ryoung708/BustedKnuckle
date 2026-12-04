@@ -923,13 +923,23 @@ try{
     const button=page.locator("#dieselFoundation").getByRole("button",{name:stroke,exact:true});await button.click();await title("#dieselStrokeEvidence",expected);assert.equal(await button.getAttribute("aria-pressed"),"true");
    }
    await title("#dieselInstruction h3",/Diesel foundation/);
-   assert.equal(await page.locator("#dieselInstruction select option").count(),3);
+   assert.equal(await page.locator("#dieselInstruction select option").count(),7);
    await page.locator("#dieselInstruction select").selectOption("1");
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
    await title("#componentPanel h3",/Camshaft/);
    await page.locator("#dieselInstruction select").selectOption("2");
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Turbocharger",exact:true}).click();
    await title("#componentPanel h3",/Turbocharger/);
+   await page.locator("#dieselInstruction select").selectOption("3");
+   await title("#dieselInstruction",/Unit-injector designs/);
+   assert.equal(await page.locator('#dieselInstruction a[href="./diesel-engine-arena.html"]').count(),1);
+   await page.locator("#dieselInstruction select").selectOption("4");
+   await title("#dieselInstruction",/confirmed charge-air leakage/);
+   assert.equal(await page.locator('#dieselInstruction a[href="./live-data-lab.html"]').count(),1);
+   await page.locator("#dieselInstruction select").selectOption("5");
+   await title("#dieselInstruction",/Never open a hot pressurized cooling system/);
+   await page.locator("#dieselInstruction select").selectOption("6");
+   await title("#dieselInstruction",/Distinguish no-crank from crank\/no-start/);
    await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
