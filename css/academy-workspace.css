@@ -223,3 +223,14 @@ body[data-academy-view="paths"] .academy-inner-back{display:inline-flex!importan
 .academy-component-cutaway dt{font-weight:700;color:#e7efea}
 .academy-component-cutaway dd{margin:0 0 7px;color:#aab6c2}
 .academy-component-cutaway small{font-size:10px;color:#aab6c2}
+
+/* Skill Passport uses the existing progress route, with distinct assessment types. */
+.academy-passport{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.academy-passport-group{min-width:0;border:1px solid #405e4e;background:#10171b;border-radius:10px;padding:12px}
+.academy-passport-group h3{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;margin:0 0 8px}
+.academy-passport-group h3 strong{color:#91d8b1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.academy-passport-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:7px 2px;border-top:1px solid #354250;color:#e7efea;text-decoration:none;font-size:13px}
+.academy-passport-row strong{white-space:nowrap;color:#91d8b1;font-variant-numeric:tabular-nums}
+.academy-passport a:focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
+#passportNext{grid-column:1/-1;display:flex;align-items:center;min-height:44px;padding:8px 12px;background:#20392d;border:1px solid #557b69;border-radius:8px;color:#b9efd2;text-decoration:none;font-weight:750}
+@media(max-width:600px){.academy-passport{grid-template-columns:1fr}}

@@ -21,5 +21,27 @@
  function readArray(storage,key,allowed){try{const data=JSON.parse(storage.getItem(key)||"[]");return new Set(Array.isArray(data)?data.filter(id=>allowed.includes(id)):[])}catch{return new Set()}}
  function recordActivity(storage,id,verified){if(verified!==true||!activityIds.includes(id))return false;const done=readArray(storage,activityKey,activityIds);done.add(id);try{storage.setItem(activityKey,JSON.stringify([...done]));return true}catch{return false}}
  function overview(storage){const done=readArray(storage,activityKey,activityIds),lighting=readArray(storage,"ironknuckle.challenge.practice.v1",lightingIds),electrical=createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]);return {electrical:electrical.count,network:activityIds.slice(0,3).filter(id=>done.has(id)).length,aftertreatment:activityIds.slice(3,6).filter(id=>done.has(id)).length,lighting:lighting.size,diesel:done.has("diesel-supply-case")?1:0}}
- root.IronKnuckleAcademyProgress=Object.freeze({createProgress,recordActivity,overview});
+ // Keep legacy keys and the legacy overview contract. New assessed work uses a separate versioned key.
+ const passportKey="ironknuckle.academy.passport.v1";
+ const componentGroups={"engine":["air","turbo","charge-air-cooler","intake","injector","piston","crank","camshaft","rocker","intake-valve","exhaust-valve","cooling","oil","exhaust"],"aftertreatment":["engineout","egt1","egt-dpf-in","egt-dpf-out","egt-scr-out","doc","dpf","def","scr","nox","egt2","outlet"],"transmission":["bell","input","counter","main","collar","output","oil"],"differential":["housing","hog","driveshaft","pinion","ring","carrier","spider","axles","bearings"]};
+ const extraGroups=[
+  ...Object.entries(componentGroups).map(([system,ids])=>({id:system+"-components",kind:"knowledge",ids:ids.map(id=>"component:"+system+":"+id),href:"./learning.html?system="+system})),
+  {id:"live-data",kind:"practice",ids:["fuel-a","fuel-b","boost-a","boost-b","dpf-a","dpf-b","sensor-a","sensor-b"].map(id=>"live:"+id),href:"./live-data-lab.html"},
+  {id:"multi-fault",kind:"practice",ids:["case-a","case-b","case-c"].map(id=>"multi:"+id),href:"./academy-multi-fault.html"}
+ ];
+ const extraIds=extraGroups.flatMap(group=>group.ids);
+ function assessed(storage,id){return extraIds.includes(id)&&readArray(storage,passportKey,extraIds).has(id)}
+ function recordAssessment(storage,id,passed){if(passed!==true||!extraIds.includes(id))return false;const done=readArray(storage,passportKey,extraIds);done.add(id);try{storage.setItem(passportKey,JSON.stringify([...done]));return true}catch{return false}}
+ function passport(storage){const old=overview(storage),done=readArray(storage,passportKey,extraIds);
+ const groups=[
+ {id:"electrical",kind:"knowledge",count:old.electrical,total:6,href:"./learning.html?system=electrical"},
+ {id:"network",kind:"knowledge",count:old.network,total:3,href:"./academy-j1939.html"},
+ ...extraGroups.filter(g=>g.kind==="knowledge").map(g=>({id:g.id,kind:g.kind,count:g.ids.filter(id=>done.has(id)).length,total:g.ids.length,href:g.href})),
+ {id:"aftertreatment",kind:"practice",count:old.aftertreatment,total:3,href:"./aftertreatment-trainer.html"},
+ {id:"lighting",kind:"practice",count:old.lighting,total:8,href:"./diagnostic-challenge.html"},
+ {id:"diesel",kind:"practice",count:old.diesel,total:1,href:"./diesel-engine-arena.html"},
+ ...extraGroups.filter(g=>g.kind==="practice").map(g=>({id:g.id,kind:g.kind,count:g.ids.filter(id=>done.has(id)).length,total:g.ids.length,href:g.href}))
+ ];const summary=kind=>groups.filter(g=>g.kind===kind).reduce((out,g)=>({count:out.count+g.count,total:out.total+g.total}),{count:0,total:0});
+ return {groups,knowledge:summary("knowledge"),practice:summary("practice"),next:groups.find(g=>g.count<g.total)||null}}
+ root.IronKnuckleAcademyProgress=Object.freeze({createProgress,recordActivity,overview,recordAssessment,assessed,passport});
 })(window);
