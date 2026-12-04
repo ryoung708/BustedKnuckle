@@ -1,61 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 240">
-<title>Class 8 highway semi tractor, front three-quarter view</title>
+<title>Front view of a conventional Class 8 highway tractor</title>
 <defs>
- <linearGradient id="body" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#79919e"/><stop offset=".18" stop-color="#435b69"/><stop offset=".58" stop-color="#243641"/><stop offset="1" stop-color="#101b24"/></linearGradient>
- <linearGradient id="side" x1="0" y1="0" x2="1" y2=".65"><stop stop-color="#536a78"/><stop offset=".55" stop-color="#263b46"/><stop offset="1" stop-color="#111d27"/></linearGradient>
- <linearGradient id="hood" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#627c8a"/><stop offset=".34" stop-color="#344c5a"/><stop offset="1" stop-color="#17232d"/></linearGradient>
- <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#354f60"/><stop offset=".55" stop-color="#142631"/><stop offset="1" stop-color="#0b141c"/></linearGradient>
- <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d0dce1"/><stop offset=".24" stop-color="#7a929f"/><stop offset=".52" stop-color="#354955"/><stop offset=".75" stop-color="#8298a3"/><stop offset="1" stop-color="#263640"/></linearGradient>
- <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".45" stop-color="#ffb43e"/><stop offset="1" stop-color="#bd6015"/></linearGradient>
- <radialGradient id="tire"><stop stop-color="#374852"/><stop offset=".6" stop-color="#17232c"/><stop offset="1" stop-color="#080e14"/></radialGradient>
- <pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#111d25"/><path d="M0 0h5M0 0v5" stroke="#465b66" stroke-width=".65"/></pattern>
+ <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#aabac3"/><stop offset=".45" stop-color="#566b79"/><stop offset=".5" stop-color="#273a45"/><stop offset="1" stop-color="#81949f"/></linearGradient>
+ <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#607985"/><stop offset=".46" stop-color="#344c59"/><stop offset="1" stop-color="#17252e"/></linearGradient>
+ <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#66818e"/><stop offset="1" stop-color="#293c48"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#465e6d"/><stop offset="1" stop-color="#101e28"/></linearGradient>
+ <pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#101a21"/><path d="M2.5 0V5M0 2.5H5" stroke="#3d515d" stroke-width=".6"/></pattern>
 </defs>
-<ellipse cx="365" cy="231" rx="150" ry="7" fill="#060b10" opacity=".72"/>
-<!-- Chassis, dual rear wheels, fuel tank and steps -->
-<path d="M217 189 321 175 425 199 425 221 225 224Z" fill="#111c24" stroke="#465d69" stroke-width="1.3"/>
-<g fill="url(#tire)" stroke="#344650" stroke-width="1.6">
- <ellipse cx="234" cy="208" rx="15" ry="24"/><ellipse cx="267" cy="207" rx="16" ry="25"/><ellipse cx="339" cy="209" rx="19" ry="29"/><ellipse cx="485" cy="210" rx="17" ry="26"/>
-</g>
-<g fill="url(#chrome)" stroke="#536b78" stroke-width="1"><ellipse cx="234" cy="208" rx="7" ry="13"/><ellipse cx="267" cy="207" rx="8" ry="14"/><ellipse cx="339" cy="209" rx="10" ry="17"/></g>
-<path d="M277 187 311 180 333 187 327 211 278 215Q270 203 277 187Z" fill="url(#chrome)" stroke="#81929d" stroke-width="1"/>
-<path d="M276 192 331 184M275 199 330 191" fill="none" stroke="#334b58" stroke-width="1.5"/>
-<!-- High-roof sleeper and cab: vertical walls, roof fairing and split windshield -->
-<path d="M232 172 238 61Q241 39 254 24L282 13 346 11 384 28 393 87 384 164 321 185 253 185Z" fill="url(#side)" stroke="#78909d" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M243 62Q247 34 263 27L286 19 344 17 365 29 307 37Z" fill="url(#body)" stroke="#8297a2" stroke-width="1.2"/>
-<path d="M247 69 278 57 279 144 243 156Z" fill="#1e303c" stroke="#546c79" stroke-width="1.2"/>
-<path d="M253 75 273 67 273 99 252 106Z" fill="url(#glass)" stroke="#687f8b"/>
-<path d="M247 151 278 139M282 57 282 167" fill="none" stroke="#0d1820" stroke-width="1.5"/>
-<path d="M286 52 308 39 327 45 325 166 284 179Z" fill="url(#body)" stroke="#657d8a" stroke-width="1.3"/>
-<path d="M289 58 308 47 322 51 320 94 289 105Z" fill="url(#glass)" stroke="#81939f" stroke-width="1.4"/>
-<path d="M291 119 301 116" stroke="#a1b3bc" stroke-width="2.2" stroke-linecap="round"/>
-<path d="M307 37 346 13 416 16Q440 18 449 39L456 119 322 131 319 55Z" fill="url(#body)" stroke="#8197a3" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M323 53 350 31 417 34Q432 34 436 47L440 78 323 82Z" fill="url(#glass)" stroke="#91a5af" stroke-width="1.7"/>
-<path d="M382 33 382 80" stroke="#172630" stroke-width="3"/>
-<path d="M329 59 352 39 363 40 331 71M389 39 401 39 434 63" fill="none" stroke="#9eb2bb" stroke-opacity=".22" stroke-width="1.5"/>
-<path d="M329 78 360 73M388 77 420 72" stroke="#0a131a" stroke-width="1.7" stroke-linecap="round"/>
-<path d="M325 86 442 82 446 94 320 97Z" fill="#233743" stroke="#657e8b"/>
-<!-- Roof marker lamps, tall mirrors and exhaust -->
-<g fill="url(#amber)" stroke="#f7c67c" stroke-width=".45"><rect x="345" y="23" width="7" height="3" rx="1"/><rect x="361" y="21" width="7" height="3" rx="1"/><rect x="377" y="21" width="7" height="3" rx="1"/><rect x="393" y="22" width="7" height="3" rx="1"/><rect x="409" y="24" width="7" height="3" rx="1"/></g>
-<path d="M320 65 303 62 299 82M323 86 303 88 299 82M444 58 467 54 472 74M446 83 469 86 472 74" fill="none" stroke="#93a5ae" stroke-width="2.3" stroke-linecap="round"/>
-<rect x="290" y="62" width="11" height="26" rx="3" fill="#263743" stroke="#91a4ae" stroke-width="1.3"/><rect x="467" y="53" width="11" height="31" rx="3" fill="#253742" stroke="#91a4ae" stroke-width="1.3"/>
-<path d="M281 57V25Q281 22 277 22" stroke="#879aa5" stroke-width="4" fill="none" stroke-linecap="round"/>
-<!-- Long sloping conventional hood, front fenders and tall radiator face -->
-<path d="M318 101 442 92 474 126 490 183 459 211 349 211 321 178 304 165Z" fill="url(#hood)" stroke="#879da9" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M318 101 442 92 467 116 357 126 306 155Z" fill="url(#body)" stroke="#6c8795" stroke-width="1.2"/>
-<path d="M358 125 467 116 481 138 359 143Z" fill="#526b79" stroke="#92a6af" stroke-width="1.2"/>
-<path d="M345 129 354 198 308 202 301 181Q308 159 325 148Z" fill="url(#side)" stroke="#6f8996" stroke-width="1.3"/>
-<path d="M478 129 494 151 511 185 505 207 467 207 472 176Z" fill="url(#body)" stroke="#7f95a0" stroke-width="1.3"/>
-<path d="M354 132 474 125 466 204 361 207Z" fill="url(#chrome)" stroke="#a8bac3" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M361 138 467 132 459 197 367 200Z" fill="url(#mesh)" stroke="#182731" stroke-width="1.8"/>
-<g stroke="#768b97" stroke-width="1.2" opacity=".78"><path d="M382 138 385 199M405 136 406 198M428 135 427 197M450 134 447 197"/></g>
-<path d="M414 136 413 198" stroke="#adbcc4" stroke-width="2"/>
-<!-- Sculpted headlamp pods, amber running lamps, heavy steel bumper -->
-<path d="M312 175 347 165 351 182 316 191Z" fill="#111c25" stroke="#788f9c" stroke-width="1.5"/>
-<path d="M477 160 499 168 505 184 474 182Z" fill="#111c25" stroke="#788f9c" stroke-width="1.5"/>
-<path d="M316 176 345 169 347 173 317 182Z M478 165 497 171 499 175 477 171Z" fill="url(#amber)"/>
-<path d="M318 184 348 177 349 181 319 188Z M476 175 501 179 502 182 475 179Z" fill="#c9e1e8" opacity=".88"/>
-<path d="M306 202 353 195 361 207 466 204 477 195 510 201 505 218 468 225 350 227 308 218Z" fill="url(#chrome)" stroke="#9cabb5" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M365 214 458 211 456 219 367 221Z" fill="#14232d"/>
-<path d="M312 210 341 206M481 207 504 209" stroke="#c9d6dc" stroke-width="2" stroke-linecap="round"/>
-<path d="M336 144 342 142M334 149 340 147M332 154 338 152" stroke="#a1b3be" stroke-width="1.4" stroke-linecap="round"/>
-</svg>
+<g transform="translate(392 0)">
+<ellipse cx="0" cy="232" rx="125" ry="6" fill="#080e13" opacity=".75"/>
+<!-- Tires, frame and twin exhaust stacks -->
+<g fill="#10191f" stroke="#455762" stroke-width="1.5"><rect x="-111" y="171" width="29" height="58" rx="11"/><rect x="82" y="171" width="29" height="58" rx="11"/></g>
+<g fill="url(#steel)" stroke="#758a96"><rect x="-94" y="33" width="10" height="121" rx="4"/><rect x="84" y="33" width="10" height="121" rx="4"/><path d="M-94 35V21Q-94 17-98 17H-103M94 35V21Q94 17 98 17H103" fill="none" stroke="#8c9eaa" stroke-width="8" stroke-linecap="round"/></g>
+<!-- Tall sleeper roof, cab and windshield: straight-on, symmetrical construction -->
+<path d="M-79 125V47Q-79 16-47 13H47Q79 16 79 47V125Z" fill="url(#paint)" stroke="#7f95a1" stroke-width="1.5"/>
+<path d="M-73 41Q-70 23-46 20H46Q70 23 73 41Z" fill="#405764" stroke="#768e9a"/>
+<g fill="#efab45"> <rect x="-48" y="25" width="8" height="4" rx="1"/><rect x="-26" y="23" width="8" height="4" rx="1"/><rect x="-4" y="22" width="8" height="4" rx="1"/><rect x="18" y="23" width="8" height="4" rx="1"/><rect x="40" y="25" width="8" height="4" rx="1"/></g>
+<path d="M-68 52Q-67 46-59 46H59Q67 46 68 52L72 91H-72Z" fill="url(#glass)" stroke="#9eafb9" stroke-width="2"/>
+<path d="M0 47V91" stroke="#152631" stroke-width="4"/>
+<path d="M-60 85L-14 77M14 77L60 85" stroke="#101b23" stroke-width="2" stroke-linecap="round"/>
+<path d="M-60 50H-38L-63 76M38 50H60L63 76" fill="none" stroke="#a5bbc5" opacity=".18" stroke-width="2"/>
+<path d="M-73 58H-111V79H-73M73 58H111V79H73" stroke="#91a4af" stroke-width="2.8" fill="none" stroke-linejoin="round"/>
+<g fill="url(#steel)" stroke="#a5b4bc" stroke-width="1.3"><rect x="-121" y="49" width="19" height="41" rx="4"/><rect x="102" y="49" width="19" height="41" rx="4"/></g>
+<path d="M-68 97H68" stroke="#8299a4" stroke-width="1.5"/>
+<!-- Conventional long-nose hood and matching fenders -->
+<path d="M-63 99H63L76 133V202H-76V133Z" fill="url(#hood)" stroke="#8b9fa9" stroke-width="1.7" stroke-linejoin="round"/>
+<path d="M-57 104H57L64 122H-64Z" fill="#526b78" stroke="#8196a1"/>
+<path d="M0 101V122" stroke="#a3b3bb" stroke-width="1" opacity=".55"/>
+<path d="M-75 133Q-104 135-117 158V199H-75Z M75 133Q104 135 117 158V199H75Z" fill="url(#paint)" stroke="#8095a0" stroke-width="1.7"/>
+<path d="M-110 155Q-98 143-81 141M110 155Q98 143 81 141" fill="none" stroke="#a3b3bc" stroke-width="1.5"/>
+<!-- Tall upright chrome radiator grille -->
+<rect x="-69" y="125" width="138" height="78" rx="5" fill="url(#steel)" stroke="#b1c0c8" stroke-width="1.6"/>
+<rect x="-62" y="132" width="124" height="64" rx="2" fill="url(#mesh)" stroke="#15232c" stroke-width="2"/>
+<g stroke="#778d99" stroke-width="2"><path d="M-47 134V194M-31 134V194M-16 134V194M0 134V194M16 134V194M31 134V194M47 134V194"/></g>
+<rect x="-13" y="127" width="26" height="4" rx="1" fill="#b9c8cf"/>
+<!-- Rectangular headlights with amber running-light strips, level bumper -->
+<g fill="#101b22" stroke="#93a6b1" stroke-width="1.5"><rect x="-111" y="162" width="31" height="25" rx="3"/><rect x="80" y="162" width="31" height="25" rx="3"/></g>
+<g fill="#c5dbe2"><rect x="-108" y="165" width="25" height="11" rx="1"/><rect x="83" y="165" width="25" height="11" rx="1"/></g>
+<g fill="#f5ac43"><rect x="-108" y="179" width="25" height="4" rx="1"/><rect x="83" y="179" width="25" height="4" rx="1"/></g>
+<path d="M-119 201Q-119 197-113 197H-78L-70 204H70L78 197H113Q119 197 119 201V218Q119 222 113 222H-113Q-119 222-119 218Z" fill="url(#steel)" stroke="#9daeb8" stroke-width="1.5"/>
+<rect x="-64" y="210" width="128" height="7" rx="2" fill="#17252e"/>
+<g fill="#b7cbd4"><rect x="-109" y="207" width="23" height="5" rx="1"/><rect x="86" y="207" width="23" height="5" rx="1"/></g>
+</g></svg>
