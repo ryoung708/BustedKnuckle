@@ -1120,6 +1120,10 @@ try{
    await page.locator("#drivelineEvidenceCase").selectOption("leak");await page.locator("#drivelineEvidenceAnswers button").first().click();await title("#drivelineEvidenceResult",/Locate the leak/);
    await title("#drivelineInstruction > div > h2",/Lubrication/);
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
+   // Every mechanical lesson introduces its subject and component roles before operating steps.
+   for(const [system,units] of [["engine",["four-strokes","valve-timing","airflow","fuel-delivery","boost","cooling-lubrication","no-start"]],["transmission",["torque-flow","gear-ratios","gear-engagement","range-splitter","amt-control","diagnostic-reasoning"]],["differential",["final-drive","differential-action","vibration","gear-noise","lubrication"]]]){
+    for(const unit of units){await page.goto(origin+"/learning.html?system="+system+"&unit="+unit);const intro=page.locator('[data-intro-unit="'+unit+'"]');assert.ok(await intro.isVisible());assert.ok(await intro.locator("dt").count()>=3);assert.equal(await intro.locator("dt").count(),await intro.locator("dd").count());assert.ok(await intro.evaluate(el=>el.nextElementSibling.textContent==="How it works"&&el.nextElementSibling.nextElementSibling.tagName==="OL"));if(name==="mobile")assert.ok(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1));}
+   }
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
