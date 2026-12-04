@@ -444,6 +444,9 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.match(model.visualGuide("resistance").join(" "),/verify de-energized/);assert.match(model.visualGuide("isolate").join(" "),/Power down/);
  assert.deepEqual(model.visualGuide("unknown"),[]);
  assert.equal(model.network.length,3);assert.equal(Object.keys(model.scenarios).length,3);
+ assert.deepEqual(Object.keys(model.networkInstruction),model.network.map(item=>item.id));
+ for(const lesson of Object.values(model.networkInstruction)){for(const key of ["title","objective","example","verify"])assert.ok(typeof lesson[key]==="string"&&lesson[key].trim().length>0);assert.equal(lesson.steps.length,3);assert.ok(lesson.steps.every(step=>step.length===2&&step.every(x=>typeof x==="string"&&x.trim().length>0)))}
+ const networkLessonPage=await readFile(new URL("../academy-j1939.html",import.meta.url),"utf8");for(const id of ["networkLessonTitle","networkObjective","networkLessonSteps","networkWorkedExample","networkVerification"])assert.equal(networkLessonPage.split('id="'+id+'"').length,2);assert.match(networkLessonPage,/href="\.\/j1939-trainer\.html"/);
  assert.deepEqual(Object.keys(model.afterInstruction).sort(),Object.keys(model.scenarios).sort());
  for(const lesson of Object.values(model.afterInstruction))for(const field of ["title","principle","observe","why","retry","verify"])assert.ok(typeof lesson[field]==="string"&&lesson[field].trim().length>(field==="title"?0:20),field+" instruction missing");
  const afterLab=await readFile(new URL("../aftertreatment-trainer.html",import.meta.url),"utf8");for(const id of ["afterLessonTitle","afterLessonPrinciple","afterLessonObserve"])assert.equal(afterLab.split('id="'+id+'"').length,2);assert.match(afterLab,/href="\.\/learning\.html\?system=aftertreatment"/);
