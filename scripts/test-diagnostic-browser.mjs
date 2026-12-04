@@ -1028,6 +1028,9 @@ try{
    await title("#benchBlackPosition",/^Black: I$/);
    await screen("learning-meter",".bench-meter");
    await page.goto(origin+"/learning.html?lesson=basic");
+   const stages=await page.locator("#lessonPanel > #lessonObjective, #lessonPanel > #lessonPractice, #lessonPanel > #lessonEvidence, #lessonPanel > #lessonKnowledgeCheck").evaluateAll(nodes=>nodes.map(n=>n.id));assert.deepEqual(stages,["lessonObjective","lessonPractice","lessonEvidence","lessonKnowledgeCheck"]);
+   await title("#lessonPractice",/Predict lamp current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
+   assert.ok(await page.locator("#lessonObjective").isVisible());
    const details=page.locator(".ik-learning-details");
    assert.equal(await details.evaluate(el=>el.open),false);
    assert.equal(await page.locator("#academyLessonGuide li").count(),3);
