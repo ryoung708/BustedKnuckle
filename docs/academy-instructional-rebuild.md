@@ -1,3 +1,23 @@
+# Academy replacement standard — December 4, 2026
+
+The previous instructional development passes are not acceptance evidence. The owner rejected the learner experience: confusing navigation, scattered information, weak explanations and trivial questions. The training presentation and assessment content must be rebuilt, not incrementally decorated. Previous entries below are historical implementation notes, not a completed educational audit.
+
+## Required replacement architecture
+
+- One course entry from the Academy, one ordered curriculum per course, one lesson destination per existing lesson ID. Keep standalone component maps, simulations and challenges as optional reference/practice, not alternate curricula.
+- One focused lesson surface at a time, with clear curriculum return, previous/next, and an explicit Learn → Guided practice → Demonstrate flow. No competing subject switchers, component lists, duplicate explanations or unrelated check banks in the normal lesson surface.
+- Teach the underlying mechanism in progressive steps with a relevant diagram and a worked example. Define unfamiliar terms before use. Explain the causal relationship between an operating condition, a measured result and a symptom. Fundamentals may use short concept checks, but not as substitutes for application.
+- Guide the learner through an existing simulator task with a specific observation and explanation. Do not display solutions to assessment scenarios before an attempt. Use realistic, internally consistent shop evidence and plausible competing explanations, and explain why each answer is supported or unsupported. Include safe testing and verification in context.
+- Rebuild the electrical foundations module first, then apply the approved instructional pattern to electrical meter skills, diesel, transmission, drivetrain, aftertreatment and vehicle networks. Review scope and prerequisites before accepting or changing the old 42-lesson inventory; count is not the target.
+- Preserve existing routes, progress and assessment IDs as historical records. Do not silently reinterpret a legacy quiz pass as mastery of a replacement lesson. Define an explicit versioned assessment policy before changing credit semantics.
+- Acceptance requires browser regression checks plus hands-on mobile/desktop review, technical review of illustrations and claims, and owner evaluation of instructional depth, navigation and assessment validity. Do not claim certification or field competence. No broad rollout until the reference module meets these criteria.
+
+## Current implementation boundaries
+
+PR #502 is a single-lesson presentation pilot, not the replacement curriculum. This course-navigation change simplifies the five direct non-electrical course entry pages and separates the home reference-library link from course entry; the existing electrical curriculum and legacy activity routes remain available. Rewriting lessons, building meaningful practical assessments, unifying the full course and lesson shell, and validating learner experience are outstanding. Pause cosmetic visual batches.
+
+---
+
 # Academy instructional rebuild
 
 ## Evidence and scope

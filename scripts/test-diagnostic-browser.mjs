@@ -841,15 +841,18 @@ try{
    assert.equal(await page.locator(".academy-course-tile").count(),6);
    for(const selector of [".system-nav",".ik-academy-progress","#lessonPanel","#learningBench","#moduleExplorer"])assert.equal(await page.locator(selector).isVisible(),false,selector+" leaked onto Academy home");
    await screen("academy-home",".academy-hub");
-   await page.locator('.academy-course-nav a[href="./learning.html?view=paths"]').click();
-   await page.locator('.academy-path-mode a[href="./learning.html?view=subjects"]').click();
+   await page.locator('.academy-course-nav a[href="./learning.html?view=subjects"]').click();
    await title(".curriculum-heading",/Learning Center/);
    await page.locator('.academy-curriculum-mode a[href="./learning.html?view=paths"]').click();
    await page.waitForURL("**/learning.html?view=paths");await title("#academyPathHeading",/Guided learning paths/);
    await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});assert.equal(await page.locator("#academyPathActivities a").count(),1);await title("#academyPathActivities a",/Electrical Fundamentals curriculum/);
    await page.getByRole("navigation",{name:"Skill level"}).getByRole("link",{name:"Advanced"}).click();await page.waitForURL("**/learning.html?view=paths&track=electrical&level=advanced");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Diagnose and verify/);assert.equal(await page.locator("#academyPathActivities a").count(),1);
-   await page.locator("#academyPathTrack").selectOption("network");await page.waitForURL("**/learning.html?view=paths&track=network&level=foundation");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/Understand the system/);assert.equal(await page.locator("#academyPathLevels a").count(),2);assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),3);await title(".academy-path-course-progress",/lesson checks recorded/);
-   await page.locator('.academy-path-mode a[href="./learning.html?view=subjects"]').click();await title(".curriculum-heading",/Learning Center/);
+   await page.locator("#academyPathTrack").selectOption("network");await page.waitForURL("**/learning.html?view=paths&track=network&level=foundation");await page.locator("#academyPathActivities a").first().waitFor({state:"visible"});await title("#academyPathTitle",/^Lessons$/);assert.equal(await page.locator("#academyPathLevels").isVisible(),false);assert.equal(await page.locator("#academyPathTrack").isVisible(),false);assert.equal(await page.locator("#academyCourseBrief").isVisible(),false);assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),3);await title(".academy-path-course-progress",/lesson checks recorded/);
+   await page.locator(".academy-course-return").click();await title("#academyHubTitle",/IronKnuckle Academy/);
+   for(const [group,track,count] of [["engine-lessons","engine",7],["aftertreatment","aftertreatment",3],["transmission-lessons","transmission",6],["differential-lessons","differential",5],["network","network",3]]){
+    await page.locator('.academy-course-tile[data-course-group="'+group+'"]').click();assert.equal(await page.locator('.academy-path-view[data-course-focus="'+track+'"]').isVisible(),true);assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),count);assert.equal(await page.locator("#academyPathTrack").isVisible(),false);assert.equal(await page.locator("#academyCourseBrief").isVisible(),false);assert.equal(await page.locator(".academy-course-support").evaluate(el=>el.open),false);await page.locator(".academy-course-support summary").click();assert.ok(await page.locator(".academy-course-support a").first().isVisible());await page.locator(".academy-course-return").click();
+   }
+   await page.locator('.academy-course-nav a[href="./learning.html?view=subjects"]').click();await title(".curriculum-heading",/Learning Center/);
    await page.locator('[data-system="electrical"]').click();
    await page.waitForURL("**/learning.html?system=electrical");
    await page.locator("#lessonList .choice").first().waitFor({state:"visible"});
