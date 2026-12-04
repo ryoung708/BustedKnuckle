@@ -997,7 +997,24 @@ try{
    assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
    await page.goto(origin+"/learning.html?system=transmission");
    assert.equal(await page.locator("#transmissionInstruction").count(),0);
-      // Academy progress is distinct correct quick checks, not course certification.
+      // Drivetrain lesson sequence preserves the existing practice and assessment surfaces.
+   await page.goto(origin+"/learning.html?view=paths&track=differential");
+   await page.getByRole("link",{name:/Start drivetrain lessons/}).click();
+   await title("#drivelineInstruction > div > h2",/^Final drive and torque path$/);
+   assert.equal(await page.locator("#drivelineInstruction select option").count(),5);
+   assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),false);
+   await page.locator("#drivelineInstruction .academy-unit-exercise summary").click();
+   await title("#drivelineInstruction .academy-unit-exercise",/300 rpm and 2,400 N·m/);
+   await page.getByRole("navigation",{name:"Drivetrain lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
+   await page.waitForURL("**/learning.html?system=differential&unit=differential-action");
+   await title("#drivelineInstruction > div > h2",/^Open differential during a turn$/);
+   await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
+   assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
+   await title("#componentPanel h3",/Spider & side gears/);
+   await page.goto(origin+"/learning.html?system=differential&unit=lubrication");
+   await title("#drivelineInstruction > div > h2",/Lubrication/);
+   assert.equal(await page.getByRole("link",{name:"Continue to practice →"}).count(),1);
+   // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
    await page.reload();

@@ -540,3 +540,9 @@ const transmissionData=JSON.parse(academyExplorer.match(/const transmissionLesso
 assert.deepEqual(transmissionData.map(l=>l.id),["torque-flow","gear-ratios","gear-engagement","range-splitter","amt-control","diagnostic-reasoning"]);
 for(const l of transmissionData){assert.ok(l.title&&l.objective&&l.steps.length>=3&&l.parts.length&&l.exercise.length===2);assert.ok(["./manual-10-speed.html","./amt-transmission.html"].includes(l.lab[0]));}
 assert.match(dieselUnitPath,/system=transmission&unit=torque-flow/);
+
+// Drivetrain adds lesson metadata to the existing curriculum, not a second lesson array.
+const drivelineData=JSON.parse(academyExplorer.match(/const drivelineLessons=(\[[^\n]+\]);/)[1]);
+assert.deepEqual(drivelineData.map(l=>l.id),["final-drive","differential-action","vibration","gear-noise","lubrication"]);
+for(const l of drivelineData)assert.ok(l.title&&l.objective&&l.steps.length>=3&&l.parts.length&&l.exercise.length===2);
+assert.match(dieselUnitPath,/system=differential&unit=final-drive/);
