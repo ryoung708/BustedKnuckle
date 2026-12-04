@@ -108,7 +108,7 @@ const academyElectrical = await readFile(new URL("../js/academy-electrical.js", 
 const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
 const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
 const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");
-const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-activities.js","./js/academy-component-visuals.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-paths.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
+const academyScriptOrder = ["./circuit-engine.js","./js/academy-progress.js","./js/academy-course-home.js","./js/academy-activities.js","./js/academy-component-visuals.js","./js/academy-electrical.js","./js/engine-cycle.js","./js/academy-system-explorer.js","./js/academy-paths.js","./js/academy-differential-3d.js","./js/expanded-training-view.js"];
 let priorScript = -1;
 for (const src of academyScriptOrder) {
  const marker = 'src="'+src+'"';
@@ -496,14 +496,14 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
 {
  const w={};for(const name of ["academy-progress","academy-activities","academy-live-data","academy-multi-fault"])new Function("window",await readFile(new URL("../js/"+name+".js",import.meta.url),"utf8"))(w);
  const api=w.IronKnuckleAcademyProgress,map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
- const initial=api.passport(storage);assert.deepEqual(initial.knowledge,{count:0,total:51});assert.deepEqual(initial.practice,{count:0,total:23});assert.equal(initial.groups.length,11);
+ const initial=api.passport(storage);assert.deepEqual(initial.knowledge,{count:0,total:63});assert.deepEqual(initial.practice,{count:0,total:23});assert.equal(initial.groups.length,11);
  assert.equal(api.recordAssessment(storage,"component:engine:turbo",false),false);assert.equal(api.recordAssessment(storage,"component:engine:unknown",true),false);
  assert.equal(api.recordAssessment(undefined,"component:engine:turbo",true),false);
  api.createProgress(storage,["basic","parallel","voltage","resistance","drop","isolate"]).answer("basic",true);api.recordActivity(storage,"j1939-termination",true);api.recordActivity(storage,"aftertreatment-sensor",true);
  assert.equal(api.recordAssessment(storage,"component:engine:turbo",true),true);assert.equal(api.recordAssessment(storage,"component:engine:turbo",true),true);assert.equal(api.assessed(storage,"component:engine:turbo"),true);
  for(const family of w.IronKnuckleLiveData.families)for(const scenario of family.cases)assert.equal(api.recordAssessment(storage,"live:"+scenario.id,true),true);
  for(const scenario of w.IronKnuckleMultiFault.cases)assert.equal(api.recordAssessment(storage,"multi:"+scenario.id,true),true);
- assert.deepEqual(api.passport(storage).knowledge,{count:3,total:51});assert.deepEqual(api.passport(storage).practice,{count:12,total:23});
+ assert.deepEqual(api.passport(storage).knowledge,{count:3,total:63});assert.deepEqual(api.passport(storage).practice,{count:12,total:23});
  const groups={"engine":["air","turbo","charge-air-cooler","intake","injector","piston","crank","camshaft","rocker","intake-valve","exhaust-valve","cooling","oil","exhaust"],"aftertreatment":["engineout","egt1","egt-dpf-in","egt-dpf-out","egt-scr-out","doc","dpf","def","scr","nox","egt2","outlet"],"transmission":["bell","input","counter","main","collar","output","oil"],"differential":["housing","hog","driveshaft","pinion","ring","carrier","spider","axles","bearings"]};for(const [system,ids] of Object.entries(groups))for(const id of ids){assert.ok(w.IronKnuckleAcademyActivities.componentCheck(system,id));assert.equal(api.recordAssessment(storage,"component:"+system+":"+id,true),true)}
- assert.equal(api.passport(storage).knowledge.count,44);map.set("ironknuckle.academy.passport.v1","not json");assert.equal(api.passport(storage).knowledge.count,2);assert.equal(api.passport(storage).practice.count,1);
+ assert.equal(api.passport(storage).knowledge.count,44);const expanded=api.createProgress(storage,["basic","ohms-law","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);assert.equal(expanded.count,1);assert.equal(expanded.total,18);assert.equal(expanded.answer("pwm",false),false);assert.equal(expanded.answer("pwm",true),true);assert.equal(api.passport(storage).knowledge.count,45);map.set("ironknuckle.academy.passport.v1","not json");assert.equal(api.passport(storage).knowledge.count,3);assert.equal(api.passport(storage).practice.count,1);
 }
