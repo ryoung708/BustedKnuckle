@@ -292,3 +292,14 @@ body[data-academy-view="lesson"] #lessonPanel #lessonKnowledgeCheck{border:1px s
 .academy-course-parts dt{font-weight:750;color:#ffbe6a;line-height:1.35}
 .academy-course-parts dd{margin:5px 0 0;line-height:1.45;font-size:14px;color:#d2dfe7}
 @media(max-width:560px){.academy-course-parts{grid-template-columns:1fr}}
+
+/* Course-only stage controls match the existing electrical and mechanical lessons. */
+.academy-course-flow{display:grid;gap:7px;margin:12px 0}
+.academy-course-flow .academy-stage-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.academy-course-flow .academy-stage-tabs button,.academy-course-stage~.academy-stage-footer button,.ik-workshop-wrap>.academy-stage-footer button{appearance:none;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:9px 8px;color:#dce5ed;background:#1d2a33;border:1px solid #455662;border-radius:8px;cursor:pointer}
+.academy-course-flow .academy-stage-tabs button[aria-current="step"]{background:#49351b;color:#ffd191;border-color:#ffa321;box-shadow:inset 0 -3px #ffa321}
+.academy-course-flow p{margin:0;color:#aabac5;font-size:12px}
+.academy-course-stage~.academy-stage-footer,.ik-workshop-wrap>.academy-stage-footer{display:flex;gap:8px;margin:16px 0}
+.academy-course-stage~.academy-stage-footer button,.ik-workshop-wrap>.academy-stage-footer button{flex:1}
+#networkLessonContinue,#afterLessonContinue{background:#e6a13c;color:#171a1d;border-color:#e6a13c}
+.academy-course-flow button:focus-visible,.academy-stage-footer button:focus-visible{outline:2px solid #ffb34d;outline-offset:3px}
