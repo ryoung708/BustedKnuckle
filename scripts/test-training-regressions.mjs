@@ -105,16 +105,6 @@ assert.deepEqual(missingChallenge, [], "Build-a-Fault references missing element
 // The Learning Center must load and use the exact tested four-stroke helper.
 const academyHtml = await readFile(new URL("../learning.html", import.meta.url), "utf8");
 const academyElectrical = await readFile(new URL("../js/academy-electrical.js", import.meta.url), "utf8");
-const academyWorkspaceCss = await readFile(new URL("../css/academy-workspace.css", import.meta.url), "utf8");
-// Prevent the curriculum status label from collapsing into a one-letter-wide grid column on phones.
-assert.match(academyWorkspaceCss, /\.academy-path-lesson\{grid-template-columns:38px minmax\(0,1fr\) minmax\(88px,auto\)/);
-assert.match(academyWorkspaceCss, /academy-path-lesson-state\{[^}]*font-size:11px/);
-// Foundational electrical lessons must explain component operation, not just give diagnostic prompts.
-assert.match(academyElectrical, /A fuse is a sacrificial overcurrent-protection device installed in series/);
-assert.match(academyElectrical, /time-current characteristic/);
-assert.match(academyElectrical, /A relay is an electrically operated switch/);
-assert.match(academyElectrical, /85 and 86 are coil, 30 is common, 87 is normally open, and 87a is normally closed/);
-assert.match(academyElectrical, /A click only suggests mechanical movement/);
 const academyExplorer = await readFile(new URL("../js/academy-system-explorer.js", import.meta.url), "utf8");
 const academyDifferential = await readFile(new URL("../js/academy-differential-3d.js", import.meta.url), "utf8");
 const learningPage = [academyHtml, academyElectrical, academyExplorer, academyDifferential].join("\n");

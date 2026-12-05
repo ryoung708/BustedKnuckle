@@ -881,8 +881,14 @@ try{
    await title("#lessonPanel h2",/Ohm.s law/);await title(".academy-lesson-position",/^LESSON 02 \/ 19$/);await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("link",{name:"Next lesson →"}).click();await title("#lessonPanel h2",/Understanding electrical power/);await title(".academy-lesson-position",/^LESSON 03 \/ 19$/);await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("link",{name:"Next lesson →"}).click();await title("#lessonPanel h2",/Series vs. parallel/);
    await title(".academy-lesson-position",/^LESSON 04 \/ 19$/);
    await title("#basicLessonStage",/Step 1 of 3 · Learn/);await page.locator("#basicLessonContinue").click();await title("#lessonSourceCurrent",/^4\.00 A$/);await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^2\.00 A$/);assert.equal(await page.locator('#lessonTopologyPaths path[d="M110 24H230M110 102H230"]').getAttribute("stroke"),"#576672");await page.locator("#lessonTopology").selectOption("series");await title("#lessonSourceCurrent",/^0\.00 A$/);assert.equal(await page.locator("#lessonTopologyPaths > path").first().getAttribute("stroke"),"#576672");await page.locator("#lessonBranch").click();await title("#lessonSourceCurrent",/^1\.00 A$/);assert.equal(await page.locator("#lessonTopologyPaths > path").first().getAttribute("stroke"),"#70c69a");
-   await page.goto(origin+"/learning.html?lesson=protection");await title("#lessonObjective",/Why a fuse opens/);await page.locator("#basicLessonContinue").click();await title("#lessonModelReading",/^2 A/);await page.locator("#fuseCondition").selectOption("opened");await title("#lessonModelReading",/Fuse open/);await svgTitle("#fuseDiagramState",/OPEN FUSE/);assert.equal(await page.locator("#lessonFuseElement").getAttribute("d"),"M134 36H146M154 36H166");await page.locator("#fuseCondition").selectOption("disconnected");await title("#lessonModelReading",/Fuse intact.*Load disconnected/);await svgTitle("#fuseDiagramState",/LOAD DISCONNECTED/);assert.equal(await page.locator("#lessonFuseElement").getAttribute("d"),"M134 36H166");
-   await page.goto(origin+"/learning.html?lesson=relay");await title("#lessonObjective",/One command, two electrical paths/);await page.locator("#basicLessonContinue").click();assert.equal(await page.locator("#relayCommandSwitch").getAttribute("d"),"M130 92L145 106");await page.locator("#relayCommand").selectOption("on");await title("#lessonModelReading",/Load ON/);assert.equal(await page.locator("#relayCommandSwitch").getAttribute("d"),"M130 92V116");await page.locator("#relayCondition").selectOption("feed");await title("#lessonModelReading",/Contact closed.*Load OFF/);assert.equal(await page.locator("#relayLoadPath").getAttribute("stroke"),"#738994");await page.locator("#relayCondition").selectOption("contact");await title("#lessonModelReading",/Contact path open.*Load OFF/);
+   await page.goto(origin+"/learning.html?lesson=protection");
+   await title("#basicLessonFlow + p", /A fuse protects the wiring/);
+   await title("#lessonObjective", /overload draws too much current/);
+   await title("#lessonObjective",/Why a fuse opens/);await page.locator("#basicLessonContinue").click();await title("#lessonEvidence", /continuity test, isolate power and remove the fuse/);await title("#lessonModelReading",/^2 A/);await page.locator("#fuseCondition").selectOption("opened");await title("#lessonModelReading",/Fuse open/);await svgTitle("#fuseDiagramState",/OPEN FUSE/);assert.equal(await page.locator("#lessonFuseElement").getAttribute("d"),"M134 36H146M154 36H166");await page.locator("#fuseCondition").selectOption("disconnected");await title("#lessonModelReading",/Fuse intact.*Load disconnected/);await svgTitle("#fuseDiagramState",/LOAD DISCONNECTED/);assert.equal(await page.locator("#lessonFuseElement").getAttribute("d"),"M134 36H166");
+   await page.goto(origin+"/learning.html?lesson=relay");
+   await title("#basicLessonFlow + p", /A relay is an electrically operated switch/);
+   await title("#lessonObjective", /terminal 87a/);
+   await title("#lessonObjective",/One command, two electrical paths/);await page.locator("#basicLessonContinue").click();assert.equal(await page.locator("#relayCommandSwitch").getAttribute("d"),"M130 92L145 106");await page.locator("#relayCommand").selectOption("on");await title("#lessonModelReading",/Load ON/);assert.equal(await page.locator("#relayCommandSwitch").getAttribute("d"),"M130 92V116");await page.locator("#relayCondition").selectOption("feed");await title("#lessonModelReading",/Contact closed.*Load OFF/);assert.equal(await page.locator("#relayLoadPath").getAttribute("stroke"),"#738994");await page.locator("#relayCondition").selectOption("contact");await title("#lessonModelReading",/Contact path open.*Load OFF/);
    await page.goto(origin+"/learning.html?lesson=voltage");await title("#lessonObjective",/What does a voltmeter measure/);await page.locator("#basicLessonContinue").click();await title("#lessonModelReading",/^12\.00 V$/);await page.locator("#voltageFeed").selectOption("3");await page.locator("#voltageRed").selectOption("load");await title("#lessonModelReading",/^8\.00 V$/);await page.locator("#voltageRed").selectOption("return");await page.locator("#voltageBlack").selectOption("load");await title("#lessonModelReading",/^-8\.00 V$/);assert.equal(await page.locator("#voltageRedTip").getAttribute("cy"),"154");assert.equal(await page.locator("#voltageBlackTip").getAttribute("cx"),"218");assert.match(await page.locator("#learningLessonDiagram svg").getAttribute("aria-label"),/Meter: -8\.00 V/);
    await page.goto(origin+"/learning.html?lesson=resistance");await title("#lessonObjective",/What is resistance testing/);await page.locator("#basicLessonContinue").click();await title("#lessonModelReading",/^6 Ω$/);await page.locator("#resistanceCondition").selectOption("parallel");await title("#lessonModelReading",/^3 Ω$/);await page.locator("#resistancePower").selectOption("powered");await title("#lessonModelReading",/^TEST BLOCKED$/);assert.equal(await page.locator("#resistanceMeterLeads").getAttribute("visibility"),"hidden");assert.equal(await page.locator("#resistanceSafetyState").getAttribute("visibility"),"visible");await page.locator("#resistancePower").selectOption("isolated");assert.equal(await page.locator("#resistanceMeterLeads").getAttribute("visibility"),"visible");await page.locator("#resistanceCondition").selectOption("open");assert.equal(await page.locator("#resistanceParallelLabel").getAttribute("visibility"),"hidden");await title("#lessonModelReading",/^OL$/);
    await page.goto(origin+"/learning.html?lesson=isolate");await title("#lessonObjective",/What is an electrical short/);await page.locator("#basicLessonContinue").click();await page.locator("#shortIsolation").selectOption("a");await title("#lessonModelReading",/^0 Ω/);await page.locator("#shortIsolation").selectOption("b");await title("#lessonModelReading",/^OL/);
@@ -939,7 +945,7 @@ try{
    await title("#networkFeedback",/^Not quite/);
    await page.locator("#networkAnswers button").first().click();
    await title("#networkFeedback",/^Correct/);
-   await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").first().click();await title("#networkApplicationFeedback",/^Reconsider/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").nth(1).click();await title("#networkCheckResult",/Lesson check recorded/);
+   await title("#networkApplicationQuestion",/60 Ω.*intermittent communication loss/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").first().click();await title("#networkApplicationFeedback",/^Reconsider/);await title("#networkCheckResult",/Both questions must be correct/);await page.locator("#networkApplicationAnswers button").nth(1).click();await title("#networkCheckResult",/Lesson check recorded/);
    await page.locator("#networkNext").click();
    await title("#networkPosition",/02 \/ 03/);
    await page.goto(origin+"/learning.html?view=paths&track=network");
@@ -992,7 +998,7 @@ try{
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
    assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
-   await title("#afterObjective",/NOx feedback/);
+   await title("#afterObjective",/NOx feedback/);await title("#afterConcept",/apparent concentration reduction/);await title("#afterConcept",/400 − 100/);await title("#afterConcept",/75%/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
@@ -1067,6 +1073,16 @@ try{
    await page.getByRole("button",{name:"3. Test",exact:true}).click();assert.ok(await page.getByRole("link",{name:"Continue to practice →"}).isVisible());
       // Transmission units use the same lesson renderer and optional component reference.
    await page.goto(origin+"/learning.html?view=paths&track=transmission");
+   if (name === "mobile") {
+    const rows = page.locator("#academyPathActivities .academy-path-lesson");
+    await rows.first().waitFor();
+    for (const row of await rows.all()) {
+     const status = row.locator(".academy-path-lesson-state");
+     const box = await status.boundingBox();
+     assert.ok(box && box.height < 24, "Lesson status should fit on one line");
+     assert.ok((await row.boundingBox()).height < 140, "Curriculum row should remain compact");
+    }
+   }
    await page.locator('#academyPathActivities [data-lesson-id="torque-flow"]').click();
    await title("#transmissionInstruction > div > h2",/^Clutch and torque flow$/);await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),false);
@@ -1130,6 +1146,7 @@ try{
    await page.reload();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 19/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();
+   await title("#electricalApplicationCheck legend",/return wire was disconnected/);assert.equal(await page.locator("#electricalApplicationCheck legend").innerText().then(s=>/Ω|calculate/.test(s)),false);
    await page.locator('#lessonPanel [data-a="1"]').click();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 19/);
    await page.locator('#lessonPanel [data-a="0"]').click();
@@ -1218,7 +1235,7 @@ try{
    await title("#lessonObjective",/Current is the flow of charge/);assert.equal(await page.locator(".academy-visual-concepts>div").count(),5);assert.deepEqual(await page.locator("#lessonObjective dt").allTextContents(),["01 · Power source","02 · Conductors (wires)","03 · Switch (control)","04 · Load","05 · Ground return"]);assert.equal(await page.locator("#learningLessonDiagram [data-basic-part]").count(),5);await svgTitle("[data-basic-part=conductors]",/Conductors/);await title("#lessonObjective",/bonded chassis path/);await screen("academy-basic-learn","#lessonPanel");
    assert.equal(await page.locator("#lessonPractice").isVisible(),false);assert.equal(await page.locator("#lessonEvidence").isVisible(),false);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);
    assert.equal(await page.locator("#lessonPanel .ik-learning-details").count(),0);assert.equal(await page.locator("#academyLessonGuide").count(),0);
-   await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
+   await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/model shows 2 A/);await title("#lessonEvidence",/next lesson on Ohm.s law/);
    assert.equal(await page.locator("#lessonObjective").isVisible(),false);assert.ok(await page.locator("#lessonPanel .tip").isVisible());
    const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
    await lessonExpand.click();
@@ -1229,7 +1246,7 @@ try{
    await page.goto(origin+"/learning.html?lesson=ohms-law");
    await title("#lessonObjective",/What is Ohm.s law/);await title("#lessonObjective",/R = V ÷ I/);await page.locator("#basicLessonContinue").click();
    await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});
-   await svgTitle("#ohmsVisualResistance",/^6 Ω$/);await svgTitle("#ohmsVisualCurrent",/^2\.00 A$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"hidden");await page.goto(origin+"/learning.html?lesson=electrical-power");await title("#lessonObjective",/P = I² × R/);await page.locator("#basicLessonContinue").click();await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});await svgTitle("#ohmsVisualPower",/^24\.00 W$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"visible");
+   await svgTitle("#ohmsVisualResistance",/^6 Ω$/);await svgTitle("#ohmsVisualCurrent",/^2\.00 A$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"hidden");await page.goto(origin+"/learning.html?lesson=electrical-power");await title("#lessonObjective",/P = I² × R/);await title("#lessonObjective",/Total resistance is 6 Ω; current = 12 ÷ 6 = 2 A/);await title("#lessonObjective",/connection dissipates 2² × 2 = 8 W/);await page.locator("#basicLessonContinue").click();await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});await svgTitle("#ohmsVisualPower",/^24\.00 W$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"visible");
    await page.goto(origin+"/learning.html?lesson=isolate");await page.locator("#basicLessonContinue").click();
    await page.locator("#shortIsolation").selectOption("b");await svgTitle("#shortIsolationState",/B isolated/);
    await page.locator("#shortIsolation").selectOption("a");await svgTitle("#shortIsolationState",/unintended path remains/);

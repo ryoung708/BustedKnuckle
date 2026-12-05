@@ -84,7 +84,7 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 #lessonPanel.academy-focused-lesson button:focus-visible{outline:2px solid #ffb34d;outline-offset:3px}
 #lessonPanel.academy-focused-lesson .answers{display:grid;grid-template-columns:1fr;gap:8px}
 #lessonPanel.academy-focused-lesson .answers button,#lessonPanel.academy-focused-lesson .academy-electrical-application button{font:inherit;font-size:14px;line-height:1.45;min-height:44px;text-align:left;padding:12px}
-@media(max-width:360px){#lessonPanel.academy-focused-lesson .academy-visual-concepts{grid-template-columns:1fr}}
+@media(max-width:480px){#lessonPanel.academy-focused-lesson .academy-visual-concepts{grid-template-columns:1fr}}
 
 /* Component instruction appears before operating steps, on lesson routes only. */
 .academy-unit-lesson .academy-mechanical-intro{margin:10px 0 16px}
