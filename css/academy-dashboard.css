@@ -107,3 +107,22 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
 .academy-mechanical-focused .academy-stage-footer button{flex:1}
 .academy-mechanical-focused .academy-stage-footer #mechanicalLessonContinue{background:#e6a13c;border-color:#e6a13c;color:#171a1d}
 .academy-mechanical-focused button:focus-visible{outline:2px solid #ffb34d;outline-offset:3px}
+
+.academy-boost-diagram {
+ margin: 12px 0;
+ padding: 10px;
+ background: #101b23;
+ border-radius: 8px;
+}
+.academy-boost-diagram svg {
+ display: block;
+ width: 100%;
+ max-width: 440px;
+ margin: 0 auto;
+}
+.academy-boost-diagram figcaption {
+ margin-top: 8px;
+ color: #d2dfe7;
+ font-size: 0.94rem;
+ line-height: 1.45;
+}

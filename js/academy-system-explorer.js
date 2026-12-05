@@ -709,7 +709,7 @@ const mechanicalIntroductions={
  "valve-timing":{definition:"Valve timing is the relationship between piston position and the opening and closing of the intake and exhaust valves. In a conventional four-stroke engine the camshaft turns once for every two crankshaft revolutions.",extra:[["Timing gears or drive","Maintain the correct relationship between crankshaft and camshaft."],["Valve springs","Return valves toward their seats and maintain contact with the valve train as designed."],["Top dead center (TDC)","The piston is at the top of its travel; it reaches TDC twice in a four-stroke cycle."]]},
  "airflow":{definition:"The air system supplies clean, dense air for combustion. The exhaust system carries combustion gases away and provides energy to the turbocharger.",extra:[["Air filter","Traps airborne contamination before air enters the compressor."],["Compressor & turbine","The compressor raises intake pressure; exhaust drives the turbine. A shaft transfers energy between them without mixing the two gas streams."]]},
  "fuel-delivery":{definition:"The fuel system supplies clean fuel at the required pressure and meters it into cylinders at the correct time. First distinguish the low-pressure supply from the high-pressure injection system.",extra:[["Tank & pickup","Store fuel and allow it to enter the supply circuit."],["Fuel filter & water separator","Remove contaminants and separated water before fuel reaches sensitive injection equipment."],["Supply pump","Moves fuel to the injection system at the required supply pressure."],["High-pressure pump & rail (common rail)","The pump builds pressure and the rail stores pressurized fuel for the injectors."],["Unit injector (where fitted)","Generates injection pressure locally and meters fuel into its cylinder; actuation depends on design."]]},
- "boost":{question:"Why can three trucks report the same low boost for different reasons?",definition:"Boost is intake manifold pressure above atmospheric pressure. Turbocharger control regulates airflow and pressure; a low-boost report does not identify a failed component.",extra:[["Variable-geometry actuator / wastegate (where fitted)","Changes turbine flow or bypasses exhaust according to the turbo design."],["Manifold pressure sensor","Reports intake pressure to the controller; absolute pressure includes atmospheric pressure."],["Engine control module","Uses operating conditions and sensor feedback to request boost and control the applicable actuator."]]},
+ "boost":{question:"Where does boost come from?",definition:"Boost is the pressure above atmospheric pressure in the intake manifold. It helps pack more air into the cylinders.",extra:[["Variable-geometry actuator / wastegate (where fitted)","Changes turbine flow or bypasses exhaust according to the turbo design."],["Manifold pressure sensor","Reports intake pressure to the controller; absolute pressure includes atmospheric pressure."],["Engine control module","Uses operating conditions and sensor feedback to request boost and control the applicable actuator."]]},
  "cooling-lubrication":{question:"Why can an engine with normal coolant temperature still lose a bearing?",definition:"Cooling removes excess heat; lubrication separates moving surfaces with an oil film, reducing friction and helping carry heat away. These are different systems that both protect the engine.",extra:[["Coolant pump","Circulates coolant through the engine and heat exchangers."],["Thermostat","Regulates coolant routing to help maintain operating temperature."],["Radiator & fan","Transfer coolant heat to surrounding air."],["Oil pump & filter","Circulate oil and remove contaminants before oil reaches lubricated parts."],["Oil galleries & bearings","Passages carry oil to the bearing surfaces that support rotating shafts."]]},
  "no-start":{definition:"No-crank means the starter does not rotate the engine. Crank/no-start means the engine rotates but does not sustain combustion. Separate these complaints before choosing tests.",extra:[["Starter","Rotates the engine for starting when the start circuit is authorized."],["Crankshaft & camshaft sensors","Report rotational position and speed so the controller can establish timing where applicable."],["Compression","Pressure and temperature rise as trapped air is compressed; adequate sealing is needed for compression ignition."]]},
  "torque-flow":{question:"The clutch is engaged. Why can the truck sit still in neutral?",definition:"The clutch connects the engine to the input shaft. In neutral the input can spin the countershaft and gears, but no selected gear is locked to the mainshaft. Select a gear and the collar makes that connection so engine torque can reach the output.",parts:["bell","input","counter","main","collar","output"],extra:[["Clutch disc & pressure plate","Friction couples engine torque to the input shaft when engaged; release interrupts engine drive."]]},
@@ -724,13 +724,48 @@ const mechanicalIntroductions={
  "gear-noise":{question:"What can a whine tell you when it changes from drive to coast?",definition:"Gear noise can change when the loaded tooth surfaces change between drive and coast. Gear mesh clearance and bearing preload are distinct adjustments, requiring design-specific measurement.",extra:[["Backlash","Clearance between mating gear teeth measured at the specified location."],["Bearing preload","Initial bearing loading established by the specified setup procedure."],["Tooth contact pattern","Shows where the gear teeth contact under the specified checking conditions."]]},
  "lubrication":{definition:"Axle lubricant reduces friction and wear at gear teeth and bearings. Correct lubricant, level and sealing are required for normal operation.",extra:[["Lubricant","Forms a protective film and helps carry heat away."],["Seals & breather","Seals retain lubricant; the breather permits pressure equalization as designed."],["Fill & drain openings","Provide access for the specified lubricant service and level check."]]}
 };
+function mountBoostDiagram(section) {
+ const figure = document.createElement("figure");
+ figure.className = "academy-boost-diagram";
+ figure.innerHTML = `
+  <svg viewBox="0 0 320 166" role="img" aria-label="Exhaust drives the turbine. Its shaft turns the compressor. Compressed air flows through the cooler to the intake manifold, where the sensor reads pressure.">
+   <defs><marker id="boostFlowArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#8edaf5"/></marker></defs>
+   <g fill="none" stroke="#8edaf5" stroke-width="2" marker-end="url(#boostFlowArrow)">
+    <path d="M8 79H37"/><path d="M82 79H137"/><path d="M187 79H228"/>
+   </g>
+   <g fill="#1d323e" stroke="#8edaf5" stroke-width="2">
+    <circle cx="60" cy="79" r="20"/><rect x="141" y="64" width="44" height="30" rx="3"/><rect x="232" y="64" width="78" height="30" rx="5"/>
+    <path d="M149 67v24m7-24v24m7-24v24m7-24v24m7-24v24"/>
+   </g>
+   <path d="M60 100v28" stroke="#dae2e6" stroke-width="4"/>
+   <circle cx="60" cy="142" r="13" fill="#33291d" stroke="#f7bb6a" stroke-width="2"/>
+   <path d="M60 62q15 1 3 17q-12 16-17 2q-2-12 14-2q15 12 13 0" fill="none" stroke="#8edaf5" stroke-width="2"/>
+   <path d="M126 142H77m6-5-7 5 7 5" fill="none" stroke="#f7bb6a" stroke-width="2"/>
+   <path d="M270 58V37" stroke="#d6e4e9" stroke-dasharray="3 3"/>
+   <g fill="#eff6f8" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">
+    <text x="57" y="51">Compressor</text><text x="162" y="51">Cooler</text><text x="271" y="84">Manifold</text>
+    <text x="262" y="28">Pressure sensor</text><text x="87" y="118">Shaft</text>
+    <text x="31" y="164">Turbine</text><text x="184" y="147" fill="#f7bb6a">Engine exhaust</text>
+   </g>
+  </svg>
+  <figcaption>Exhaust spins the turbine. A shared shaft turns the compressor, which pushes air through the cooler to the manifold.</figcaption>`;
+ section.append(figure);
+ const reading = document.createElement("p");
+ reading.textContent = "When reported boost is low, compare it with an independent reading at the same point and load. If both are low, trace air delivery and turbo control. If only the reported value is low, trace the pressure signal.";
+ section.append(reading);
+}
 function mountMechanicalIntroduction(key,unit,lesson,host){
  const intro=mechanicalIntroductions[unit];if(!intro)return;
  const d=document,section=d.createElement("section"),heading=d.createElement("h3"),definition=d.createElement("p"),partsTitle=d.createElement("h4"),list=d.createElement("dl");
  section.className="academy-mechanical-intro";section.dataset.introUnit=unit;heading.textContent=intro.question || "What is it?";definition.textContent=intro.definition;partsTitle.textContent="Know the components and terms";list.className="academy-mechanical-parts";
+ section.append(heading,definition);
+ if (unit === "boost") {
+  mountBoostDiagram(section);
+  host.append(section);
+  return;
+ }
  const entries=(intro.parts||lesson.parts).map(id=>modules[key].parts.find(part=>part.id===id)).filter(Boolean).map(part=>[part.name,part.role]);
  for(const [name,role] of [...entries,...(intro.extra||[])]){const item=d.createElement("div"),term=d.createElement("dt"),meaning=d.createElement("dd");term.textContent=name;meaning.textContent=role;item.append(term,meaning);list.append(item)}
- section.append(heading,definition);
  if (intro.question) {
   const reference = d.createElement("details");
   const summary = d.createElement("summary");
@@ -775,7 +810,46 @@ function mountSystemInstruction(key){
  const heading=document.createElement("h3");heading.textContent=diesel?"Diesel foundation · guided lessons":"Drivetrain foundation · guided lessons";if(unitMode){section.classList.add("academy-unit-lesson");heading.textContent=courseName+" · lesson "+(unitIndex+1)+" of "+lessons.length;}section.append(heading);
  const label=document.createElement("label");label.textContent="Choose lesson ";const select=document.createElement("select");lessons.forEach((l,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(i+1)+". "+l.title;select.append(o)});label.append(select);section.append(label);if(unitMode)select.value=String(unitIndex);
  const content=document.createElement("div");section.append(content);
- function draw(){const l=lessons[Number(select.value)];content.replaceChildren();const objective=document.createElement("p");objective.textContent=l.objective;if(unitMode){const title=document.createElement("h2");title.textContent=l.title;content.append(title);objective.className="academy-unit-objective";objective.textContent="Learning objective: "+l.objective;}content.append(objective);if(unitMode){const stage=document.createElement("span");stage.className="academy-instruction-kicker";stage.textContent="01 · LEARN";content.append(stage);mountMechanicalIntroduction(key,unitIds[Number(select.value)],l,content);const operating=document.createElement("h3");operating.textContent="How it works";content.append(operating);}const steps=document.createElement("ol");l.steps.forEach(([title,body])=>{const li=document.createElement("li"),b=document.createElement("strong");b.textContent=title+": ";li.append(b,document.createTextNode(body));steps.append(li)});content.append(steps);if(unitMode){const example=exercises[Number(select.value)],task=document.createElement("section");task.className="academy-unit-exercise";const h=document.createElement("h3"),q=document.createElement("p"),answer=document.createElement("details"),summary=document.createElement("summary"),explanation=document.createElement("p");h.textContent="03 · Apply what you learned";q.textContent=example[0];summary.textContent="Reveal the reasoning";explanation.textContent=example[1];answer.append(summary,explanation);task.append(h,q,answer);content.append(task);}const links=document.createElement("div");links.className="component-list";l.parts.forEach(id=>{const p=modules[key].parts.find(x=>x.id===id);if(!p)return;const b=document.createElement("button");b.type="button";b.className="component-chip";b.textContent="Explore "+p.name;b.addEventListener("click",()=>{if(reference)reference.open=true;selectPart(key,id);document.getElementById("componentPanel").scrollIntoView({block:"nearest"});});links.append(b)});const resources=unitMode?document.createElement("details"):content;if(unitMode){resources.className="academy-component-details academy-unit-resources";const summary=document.createElement("summary");summary.textContent="Optional component reference and practice";resources.append(summary);content.append(resources);}resources.append(links);if(l.lab){const nav=document.createElement("div");nav.className="academy-lesson-nav";const a=document.createElement("a");a.href=l.lab[0];a.textContent=l.lab[1]+" →";nav.append(a);resources.append(nav)}const note=document.createElement("small");note.textContent=unitMode?"Lesson checks and component knowledge are recorded separately. Reading and revealing examples do not award credit.":"Use existing component quick checks to record knowledge. Reading alone does not award credit.";content.append(note);}
+ function draw(){
+  const l = lessons[Number(select.value)];
+  const visualBoost = unitMode && diesel && unitIds[Number(select.value)] === "boost";
+  content.replaceChildren();
+  if (unitMode) {
+   const title = document.createElement("h2");
+   title.textContent = l.title;
+   content.append(title);
+  }
+  if (!visualBoost) {
+   const objective = document.createElement("p");
+   objective.textContent = unitMode ? "Learning objective: " + l.objective : l.objective;
+   if (unitMode) objective.className = "academy-unit-objective";
+   content.append(objective);
+  }
+  if (unitMode) {
+   if (!visualBoost) {
+    const stage = document.createElement("span");
+    stage.className = "academy-instruction-kicker";
+    stage.textContent = "01 · LEARN";
+    content.append(stage);
+   }
+   mountMechanicalIntroduction(key,unitIds[Number(select.value)],l,content);
+  }
+  if (!visualBoost) {
+   if (unitMode) {
+    const operating = document.createElement("h3");
+    operating.textContent = "How it works";
+    content.append(operating);
+   }
+   const steps = document.createElement("ol");
+   for (const [title,body] of l.steps) {
+    const li = document.createElement("li"), label = document.createElement("strong");
+    label.textContent = title + ": ";
+    li.append(label,document.createTextNode(body));
+    steps.append(li);
+   }
+   content.append(steps);
+  }
+  if(unitMode){const example=exercises[Number(select.value)],task=document.createElement("section");task.className="academy-unit-exercise";const h=document.createElement("h3"),q=document.createElement("p"),answer=document.createElement("details"),summary=document.createElement("summary"),explanation=document.createElement("p");h.textContent="03 · Apply what you learned";q.textContent=example[0];summary.textContent="Reveal the reasoning";explanation.textContent=example[1];answer.append(summary,explanation);task.append(h,q,answer);content.append(task);}const links=document.createElement("div");links.className="component-list";l.parts.forEach(id=>{const p=modules[key].parts.find(x=>x.id===id);if(!p)return;const b=document.createElement("button");b.type="button";b.className="component-chip";b.textContent="Explore "+p.name;b.addEventListener("click",()=>{if(reference)reference.open=true;selectPart(key,id);document.getElementById("componentPanel").scrollIntoView({block:"nearest"});});links.append(b)});const resources=unitMode?document.createElement("details"):content;if(unitMode){resources.className="academy-component-details academy-unit-resources";const summary=document.createElement("summary");summary.textContent="Optional component reference and practice";resources.append(summary);content.append(resources);}resources.append(links);if(l.lab){const nav=document.createElement("div");nav.className="academy-lesson-nav";const a=document.createElement("a");a.href=l.lab[0];a.textContent=l.lab[1]+" →";nav.append(a);resources.append(nav)}const note=document.createElement("small");note.textContent=unitMode?"Lesson checks and component knowledge are recorded separately. Reading and revealing examples do not award credit.":"Use existing component quick checks to record knowledge. Reading alone does not award credit.";content.append(note);}
  if(unitMode){select.addEventListener("change",()=>location.assign(unitHref(Number(select.value))));draw();map.prepend(section);if(unitIds.includes(requested))window.IronKnuckleAcademyProgress.rememberLesson(academyStorage,key,requested);
  const explore=document.createElement("span");explore.className="academy-instruction-kicker";explore.textContent="02 · EXPLORE";section.querySelector(".academy-unit-exercise").before(explore);
  const foundation=document.getElementById("dieselFoundation");if(foundation){foundation.hidden=unitIndex>1;if(unitIndex<=1){foundation.querySelector("h2").textContent=unitIndex===0?"Explore the four strokes":"Explore crankshaft and camshaft timing";section.querySelector(".academy-unit-exercise").before(foundation);}}if(diesel&&unitIndex===2)mountDieselAirPath(section.querySelector(".academy-unit-exercise"));if(diesel&&unitIndex>=3)mountDieselEvidence(unitIds[unitIndex],section.querySelector(".academy-unit-exercise"));if(transmission){const exercise=section.querySelector(".academy-unit-exercise");if(unitIndex<=1)mountTransmissionConcept(unitIds[unitIndex],exercise);else mountDieselEvidence(unitIds[unitIndex],exercise,"transmission");}if(driveline){const exercise=section.querySelector(".academy-unit-exercise");if(unitIndex<=1)mountDrivelineConcept(unitIds[unitIndex],exercise);else mountDieselEvidence(unitIds[unitIndex],exercise,"driveline");}
