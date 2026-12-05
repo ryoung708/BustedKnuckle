@@ -10,7 +10,7 @@ function loadLibraries(){
 }
 async function initDifferential3D(){
  const stage=$("diff3dStage");if(!stage||stage.dataset.ready)return;stage.dataset.ready="loading";
- let renderer,scene,camera,controls,frame=0,mode="straight",root,ring,carrier,pinion,wheels=[],axles=[],spiders=[],sideGears=[];
+ let renderer,scene,camera,controls,mode="straight",root,ring,carrier,pinion,wheels=[],axles=[],spiders=[],sideGears=[];
  let THREE,OrbitControls;
  try{[THREE,{OrbitControls}]=await loadLibraries();}
  catch(error){if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D library could not load.";}return;}
@@ -23,15 +23,31 @@ async function initDifferential3D(){
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.innerHTML="";stage.appendChild(renderer.domElement);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=4;controls.maxDistance=32;
  const viewButton=$("diffCamera");
- let wide=false;
- viewButton.addEventListener("click",()=>{
-  wide=!wide;
+ let view="gearset";
+ function frameView(next){
+  view=next;
+  const internal=view==="spiders";
+  root.children.forEach(part=>{part.visible=!internal||part===ring;});
+  ring.children.forEach(part=>{part.visible=!internal||part===carrier;});
+  carrier.children.forEach(part=>{part.visible=!internal||part===cross||sideGears.includes(part)||spiders.includes(part);});
+  floor.visible=grid.visible=paths.visible=!internal;
+  root.rotation.x=internal?-ring.rotation.x:0;
   controls.target.set(0,0,0);
-  camera.position.set(-4.8,5,-7);
-  if(wide)camera.position.setLength(Math.max(16,21/camera.aspect));
+  controls.minDistance=internal?1.2:4;
+  if(internal){
+   camera.position.set(.12,1.45,1.8).normalize().multiplyScalar(Math.max(2.35,2.5/camera.aspect));
+  }else if(view==="axle"){
+   camera.position.set(0,1.2,1).normalize().multiplyScalar(Math.max(13,21/camera.aspect));
+  }else camera.position.set(-4.8,5,-7);
   controls.update();
-  viewButton.textContent=wide?"Inspect gearset":"View whole axle";
- });
+  stage.dataset.view=view;
+  viewButton.textContent=view==="axle"?"Inspect gearset":"View whole axle";
+  spiderButton.setAttribute("aria-pressed",String(internal));
+  spiderNote.hidden=!internal;
+ }
+ const spiderButton=$("diffSpiderView");
+ viewButton.addEventListener("click",()=>frameView(view==="axle"?"gearset":"axle"));
+ spiderButton.addEventListener("click",()=>frameView(view==="spiders"?"gearset":"spiders"));
  scene.add(new THREE.HemisphereLight(0xdceeff,0x26313b,2.1));
  const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(5,10,8);key.castShadow=true;scene.add(key);
  const rim=new THREE.DirectionalLight(0x6eb7dc,2.2);rim.position.set(-7,3,-6);scene.add(rim);
@@ -61,6 +77,11 @@ async function initDifferential3D(){
   const spokeMat=mat(0xb8c5cc,.86,.24);
   for(let n=0;n<10;n++){const a=n*Math.PI*2/10;const spoke=new THREE.Mesh(new THREE.BoxGeometry(.11,.56,.09),spokeMat);spoke.position.set(sign*.31,Math.cos(a)*.46,Math.sin(a)*.46);spoke.rotation.x=-a;wheelSpin.add(spoke);
     const lug=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.07,12),gold);lug.rotation.z=Math.PI/2;lug.position.set(sign*.34,Math.cos(a)*.62,Math.sin(a)*.62);wheelSpin.add(lug);}
+  // A single tread stripe makes angular travel visible on a symmetric tire.
+  const paint=new THREE.MeshBasicMaterial({color:sign<0?0x80d6ff:0xffba65});
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.68,.045,.25),paint);
+  stripe.position.y=2.49;
+  wheelSpin.add(stripe);
   wheels.push(wheelSpin);
  }
  // Rebuilt differential cutaway: a broad lower bowl supports the carrier
@@ -193,24 +214,31 @@ async function initDifferential3D(){
   const a=2*Math.PI*i/12,bolt=cyl(.067,.067,.10,dark,"x",6);
   bolt.position.set(.38,1.13*Math.cos(a),1.13*Math.sin(a));carrier.add(bolt);
  }
+ // Both bevel pairs share a cone apex at the axle center. The pitch radii
+ // of the side gear and spider pinion follow their 20:12 tooth-count ratio.
  for(const sign of [-1,1]){
-  const sideGear=new THREE.Group();sideGear.position.x=sign*.47;carrier.add(sideGear);
-  const bevel=cyl(.34,.48,.24,steel);
-  bevel.rotation.z=sign*Math.PI/2;
-  sideGear.add(bevel);
-  sideGear.add(spiralTeeth(20,.48,.34,sign*.12,-sign*.12,.052,0));
+  const sideGear=new THREE.Group();
+  sideGear.position.x=sign*.252;carrier.add(sideGear);
+  const bevel=cyl(.50,.34,.096,steel,"y");
+  bevel.rotation.z=-sign*Math.PI/2;sideGear.add(bevel);
+  sideGear.add(spiralTeeth(20,.50,.34,sign*.048,-sign*.048,.035,0));
+  const hub=cyl(.16,.16,.36,steel);hub.position.x=sign*.22;sideGear.add(hub);
   sideGears.push(sideGear);
  }
- const cross=cyl(.10,.10,1.2,gold,"z");carrier.add(cross);
- // Spider pinions on the cross-pin. Each gear, including its visible teeth, is
- // one rotating assembly so rotation is obvious in the cutaway view.
- for(const z of [-.34,.34]){
-  const spiderGear=new THREE.Group();spiderGear.position.set(0,0,z);carrier.add(spiderGear);
-  const spiderBody=new THREE.Mesh(new THREE.CylinderGeometry(.22,.17,.24,32),gearMat);spiderBody.rotation.x=Math.PI/2;spiderGear.add(spiderBody);
-  const spiderCap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.27,20),gold);spiderCap.rotation.x=Math.PI/2;spiderGear.add(spiderCap);
-  const teeth=spiralTeeth(12,.22,.17,.12,-.12,.045,0);
-  teeth.rotation.y=-Math.PI/2;spiderGear.add(teeth);
-  spiders.push(spiderGear);
+ const cross=cyl(.062,.062,1.28,steel,"z");carrier.add(cross);
+ const witness=new THREE.MeshBasicMaterial({color:0xffb04f});
+ for(const sign of [-1,1]){
+  const gear=new THREE.Group();
+  gear.position.z=sign*.42;carrier.add(gear);
+  const body=cyl(.30,.204,.16,gearMat,"y");
+  body.rotation.x=sign*Math.PI/2;gear.add(body);
+  const teeth=spiralTeeth(12,.30,.204,sign*.08,-sign*.08,.028,0);
+  teeth.rotation.y=-Math.PI/2;gear.add(teeth);
+  // One asymmetric paint mark belongs to the rotating pinion, not the cross-pin.
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.23,.045,.012),witness);
+  stripe.name=sign>0?"frontSpiderMark":"rearSpiderMark";
+  stripe.position.set(.177,0,sign*.086);gear.add(stripe);
+  spiders.push(gear);
  }
  // Pinion nose housing: keep only the forward lower half of the tube.
  // The old 270-degree sleeve extended across the ring-gear plane, obscuring
@@ -276,8 +304,110 @@ async function initDifferential3D(){
  // Ground plane and labels.
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,22),mat(0x101a22,.1,.9));floor.rotation.x=-Math.PI/2;floor.position.y=-3.7;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(18,36,0x38505d,0x243641);grid.position.y=-3.68;scene.add(grid);
- const resize=new ResizeObserver(()=>{if(!stage.isConnected)return;const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});resize.observe(stage); const animate=()=>{if(!stage.isConnected){resize.disconnect();controls.dispose();const geometries=new Set(),materials=new Set();scene.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)for(const m of [].concat(obj.material))materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();return;}if(document.hidden||!stage.getClientRects().length){requestAnimationFrame(animate);return;}frame++;if(mode!=="pause"){driveshaftSpin.rotation.z+=.035;pinionDrive.rotation.z+=.035;const carrierStep=-.007;ring.rotation.x+=carrierStep;const leftRatio=mode==="left"?.55:mode==="right"?1.45:1;const rightRatio=mode==="left"?1.45:mode==="right"?.55:1;const ratios=[leftRatio,rightRatio];/* World axle speed averages to carrier speed. Side gears are children of the carrier, so apply only their relative rotation. Spider spin is illustrative, not a tooth-contact simulation. */axles.forEach((o,i)=>{o.rotation.x+=carrierStep*ratios[i];});wheels.forEach((o,i)=>{o.rotation.x+=carrierStep*ratios[i];});sideGears.forEach((o,i)=>{o.rotation.x+=carrierStep*(ratios[i]-1);});spiders.forEach((o,i)=>{o.rotation.z+=carrierStep*(leftRatio-1)*(i===0?1:-1)*20/12;});}controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate(); const status=$("diffStatus");if(status)status.textContent="Straight travel: the carrier carries both side gears around together. Drag to orbit, or choose a turn.";
- const controlsRoot=$("diffControls");controlsRoot?.querySelectorAll("[data-diff-mode]").forEach(btn=>btn.addEventListener("click",()=>{mode=btn.dataset.diffMode;controlsRoot.querySelectorAll("[data-diff-mode]").forEach(x=>x.classList.toggle("active",x===btn));if(status)status.textContent=mode==="left"?"LEFT TURN: left wheel is the inside wheel and turns slower; right/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="right"?"RIGHT TURN: right wheel is the inside wheel and turns slower; left/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="pause"?"PAUSED: all drivetrain rotation is stopped.":"STRAIGHT LINE: both axle shafts, side gears and wheels turn at the same speed; spider pinions travel with the carrier without spinning on the cross-pin."; }));
+ const paths=new THREE.Group();
+ scene.add(paths);
+ const halfTrack=Math.abs(wheels[0].position.x);
+ const speedSplit=.45;
+ function drawPaths(direction){
+  while(paths.children.length){
+   const path=paths.children[0];
+   paths.remove(path);path.geometry.dispose();path.material.dispose();
+  }
+  for(const side of [-1,1]){
+   const points=[];
+   for(let step=0;step<=48;step++){
+    const distance=step/48*13;
+    let x=side*halfTrack,z=-distance;
+    if(direction){
+     const center=direction*halfTrack/speedSplit;
+     const radius=side*halfTrack-center;
+     const angle=direction*distance/(halfTrack/speedSplit);
+     x=center+radius*Math.cos(angle);
+     z=radius*Math.sin(angle);
+    }
+    points.push(new THREE.Vector3(x,-2.49,z));
+   }
+   const curve=new THREE.CatmullRomCurve3(points);
+   const material=new THREE.MeshBasicMaterial({color:side<0?0x80d6ff:0xffba65});
+   paths.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.055,5,false),material));
+  }
+ }
+ const hud=document.createElement("div");
+ hud.className="diff-wheel-readouts";
+ const gauges=["Left","Right"].map(side=>{
+  const cell=document.createElement("span"),dial=document.createElement("i"),label=document.createElement("b");
+  dial.setAttribute("aria-hidden","true");cell.append(dial,label);hud.append(cell);
+  return {side,dial,label};
+ });
+ stage.append(hud);
+ const spiderNote=document.createElement("span");
+ spiderNote.className="diff-spider-note";
+ spiderNote.textContent="Carrier view · watch the orange tooth mark";
+ spiderNote.hidden=true;stage.append(spiderNote);
+ const status=$("diffStatus");
+ const buttons=[...$("diffControls").querySelectorAll("[data-diff-mode]")];
+ const ratios=[1,1];
+ const speeds={straight:"Both wheels turn together. The marked spider gear stays still on its pin.",left:"The left wheel slows. The marked spider gear rolls between the two side gears.",right:"The right wheel slows. The marked spider gear spins the opposite way.",pause:"Rotation stopped."};
+ function selectMode(next){
+  mode=next;
+  if(mode!=="pause"){
+   const direction=mode==="left"?-1:mode==="right"?1:0;
+   ratios[0]=1+direction*speedSplit;
+   ratios[1]=1-direction*speedSplit;
+   drawPaths(direction);
+   if(direction && view==="gearset")frameView("spiders");
+  }
+  buttons.forEach(button=>{
+   const selected=button.dataset.diffMode===mode;
+   button.classList.toggle("active",selected);button.setAttribute("aria-pressed",String(selected));
+  });
+  gauges.forEach(({side,label},i)=>{
+   const rate=mode==="pause"?"stopped":ratios[i]===1?"equal speed":ratios[i]<1?"inside · slower":"outside · faster";
+   label.textContent=side+" · "+rate;
+  });
+  status.textContent=(mode==="left"||mode==="right"?mode.toUpperCase()+" TURN · ":"")+speeds[mode];
+ }
+ buttons.forEach(button=>button.addEventListener("click",()=>selectMode(button.dataset.diffMode)));
+ selectMode("straight");
+ const resize=new ResizeObserver(()=>{
+  const W=stage.clientWidth,H=stage.clientHeight;
+  if(!stage.isConnected||!W||!H)return;
+  camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);
+  if(view!=="gearset")frameView(view);
+ });
+ resize.observe(stage);
+ let previousTime;
+ function animate(time){
+  if(!stage.isConnected){
+   resize.disconnect();controls.dispose();
+   const geometries=new Set(),materials=new Set();
+   scene.traverse(obj=>{
+    if(obj.geometry)geometries.add(obj.geometry);
+    if(obj.material)for(const material of [].concat(obj.material))materials.add(material);
+   });
+   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();return;
+  }
+  const seconds=Math.min((time-(previousTime??time))/1000,.1);
+  previousTime=time;
+  if(document.hidden||!stage.getClientRects().length){requestAnimationFrame(animate);return;}
+  if(mode!=="pause"){
+   const carrierStep=-1.8*seconds;
+   driveshaftSpin.rotation.z-=carrierStep*5;pinionDrive.rotation.z-=carrierStep*5;
+   ring.rotation.x+=carrierStep;
+   wheels.forEach((wheel,i)=>{
+    const step=carrierStep*ratios[i];
+    wheel.rotation.x+=step;axles[i].rotation.x+=step;
+    sideGears[i].rotation.x+=step-carrierStep;
+   });
+   const relativeLeft=carrierStep*(ratios[0]-1);
+   for(const gear of spiders)gear.rotation.z+=Math.sign(gear.position.z)*relativeLeft*20/12;
+  }
+  if(view==="spiders")root.rotation.x=-ring.rotation.x;
+  gauges.forEach(({dial},i)=>{dial.style.transform="rotate("+wheels[i].rotation.x+"rad)";});
+  controls.update();renderer.render(scene,camera);
+  requestAnimationFrame(animate);
+ }
+ requestAnimationFrame(animate);
  }catch(error){controls?.dispose();renderer?.dispose();if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable on this device. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D rendering could not start.";}}
 }
 window.initIronKnuckleDifferential3D=initDifferential3D;

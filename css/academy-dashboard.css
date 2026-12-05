@@ -144,3 +144,22 @@ body[data-academy-view].academy-axle-overview .hero { display:none!important; }
 #diff3dStage[data-ready="failed"] + .axle-flow-fallback { display: block; }
 .academy-axle-overview #diff3dStage[data-ready="failed"] { height: auto; min-height: 0; padding: 12px; }
 #diff3dStage[data-ready="failed"] ~ #diffControls { display: none; }
+
+.diff-wheel-readouts {
+ position: absolute; inset: auto 6px 6px; display: flex; justify-content: space-between;
+ gap: 6px; pointer-events: none;
+}
+.diff-wheel-readouts span {
+ display: flex; align-items: center; gap: 5px; padding: 5px 6px; border-radius: 5px;
+ background: #101923ef; color: #80d6ff; font-size: clamp(10px, 2.6vw, 13px);
+}
+.diff-wheel-readouts span + span { color: #ffba65; }
+.diff-wheel-readouts i {
+ display: block; width: 16px; height: 16px; flex: none; border: 1px solid currentColor;
+ border-radius: 50%; background: linear-gradient(currentColor,currentColor) center top / 3px 7px no-repeat;
+}
+
+.diff-spider-note {
+ position:absolute; inset:8px auto auto 8px; padding:4px 7px; border-radius:4px;
+ background:#101923ef; color:#ffc382; font-size:12px; pointer-events:none;
+}
