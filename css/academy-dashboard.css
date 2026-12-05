@@ -158,3 +158,8 @@ body[data-academy-view].academy-axle-overview .hero { display:none!important; }
  display: block; width: 16px; height: 16px; flex: none; border: 1px solid currentColor;
  border-radius: 50%; background: linear-gradient(currentColor,currentColor) center top / 3px 7px no-repeat;
 }
+
+.diff-spider-note {
+ position:absolute; inset:8px auto auto 8px; padding:4px 7px; border-radius:4px;
+ background:#101923ef; color:#ffc382; font-size:12px; pointer-events:none;
+}

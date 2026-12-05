@@ -524,6 +524,7 @@ modules.differential.svg = `
    <button type="button" class="drive-mode" data-diff-mode="left">Left turn</button>
    <button type="button" class="drive-mode" data-diff-mode="right">Right turn</button>
    <button type="button" class="drive-mode" data-diff-mode="pause">Pause</button>
+   <button type="button" class="drive-mode" id="diffSpiderView" aria-pressed="false">Spider gears</button>
    <button type="button" class="drive-mode" id="diffCamera">View whole axle</button>
   </div>
   <p class="drive-status" id="diffStatus" role="status">Drag to rotate the cutaway.</p>

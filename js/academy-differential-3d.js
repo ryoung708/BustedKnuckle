@@ -23,18 +23,31 @@ async function initDifferential3D(){
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.innerHTML="";stage.appendChild(renderer.domElement);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=4;controls.maxDistance=32;
  const viewButton=$("diffCamera");
- let wide=false;
- function frameAxle(showWhole){
-  wide=showWhole;
+ let view="gearset";
+ function frameView(next){
+  view=next;
+  const internal=view==="spiders";
+  root.children.forEach(part=>{part.visible=!internal||part===ring;});
+  ring.children.forEach(part=>{part.visible=!internal||part===carrier;});
+  carrier.children.forEach(part=>{part.visible=!internal||part===cross||sideGears.includes(part)||spiders.includes(part);});
+  floor.visible=grid.visible=paths.visible=!internal;
+  root.rotation.x=internal?-ring.rotation.x:0;
   controls.target.set(0,0,0);
-  if(wide){
-   // Look from behind so the vehicle's left wheel appears on the left.
+  controls.minDistance=internal?1.2:4;
+  if(internal){
+   camera.position.set(.12,1.45,1.8).normalize().multiplyScalar(Math.max(2.35,2.5/camera.aspect));
+  }else if(view==="axle"){
    camera.position.set(0,1.2,1).normalize().multiplyScalar(Math.max(13,21/camera.aspect));
   }else camera.position.set(-4.8,5,-7);
   controls.update();
-  viewButton.textContent=wide?"Inspect gearset":"View whole axle";
+  stage.dataset.view=view;
+  viewButton.textContent=view==="axle"?"Inspect gearset":"View whole axle";
+  spiderButton.setAttribute("aria-pressed",String(internal));
+  spiderNote.hidden=!internal;
  }
- viewButton.addEventListener("click",()=>frameAxle(!wide));
+ const spiderButton=$("diffSpiderView");
+ viewButton.addEventListener("click",()=>frameView(view==="axle"?"gearset":"axle"));
+ spiderButton.addEventListener("click",()=>frameView(view==="spiders"?"gearset":"spiders"));
  scene.add(new THREE.HemisphereLight(0xdceeff,0x26313b,2.1));
  const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(5,10,8);key.castShadow=true;scene.add(key);
  const rim=new THREE.DirectionalLight(0x6eb7dc,2.2);rim.position.set(-7,3,-6);scene.add(rim);
@@ -201,24 +214,31 @@ async function initDifferential3D(){
   const a=2*Math.PI*i/12,bolt=cyl(.067,.067,.10,dark,"x",6);
   bolt.position.set(.38,1.13*Math.cos(a),1.13*Math.sin(a));carrier.add(bolt);
  }
+ // Both bevel pairs share a cone apex at the axle center. The pitch radii
+ // of the side gear and spider pinion follow their 20:12 tooth-count ratio.
  for(const sign of [-1,1]){
-  const sideGear=new THREE.Group();sideGear.position.x=sign*.47;carrier.add(sideGear);
-  const bevel=cyl(.34,.48,.24,steel);
-  bevel.rotation.z=sign*Math.PI/2;
-  sideGear.add(bevel);
-  sideGear.add(spiralTeeth(20,.48,.34,sign*.12,-sign*.12,.052,0));
+  const sideGear=new THREE.Group();
+  sideGear.position.x=sign*.252;carrier.add(sideGear);
+  const bevel=cyl(.50,.34,.096,steel,"y");
+  bevel.rotation.z=-sign*Math.PI/2;sideGear.add(bevel);
+  sideGear.add(spiralTeeth(20,.50,.34,sign*.048,-sign*.048,.035,0));
+  const hub=cyl(.16,.16,.36,steel);hub.position.x=sign*.22;sideGear.add(hub);
   sideGears.push(sideGear);
  }
- const cross=cyl(.10,.10,1.2,gold,"z");carrier.add(cross);
- // Spider pinions on the cross-pin. Each gear, including its visible teeth, is
- // one rotating assembly so rotation is obvious in the cutaway view.
- for(const z of [-.34,.34]){
-  const spiderGear=new THREE.Group();spiderGear.position.set(0,0,z);carrier.add(spiderGear);
-  const spiderBody=new THREE.Mesh(new THREE.CylinderGeometry(.22,.17,.24,32),gearMat);spiderBody.rotation.x=Math.PI/2;spiderGear.add(spiderBody);
-  const spiderCap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.27,20),gold);spiderCap.rotation.x=Math.PI/2;spiderGear.add(spiderCap);
-  const teeth=spiralTeeth(12,.22,.17,.12,-.12,.045,0);
-  teeth.rotation.y=-Math.PI/2;spiderGear.add(teeth);
-  spiders.push(spiderGear);
+ const cross=cyl(.062,.062,1.28,steel,"z");carrier.add(cross);
+ const witness=new THREE.MeshBasicMaterial({color:0xffb04f});
+ for(const sign of [-1,1]){
+  const gear=new THREE.Group();
+  gear.position.z=sign*.42;carrier.add(gear);
+  const body=cyl(.30,.204,.16,gearMat,"y");
+  body.rotation.x=sign*Math.PI/2;gear.add(body);
+  const teeth=spiralTeeth(12,.30,.204,sign*.08,-sign*.08,.028,0);
+  teeth.rotation.y=-Math.PI/2;gear.add(teeth);
+  // One asymmetric paint mark belongs to the rotating pinion, not the cross-pin.
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.23,.045,.012),witness);
+  stripe.name=sign>0?"frontSpiderMark":"rearSpiderMark";
+  stripe.position.set(.177,0,sign*.086);gear.add(stripe);
+  spiders.push(gear);
  }
  // Pinion nose housing: keep only the forward lower half of the tube.
  // The old 270-degree sleeve extended across the ring-gear plane, obscuring
@@ -320,10 +340,14 @@ async function initDifferential3D(){
   return {side,dial,label};
  });
  stage.append(hud);
+ const spiderNote=document.createElement("span");
+ spiderNote.className="diff-spider-note";
+ spiderNote.textContent="Carrier view · watch the orange tooth mark";
+ spiderNote.hidden=true;stage.append(spiderNote);
  const status=$("diffStatus");
  const buttons=[...$("diffControls").querySelectorAll("[data-diff-mode]")];
  const ratios=[1,1];
- const speeds={straight:"Both wheels travel the same distance.",left:"The left wheel follows the shorter path.",right:"The right wheel follows the shorter path.",pause:"Rotation stopped."};
+ const speeds={straight:"Both wheels turn together. The marked spider gear stays still on its pin.",left:"The left wheel slows. The marked spider gear rolls between the two side gears.",right:"The right wheel slows. The marked spider gear spins the opposite way.",pause:"Rotation stopped."};
  function selectMode(next){
   mode=next;
   if(mode!=="pause"){
@@ -331,7 +355,7 @@ async function initDifferential3D(){
    ratios[0]=1+direction*speedSplit;
    ratios[1]=1-direction*speedSplit;
    drawPaths(direction);
-   if(direction)frameAxle(true);
+   if(direction && view==="gearset")frameView("spiders");
   }
   buttons.forEach(button=>{
    const selected=button.dataset.diffMode===mode;
@@ -349,7 +373,7 @@ async function initDifferential3D(){
   const W=stage.clientWidth,H=stage.clientHeight;
   if(!stage.isConnected||!W||!H)return;
   camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);
-  if(wide)frameAxle(true);
+  if(view!=="gearset")frameView(view);
  });
  resize.observe(stage);
  let previousTime;
@@ -375,8 +399,10 @@ async function initDifferential3D(){
     wheel.rotation.x+=step;axles[i].rotation.x+=step;
     sideGears[i].rotation.x+=step-carrierStep;
    });
-   spiders.forEach((gear,i)=>{gear.rotation.z+=carrierStep*(ratios[0]-1)*(i===0?1:-1)*20/12;});
+   const relativeLeft=carrierStep*(ratios[0]-1);
+   for(const gear of spiders)gear.rotation.z+=Math.sign(gear.position.z)*relativeLeft*20/12;
   }
+  if(view==="spiders")root.rotation.x=-ring.rotation.x;
   gauges.forEach(({dial},i)=>{dial.style.transform="rotate("+wheels[i].rotation.x+"rad)";});
   controls.update();renderer.render(scene,camera);
   requestAnimationFrame(animate);

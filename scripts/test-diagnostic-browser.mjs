@@ -827,14 +827,35 @@ try{
      for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
      return angles().map((angle,i)=>Math.abs(angle-start[i]));
     });
+    // Sample the painted pinions from the rendered Three.js scene in their carrier frame.
+    await page.evaluate(async()=>{
+     const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js");
+     const update=THREE.Scene.prototype.updateMatrixWorld;
+     THREE.Scene.prototype.updateMatrixWorld=function(force){
+      update.call(this,force);
+      const front=this.getObjectByName("frontSpiderMark"),rear=this.getObjectByName("rearSpiderMark");
+      if(front&&rear)window.spiderAngles=[front.parent.rotation.z,rear.parent.rotation.z];
+     };
+    });
+    await page.waitForFunction(()=>window.spiderAngles);
+    const spiderTravel=()=>page.evaluate(async()=>{
+     const start=window.spiderAngles;
+     for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+     return window.spiderAngles.map((angle,i)=>angle-start[i]);
+    });
+    assert.equal(await page.locator("#diff3dStage").getAttribute("data-view"),"spiders");
+    const leftSpin=await spiderTravel();
+    assert.ok(leftSpin[0]>0&&leftSpin[1]<0);
     let travel=await wheelTravel();
     assert.ok(travel[0]>0&&travel[1]>2*travel[0],"Left turn must advance the right wheel farther");
     await page.locator('[data-diff-mode="right"]').click();
+    const rightSpin=await spiderTravel();assert.ok(rightSpin[0]<0&&rightSpin[1]>0);
     travel=await wheelTravel();
     assert.ok(travel[1]>0&&travel[0]>2*travel[1],"Right turn must reverse the speed difference");
     await page.locator('[data-diff-mode="straight"]').click();
     travel=await wheelTravel();
     assert.ok(travel[0]>0&&Math.abs(travel[0]-travel[1])<.0001);
+    assert.deepEqual(await spiderTravel(),[0,0]);
     await page.locator('[data-diff-mode="pause"]').click();
     assert.deepEqual(await wheelTravel(),[0,0]);
 
