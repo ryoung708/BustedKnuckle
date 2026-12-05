@@ -914,8 +914,8 @@ try{
    await page.getByText("Drivetrain bay",{exact:true}).click();
    await bays.filter({has:page.getByRole("heading",{name:"Differential",exact:true})}).click();
    await page.waitForURL("**/learning.html?view=practice&system=differential#moduleExplorer");
-   await page.locator('body[data-academy-view="practice"][data-academy-ready="true"] #learningHeroTitle').waitFor({state:"visible"});
-   await title("#learningHeroTitle",/See how the axle turns/i);
+   await page.locator('body[data-academy-view="practice"][data-academy-ready="true"] #moduleTitle').waitFor({state:"visible"});
+   await title("#moduleTitle",/Inside an open differential/i);
    assert.ok(await page.locator("#moduleExplorer").isVisible());
    assert.equal(await page.locator(".system-nav").isVisible(),false);
    await page.goto(origin+"/virtual-workshop.html");
