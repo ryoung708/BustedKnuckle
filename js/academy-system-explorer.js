@@ -728,27 +728,9 @@ function mountBoostDiagram(section) {
  const figure = document.createElement("figure");
  figure.className = "academy-boost-diagram";
  figure.innerHTML = `
-  <svg viewBox="0 0 320 166" role="img" aria-label="Exhaust drives the turbine. Its shaft turns the compressor. Compressed air flows through the cooler to the intake manifold, where the sensor reads pressure.">
-   <defs><marker id="boostFlowArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#8edaf5"/></marker></defs>
-   <g fill="none" stroke="#8edaf5" stroke-width="2" marker-end="url(#boostFlowArrow)">
-    <path d="M8 79H37"/><path d="M82 79H137"/><path d="M187 79H228"/>
-   </g>
-   <g fill="#1d323e" stroke="#8edaf5" stroke-width="2">
-    <circle cx="60" cy="79" r="20"/><rect x="141" y="64" width="44" height="30" rx="3"/><rect x="232" y="64" width="78" height="30" rx="5"/>
-    <path d="M149 67v24m7-24v24m7-24v24m7-24v24m7-24v24"/>
-   </g>
-   <path d="M60 100v28" stroke="#dae2e6" stroke-width="4"/>
-   <circle cx="60" cy="142" r="13" fill="#33291d" stroke="#f7bb6a" stroke-width="2"/>
-   <path d="M60 62q15 1 3 17q-12 16-17 2q-2-12 14-2q15 12 13 0" fill="none" stroke="#8edaf5" stroke-width="2"/>
-   <path d="M126 142H77m6-5-7 5 7 5" fill="none" stroke="#f7bb6a" stroke-width="2"/>
-   <path d="M270 58V37" stroke="#d6e4e9" stroke-dasharray="3 3"/>
-   <g fill="#eff6f8" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">
-    <text x="57" y="51">Compressor</text><text x="162" y="51">Cooler</text><text x="271" y="84">Manifold</text>
-    <text x="262" y="28">Pressure sensor</text><text x="87" y="118">Shaft</text>
-    <text x="31" y="164">Turbine</text><text x="184" y="147" fill="#f7bb6a">Engine exhaust</text>
-   </g>
-  </svg>
-  <figcaption>Exhaust spins the turbine. A shared shaft turns the compressor, which pushes air through the cooler to the manifold.</figcaption>`;
+  <img src="./assets/academy-turbo-cutaway.svg" width="420" height="260"
+   alt="Exhaust drives the turbine wheel on the right. Its shaft turns the compressor wheel on the left, drawing in fresh air and sending it to the cooler.">
+  <figcaption>Follow the shaft from the exhaust turbine to the compressor. The compressor sends charge air through the cooler to the intake manifold, where the pressure sensor measures it.</figcaption>`;
  section.append(figure);
  const reading = document.createElement("p");
  reading.textContent = "When reported boost is low, compare it with an independent reading at the same point and load. If both are low, trace air delivery and turbo control. If only the reported value is low, trace the pressure signal.";

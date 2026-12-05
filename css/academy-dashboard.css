@@ -114,7 +114,8 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
  background: #101b23;
  border-radius: 8px;
 }
-.academy-boost-diagram svg {
+.academy-boost-diagram img {
+ height: auto;
  display: block;
  width: 100%;
  max-width: 440px;
