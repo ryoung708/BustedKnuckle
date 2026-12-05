@@ -22,6 +22,7 @@ const files=Object.freeze([
   "assets/learning-emblem.svg",
   "assets/academy-electrical.svg",
   "assets/academy-engine.svg",
+  "assets/academy-turbo-cutaway.svg",
   "assets/academy-aftertreatment.svg",
   "assets/academy-transmission.svg",
   "assets/academy-differential.svg",

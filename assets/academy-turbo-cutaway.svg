@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc">
+ <title id="title">Turbocharger cutaway</title>
+ <desc id="desc">Engine exhaust enters the turbine housing on the right and drives the turbine wheel. A shared horizontal shaft turns the compressor wheel on the left. Fresh air enters axially and compressed air leaves for the charge-air cooler.</desc>
+ <defs>
+  <linearGradient id="alloy" x2="30%" y2="100%" gradientUnits="objectBoundingBox">
+   <stop stop-color="#dcebf0"/><stop offset=".19" stop-color="#7d96a0"/><stop offset=".43" stop-color="#3a525e"/><stop offset=".74" stop-color="#708993"/><stop offset="1" stop-color="#344955"/>
+  </linearGradient>
+  <linearGradient id="iron" x2="20%" y2="100%">
+   <stop stop-color="#c79570"/><stop offset=".25" stop-color="#8a6250"/><stop offset=".59" stop-color="#503a32"/><stop offset=".82" stop-color="#896553"/><stop offset="1" stop-color="#45362e"/>
+  </linearGradient>
+  <linearGradient id="blade" x2="35%" y2="100%">
+   <stop stop-color="#effaff"/><stop offset=".32" stop-color="#8eabb8"/><stop offset=".67" stop-color="#476574"/><stop offset="1" stop-color="#b4c9d1"/>
+  </linearGradient>
+  <linearGradient id="hotBlade" x2="35%" y2="100%">
+   <stop stop-color="#f2cfaf"/><stop offset=".35" stop-color="#ba9074"/><stop offset=".65" stop-color="#6f5040"/><stop offset="1" stop-color="#ccb099"/>
+  </linearGradient>
+  <linearGradient id="steel" x2="0" y2="100%">
+   <stop stop-color="#6c7b82"/><stop offset=".27" stop-color="#e2eaed"/><stop offset=".53" stop-color="#adbbc2"/><stop offset="1" stop-color="#536169"/>
+  </linearGradient>
+  <g id="vanes" stroke-linejoin="round" stroke-width="1.1">
+   <path d="M81 137Q106 129 122 96L135 88V103Q111 128 81 137Z"/>
+   <path d="M78 138Q106 135 122 108L136 99V117Q110 136 78 138Z"/>
+   <path d="M77 140Q104 139 122 122L136 113V133Q109 142 77 140Z"/>
+   <path d="M77 141Q109 141 136 130V150Q109 150 77 141Z"/>
+   <path d="M78 143Q107 149 136 148V166Q105 157 78 143Z"/>
+   <path d="M81 145Q109 157 136 163V183Q109 169 81 145Z"/>
+   <path d="M87 149Q118 170 136 181V193Q111 171 87 149Z"/>
+  </g>
+ </defs>
+ <!-- Section through the cold-side scroll and its axial inlet. -->
+ <path d="M22 112H62Q65 68 99 58V40H127V57Q153 61 159 88V174Q153 211 118 215Q77 218 63 171H22Z" fill="url(#alloy)" stroke="#afc1c7" stroke-width="2"/>
+ <path d="M24 122H69Q76 85 104 78V42H121V79Q135 80 144 90V177Q138 200 118 200Q86 199 70 160H24Z" fill="#152e3c" stroke="#7aa4b8" stroke-width="2"/>
+ <path d="M19 109H28V174H19Z" fill="url(#alloy)" stroke="#bacbd1"/>
+ <!-- Bearing housing bridges the two gas housings. -->
+ <path d="M151 95L171 104H191L198 96H222L229 104H248L269 95V184L245 178H230L224 187H195L188 178H170L151 185Z" fill="url(#alloy)" stroke="#90a3ac" stroke-width="2"/>
+ <path d="M157 120Q209 107 263 120V161Q206 175 157 160Z" fill="#182832" stroke="#738a94"/>
+ <path d="M174 124H187V157H174ZM233 124H246V157H233Z" fill="#a58a58" stroke="#cbb786"/>
+ <!-- Section through the turbine scroll and axial exhaust outlet. -->
+ <path d="M263 92Q269 64 294 58V40H322V59Q356 68 361 111H397V173H359Q348 215 305 215Q272 212 263 183Z" fill="url(#iron)" stroke="#bea08e" stroke-width="2"/>
+ <path d="M277 93Q283 82 300 78V42H316V79Q343 88 352 122H396V160H350Q338 198 309 200Q287 198 277 179Z" fill="#392922" stroke="#9b7561" stroke-width="2"/>
+ <path d="M392 108H401V175H392Z" fill="url(#iron)" stroke="#ccb19d"/>
+ <g fill="url(#steel)" stroke="#485962">
+  <path d="M149 86h8v107h-8zM262 86h8v107h-8z"/>
+  <path d="M146 89h14v6h-14zM146 183h14v6h-14zM259 89h14v6h-14zM259 183h14v6h-14z"/>
+ </g>
+ <!-- The wheel backs face each other on one continuous shaft. -->
+ <path d="M80 135H340V146H80Z" fill="url(#steel)" stroke="#889ba4"/>
+ <use href="#vanes" fill="url(#blade)" stroke="#486371"/>
+ <g fill="url(#hotBlade)" stroke="#725343" stroke-width="1.2" stroke-linejoin="round">
+  <path d="M279 89Q305 102 327 121L336 129Q306 115 279 112Z"/>
+  <path d="M279 104Q313 114 337 130L341 135Q307 124 279 126Z"/>
+  <path d="M279 121Q306 121 340 135L342 140Q306 134 279 144Z"/>
+  <path d="M279 139Q310 131 342 140L341 146Q306 145 279 162Z"/>
+  <path d="M279 157Q310 141 340 146L336 152Q309 155 279 179Z"/>
+  <path d="M279 176Q312 151 337 151L329 159Q303 173 279 193Z"/>
+ </g>
+ <path d="M76 136L83 133L88 136V146L83 149L76 146Z" fill="url(#steel)" stroke="#a8bcc4"/>
+ <g fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9 141H60m-7-5 7 5-7 5M112 68V36m-5 7 5-7 5 7" stroke="#7cd8fd"/>
+  <path d="M308 37V68m-5-7 5 7 5-7M356 141H411m-7-5 7 5-7 5" stroke="#ffb575"/>
+ </g>
+ <g font-family="DejaVu Sans,sans-serif" font-size="17" text-anchor="middle">
+  <text x="105" y="23" fill="#9de1ff">To cooler</text><text x="306" y="23" fill="#ffc393">Engine exhaust</text>
+  <text x="208" y="85" fill="#d3dfe5">Shaft</text>
+  <path d="M209 91V134" stroke="#d3dfe5" fill="none" stroke-dasharray="3 3"/>
+  <path d="M132 177L150 207V224M283 177L266 207V224" stroke="#c2cdd1" fill="none"/>
+  <text x="111" y="247" fill="#bdeaff">Compressor wheel</text><text x="314" y="247" fill="#ffccaa">Turbine wheel</text>
+ </g>
+</svg>

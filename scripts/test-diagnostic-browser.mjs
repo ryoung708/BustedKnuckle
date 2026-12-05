@@ -1068,7 +1068,10 @@ try{
    await page.goto(origin+"/learning.html?system=engine&unit=boost");
    const boostIntro = page.locator('[data-intro-unit="boost"]');
    await title('[data-intro-unit="boost"] h3', /Where does boost come from/);
-   assert.ok(await boostIntro.getByRole("img", {name:/Exhaust drives the turbine/}).isVisible());
+   const turboCutaway = boostIntro.getByRole("img", {name:/Exhaust drives the turbine/});
+   await turboCutaway.evaluate(img => img.decode());
+   assert.ok(await turboCutaway.isVisible());
+   assert.ok(await turboCutaway.evaluate(img => img.clientWidth <= img.parentElement.clientWidth));
    assert.equal(await boostIntro.locator("dl").count(), 0);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    assert.deepEqual(await page.locator("#dieselEvidenceCase option").allTextContents(), ["Truck A", "Truck B", "Truck C"]);
