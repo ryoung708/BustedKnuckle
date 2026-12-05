@@ -127,3 +127,20 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
  font-size: 0.94rem;
  line-height: 1.45;
 }
+
+body[data-academy-view].academy-axle-overview .hero { display:none!important; }
+
+.academy-axle-overview #moduleExplorer .module-heading .eyebrow,
+.academy-axle-overview #moduleExplorer .module-heading details,
+.academy-axle-overview #academySystemGuide,
+.academy-axle-overview #diagramCaption { display: none; }
+.academy-axle-overview #moduleExplorer .module-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.academy-axle-overview .module-heading p { margin: 6px 0; line-height: 1.4; }
+.academy-axle-overview #diff3dStage { min-height: 260px; height: clamp(260px, 41vh, 500px); }
+.academy-axle-overview #moduleExplorer > .ik-expand-trigger { margin: 4px 0; }
+.academy-axle-overview .module-grid > details > summary { padding: 10px 0; }
+
+.axle-flow-fallback { display: none; }
+#diff3dStage[data-ready="failed"] + .axle-flow-fallback { display: block; }
+.academy-axle-overview #diff3dStage[data-ready="failed"] { height: auto; min-height: 0; padding: 12px; }
+#diff3dStage[data-ready="failed"] ~ #diffControls { display: none; }

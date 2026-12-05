@@ -17,11 +17,21 @@ async function initDifferential3D(){
  if(!stage.isConnected)return;
  try{
  stage.dataset.ready="1";
- const w=Math.max(stage.clientWidth,320),h=Math.max(stage.clientHeight,420);
+ const w=Math.max(stage.clientWidth,320),h=Math.max(stage.clientHeight,260);
  scene=new THREE.Scene();scene.background=new THREE.Color(0x101c26);
- camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(-8.8,6.2,10.5);
+ camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(-4.8,5.0,-7.0);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.innerHTML="";stage.appendChild(renderer.domElement);
- controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=7;controls.maxDistance=23;
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=4;controls.maxDistance=32;
+ const viewButton=$("diffCamera");
+ let wide=false;
+ viewButton.addEventListener("click",()=>{
+  wide=!wide;
+  controls.target.set(0,0,0);
+  camera.position.set(-4.8,5,-7);
+  if(wide)camera.position.setLength(Math.max(16,21/camera.aspect));
+  controls.update();
+  viewButton.textContent=wide?"Inspect gearset":"View whole axle";
+ });
  scene.add(new THREE.HemisphereLight(0xdceeff,0x26313b,2.1));
  const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(5,10,8);key.castShadow=true;scene.add(key);
  const rim=new THREE.DirectionalLight(0x6eb7dc,2.2);rim.position.set(-7,3,-6);scene.add(rim);
@@ -100,6 +110,12 @@ async function initDifferential3D(){
  rearHousing.castShadow=true;
  rearHousing.receiveShadow=true;
  root.add(rearHousing);
+ for(let i=0;i<16;i++){
+  const angle=i*Math.PI/8;
+  const fastener=cyl(.072,.072,.12,steel,"x",6);
+  fastener.position.set(.64,1.98*Math.cos(angle),1.98*Math.sin(angle));
+  root.add(fastener);
+ }
  // Ring gear stands in the YZ plane, rotating around the axle's X axis. Teeth are solid blocks around its rim.
  ring=new THREE.Group();ring.position.x=.40;root.add(ring);
  // Bevel-style ring gear: the body is a tapered annular casting rather than a flat torus.
@@ -114,20 +130,77 @@ async function initDifferential3D(){
  const bevelBody=new THREE.Mesh(new THREE.LatheGeometry(bevelProfile,96),gearMat);
  bevelBody.rotation.z=Math.PI/2;
  ring.add(bevelBody);
- // Individual tapered teeth follow the conical face. Each tooth narrows toward
- // the small/back side and leans with the ring circumference.
- for(let i=0;i<64;i++){
-  const a=i*Math.PI*2/64;
-  const toothGeo=new THREE.CylinderGeometry(.105,.16,.34,4,1,false);
-  const tooth=new THREE.Mesh(toothGeo,gearMat);
-  tooth.rotation.set(-a,0,Math.PI/2);
-  tooth.position.set(0,Math.cos(a)*1.57,Math.sin(a)*1.57);
-  tooth.castShadow=true;tooth.receiveShadow=true;ring.add(tooth);
+ // Approximate spiral bevel flanks with a curved, tapered tooth band.
+ // Coordinates run along the local X axis of each gear.
+ function spiralTeeth(count,outer,inner,start,end,height,twist){
+  const vertices=[],indices=[];
+  for(let tooth=0;tooth<count;tooth++){
+   const base=vertices.length/3;
+   for(let step=0;step<=6;step++){
+    const t=step/6, radius=outer+(inner-outer)*t;
+    const center=tooth*2*Math.PI/count+twist*(t*.65+t*t*.35);
+    for(const [width,lift] of [[-.40,0],[-.20,1],[.20,1],[.40,0]]){
+     const a=center+width*2*Math.PI/count,r=radius+lift*height;
+     vertices.push(start+(end-start)*t,r*Math.cos(a),r*Math.sin(a));
+    }
+    if(step===6)continue;
+    for(let face=0;face<3;face++){
+     const j=base+4*step+face;
+     indices.push(j,j+4,j+1,j+1,j+4,j+5);
+    }
+   }
+   indices.push(base,base+1,base+2,base,base+2,base+3);
+   const tip=base+24;
+   indices.push(tip,tip+2,tip+1,tip,tip+3,tip+2);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const flank=mat(0xb9c2c5,.56,.30);
+  flank.side=THREE.DoubleSide;
+  const band=new THREE.Mesh(geometry,flank);
+  band.castShadow=true;band.receiveShadow=true;
+  return band;
  }
+ ring.add(spiralTeeth(60,1.62,1.48,.18,-.18,.105,.11));
  // Carrier and cross-pin rotate with ring gear; side gears are aligned to each axle shaft.
  carrier=new THREE.Group();carrier.position.x=-.40;ring.add(carrier);
- const basket=new THREE.Mesh(new THREE.CylinderGeometry(.91,.91,.9,48,1,true),steel);basket.rotation.z=Math.PI/2;carrier.add(basket);
- for(const sign of [-1,1]){const sideGear=new THREE.Group();sideGear.position.x=sign*.48;carrier.add(sideGear);const side=cyl(.46,.46,.22,gearMat);sideGear.add(side);for(let n=0;n<20;n++){const a=n*Math.PI*2/20;const t=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.10),gold);t.position.set(0,Math.cos(a)*.45,Math.sin(a)*.45);t.rotation.x=-a;sideGear.add(t);}sideGears.push(sideGear);}
+ // Open windows in the carrier reveal the cross-pin and differential gears.
+ for(const angle of [0,Math.PI]){
+  const bridge=new THREE.Mesh(new THREE.CylinderGeometry(.83,.83,1.18,24,1,true,angle,.86),steel);
+  bridge.rotation.z=Math.PI/2;carrier.add(bridge);
+ }
+ function annulus(parent,x,inside,outside,width,material){
+  const profile=[[inside,-width/2],[outside,-width/2],[outside,width/2],[inside,width/2],[inside,-width/2]];
+  const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),60),material);
+  mesh.rotation.z=-Math.PI/2;mesh.position.x=x;parent.add(mesh);
+ }
+ annulus(carrier,.49,.59,1.35,.13,steel);
+ annulus(carrier,-.60,.32,.86,.12,steel);
+ for(const sign of [-1,1]){
+  const x=sign*.83;
+  annulus(carrier,x,.22,.36,.32,gearMat);
+  for(let i=0;i<18;i++){
+   const a=i*Math.PI/9;
+   const roller=cyl(.049,.058,.24,steel,"x",10);
+   roller.position.set(x,.375*Math.cos(a),.375*Math.sin(a));
+   carrier.add(roller);
+  }
+  annulus(carrier,x-.13,.32,.42,.035,steel);
+  annulus(carrier,x+.13,.32,.42,.035,steel);
+ }
+ for(let i=0;i<12;i++){
+  const a=2*Math.PI*i/12,bolt=cyl(.067,.067,.10,dark,"x",6);
+  bolt.position.set(.38,1.13*Math.cos(a),1.13*Math.sin(a));carrier.add(bolt);
+ }
+ for(const sign of [-1,1]){
+  const sideGear=new THREE.Group();sideGear.position.x=sign*.47;carrier.add(sideGear);
+  const bevel=cyl(.34,.48,.24,steel);
+  bevel.rotation.z=sign*Math.PI/2;
+  sideGear.add(bevel);
+  sideGear.add(spiralTeeth(20,.48,.34,sign*.12,-sign*.12,.052,0));
+  sideGears.push(sideGear);
+ }
  const cross=cyl(.10,.10,1.2,gold,"z");carrier.add(cross);
  // Spider pinions on the cross-pin. Each gear, including its visible teeth, is
  // one rotating assembly so rotation is obvious in the cutaway view.
@@ -135,12 +208,8 @@ async function initDifferential3D(){
   const spiderGear=new THREE.Group();spiderGear.position.set(0,0,z);carrier.add(spiderGear);
   const spiderBody=new THREE.Mesh(new THREE.CylinderGeometry(.22,.17,.24,32),gearMat);spiderBody.rotation.x=Math.PI/2;spiderGear.add(spiderBody);
   const spiderCap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.27,20),gold);spiderCap.rotation.x=Math.PI/2;spiderGear.add(spiderCap);
-  for(let n=0;n<12;n++){
-   const a=n*Math.PI*2/12;
-   const tooth=new THREE.Mesh(new THREE.BoxGeometry(.105,.115,.16),gold);
-   tooth.position.set(Math.cos(a)*.215,Math.sin(a)*.215,0);
-   tooth.rotation.z=a+Math.PI/2;tooth.castShadow=true;spiderGear.add(tooth);
-  }
+  const teeth=spiralTeeth(12,.22,.17,.12,-.12,.045,0);
+  teeth.rotation.y=-Math.PI/2;spiderGear.add(teeth);
   spiders.push(spiderGear);
  }
  // Pinion nose housing: keep only the forward lower half of the tube.
@@ -149,7 +218,7 @@ async function initDifferential3D(){
  // 180-degree cutaway ends ahead of the mesh, leaving the pinion teeth exposed.
  // CylinderGeometry's local Y axis is rotated onto world Z; this angular span
  // retains the lower half (world -Y) and removes the top for inspection.
- const noseCutStart=Math.PI*1.5,noseCutArc=Math.PI;
+ const noseCutStart=Math.PI*.1,noseCutArc=Math.PI*.85;
  const noseLength=1.0,noseCenterZ=-1.65;
  // Relocate the remaining pinion-nose shell to the far (negative-X) side
  // of the ring gear. The pinion/driveshaft stays on its true axis at X=0;
@@ -161,7 +230,7 @@ async function initDifferential3D(){
  // anchors the elongated nose ahead of the ring-gear mesh. Its open bore
  // clears the pinion shaft and bevel gear.
  const pinionBoss=new THREE.Mesh(
-  new THREE.CylinderGeometry(1.08,.84,.92,64,1,true),
+  new THREE.CylinderGeometry(1.08,.84,.92,64,1,true,noseCutStart,noseCutArc),
   dark
  );
  pinionBoss.rotation.x=Math.PI/2;
@@ -197,19 +266,17 @@ async function initDifferential3D(){
  pinion=new THREE.Group();pinion.rotation.x=Math.PI/2;pinionDrive.add(pinion);
  // Frustum replaces the reversed cone: wide at local -Y (input side), narrow
  // at local +Y (ring-gear mesh side). Do not flip this mesh 180 degrees.
- const cone=new THREE.Mesh(new THREE.CylinderGeometry(.12,.52,.9,48,1,false),gold);
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(.12,.52,.9,48,1,false),steel);
  cone.position.y=.12;pinion.add(cone);
  const pTip=new THREE.Mesh(new THREE.CylinderGeometry(.12,.28,.35,32),gearMat);pTip.position.y=.55;pinion.add(pTip);
- for(let n=0;n<12;n++){
-  const a=n*Math.PI*2/12;
-  const tooth=new THREE.Mesh(new THREE.BoxGeometry(.14,.45,.13),gearMat);
-  tooth.position.set(Math.cos(a)*.40,.12,Math.sin(a)*.40);
-  tooth.rotation.y=-a;pinion.add(tooth);
- }
+ const pinionTeeth=spiralTeeth(12,.52,.12,-.33,.57,.075,-.38);
+ pinionTeeth.rotation.z=Math.PI/2;pinion.add(pinionTeeth);
+ // Offset the complete input assembly below the axle centerline.
+ for(const part of [nose,pinionBoss,noseFrontRim,driveshaftSpin,pinionDrive])part.position.y-=.25;
  // Ground plane and labels.
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,22),mat(0x101a22,.1,.9));floor.rotation.x=-Math.PI/2;floor.position.y=-3.7;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(18,36,0x38505d,0x243641);grid.position.y=-3.68;scene.add(grid);
- const resize=new ResizeObserver(()=>{if(!stage.isConnected)return;const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});resize.observe(stage); const animate=()=>{if(!stage.isConnected){resize.disconnect();controls.dispose();const geometries=new Set(),materials=new Set();scene.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)for(const m of [].concat(obj.material))materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();return;}if(document.hidden||!stage.getClientRects().length){requestAnimationFrame(animate);return;}frame++;if(mode!=="pause"){driveshaftSpin.rotation.z+=.035;pinionDrive.rotation.z+=.035;const carrierStep=-.007;ring.rotation.x+=carrierStep;const leftRatio=mode==="left"?.55:mode==="right"?1.45:1;const rightRatio=mode==="left"?1.45:mode==="right"?.55:1;const ratios=[leftRatio,rightRatio];/* World axle speed averages to carrier speed. Side gears are children of the carrier, so apply only their relative rotation. Spider spin is illustrative, not a tooth-contact simulation. */axles.forEach((o,i)=>{o.rotation.x+=carrierStep*ratios[i];});wheels.forEach((o,i)=>{o.rotation.x+=carrierStep*ratios[i];});sideGears.forEach((o,i)=>{o.rotation.x+=carrierStep*(ratios[i]-1);});spiders.forEach((o,i)=>{o.rotation.z+=carrierStep*(leftRatio-1)*(i===0?1:-1)*20/12;});}controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate(); const status=$("diffStatus");if(status)status.textContent="Power path: driveshaft → hypoid pinion → ring gear → carrier → side gears → axle shafts → wheels.";
+ const resize=new ResizeObserver(()=>{if(!stage.isConnected)return;const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});resize.observe(stage); const animate=()=>{if(!stage.isConnected){resize.disconnect();controls.dispose();const geometries=new Set(),materials=new Set();scene.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)for(const m of [].concat(obj.material))materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();return;}if(document.hidden||!stage.getClientRects().length){requestAnimationFrame(animate);return;}frame++;if(mode!=="pause"){driveshaftSpin.rotation.z+=.035;pinionDrive.rotation.z+=.035;const carrierStep=-.007;ring.rotation.x+=carrierStep;const leftRatio=mode==="left"?.55:mode==="right"?1.45:1;const rightRatio=mode==="left"?1.45:mode==="right"?.55:1;const ratios=[leftRatio,rightRatio];/* World axle speed averages to carrier speed. Side gears are children of the carrier, so apply only their relative rotation. Spider spin is illustrative, not a tooth-contact simulation. */axles.forEach((o,i)=>{o.rotation.x+=carrierStep*ratios[i];});wheels.forEach((o,i)=>{o.rotation.x+=carrierStep*ratios[i];});sideGears.forEach((o,i)=>{o.rotation.x+=carrierStep*(ratios[i]-1);});spiders.forEach((o,i)=>{o.rotation.z+=carrierStep*(leftRatio-1)*(i===0?1:-1)*20/12;});}controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate(); const status=$("diffStatus");if(status)status.textContent="Straight travel: the carrier carries both side gears around together. Drag to orbit, or choose a turn.";
  const controlsRoot=$("diffControls");controlsRoot?.querySelectorAll("[data-diff-mode]").forEach(btn=>btn.addEventListener("click",()=>{mode=btn.dataset.diffMode;controlsRoot.querySelectorAll("[data-diff-mode]").forEach(x=>x.classList.toggle("active",x===btn));if(status)status.textContent=mode==="left"?"LEFT TURN: left wheel is the inside wheel and turns slower; right/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="right"?"RIGHT TURN: right wheel is the inside wheel and turns slower; left/outside wheel, axle shaft and side gear turn faster. Spider pinions rotate on the cross-pin to allow the difference.":mode==="pause"?"PAUSED: all drivetrain rotation is stopped.":"STRAIGHT LINE: both axle shafts, side gears and wheels turn at the same speed; spider pinions travel with the carrier without spinning on the cross-pin."; }));
  }catch(error){controls?.dispose();renderer?.dispose();if(stage.isConnected){stage.dataset.ready="failed";stage.textContent="3D model unavailable on this device. Select another track and return to retry.";const status=$("diffStatus");if(status)status.textContent="3D rendering could not start.";}}
 }
