@@ -1144,7 +1144,11 @@ try{
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Spider & side gears/);
    await page.goto(origin+"/learning.html?system=differential&unit=vibration");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#drivelineEvidenceCase").selectOption("road");await page.locator("#drivelineEvidenceAnswers button").nth(1).click();await title("#drivelineEvidenceResult",/road-speed-related pattern/);
-   await page.goto(origin+"/learning.html?system=differential&unit=gear-noise");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#drivelineEvidenceCase").selectOption("bearing");await page.locator("#drivelineEvidenceAnswers button").nth(2).click();await title("#drivelineEvidenceResult",/different properties/);
+   await page.goto(origin+"/learning.html?system=differential&unit=gear-noise");const rock=page.getByRole("slider",{name:"Rock the ring gear"});
+   await rock.focus();await rock.press("End");
+   assert.equal(await rock.getAttribute("aria-valuetext"),"Opposite flank touching");
+   await rock.press("Home");assert.equal(await rock.getAttribute("aria-valuetext"),"First flank touching");
+   await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#drivelineEvidenceCase").selectOption("bearing");await page.locator("#drivelineEvidenceAnswers button").nth(2).click();await title("#drivelineEvidenceResult",/different properties/);
    await page.goto(origin+"/learning.html?system=differential&unit=lubrication");await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    await page.locator("#drivelineEvidenceCase").selectOption("leak");await page.locator("#drivelineEvidenceAnswers button").first().click();await title("#drivelineEvidenceResult",/Locate the leak/);
    await title("#drivelineInstruction > div > h2",/Lubrication/);
@@ -1171,6 +1175,8 @@ try{
    assert.match(await page.locator("#academyProgressText").textContent(),/^1 of 19/);
    await page.locator('#lessonPanel [data-a="0"]').click();
    assert.match(await page.locator("#academyProgressText").textContent(),/^1 of 19/);
+   await page.goto(origin+"/learning.html");
+   assert.equal(await page.locator("#academyHomeResume").getAttribute("href"),"./learning.html?lesson=ohms-law");
    await page.goto(origin+"/learning.html?lesson=drop");
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyProgressText",/^1 of 19/);
