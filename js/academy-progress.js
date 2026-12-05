@@ -1,7 +1,7 @@
 /* Academy practice progress is local, not certification or repair evidence. */
 (function(root){
  const key="ironknuckle.academy.quickchecks.v1";
- const electricalIds=Object.freeze(["basic","ohms-law","electrical-power","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);
+ const electricalIds=Object.freeze(["basic","ohms-law","electrical-power","parallel","voltage","protection","relay","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);
  function quickState(storage){try{const data=JSON.parse(storage.getItem(key)||"{}");return data&&typeof data==="object"&&!Array.isArray(data)?data:{}}catch{return {}}}
  function createProgress(storage,lessonIds){
   const allowed=new Set(lessonIds);let answered=new Set(),last=null;
