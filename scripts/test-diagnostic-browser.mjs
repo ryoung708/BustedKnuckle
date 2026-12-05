@@ -804,21 +804,14 @@ try{
     await page.route("https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js",route=>route.fulfill({contentType:"text/javascript",path:resolve(repositoryRoot,"node_modules/three/examples/jsm/controls/OrbitControls.js")}));
    }
    await page.goto(origin+"/learning.html?system=differential");
-   await title("#moduleTitle",/How differential torque reaches the wheels/);
-   assert.equal(await page.locator("#drivelineInstruction").count(),1);
-   assert.equal(await page.locator("#dieselInstruction").count(),0);
-   assert.equal(await page.locator("#drivelineInstruction > label > select option").count(),5);
-   assert.equal(await page.locator("#drivelineConcept").count(),0);
-   await page.locator("#drivelineInstruction select").selectOption("1");
-   await title("#drivelineInstruction",/carrier speed is the average/);
-   if(await page.locator("#drivelineInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#drivelineInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#drivelineInstruction .academy-unit-resources summary").click();}
-   await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
-   await title("#componentPanel h3",/Spider & side gears/);
-   assert.equal(await page.locator('#drivelineInstruction a[href="./learning.html?view=practice&system=differential#moduleExplorer"]').count(),1);
-   assert.equal(await page.locator("#diff3dStage").count(),0);
-   assert.equal(academy3dRequests.length,0);
-   await page.goto(origin+"/learning.html?view=practice&system=differential");
+   await title("#moduleTitle",/Inside an open differential/);
    assert.equal(await page.locator("#drivelineInstruction").count(),0);
+   assert.ok(await page.locator("#diff3dStage").isVisible());
+   assert.equal(await page.locator("#componentList").isVisible(),false);
+   await page.getByText("Explore axle components",{exact:true}).click();
+   await page.locator('#componentList [data-part="spider"]').click();
+   await title("#componentPanel h3",/Spider & side gears/);
+   assert.ok(await page.getByRole("link",{name:/Open drivetrain lessons/}).isVisible());
    await page.waitForFunction(()=>["1","failed"].includes(document.getElementById("diff3dStage")?.dataset.ready));
    assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
    if(name==="desktop"){
@@ -1188,6 +1181,8 @@ try{
    await screen("academy-progress",".ik-academy-progress");
    await page.locator("#academyResume").click();
    await title("#lessonPanel h2",/Voltage drop/i);
+   // Isolate the unfinished-bookmark cases from earlier successful lesson assessments.
+   await page.evaluate(()=>localStorage.clear());
    // Global resume stores valid lesson visits, not reference visits or achievement.
    for(const [url,course,total] of [["/learning.html?system=engine&unit=airflow","Diesel Engines & Fuel",7],["/learning.html?system=transmission&unit=gear-ratios","Transmissions",6],["/learning.html?system=differential&unit=differential-action","Drivetrain",5],["/aftertreatment-trainer.html?lesson=sensor","Aftertreatment",3],["/academy-j1939.html?lesson=j1939-isolation","Vehicle Networks",3]]){
     await page.goto(origin+url);await page.goto(origin+"/learning.html");await title("#academyHomeCourseName",new RegExp("^"+course+"$"));assert.equal(await page.locator("#academyHomeCourseBar").getAttribute("max"),String(total));assert.equal(await page.locator("#academyHomeResume").getAttribute("href"),"."+url);
