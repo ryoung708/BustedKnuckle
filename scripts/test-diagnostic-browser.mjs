@@ -820,6 +820,24 @@ try{
     await page.getByRole("button",{name:"Inspect gearset"}).click();
     await page.locator('[data-diff-mode="left"]').click();
     await title("#diffStatus",/LEFT TURN/);
+    // The indicators follow actual wheel rotations. Check relative motion across rendered frames.
+    const wheelTravel=()=>page.locator(".diff-wheel-readouts i").evaluateAll(async dials=>{
+     const angles=()=>dials.map(dial=>Number(dial.style.transform.slice(7,-4)));
+     const start=angles();
+     for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+     return angles().map((angle,i)=>Math.abs(angle-start[i]));
+    });
+    let travel=await wheelTravel();
+    assert.ok(travel[0]>0&&travel[1]>2*travel[0],"Left turn must advance the right wheel farther");
+    await page.locator('[data-diff-mode="right"]').click();
+    travel=await wheelTravel();
+    assert.ok(travel[1]>0&&travel[0]>2*travel[1],"Right turn must reverse the speed difference");
+    await page.locator('[data-diff-mode="straight"]').click();
+    travel=await wheelTravel();
+    assert.ok(travel[0]>0&&Math.abs(travel[0]-travel[1])<.0001);
+    await page.locator('[data-diff-mode="pause"]').click();
+    assert.deepEqual(await wheelTravel(),[0,0]);
+
     await page.goto(origin+"/learning.html?system=engine");
     assert.equal(await page.locator("#diff3dStage").count(),0);
     await page.goto(origin+"/learning.html?view=practice&system=differential");
