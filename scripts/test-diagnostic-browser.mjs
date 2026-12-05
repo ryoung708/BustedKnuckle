@@ -1130,6 +1130,7 @@ try{
    await page.reload();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 19/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();
+   await title("#electricalApplicationCheck legend",/return wire was disconnected/);assert.equal(await page.locator("#electricalApplicationCheck legend").innerText().then(s=>/Ω|calculate/.test(s)),false);
    await page.locator('#lessonPanel [data-a="1"]').click();
    assert.match(await page.locator("#academyProgressText").textContent(),/^0 of 19/);
    await page.locator('#lessonPanel [data-a="0"]').click();
@@ -1218,7 +1219,7 @@ try{
    await title("#lessonObjective",/Current is the flow of charge/);assert.equal(await page.locator(".academy-visual-concepts>div").count(),5);assert.deepEqual(await page.locator("#lessonObjective dt").allTextContents(),["01 · Power source","02 · Conductors (wires)","03 · Switch (control)","04 · Load","05 · Ground return"]);assert.equal(await page.locator("#learningLessonDiagram [data-basic-part]").count(),5);await svgTitle("[data-basic-part=conductors]",/Conductors/);await title("#lessonObjective",/bonded chassis path/);await screen("academy-basic-learn","#lessonPanel");
    assert.equal(await page.locator("#lessonPractice").isVisible(),false);assert.equal(await page.locator("#lessonEvidence").isVisible(),false);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);
    assert.equal(await page.locator("#lessonPanel .ik-learning-details").count(),0);assert.equal(await page.locator("#academyLessonGuide").count(),0);
-   await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/12 ÷ 6 = 2 A/);
+   await page.locator("#basicLessonContinue").click();await title("#lessonPractice",/First predict the current/);await title("#lessonEvidence",/model shows 2 A/);await title("#lessonEvidence",/next lesson on Ohm.s law/);
    assert.equal(await page.locator("#lessonObjective").isVisible(),false);assert.ok(await page.locator("#lessonPanel .tip").isVisible());
    const lessonExpand=page.locator('[data-ik-expand="learningLessonDiagram"]');
    await lessonExpand.click();
@@ -1229,7 +1230,7 @@ try{
    await page.goto(origin+"/learning.html?lesson=ohms-law");
    await title("#lessonObjective",/What is Ohm.s law/);await title("#lessonObjective",/R = V ÷ I/);await page.locator("#basicLessonContinue").click();
    await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});
-   await svgTitle("#ohmsVisualResistance",/^6 Ω$/);await svgTitle("#ohmsVisualCurrent",/^2\.00 A$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"hidden");await page.goto(origin+"/learning.html?lesson=electrical-power");await title("#lessonObjective",/P = I² × R/);await page.locator("#basicLessonContinue").click();await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});await svgTitle("#ohmsVisualPower",/^24\.00 W$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"visible");
+   await svgTitle("#ohmsVisualResistance",/^6 Ω$/);await svgTitle("#ohmsVisualCurrent",/^2\.00 A$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"hidden");await page.goto(origin+"/learning.html?lesson=electrical-power");await title("#lessonObjective",/P = I² × R/);await title("#lessonObjective",/Total resistance is 6 Ω; current = 12 ÷ 6 = 2 A/);await title("#lessonObjective",/connection dissipates 2² × 2 = 8 W/);await page.locator("#basicLessonContinue").click();await page.locator("#lessonOhmsResistance").evaluate(el=>{el.value="6";el.dispatchEvent(new Event("input",{bubbles:true}))});await svgTitle("#ohmsVisualPower",/^24\.00 W$/);assert.equal(await page.locator("#ohmsVisualPower").getAttribute("visibility"),"visible");
    await page.goto(origin+"/learning.html?lesson=isolate");await page.locator("#basicLessonContinue").click();
    await page.locator("#shortIsolation").selectOption("b");await svgTitle("#shortIsolationState",/B isolated/);
    await page.locator("#shortIsolation").selectOption("a");await svgTitle("#shortIsolationState",/unintended path remains/);
