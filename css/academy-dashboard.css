@@ -128,7 +128,8 @@ body[data-academy-view="home"] .academy-hub{--academy-orange:#ffad34;--academy-s
  line-height: 1.45;
 }
 
-body.academy-axle-overview .hero,
+body[data-academy-view].academy-axle-overview .hero { display:none!important; }
+
 .academy-axle-overview #moduleExplorer .module-heading .eyebrow,
 .academy-axle-overview #moduleExplorer .module-heading details,
 .academy-axle-overview #academySystemGuide,

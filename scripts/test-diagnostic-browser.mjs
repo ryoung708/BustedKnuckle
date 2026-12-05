@@ -816,6 +816,8 @@ try{
    assert.ok(academy3dRequests.length>=2,"Differential did not request its dependencies");
    if(name==="desktop"){
     await page.locator("#diff3dStage canvas").waitFor({state:"visible"});
+    await page.getByRole("button",{name:"View whole axle"}).click();
+    await page.getByRole("button",{name:"Inspect gearset"}).click();
     await page.locator('[data-diff-mode="left"]').click();
     await title("#diffStatus",/LEFT TURN/);
     await page.goto(origin+"/learning.html?system=engine");
