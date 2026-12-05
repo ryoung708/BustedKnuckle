@@ -205,6 +205,10 @@ body[data-academy-view="paths"] .academy-inner-back{display:inline-flex!importan
 .academy-path-activity small{font-size:12px;margin-top:3px}
 .academy-path-index{display:grid;place-items:center;height:36px;background:#1b3025;border:1px solid #405e4e;border-radius:8px;color:#91d8b1;font-weight:800}
 .academy-path-activity>span:last-child{font-size:22px;color:#91d8b1}
+/* Curriculum lesson rows: the final column is a status label, not the decorative arrow used by other activity links. */
+.academy-path-lesson{grid-template-columns:38px minmax(0,1fr) minmax(88px,auto);gap:10px;}
+.academy-path-lesson>span:last-child.academy-path-lesson-state{min-width:0;max-width:112px;font-size:11px;line-height:1.35;font-weight:650;color:#b8d2dc;text-align:right;white-space:normal;overflow-wrap:normal;word-break:normal;}
+@media(max-width:480px){.academy-path-lesson{grid-template-columns:36px minmax(0,1fr) minmax(76px,88px);gap:8px;padding:10px;}.academy-path-lesson>span:last-child.academy-path-lesson-state{font-size:10px;line-height:1.3;}}
 :is(.academy-path-view,.academy-curriculum-mode) :is(a,select):focus-visible{outline:3px solid #91d8b1;outline-offset:2px}
 .academy-path-note{font-size:11px}
 
