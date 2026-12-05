@@ -1065,7 +1065,17 @@ try{
    await title("#componentPanel h3",/Camshaft/);
    await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
    await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
-   await page.goto(origin+"/learning.html?system=engine&unit=boost");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("signal");await page.locator("#dieselEvidenceAnswers button").nth(2).click();await title("#dieselEvidenceResult",/measurement|pressure signal disagreement/i);
+   await page.goto(origin+"/learning.html?system=engine&unit=boost");
+   const boostIntro = page.locator('[data-intro-unit="boost"]');
+   await title('[data-intro-unit="boost"] h3', /three trucks report the same low boost/);
+   assert.equal(await boostIntro.locator("dt").first().isVisible(), false);
+   await boostIntro.getByText("Component guide", {exact:true}).click();
+   assert.ok(await boostIntro.locator("dt").first().isVisible());
+   await page.getByRole("button",{name:"2. Practice",exact:true}).click();
+   assert.deepEqual(await page.locator("#dieselEvidenceCase option").allTextContents(), ["Truck A", "Truck B", "Truck C"]);
+   await page.locator("#dieselEvidenceAnswers button").nth(1).click();
+   await title("#dieselEvidenceResult", /Review the evidence.*independent gauge/);
+   await page.locator("#dieselEvidenceCase").selectOption("signal");await page.locator("#dieselEvidenceAnswers button").nth(2).click();await title("#dieselEvidenceResult",/measurement|pressure signal disagreement/i);
    await page.goto(origin+"/learning.html?system=engine&unit=cooling-lubrication");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("oil");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/Loss of oil pressure/);
    await page.goto(origin+"/learning.html?system=engine&unit=no-start");await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    await page.locator("#dieselEvidenceCase").selectOption("no-crank");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/not supported/);await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/No-crank and crank\/no-start/);
