@@ -825,7 +825,7 @@ try{
      const angles=()=>dials.map(dial=>Number(dial.style.transform.slice(7,-4)));
      const start=angles();
      for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
-     return angles().map((angle,i)=>Math.abs(angle-start[i]));
+     return angles().map((angle,i)=>Math.abs(((angle-start[i]+180)%360+360)%360-180));
     });
     // Sample the painted pinions from the rendered Three.js scene in their carrier frame.
     await page.evaluate(async()=>{
@@ -1097,7 +1097,7 @@ try{
    await title("#dieselInstruction .academy-unit-exercise",/Both valves are closed/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Diesel lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=engine&unit=valve-timing");
-   await title("#dieselInstruction > div > h2",/^Mechanical timing$/);await page.locator("#dieselTimingGears").getByRole("button",{name:"Exhaust TDC",exact:true}).click();await title("#timingGearCrankReadout",/^360°$/);await title("#timingGearCamReadout",/^180°$/);assert.equal(await page.locator("#timingCamGear").getAttribute("transform"),"rotate(180 100 52)");assert.equal(await page.locator("#timingIdlerGear").getAttribute("transform"),"rotate(-240 100 164)");await page.locator("#dieselTimingGears").getByRole("button",{name:"Full cycle",exact:true}).click();await title("#timingGearCamReadout",/^360°$/);await page.getByRole("button",{name:"2. Practice",exact:true}).click();
+   await title("#dieselInstruction > div > h2",/^Mechanical timing$/);await page.locator("#dieselTimingGears").getByRole("button",{name:"Exhaust TDC",exact:true}).click();await title("#timingGearCrankReadout",/^360°$/);await title("#timingGearCamReadout",/^180°$/);assert.equal(await page.locator("#timingCamGear").getAttribute("transform"),"rotate(-180 170 80)");assert.equal(await page.locator("#timingIdlerGear").getAttribute("transform"),"rotate(-180 170 200)");assert.equal(await page.locator("#timingCompoundGear").getAttribute("transform"),"rotate(-180 170 200)");await page.getByRole("button",{name:"Timing plane",exact:true}).click();assert.equal(await page.locator("#timingCamGear").isVisible(),true);assert.equal(await page.locator("#timingIdlerGear").isVisible(),false);await page.getByRole("button",{name:"Drive plane",exact:true}).click();assert.equal(await page.locator("#timingIdlerGear").isVisible(),true);await page.locator("#dieselTimingGears").getByRole("button",{name:"Full cycle",exact:true}).click();await title("#timingGearCamReadout",/^360°$/);await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    await page.getByRole("button",{name:"Exhaust",exact:true}).click();await title("#dieselCrankAngle",/^270°$/);await title("#dieselCamAngle",/^135°$/);await title("#dieselValveReadout",/^Exhaust open$/);
    if(await page.locator("#dieselInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#dieselInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#dieselInstruction .academy-unit-resources summary").click();}
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
