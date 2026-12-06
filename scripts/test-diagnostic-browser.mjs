@@ -1039,7 +1039,7 @@ try{
    await title("#afterObjective",/NOx feedback/);await title("#afterConcept",/apparent concentration reduction/);await title("#afterConcept",/400 − 100/);await title("#afterConcept",/75%/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
-   await page.locator("#afterDpfPath").click();assert.ok(await page.locator("#afterDpfVisual").isVisible());await page.locator("#afterScrPath").click();assert.ok(await page.locator("#afterScrVisual").isVisible());assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterDpfPath").click();await page.locator("#afterDpfVisual").waitFor({state:"visible"});await page.locator("#afterScrPath").click();await page.locator("#afterScrVisual").waitFor({state:"visible"});assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
    await title("#academyLightingProgress",/^1 \/ 8$/);
