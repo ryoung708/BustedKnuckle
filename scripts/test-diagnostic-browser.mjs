@@ -825,7 +825,7 @@ try{
      const angles=()=>dials.map(dial=>Number(dial.style.transform.slice(7,-4)));
      const start=angles();
      for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
-     return angles().map((angle,i)=>Math.abs(angle-start[i]));
+     return angles().map((angle,i)=>Math.abs(((angle-start[i]+180)%360+360)%360-180));
     });
     // Sample the painted pinions from the rendered Three.js scene in their carrier frame.
     await page.evaluate(async()=>{
