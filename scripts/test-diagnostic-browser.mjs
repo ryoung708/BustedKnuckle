@@ -1103,7 +1103,18 @@ try{
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
    assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Camshaft/);
-   await page.goto(origin+"/learning.html?system=engine&unit=valve-train");await page.locator("#vtAngle").fill("0");await title("#vtEvidence",/Lobe lifts/);await page.locator("#vtAngle").fill("180");await title("#vtEvidence",/Base circle/);await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
+   await page.goto(origin+"/learning.html?system=engine&unit=valve-train");
+   await title("#valveGuide [data-guide-title]",/^Cam lobe$/);await title("#valveGuide [data-guide-text]",/controlled lift/);
+   assert.equal(await page.locator("#vtCam").getAttribute("data-active"),"true");
+   assert.equal(await page.locator("#vtEvidence").isVisible(),false,"duplicate valve train explanation must stay hidden");
+   await page.locator("#vtAngle").fill("0");await title("#vtLiveState",/^Valve state: open$/);assert.ok(Number((await page.locator("#vtValves").getAttribute("transform")).match(/translate\(0 ([^)]+)\)/)[1])>0);
+   await page.locator("#vtAngle").fill("180");await title("#vtLiveState",/^Valve state: closed$/);assert.equal(await page.locator("#vtValves").getAttribute("transform"),"translate(0 0)");
+   for(const [part,ids] of [["Roller and rocker",["vtRoller","vtRocker","vtShaft"]],["Valve bridge",["vtBridge","vtPlunger"]],["Valve springs",["vtSprings"]],["Valve seating and lash",["vtValves","vtSeats"]]]){
+    await page.locator("#valveGuide [data-guide-next]").click();await title("#valveGuide [data-guide-title]",new RegExp("^"+part+"$"));for(const id of ids)assert.equal(await page.locator("#"+id).getAttribute("data-active"),"true");
+   }
+   await title("#vtLiveState",/^Valve state: closed$/);
+   await page.locator("#valveGuide [data-guide-prev]").click();await title("#valveGuide [data-guide-title]",/^Valve springs$/);await title("#vtLiveState",/^Valve state: open$/);
+   await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
    await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
    await page.goto(origin+"/learning.html?system=engine&unit=boost");
    const boostIntro = page.locator('[data-intro-unit="boost"]');
