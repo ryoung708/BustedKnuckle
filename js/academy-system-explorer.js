@@ -813,16 +813,21 @@ function mountAirflowVisual(host){
  box.querySelector("#airflowPrev").onclick=()=>draw(Math.max(0,current-1));box.querySelector("#airflowNext").onclick=()=>draw((current+1)%6);draw(0);
 }
 function mountBoostDiagram(section) {
- const figure = document.createElement("figure");
- figure.className = "academy-boost-diagram";
- figure.innerHTML = `
-  <img src="./assets/academy-turbo-cutaway.svg" width="420" height="260"
-   alt="Exhaust drives the turbine wheel on the right. Its shaft turns the compressor wheel on the left, drawing in fresh air and sending it to the cooler.">
-  <figcaption>Follow the shaft from the exhaust turbine to the compressor. The compressor sends charge air through the cooler to the intake manifold, where the pressure sensor measures it.</figcaption>`;
- section.append(figure);
- const reading = document.createElement("p");
- reading.textContent = "When reported boost is low, compare it with an independent reading at the same point and load. If both are low, trace air delivery and turbo control. If only the reported value is low, trace the pressure signal.";
- section.append(reading);
+ const figure=document.createElement("figure");figure.className="academy-boost-diagram";
+ const stages=[
+ ["Exhaust energy","Burned gases leave the cylinders with energy from heat and pressure. The turbine housing directs that exhaust toward the turbine wheel."],
+ ["Turbine wheel","Exhaust expands through the turbine and transfers energy to the wheel, making it spin. The exhaust then leaves toward the aftertreatment system."],
+ ["Shared shaft","The turbine and compressor are fixed to one shaft and turn at the same speed. The shaft transfers mechanical power, not exhaust gas, to the compressor."],
+ ["Compressor wheel","Fresh filtered air enters the center of the compressor wheel. The rotating blades accelerate air outward; the housing and diffuser help convert that velocity into pressure."],
+ ["Boost delivery","Compressed air leaves for the charge-air cooler, then the intake manifold. Cooling increases air density. Boost is manifold pressure above atmospheric pressure."]
+ ];
+ figure.innerHTML=`<div style="position:relative"><img src="./assets/academy-turbo-cutaway.svg" width="420" height="260" alt="Exhaust drives the turbine wheel on the right. Its shaft turns the compressor wheel on the left, drawing in fresh air and sending it to the cooler."><svg viewBox="0 0 420 260" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><g fill="none" stroke-linecap="round"><path data-boost-flow="hot" d="M308 40V76Q337 95 320 132L350 141H405" stroke="#ffb575" stroke-width="4" stroke-dasharray="3 13"/><path data-boost-flow="cold" d="M10 141H79Q115 140 127 100L112 76V40" stroke="#7cd8fd" stroke-width="4" stroke-dasharray="3 13"/><rect id="boostHighlight" stroke="#ffb34d" stroke-width="3" rx="8"/><path id="boostShaftPulse" d="M153 140H269" stroke="#ffbf69" stroke-width="3" stroke-dasharray="8 8"/></g></svg></div><div class="academy-choice-grid"><button type="button" id="boostPlay" aria-pressed="false">Play airflow</button></div><label for="boostLoad">Engine load (illustrative)</label><input id="boostLoad" type="range" min="0" max="100" value="35" style="width:100%"><p id="boostResponse" aria-live="polite"></p><div style="border-left:4px solid #ffb34d;padding:12px;background:#202a30"><small id="boostStep"></small><h4 id="boostTitle" style="color:#ffbf69"></h4><p id="boostExplanation"></p><div class="academy-choice-grid"><button type="button" id="boostPrev">Previous</button><button type="button" id="boostNext">Next component →</button></div></div><figcaption>Illustrative airflow and relative response only; not a turbo speed or boost pressure prediction.</figcaption>`;
+ section.append(figure);const q=id=>figure.querySelector("#"+id);let step=0,playing=false;const regions=[[285,35,45,65],[275,85,72,110],[151,119,118,44],[73,85,68,110],[95,34,35,54]];
+ const flows=[...figure.querySelectorAll("[data-boost-flow]"),q("boostShaftPulse")];let animations=[];
+ function motion(){animations.forEach(a=>a.cancel());animations=[];const load=Number(q("boostLoad").value);q("boostResponse").textContent="Relative exhaust energy and turbo response: "+(load<25?"low":load<65?"moderate":"high")+". Actual boost also depends on engine speed, control and restrictions.";if(playing&&!matchMedia("(prefers-reduced-motion: reduce)").matches){animations=flows.map(p=>p.animate([{strokeDashoffset:0},{strokeDashoffset:-32}],{duration:1800-load*13,iterations:Infinity}));}}
+ function draw(){const [x,y,w,h]=regions[step];for(const [k,v] of Object.entries({x,y,width:w,height:h}))q("boostHighlight").setAttribute(k,v);q("boostStep").textContent="Step "+(step+1)+" of "+stages.length;q("boostTitle").textContent=stages[step][0];q("boostExplanation").textContent=stages[step][1];q("boostPrev").disabled=step===0;q("boostNext").textContent=step===4?"Restart":"Next component →";}
+ q("boostPlay").onclick=()=>{playing=!playing;q("boostPlay").setAttribute("aria-pressed",String(playing));q("boostPlay").textContent=playing?"Pause airflow":"Play airflow";motion();};q("boostLoad").oninput=motion;q("boostPrev").onclick=()=>{step=Math.max(0,step-1);draw();};q("boostNext").onclick=()=>{step=(step+1)%stages.length;draw();};draw();motion();
+ const reading=document.createElement("p");reading.textContent="When reported boost is low, compare it with an independent reading at the same point and load. If both are low, trace air delivery and turbo control. If only the reported value is low, trace the pressure signal.";section.append(reading);
 }
 function mountTimingGearVisual(host){
  const box=document.createElement("section");box.className="academy-inline-demo";box.id="dieselTimingGears";
