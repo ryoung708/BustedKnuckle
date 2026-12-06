@@ -1020,10 +1020,12 @@ try{
    await page.locator("#afterScenario").selectOption("sensor");
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=paths&track=aftertreatment");
+   assert.equal(await page.locator("#academyPathActivities .academy-aftertreatment-path-heading").count(),2);
    await page.locator('#academyPathActivities [data-lesson-id="restriction"]').click();
    await title("#afterLessonPosition",/^LESSON 01 \/ 03$/);await title("#afterLessonStage",/Step 1 of 3 · Learn/);assert.ok(await page.locator("#afterComponentIntro").isVisible());assert.equal(await page.locator("#afterModelCondition").isVisible(),false);assert.equal(await page.locator("#afterAnswers").isVisible(),false);
    assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
    await title("#afterConcept",/Regeneration is not an ash-removal process/);
+   assert.equal(await page.locator("#afterDpfPath").getAttribute("aria-current"),"page");assert.ok(await page.locator("#afterDpfVisual").isVisible());assert.equal(await page.locator("#afterScrVisual").isVisible(),false);await title("#afterComponentIntro",/Passive regeneration/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("high");await title("#afterModelReadings",/8 kPa/);await page.locator("#afterModelChoices button").nth(1).click();await title("#afterModelFeedback",/same filter can have a larger difference/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 02 \/ 03$/);
@@ -1033,9 +1035,11 @@ try{
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
    assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
+   assert.equal(await page.locator("#afterScrPath").getAttribute("aria-current"),"page");assert.ok(await page.locator("#afterScrVisual").isVisible());assert.equal(await page.locator("#afterDpfVisual").isVisible(),false);await title("#afterComponentIntro",/32.5%/);
    await title("#afterObjective",/NOx feedback/);await title("#afterConcept",/apparent concentration reduction/);await title("#afterConcept",/400 − 100/);await title("#afterConcept",/75%/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterDpfPath").click();assert.ok(await page.locator("#afterDpfVisual").isVisible());await page.locator("#afterScrPath").click();assert.ok(await page.locator("#afterScrVisual").isVisible());assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
    await title("#academyLightingProgress",/^1 \/ 8$/);
