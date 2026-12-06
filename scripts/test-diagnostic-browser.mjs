@@ -1039,7 +1039,7 @@ try{
    await title("#afterObjective",/NOx feedback/);await title("#afterConcept",/apparent concentration reduction/);await title("#afterConcept",/400 − 100/);await title("#afterConcept",/75%/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
-   await page.locator("#afterDpfPath").click();assert.ok(await page.locator("#afterDpfVisual").isVisible());await page.locator("#afterScrPath").click();assert.ok(await page.locator("#afterScrVisual").isVisible());assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   await page.locator("#afterDpfPath").click();await page.locator("#afterDpfVisual").waitFor({state:"visible"});await page.locator("#afterScrPath").click();await page.locator("#afterScrVisual").waitFor({state:"visible"});assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.goto(origin+"/learning.html?view=progress");
    await title("#academyNetworkProgress",/^1 \/ 3$/);await title("#academyAfterProgress",/^1 \/ 3$/);
    await title("#academyLightingProgress",/^1 \/ 8$/);
@@ -1061,32 +1061,32 @@ try{
    }
    await page.locator("#dieselFoundation").getByRole("button",{name:"Intake",exact:true}).click();assert.equal(await page.locator("#dieselCycleAngle").inputValue(),"450");
    await title("#dieselInstruction h3",/Diesel foundation/);
-   assert.equal(await page.locator("#dieselInstruction select option").count(),7);
+   assert.equal(await page.locator("#dieselInstruction select option").count(),8);
    await page.locator("#dieselInstruction select").selectOption("1");
    if(await page.locator("#dieselInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#dieselInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#dieselInstruction .academy-unit-resources summary").click();}
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
    await title("#componentPanel h3",/Camshaft/);
-   await page.locator("#dieselInstruction select").selectOption("2");
+   await page.locator("#dieselInstruction select").selectOption("3");
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Turbocharger",exact:true}).click();
    await title("#componentPanel h3",/Turbocharger/);
-   await page.locator("#dieselInstruction select").selectOption("3");
+   await page.locator("#dieselInstruction select").selectOption("4");
    await title("#dieselInstruction",/Unit-injector designs/);
    assert.equal(await page.locator('#dieselInstruction a[href="./diesel-engine-arena.html"]').count(),1);
-   await page.locator("#dieselInstruction select").selectOption("4");
+   await page.locator("#dieselInstruction select").selectOption("5");
    await title("#dieselInstruction",/confirmed charge-air leakage/);
    assert.equal(await page.locator('#dieselInstruction a[href="./live-data-lab.html"]').count(),1);
-   await page.locator("#dieselInstruction select").selectOption("5");
-   await title("#dieselInstruction",/Never open a hot pressurized cooling system/);
    await page.locator("#dieselInstruction select").selectOption("6");
+   await title("#dieselInstruction",/Never open a hot pressurized cooling system/);
+   await page.locator("#dieselInstruction select").selectOption("7");
    await title("#dieselInstruction",/Distinguish no-crank from crank\/no-start/);
    await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
    // Lesson-first diesel route: one sequence, optional component reference, no new credit.
    await page.goto(origin+"/learning.html?view=paths&track=engine");
-   assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),7);
+   assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),8);
    await page.locator('#academyPathActivities [data-lesson-id="four-strokes"]').click();
    await page.waitForURL("**/learning.html?system=engine&unit=four-strokes");
    await title("#dieselInstruction > div > h2",/^Four-stroke operation$/);await page.getByRole("button",{name:"3. Test",exact:true}).click();
-   assert.equal(await page.locator("#dieselLessonCheckSubmit").isEnabled(),false);await page.locator("#dieselLessonCheck fieldset").nth(0).locator("button").first().click();assert.equal(await page.locator("#dieselLessonCheckSubmit").isEnabled(),false);await page.locator("#dieselLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);assert.equal(await page.evaluate(()=>window.IronKnuckleAcademyProgress.assessed(localStorage,"lesson:engine:four-strokes")),false);await page.locator("#dieselLessonCheck fieldset").nth(0).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/2 of 2 correct · Lesson check recorded/);await page.locator("#dieselLessonCheckSubmit").click();await page.reload();await page.getByRole("button",{name:"3. Test",exact:true}).click();await title("#dieselLessonCheckResult",/previously recorded/);await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-lessons"] strong',/^1 \/ 7$/);await page.goto(origin+"/learning.html?system=engine&unit=four-strokes");await page.getByRole("button",{name:"2. Practice",exact:true}).click();
+   assert.equal(await page.locator("#dieselLessonCheckSubmit").isEnabled(),false);await page.locator("#dieselLessonCheck fieldset").nth(0).locator("button").first().click();assert.equal(await page.locator("#dieselLessonCheckSubmit").isEnabled(),false);await page.locator("#dieselLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);assert.equal(await page.evaluate(()=>window.IronKnuckleAcademyProgress.assessed(localStorage,"lesson:engine:four-strokes")),false);await page.locator("#dieselLessonCheck fieldset").nth(0).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/2 of 2 correct · Lesson check recorded/);await page.locator("#dieselLessonCheckSubmit").click();await page.reload();await page.getByRole("button",{name:"3. Test",exact:true}).click();await title("#dieselLessonCheckResult",/previously recorded/);await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-lessons"] strong',/^1 \/ 8$/);await page.goto(origin+"/learning.html?system=engine&unit=four-strokes");await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    await page.getByRole("button",{name:"Compression",exact:true}).click();await title("#dieselCrankAngle",/^630°$/);await title("#dieselCamAngle",/^315°$/);await title("#dieselValveReadout",/^Both closed$/);
    await page.getByRole("button",{name:"Intake",exact:true}).click();await title("#dieselValveReadout",/^Intake open$/);
    assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),false);
@@ -1096,13 +1096,13 @@ try{
    await title("#dieselInstruction .academy-unit-exercise",/Both valves are closed/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Diesel lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await page.waitForURL("**/learning.html?system=engine&unit=valve-timing");
-   await title("#dieselInstruction > div > h2",/^Mechanical timing and valve train$/);await page.getByRole("button",{name:"2. Practice",exact:true}).click();
+   await title("#dieselInstruction > div > h2",/^Mechanical timing$/);await page.locator("#dieselTimingGears").getByRole("button",{name:"Exhaust TDC",exact:true}).click();await title("#timingGearCrankReadout",/^360°$/);await title("#timingGearCamReadout",/^180°$/);assert.equal(await page.locator("#timingCamGear").getAttribute("transform"),"rotate(180 100 52)");assert.equal(await page.locator("#timingIdlerGear").getAttribute("transform"),"rotate(-240 100 164)");await page.locator("#dieselTimingGears").getByRole("button",{name:"Full cycle",exact:true}).click();await title("#timingGearCamReadout",/^360°$/);await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    await page.getByRole("button",{name:"Exhaust",exact:true}).click();await title("#dieselCrankAngle",/^270°$/);await title("#dieselCamAngle",/^135°$/);await title("#dieselValveReadout",/^Exhaust open$/);
    if(await page.locator("#dieselInstruction .academy-unit-resources").count()){assert.equal(await page.locator("#dieselInstruction .academy-unit-resources").evaluate(el=>el.open),false);await page.locator("#dieselInstruction .academy-unit-resources summary").click();}
    await page.locator("#dieselInstruction").getByRole("button",{name:"Explore Camshaft & lobes",exact:true}).click();
    assert.equal(await page.locator("#dieselLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Camshaft/);
-   await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
+   await page.goto(origin+"/learning.html?system=engine&unit=valve-train");await page.locator("#vtAngle").fill("0");await title("#vtEvidence",/Lobe lifts/);await page.locator("#vtAngle").fill("180");await title("#vtEvidence",/Base circle/);await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
    await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
    await page.goto(origin+"/learning.html?system=engine&unit=boost");
    const boostIntro = page.locator('[data-intro-unit="boost"]');
@@ -1229,7 +1229,7 @@ try{
    // Isolate the unfinished-bookmark cases from earlier successful lesson assessments.
    await page.evaluate(()=>localStorage.clear());
    // Global resume stores valid lesson visits, not reference visits or achievement.
-   for(const [url,course,total] of [["/learning.html?system=engine&unit=airflow","Diesel Engines & Fuel",7],["/learning.html?system=transmission&unit=gear-ratios","Transmissions",6],["/learning.html?system=differential&unit=differential-action","Drivetrain",5],["/aftertreatment-trainer.html?lesson=sensor","Aftertreatment",3],["/academy-j1939.html?lesson=j1939-isolation","Vehicle Networks",3]]){
+   for(const [url,course,total] of [["/learning.html?system=engine&unit=airflow","Diesel Engines & Fuel",8],["/learning.html?system=transmission&unit=gear-ratios","Transmissions",6],["/learning.html?system=differential&unit=differential-action","Drivetrain",5],["/aftertreatment-trainer.html?lesson=sensor","Aftertreatment",3],["/academy-j1939.html?lesson=j1939-isolation","Vehicle Networks",3]]){
     await page.goto(origin+url);await page.goto(origin+"/learning.html");await title("#academyHomeCourseName",new RegExp("^"+course+"$"));assert.equal(await page.locator("#academyHomeCourseBar").getAttribute("max"),String(total));assert.equal(await page.locator("#academyHomeResume").getAttribute("href"),"."+url);
    }
    await page.goto(origin+"/learning.html?system=engine");await page.goto(origin+"/learning.html");await title("#academyHomeCourseName",/^Vehicle Networks$/);

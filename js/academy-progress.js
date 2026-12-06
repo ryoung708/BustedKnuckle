@@ -29,7 +29,7 @@
  const extraGroups=[
   {id:"transmission-lessons",kind:"knowledge",ids:["lesson:transmission:torque-flow","lesson:transmission:gear-ratios","lesson:transmission:gear-engagement","lesson:transmission:range-splitter","lesson:transmission:amt-control","lesson:transmission:diagnostic-reasoning"],href:"./learning.html?view=paths&track=transmission"},
   {id:"differential-lessons",kind:"knowledge",ids:["lesson:differential:final-drive","lesson:differential:differential-action","lesson:differential:vibration","lesson:differential:gear-noise","lesson:differential:lubrication"],href:"./learning.html?view=paths&track=differential"},
-  {id:"engine-lessons",kind:"knowledge",ids:["lesson:engine:four-strokes","lesson:engine:valve-timing","lesson:engine:airflow","lesson:engine:fuel-delivery","lesson:engine:boost","lesson:engine:cooling-lubrication","lesson:engine:no-start"],href:"./learning.html?view=paths&track=engine"},
+  {id:"engine-lessons",kind:"knowledge",ids:["lesson:engine:four-strokes","lesson:engine:valve-timing","lesson:engine:valve-train","lesson:engine:airflow","lesson:engine:fuel-delivery","lesson:engine:boost","lesson:engine:cooling-lubrication","lesson:engine:no-start"],href:"./learning.html?view=paths&track=engine"},
   ...Object.entries(componentGroups).map(([system,ids])=>({id:system+"-components",kind:"knowledge",ids:ids.map(id=>"component:"+system+":"+id),href:"./learning.html?system="+system})),
   {id:"live-data",kind:"practice",ids:["fuel-a","fuel-b","boost-a","boost-b","dpf-a","dpf-b","sensor-a","sensor-b"].map(id=>"live:"+id),href:"./live-data-lab.html"},
   {id:"multi-fault",kind:"practice",ids:["case-a","case-b","case-c"].map(id=>"multi:"+id),href:"./academy-multi-fault.html"}
