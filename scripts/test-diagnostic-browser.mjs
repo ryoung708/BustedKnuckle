@@ -1046,14 +1046,20 @@ try{
    await title("#academyLightingProgress",/^1 \/ 8$/);
    await title('[data-skill="live-data"] strong',/^2 \/ 8$/);await title('[data-skill="multi-fault"] strong',/^1 \/ 3$/);
    await page.goto(origin+"/learning.html?system=engine");
-   await title("#dieselStrokeEvidence",/Intake valve: open. Exhaust valve: closed/);
-   for(const [stroke,expected] of [["Compression",/Intake valve: closed. Exhaust valve: closed/],["Power",/Intake valve: closed. Exhaust valve: closed/],["Exhaust",/Intake valve: closed. Exhaust valve: open/],["Intake",/Intake valve: open. Exhaust valve: closed/]]){
-    const button=page.locator("#dieselFoundation").getByRole("button",{name:stroke,exact:true});await button.click();await title("#dieselStrokeEvidence",expected);assert.equal(await button.getAttribute("aria-pressed"),"true");
+   await title("#strokeGuide [data-guide-title]",/^Intake$/);
+   await title("#strokeGuide [data-guide-text]",/drawing fresh air into the cylinder/);
+   await title("#dieselValveReadout",/^Intake open$/);
+   assert.equal(await page.locator("#dieselStrokeEvidence").isVisible(),false,"duplicate stroke explanation must stay hidden");
+   for(const [stroke,expected,description] of [["Compression",/^Both closed$/,/raising its pressure and temperature/],["Power",/^Both closed$/,/expanding gas pushes the piston down/],["Exhaust",/^Exhaust open$/,/pushes spent gas out/],["Intake",/^Intake open$/,/drawing fresh air into the cylinder/]]){
+    const button=page.locator("#dieselFoundation").getByRole("button",{name:stroke,exact:true});await button.click();await title("#dieselValveReadout",expected);await title("#strokeGuide [data-guide-title]",new RegExp("^"+stroke+"$"));await title("#strokeGuide [data-guide-text]",description);assert.equal(await button.getAttribute("aria-pressed"),"true");
    }
+   await page.locator("#strokeGuide [data-guide-next]").click();await title("#strokeGuide [data-guide-title]",/^Compression$/);await title("#dieselCrankAngle",/^630°$/);await title("#dieselValveReadout",/^Both closed$/);
+   await page.locator("#strokeGuide [data-guide-prev]").click();await title("#strokeGuide [data-guide-title]",/^Intake$/);await title("#dieselCrankAngle",/^450°$/);
    // The existing cutaway must follow crank geometry, not just phase colors.
    for(const [angle,top,gas,cam,intake,exhaust] of [[0,78,20,0,false,false],[180,156,98,90,false,true],[360,78,20,180,true,false],[540,156,98,270,false,false],[719,null,null,359.5,false,false]]){
     await page.locator("#dieselCycleAngle").evaluate((el,n)=>{el.value=String(n);el.dispatchEvent(new Event("input",{bubbles:true}))},angle);
     await title("#dieselCrankAngle",new RegExp("^"+angle+"°$"));await title("#dieselCamAngle",new RegExp("^"+cam+"°$"));
+    await title("#strokeGuide [data-guide-title]",new RegExp("^"+(angle<180?"Power":angle<360?"Exhaust":angle<540?"Intake":"Compression")+"$"));
     assert.equal(await page.locator("#dieselIntakeFlow").getAttribute("visibility"),intake?"visible":"hidden");assert.equal(await page.locator("#dieselExhaustFlow").getAttribute("visibility"),exhaust?"visible":"hidden");
     if(top!==null){assert.equal(await page.locator("#dieselPistonAssembly").getAttribute("transform"),"translate(0 "+top.toFixed(2)+")");assert.equal(await page.locator("#dieselCylinderGas").getAttribute("height"),gas.toFixed(2));assert.equal(await page.locator("#dieselPistonArrow").getAttribute("visibility"),"hidden");}
     const rod=await page.locator("#dieselConnectingRod").getAttribute("d"),points=rod.match(/-?\d+(?:\.\d+)?/g).map(Number);
