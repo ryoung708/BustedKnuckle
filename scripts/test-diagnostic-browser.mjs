@@ -1082,7 +1082,7 @@ try{
    await page.locator('#componentList [data-part="turbo"]').click();const correctIndex=await page.evaluate(()=>window.IronKnuckleAcademyActivities.componentCheck("engine","turbo").correct);await page.locator("#componentPanel [data-answer]").nth(1-correctIndex).click();assert.match(await page.locator("#moduleFeedback").innerText(),/^Not quite/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await title("#moduleFeedback",/Passport recorded/);await page.locator("#componentPanel [data-answer]").nth(correctIndex).click();await page.goto(origin+"/learning.html?view=progress");await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);await page.reload();await title('[data-skill="engine-components"] strong',/^1 \/ 14$/);
    // Lesson-first diesel route: one sequence, optional component reference, no new credit.
    await page.goto(origin+"/learning.html?view=paths&track=engine");
-   assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),7);
+   assert.equal(await page.locator("#academyPathActivities .academy-path-lesson").count(),8);
    await page.locator('#academyPathActivities [data-lesson-id="four-strokes"]').click();
    await page.waitForURL("**/learning.html?system=engine&unit=four-strokes");
    await title("#dieselInstruction > div > h2",/^Four-stroke operation$/);await page.getByRole("button",{name:"3. Test",exact:true}).click();
