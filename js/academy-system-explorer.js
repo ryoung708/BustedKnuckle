@@ -641,7 +641,7 @@ function mountDieselFoundation(key){
   timeline.querySelectorAll("[data-phase]").forEach(el=>el.setAttribute("fill",el.dataset.phase===state.phase?"#9b6324":"#2d414d"));
  }
  strokes.forEach(([name,angle])=>{const b=document.createElement("button");b.type="button";b.textContent=name;b.style.minHeight="44px";b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>draw(angle));group.append(b);});slider.addEventListener("input",()=>draw(Number(slider.value)));
- const show=engineGuide(section,"stroke",strokes.map(([name,angle,description])=>[name,description]),i=>draw(strokes[i][1]));slider.addEventListener("input",()=>{const state=window.IronKnuckleEngineCycle.getValveState(Number(slider.value));show(strokes.findIndex(([name])=>name.toLowerCase()===state.phase),false);});group.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>show(i,false)));group.style.display="grid";group.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";out.style.display="none";host.after(section);show(0);
+ const show=engineGuide(section,"stroke",strokes.map(([name,angle,description])=>[name,description]),i=>draw(strokes[i][1]));slider.addEventListener("input",()=>{const state=window.IronKnuckleEngineCycle.getValveState(Number(slider.value));show(strokes.findIndex(([name])=>name.toLowerCase()===state.phase),false);});group.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>show(i,false)));group.style.display="grid";group.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";out.style.display="";host.after(section);show(0);
 }
 
 const dieselLessons=[
@@ -855,7 +855,7 @@ function mountTimingGearVisual(host){
  host.append(box);const q=id=>box.querySelector("#"+id),slider=q("timingGearAngle");
  function draw(a){slider.value=a;gears.forEach(([id,name,n,x,y,ratio])=>q(id).setAttribute("transform","rotate("+(a*ratio)+" "+x+" "+y+")"));q("timingGearCrankReadout").textContent=a+"°";q("timingGearCamReadout").textContent=a/2+"°";q("timingGearEvidence").textContent=a===0?"Firing TDC reference.":a===360?"Exhaust TDC: crank one turn, cam half a turn.":a===720?"Full cycle: crank two turns, cam one turn.":"Cam speed is half crank speed.";}
  function topic(){const i=Number(q("timingTopic").value);q("timingTopicTitle").textContent=descriptions[i][0];q("timingTopicText").textContent=descriptions[i][1];const ids=[["timingCrankGear"],["timingIdlerGear","timingCompoundGear","timingAdjustGear"],["timingCamGear"],["timingFuelGear"],["timingAirGear"],[]][i];gears.forEach(([id])=>{q(id).style.filter=ids.includes(id)?"drop-shadow(0 0 4px #ffb34d)":"none"});}
- slider.addEventListener("input",()=>draw(Number(slider.value)));box.querySelectorAll("[data-timing-angle]").forEach(b=>b.onclick=()=>draw(Number(b.dataset.timingAngle)));q("timingTopic").onchange=topic;const oldPanel=q("timingTopic").parentElement;oldPanel.hidden=true;const show=engineGuide(box,"timing",descriptions,i=>{q("timingTopic").value=i;topic();});draw(0);show(0);
+ slider.addEventListener("input",()=>draw(Number(slider.value)));box.querySelectorAll("[data-timing-angle]").forEach(b=>b.onclick=()=>draw(Number(b.dataset.timingAngle)));q("timingTopic").onchange=topic;const oldPanel=q("timingTopic").parentElement;oldPanel.hidden=false;const show=engineGuide(box,"timing",descriptions,i=>{q("timingTopic").value=i;topic();});draw(0);show(0);
 }
 function mountValveTrainVisual(host){
  const box=document.createElement("section");box.className="academy-inline-demo";box.id="dieselValveTrain";
