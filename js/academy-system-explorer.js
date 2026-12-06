@@ -770,6 +770,22 @@ function mountBacklashModel(section) {
  update();
  section.append(model);
 }
+function mountAirflowVisual(host){
+ const box=document.createElement("section");box.className="academy-inline-demo";box.id="dieselAirflowVisual";
+ const stages=[
+ ["Fresh air","The filter traps dirt before air enters the compressor."],
+ ["Compression","The compressor raises air pressure. The exhaust-driven turbine turns it through a common shaft."],
+ ["Cooling","The charge-air cooler removes heat. At the same pressure, cooler air is denser."],
+ ["Combustion","The intake manifold distributes air to the cylinders, where fuel burns in compressed hot air."],
+ ["Exhaust energy","Exhaust leaves the cylinders through the manifold and spins the turbine."],
+ ["Aftertreatment","Exhaust leaves the turbine and enters the emissions system."]];
+ const nodes=[["Filter",80,38],["Compressor",80,115],["Charge-air cooler",80,192],["Cylinder",80,269],["Turbine",260,115],["Aftertreatment",260,38]];
+ const links=["M80 60V92","M80 138V169","M80 215V246","M142 269H260V138","M260 92V60"];
+ box.innerHTML='<h3>Follow the air through the engine</h3><svg viewBox="0 0 340 320" role="img" aria-label="Fresh air travels through filter, compressor, cooler and cylinder; exhaust returns through turbine to aftertreatment" style="width:100%;height:auto"><defs><marker id="airflowArrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="context-stroke"/></marker></defs><rect width="340" height="320" rx="12" fill="#101b23"/><path d="M142 115H198" stroke="#aabac5" stroke-width="7"/><text x="170" y="104" fill="#dce7ed" font-size="10" text-anchor="middle">Shaft</text>'+links.map((p,i)=>'<path data-airflow-link="'+i+'" d="'+p+'" fill="none" stroke="'+(i<3?"#64c7f5":"#ff9d54")+'" stroke-width="4" marker-end="url(#airflowArrow)"/>').join("")+nodes.map(([label,x,y],i)=>'<g data-airflow-node="'+i+'"><rect x="'+(x-62)+'" y="'+(y-22)+'" width="124" height="44" rx="8" fill="#263b49" stroke="#8196a4" stroke-width="2"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#edf5fa" font-size="12">'+label+'</text></g>').join("")+'<text x="80" y="308" fill="#64c7f5" font-size="11" text-anchor="middle">Intake air</text><text x="260" y="308" fill="#ff9d54" font-size="11" text-anchor="middle">Exhaust gas</text></svg><div class="academy-choice-grid">'+stages.map(([label],i)=>'<button type="button" data-airflow-step="'+i+'">'+(i+1)+'. '+label+'</button>').join("")+'</div><p id="dieselAirflowEvidence" aria-live="polite"></p>';
+ host.append(box);
+ function draw(i){box.querySelectorAll("[data-airflow-node]").forEach((n,j)=>{n.querySelector("rect").setAttribute("stroke",i===j?"#ffb34d":"#8196a4");n.querySelector("rect").setAttribute("fill",i===j?"#4a351b":"#263b49")});box.querySelectorAll("[data-airflow-link]").forEach((n,j)=>n.setAttribute("opacity",j===i-1?"1":".55"));box.querySelectorAll("[data-airflow-step]").forEach((n,j)=>n.setAttribute("aria-pressed",String(i===j)));box.querySelector("#dieselAirflowEvidence").textContent=stages[i][1]}
+ box.querySelectorAll("[data-airflow-step]").forEach(b=>b.onclick=()=>draw(Number(b.dataset.airflowStep)));draw(0);
+}
 function mountBoostDiagram(section) {
  const figure = document.createElement("figure");
  figure.className = "academy-boost-diagram";
@@ -811,12 +827,13 @@ function mountMechanicalIntroduction(key,unit,lesson,host){
   host.append(section);
   return;
  }
+ if (unit === "airflow") mountAirflowVisual(section);
  if (unit === "valve-timing") mountTimingGearVisual(section);
  if (unit === "valve-train") mountValveTrainVisual(section);
  if (unit === "gear-noise") mountBacklashModel(section);
  const entries=(intro.parts||lesson.parts).map(id=>modules[key].parts.find(part=>part.id===id)).filter(Boolean).map(part=>[part.name,part.role]);
  for(const [name,role] of [...entries,...(intro.extra||[])]){const item=d.createElement("div"),term=d.createElement("dt"),meaning=d.createElement("dd");term.textContent=name;meaning.textContent=role;item.append(term,meaning);list.append(item)}
- if (intro.question || unit === "valve-timing") {
+ if (intro.question || unit === "valve-timing" || unit === "airflow") {
   const reference = d.createElement("details");
   const summary = d.createElement("summary");
   summary.textContent = "Component guide";
