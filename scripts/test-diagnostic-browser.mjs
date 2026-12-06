@@ -1229,7 +1229,7 @@ try{
    // Isolate the unfinished-bookmark cases from earlier successful lesson assessments.
    await page.evaluate(()=>localStorage.clear());
    // Global resume stores valid lesson visits, not reference visits or achievement.
-   for(const [url,course,total] of [["/learning.html?system=engine&unit=airflow","Diesel Engines & Fuel",7],["/learning.html?system=transmission&unit=gear-ratios","Transmissions",6],["/learning.html?system=differential&unit=differential-action","Drivetrain",5],["/aftertreatment-trainer.html?lesson=sensor","Aftertreatment",3],["/academy-j1939.html?lesson=j1939-isolation","Vehicle Networks",3]]){
+   for(const [url,course,total] of [["/learning.html?system=engine&unit=airflow","Diesel Engines & Fuel",8],["/learning.html?system=transmission&unit=gear-ratios","Transmissions",6],["/learning.html?system=differential&unit=differential-action","Drivetrain",5],["/aftertreatment-trainer.html?lesson=sensor","Aftertreatment",3],["/academy-j1939.html?lesson=j1939-isolation","Vehicle Networks",3]]){
     await page.goto(origin+url);await page.goto(origin+"/learning.html");await title("#academyHomeCourseName",new RegExp("^"+course+"$"));assert.equal(await page.locator("#academyHomeCourseBar").getAttribute("max"),String(total));assert.equal(await page.locator("#academyHomeResume").getAttribute("href"),"."+url);
    }
    await page.goto(origin+"/learning.html?system=engine");await page.goto(origin+"/learning.html");await title("#academyHomeCourseName",/^Vehicle Networks$/);
