@@ -1108,10 +1108,10 @@ try{
    await page.goto(origin+"/learning.html?system=engine&unit=boost");
    const boostIntro = page.locator('[data-intro-unit="boost"]');
    await title('[data-intro-unit="boost"] h3', /Where does boost come from/);
-   const turboCutaway = boostIntro.getByRole("img", {name:/Exhaust drives the turbine/});
-   await turboCutaway.evaluate(img => img.decode());
+   const turboCutaway = boostIntro.getByRole("img", {name:/Turbocharger cutaway/});
    assert.ok(await turboCutaway.isVisible());
-   assert.ok(await turboCutaway.evaluate(img => img.clientWidth <= img.parentElement.clientWidth));
+   assert.ok(await turboCutaway.evaluate(img => img.getBoundingClientRect().width <= img.parentElement.getBoundingClientRect().width+1));
+   assert.ok(await turboCutaway.evaluate(svg => {const shaft=svg.querySelector("#boostSharedShaft"), a=svg.querySelector("#boostCompressorRotor"), b=svg.querySelector("#boostTurbineRotor");const y=shaft.getBBox().y+shaft.getBBox().height/2;const sy=new DOMPoint(0,y).matrixTransform(shaft.getScreenCTM()).y;return [a,b].every(r=>Math.abs(new DOMPoint(0,0).matrixTransform(r.getScreenCTM()).y-sy)<0.5);}), "Both rotor origins must align with shaft in rendered coordinates");
    assert.equal(await boostIntro.locator("dl").count(), 0);await title("#boostTitle",/Exhaust energy/);await page.locator("#boostNext").click();await title("#boostTitle",/Turbine wheel/);assert.equal(await page.locator("#boostHighlight").getAttribute("x"),"275");await page.locator("#boostLoad").fill("90");await title("#boostResponse",/high/);await page.locator("#boostPlay").click();assert.equal(await page.locator("#boostPlay").getAttribute("aria-pressed"),"true");const rotor=page.locator("#boostCompressorRotor");const initialRotor=await rotor.getAttribute("data-angle");await page.waitForFunction(initial=>document.querySelector("#boostCompressorRotor").dataset.angle!==initial,initialRotor);assert.ok(await page.evaluate(()=>document.querySelector("#boostCompressorRotor").dataset.angle===document.querySelector("#boostTurbineRotor").dataset.angle));await page.locator("#boostPlay").click();assert.equal(await page.locator("#boostPlay").getAttribute("aria-pressed"),"false");
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();
    assert.deepEqual(await page.locator("#dieselEvidenceCase option").allTextContents(), ["Truck A", "Truck B", "Truck C"]);
