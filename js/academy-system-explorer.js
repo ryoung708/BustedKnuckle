@@ -770,6 +770,24 @@ function mountBacklashModel(section) {
  update();
  section.append(model);
 }
+function mountFuelDeliveryVisual(host){
+ const box=document.createElement("section");box.className="academy-inline-demo";box.id="dieselFuelVisual";
+ const common=[["Tank and pickup","Fuel is drawn from the tank."],["Filtration","The separator and filters protect precision fuel components."],["Supply pump","The pump delivers fuel to the high-pressure pump."],["Pressure generation","The high-pressure pump feeds the shared rail."],["Injection","The rail supplies each electronically controlled injector; fuel is sprayed into the cylinder."],["Return","Leak-off and excess fuel return through the applicable return circuit."]];
+ const unit=[...common.slice(0,2),["Supply pump","The pump feeds a low-pressure cylinder-head fuel gallery."],["Pressure generation","In this mechanical unit-injector example, a cam drives a plunger inside each injector."],["Injection","Each injector generates its own injection pressure and meters fuel into its cylinder."],common[5]];
+ let mode="rail",step=0;
+ box.innerHTML='<h3>Follow the fuel</h3><label>Fuel system <select id="fuelArchitecture"><option value="rail">Common rail</option><option value="unit">Cam-actuated unit injector</option></select></label><div id="fuelCutaway"></div><p id="fuelStage" aria-live="polite"></p><div class="academy-choice-grid"><button type="button" id="fuelPrev">Previous</button><button type="button" id="fuelNext">Next component →</button></div><p><strong>Safety:</strong> Never loosen pressurized fuel lines. Follow OEM depressurization and test procedures.</p><small>Conceptual routing; actual filtration, return and actuation arrangements vary.</small>';
+ host.append(box);
+ const q=id=>box.querySelector("#"+id);
+ function draw(){
+ const rail=mode==="rail",steel="url(#fuelSteel)",blue="#62caff",red="#ff9955",green="#78cba5";
+ const routes=[["M65 77V112",blue],["M65 164V200",blue],["M65 246V276H155",blue],[rail?"M188 276H235V210":"M188 276H235V210",rail?red:blue],["M235 210V196",rail?red:blue],["M294 176H322V50H106",green]];
+ const lines=routes.map(([d,c],i)=>'<path d="'+d+'" fill="none" stroke="#263b48" stroke-width="12"/><path d="'+d+'" fill="none" stroke="'+steel+'" stroke-width="8"/><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4" stroke-dasharray="6 5" class="'+(step===i?"fuel-flow-active":"")+'" opacity="'+(step===i?1:.55)+'"/>').join("");
+ const injectors=Array.from({length:3},(_,i)=>{const x=188+i*47;return '<g><path d="M'+x+' 210V195" stroke="'+(rail?red:blue)+'" stroke-width="5"/><rect x="'+(x-8)+'" y="130" width="16" height="65" rx="4" fill="'+steel+'" stroke="#c1d0d9"/><path d="M'+x+' 139V185" stroke="'+red+'" stroke-width="3"/><path d="M'+(x-4)+' 130h8v-12h-8Z" fill="#a5b9c6"/><path d="M'+x+' 130V108" stroke="'+steel+'" stroke-width="5"/><rect x="'+(x-18)+'" y="68" width="36" height="43" rx="4" fill="#263b48" stroke="#829ba9"/><path d="M'+x+' 108l-9 -16m9 16v-18m0 18l9 -16" stroke="'+red+'" stroke-width="2" opacity="'+(step===4?1:.3)+'"/><rect x="'+(x-15)+'" y="72" width="30" height="8" fill="'+steel+'"/></g>'}).join("");
+ q("fuelCutaway").innerHTML='<svg viewBox="0 0 340 350" role="img" aria-label="'+(rail?"Common rail":"Cam actuated unit injector")+' conceptual fuel system" style="width:100%;height:auto"><defs><linearGradient id="fuelSteel" x2="0%" y2="100%"><stop stop-color="#dce8ef"/><stop offset=".35" stop-color="#8199a9"/><stop offset=".65" stop-color="#344b59"/><stop offset="1" stop-color="#a8bdc9"/></linearGradient></defs><style>@keyframes fuelTravel{to{stroke-dashoffset:-22}}.fuel-flow-active{animation:fuelTravel .7s linear infinite}@media(prefers-reduced-motion:reduce){.fuel-flow-active{animation:none}}</style><rect width="340" height="350" rx="12" fill="#101b23"/>'+lines+'<g opacity="'+(step===0?1:.75)+'"><rect x="22" y="23" width="86" height="54" rx="12" fill="'+steel+'" stroke="#b5c9d5"/><rect x="29" y="48" width="72" height="21" rx="5" fill="#b9a45c"/><path d="M65 30V65" stroke="#dce7ed" stroke-width="5"/></g><g><rect x="43" y="112" width="44" height="52" rx="7" fill="'+steel+'"/><rect x="49" y="120" width="32" height="28" fill="#b4a17a"/>'+Array.from({length:8},(_,i)=>'<path d="M'+(51+i*4)+' 121v26" stroke="#e4d8b7" stroke-width="2"/>').join("")+'<rect x="49" y="148" width="32" height="10" rx="3" fill="#6ba8bf"/></g><g><rect x="40" y="200" width="50" height="46" rx="9" fill="'+steel+'"/><circle cx="58" cy="223" r="11" fill="#304b5b" stroke="#b8ccd6"/><circle cx="73" cy="223" r="10" fill="#304b5b" stroke="#b8ccd6"/></g><g><rect x="155" y="258" width="35" height="36" rx="6" fill="'+steel+'"/><path d="M163 267h19v18h-19Z" fill="#314957"/></g><rect x="166" y="202" width="141" height="16" rx="7" fill="'+steel+'" stroke="'+(rail?red:blue)+'" stroke-width="2"/>'+injectors+(rail?"":'<path d="M175 122H298" stroke="#aabec9" stroke-width="5"/>'+[188,235,282].map(x=>'<ellipse cx="'+x+'" cy="122" rx="11" ry="7" fill="'+steel+'"/>').join(""))+'<g fill="#e6f0f5" font-size="11"><text x="23" y="17">Fuel tank</text><text x="13" y="181">Filter / separator</text><text x="22" y="260">Supply pump</text><text x="150" y="307">'+(rail?"High-pressure pump":"Supply passage")+'</text><text x="166" y="232">'+(rail?"Common rail":"Head fuel gallery")+'</text><text x="169" y="60">Cylinder cutaways</text><text x="168" y="153" transform="rotate(-90 168 153)">Injectors</text><text x="12" y="336" fill="'+blue+'">Supply</text><text x="90" y="336" fill="'+red+'">High pressure</text><text x="220" y="336" fill="'+green+'">Return</text></g></svg>';
+ q("fuelStage").textContent=(step+1)+" / 6 · "+(rail?common:unit)[step].join(" — ");q("fuelPrev").disabled=step===0;q("fuelNext").textContent=step===5?"Restart":"Next component →";
+ }
+ q("fuelArchitecture").onchange=e=>{mode=e.target.value;step=0;draw()};q("fuelPrev").onclick=()=>{step=Math.max(0,step-1);draw()};q("fuelNext").onclick=()=>{step=(step+1)%6;draw()};draw();
+}
 function mountAirflowVisual(host){
  const box=document.createElement("section");box.className="academy-inline-demo";box.id="dieselAirflowVisual";
  const stages=[
@@ -836,12 +854,13 @@ function mountMechanicalIntroduction(key,unit,lesson,host){
   return;
  }
  if (unit === "airflow") mountAirflowVisual(section);
+ if (unit === "fuel-delivery") mountFuelDeliveryVisual(section);
  if (unit === "valve-timing") mountTimingGearVisual(section);
  if (unit === "valve-train") mountValveTrainVisual(section);
  if (unit === "gear-noise") mountBacklashModel(section);
  const entries=(intro.parts||lesson.parts).map(id=>modules[key].parts.find(part=>part.id===id)).filter(Boolean).map(part=>[part.name,part.role]);
  for(const [name,role] of [...entries,...(intro.extra||[])]){const item=d.createElement("div"),term=d.createElement("dt"),meaning=d.createElement("dd");term.textContent=name;meaning.textContent=role;item.append(term,meaning);list.append(item)}
- if (intro.question || unit === "valve-timing" || unit === "airflow") {
+ if (intro.question || unit === "valve-timing" || unit === "airflow" || unit === "fuel-delivery") {
   const reference = d.createElement("details");
   const summary = d.createElement("summary");
   summary.textContent = "Component guide";
