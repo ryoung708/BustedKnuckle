@@ -533,7 +533,7 @@ assert.match(academyHtml, /class="ik-workshop-launch" href="\.\/virtual-workshop
 // Diesel lesson entry reuses the system explorer rather than a second course page.
 const dieselUnitPath=await readFile(new URL("../js/academy-paths.js",import.meta.url),"utf8");
 assert.match(dieselUnitPath,/system=engine&unit=four-strokes/);
-assert.match(academyExplorer,/dieselUnitIds=\["four-strokes","valve-timing","airflow","fuel-delivery","boost","cooling-lubrication","no-start"\]/);
+assert.match(academyExplorer,/dieselUnitIds=\["four-strokes","valve-timing","valve-train","airflow","fuel-delivery","boost","cooling-lubrication","no-start"\]/);
 assert.match(academyExplorer,/Diesel lesson navigation/);
 assert.match(academyExplorer,/dieselLessonReference/);
 
