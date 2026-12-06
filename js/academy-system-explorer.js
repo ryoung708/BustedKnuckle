@@ -780,6 +780,14 @@ function mountBoostDiagram(section) {
  reading.textContent = "When reported boost is low, compare it with an independent reading at the same point and load. If both are low, trace air delivery and turbo control. If only the reported value is low, trace the pressure signal.";
  section.append(reading);
 }
+function mountTimingGearVisual(host){
+ const box=document.createElement("section");box.className="academy-inline-demo";box.id="dieselTimingGears";
+ const gear=(n,r,cx,cy,phase)=>{const pts=[];for(let i=0;i<n*4;i++){const a=(i/(n*4)*360+phase)*Math.PI/180,rr=r+([1,2].includes(i%4)?3:-3);pts.push((cx+rr*Math.cos(a)).toFixed(2)+","+(cy+rr*Math.sin(a)).toFixed(2))}return '<polygon points="'+pts.join(" ")+'" fill="url(#timingSteel)" stroke="#b9cbd5" stroke-width="1"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(r-10)+'" fill="#263a48" stroke="#8298a6" stroke-width="3"/><circle cx="'+cx+'" cy="'+cy+'" r="10" fill="url(#timingSteel)" stroke="#b9cbd5"/>'};
+ box.innerHTML='<h3>See how the timing gears mesh</h3><p>Timing marks establish the installed crank-to-cam relationship. The cam gear has twice as many teeth as the crank gear.</p><svg viewBox="0 0 360 225" role="img" aria-label="Conceptual directly meshed 20-tooth crank and 40-tooth cam gears with matching installation marks" style="width:100%;height:auto;display:block"><defs><linearGradient id="timingSteel" x2="0" y2="1"><stop stop-color="#dce7ed"/><stop offset=".45" stop-color="#506879"/><stop offset=".7" stop-color="#a9bcc7"/><stop offset="1" stop-color="#334958"/></linearGradient></defs><rect x="1" y="1" width="358" height="223" rx="10" fill="#101b23" stroke="#405564"/><g id="timingCrankGear">'+gear(20,32,78,106,0)+'<circle cx="110" cy="106" r="4" fill="#ffb34d"/></g><g id="timingCamGear">'+gear(40,64,174,106,4.5)+'<circle cx="110" cy="106" r="4" fill="#ffb34d"/></g><g fill="#e3edf3" font-size="12" text-anchor="middle"><text x="78" y="155">Crank · 20 teeth</text><text x="174" y="185">Cam · 40 teeth</text><text x="180" y="18">Matching marks at reference</text><text x="294" y="80">2:1 ratio</text><text x="294" y="98">Crank : cam</text></g><path d="M110 28V92" stroke="#ffb34d" stroke-dasharray="3 3"/><text x="180" y="211" fill="#a9becb" font-size="11" text-anchor="middle">Direct mesh example · not an OEM timing procedure</text></svg><label for="timingGearAngle">Rotate crankshaft through two revolutions</label><input id="timingGearAngle" type="range" min="0" max="720" step="1" value="0" style="width:100%"><div class="academy-demo-readings"><div><small>CRANK</small><strong id="timingGearCrankReadout"></strong></div><div><small>CAM</small><strong id="timingGearCamReadout"></strong></div></div><div class="academy-choice-grid"><button type="button" data-timing-angle="0">Firing TDC</button><button type="button" data-timing-angle="360">Exhaust TDC</button><button type="button" data-timing-angle="720">Full cycle</button></div><p id="timingGearEvidence" aria-live="polite"></p><small>Real engines may use idler gears, chains or different marks. Always follow the identified engine procedure. Valve overlap and actual opening angles vary.</small>';
+ host.append(box);const q=id=>box.querySelector("#"+id),slider=q("timingGearAngle");
+ function draw(a){slider.value=a;q("timingCrankGear").setAttribute("transform","rotate("+a+" 78 106)");q("timingCamGear").setAttribute("transform","rotate("+(-a/2)+" 174 106)");q("timingGearCrankReadout").textContent=a+"°";q("timingGearCamReadout").textContent=a/2+"°";q("timingGearEvidence").textContent=a===0||a===720?"Both reference marks align. The piston is at firing TDC in this example.":a===360?"The piston is at exhaust TDC. The crank has completed one turn, but the cam is only halfway around.": "The cam turns half as far as the crank, in the opposite direction in this direct-mesh example.";}
+ slider.addEventListener("input",()=>draw(Number(slider.value)));box.querySelectorAll("[data-timing-angle]").forEach(b=>b.onclick=()=>draw(Number(b.dataset.timingAngle)));draw(0);
+}
 function mountMechanicalIntroduction(key,unit,lesson,host){
  const intro=mechanicalIntroductions[unit];if(!intro)return;
  const d=document,section=d.createElement("section"),heading=d.createElement("h3"),definition=d.createElement("p"),partsTitle=d.createElement("h4"),list=d.createElement("dl");
@@ -790,10 +798,11 @@ function mountMechanicalIntroduction(key,unit,lesson,host){
   host.append(section);
   return;
  }
+ if (unit === "valve-timing") mountTimingGearVisual(section);
  if (unit === "gear-noise") mountBacklashModel(section);
  const entries=(intro.parts||lesson.parts).map(id=>modules[key].parts.find(part=>part.id===id)).filter(Boolean).map(part=>[part.name,part.role]);
  for(const [name,role] of [...entries,...(intro.extra||[])]){const item=d.createElement("div"),term=d.createElement("dt"),meaning=d.createElement("dd");term.textContent=name;meaning.textContent=role;item.append(term,meaning);list.append(item)}
- if (intro.question) {
+ if (intro.question || unit === "valve-timing") {
   const reference = d.createElement("details");
   const summary = d.createElement("summary");
   summary.textContent = "Component guide";
