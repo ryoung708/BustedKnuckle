@@ -309,7 +309,8 @@ try {
   }
   assert.match(learning, /document\.querySelectorAll\("\[data-system\]"\)/);
   for(const system of ["electrical","engine","aftertreatment","transmission","differential","summary"]){
-    assert.ok(learningHtml.includes('data-system="'+system+'" href="./learning.html?system='+system+'"'),"Subject must have a native destination: "+system);
+    const destination=["electrical","summary"].includes(system)?"system="+system:"view=paths&amp;track="+system;
+    assert.ok(learningHtml.includes('data-system="'+system+'" href="./learning.html?'+destination+'"'),"Subject must have a native destination: "+system);
   }
   assert.match(learning, /function renderModule\(key\)/);
   assert.match(learning, /wireDrivelineControls\(key\)/,
