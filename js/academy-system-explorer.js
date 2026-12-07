@@ -1011,25 +1011,24 @@ function mountTransmissionGuide(host,unit){
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
  function draw(i){
-  const [title,copy,focus,state]=stages[i];svg.replaceChildren();svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
+  const [title,copy,focus,state]=stages[i];svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
   if(unit==="torque-flow"||unit==="gear-engagement"){
-   const engaged=state!=="released",selected=state==="selected",driven=engaged&&selected;
+   const engaged=state!=="released",selected=state==="selected"||state==="released",driven=engaged&&selected;
    line("M12 92H60",green,5);line(engaged?"M60 92H95":"M60 92H70M85 92H95",engaged?green:muted,5);
-   line("M95 92H139V160H232",engaged?green:muted,5);line("M232 160V92H327",driven?green:muted,5);
+   line("M95 92H139V160H232V92",engaged?green:muted,5);line("M232 92H327",driven?green:muted,5);
    const clutch=group("clutch",focus==="clutch");rect(50,70,12,44,"#627e8e",focus==="clutch"?amber:"#bfd1dc",clutch);rect(engaged?64:77,72,9,40,"#b89d70",focus==="clutch"?amber:"#aebfca",clutch);rect(83,77,12,30,"#506c7c","#9eb5c4",clutch);label(72,57,"Clutch",clutch);
    const input=group("input",focus==="input");line("M95 92H139",focus==="input"?amber:engaged?green:muted,8,input);gear(139,92,29,18,input,focus==="input"?amber:muted);label(137,44,"Input shaft",input);
    const counter=group("counter",focus==="counter");line("M139 160H232",focus==="counter"?amber:engaged?green:muted,8,counter);gear(139,160,35,22,counter,focus==="counter"?amber:muted);gear(232,160,35,22,counter,focus==="counter"?amber:muted);label(185,214,"Countershaft",counter);
    const free=group("free",focus==="free");gear(232,92,29,18,free,focus==="free"?amber:muted);label(232,44,"Mainshaft gear",free);
-   const collar=group("collar",focus==="collar");rect(selected?251:270,80,17,24,selected?"#b18442":"#506d7d",focus==="collar"?amber:"#c1d1db",collar);line("M278 61V78",focus==="collar"?amber:"#91a9b5",3,collar);label(280,52,"Collar",collar);
+   const collar=group("collar",focus==="collar");rect(selected?251:270,80,17,24,selected?"#b18442":"#506d7d",focus==="collar"?amber:"#c1d1db",collar);line("M"+(selected?259:278)+" 61V78",focus==="collar"?amber:"#91a9b5",3,collar);label(280,52,"Collar",collar);
    const output=group("output",focus==="output");line("M268 92H327",focus==="output"?amber:driven?green:muted,8,output);label(301,123,"Output",output);
    label(30,123,"Engine");label(170,238,selected?(engaged?"Gear selected · engine drive reaches output":"Gear selected · clutch released"):"Neutral · gear free on shaft",svg,11);
   }else if(unit==="gear-ratios"){
    const ratio=Number(state),r1=ratio===4?24:ratio===2?35:ratio===.8?50:42,r2=ratio===4?96:ratio===2?70:ratio===.8?40:42;
    const scale=Math.min(1,114/(r1+r2)),a=r1*scale,b=r2*scale,x1=170-a-b/2,x2=x1+a+b+2;
    const driver=group("driver",focus==="driver"||focus==="both"),driven=group("driven",focus==="driven"||focus==="both");
-   gear(x1,116,a,Math.max(12,Math.round(r1/2)),driver,focus==="driver"||focus==="both"?amber:muted);gear(x2,116,b,Math.max(12,Math.round(r2/2)),driven,focus==="driven"||focus==="both"?amber:muted);
-   label(x1,24,"Input",driver);label(x2,24,"Output",driven);label(170,217,"Ratio "+ratio+":1 · "+(1600/ratio).toLocaleString("en-US")+" rpm out",svg,12);label(170,235,(500*ratio).toLocaleString("en-US")+" N·m ideal output",svg,12);
+   if(ratio===1){line("M25 116H164",amber,12,driver);line("M176 116H315",amber,12,driven);rect(151,97,38,38,"#b18442",amber);label(85,88,"Input shaft",driver);label(255,88,"Output shaft",driven);label(170,151,"Direct coupling");}else{gear(x1,116,a,Math.max(12,Math.round(r1/2)),driver,focus==="driver"||focus==="both"?amber:muted);gear(x2,116,b,Math.max(12,Math.round(r2/2)),driven,focus==="driven"||focus==="both"?amber:muted);label(x1,24,"Input",driver);label(x2,24,"Output",driven);}label(170,217,"Ratio "+ratio+":1 · "+(1600/ratio).toLocaleString("en-US")+" rpm out",svg,12);label(170,235,(500*ratio).toLocaleString("en-US")+" N·m ideal output",svg,12);
   }else{
    const map=unit==="range-splitter"?[["main","Main section"],["range","Range · "+(state==="low"?"LOW":"HIGH")],["splitter","Splitter (optional)"]]:unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
    const dy=map.length===3?67:44;
