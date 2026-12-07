@@ -1014,16 +1014,32 @@ function mountTransmissionGuide(host,unit){
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
  let clutchEngaged=true;
- let ratioTurns=0,ratioStage=-1;
+ let ratioTurns=0,ratioStage=-1,ratioFrame=0;
+ function stopRatio(){cancelAnimationFrame(ratioFrame);ratioFrame=0;const play=ratioControls.querySelector("#transmissionRatioPlay");if(play){play.textContent="Play";play.setAttribute("aria-pressed","false");}}
  const ratioControls=document.createElement("div");ratioControls.id="transmissionRatioControls";
  if(unit==="gear-ratios"){
-  ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
+  ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" id="transmissionRatioPlay" aria-pressed="false">Play</button><label for="transmissionRatioSpeed">Speed</label><select id="transmissionRatioSpeed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
   svg.after(ratioControls);
   const input=ratioControls.querySelector("#transmissionTurnInput");
-  const setTurns=n=>{ratioTurns=Math.max(0,Math.min(4,n));input.value=String(ratioTurns);draw(ratioStage)};
-  input.oninput=()=>setTurns(Number(input.value));
-  ratioControls.querySelector("#transmissionTurnOnce").onclick=()=>setTurns(ratioTurns+1);
-  ratioControls.querySelector("#transmissionTurnReset").onclick=()=>setTurns(0);
+  const setTurns=n=>{ratioTurns=Math.max(0,n);input.max=String(Math.max(4,Math.ceil(ratioTurns)));input.value=String(ratioTurns);draw(ratioStage)};
+  const play=ratioControls.querySelector("#transmissionRatioPlay");
+  function animate(target){
+   stopRatio();const stage=ratioStage;let last=null;
+   play.textContent="Pause";play.setAttribute("aria-pressed","true");
+   function tick(now){
+    if(!svg.isConnected||ratioStage!==stage||document.hidden){stopRatio();return;}
+    const dt=last===null?0:Math.min(.05,(now-last)/1000);last=now;
+    const next=Math.min(target,ratioTurns+dt*Number(ratioControls.querySelector("#transmissionRatioSpeed").value));
+    setTurns(next);
+    if(next>=target){stopRatio();return;}
+    ratioFrame=requestAnimationFrame(tick);
+   }
+   ratioFrame=requestAnimationFrame(tick);
+  }
+  input.oninput=()=>{stopRatio();setTurns(Number(input.value));};
+  play.onclick=()=>{if(ratioFrame)stopRatio();else animate(Infinity);};
+  ratioControls.querySelector("#transmissionTurnOnce").onclick=()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches){stopRatio();setTurns(ratioTurns+1);}else animate(ratioTurns+1);};
+  ratioControls.querySelector("#transmissionTurnReset").onclick=()=>{stopRatio();input.max="4";setTurns(0);};
  }
  const clutchControls=document.createElement("div");clutchControls.id="transmissionClutchControls";clutchControls.setAttribute("role","group");clutchControls.setAttribute("aria-label","Clutch engagement");clutchControls.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0";
  if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.onclick=()=>{clutchEngaged=id==="engaged";draw(0)};clutchControls.append(button)}}
@@ -1085,7 +1101,7 @@ function mountTransmissionGuide(host,unit){
   clutchControls.querySelectorAll("button").forEach(button=>{const active=(button.dataset.clutchState==="engaged")===engaged;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
  }
  function draw(i){
-  const [title,copy,focus,state]=stages[i];if(unit==="gear-ratios"&&ratioStage!==i){ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
+  const [title,copy,focus,state]=stages[i];if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
   if(unit==="torque-flow"){clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
   if(unit==="torque-flow"||unit==="gear-engagement"){
@@ -1134,7 +1150,7 @@ function mountTransmissionGuide(host,unit){
    if(direct)label(170,205,"1 input turn = 1 output turn",svg,12);
    label(170,229,direct?"Same direction":"External gears rotate in opposite directions",svg,11);
    ratioControls.querySelector("#transmissionTurnReading").textContent=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";
-   ratioControls.querySelector("#transmissionTurnOnce").disabled=ratioTurns>=4;
+   ratioControls.querySelector("#transmissionTurnOnce").disabled=false;
    if(i>=4){
     const row=ratioControls.querySelector("#transmissionRatioMath")||document.createElement("p");row.id="transmissionRatioMath";row.style.cssText="font-variant-numeric:tabular-nums;text-align:center;margin:8px 0";row.textContent="1,600 ÷ "+ratio+" = "+fmt(1600/ratio)+" rpm | 500 × "+ratio+" = "+fmt(500*ratio)+" N·m (ideal)";ratioControls.append(row);
    }else ratioControls.querySelector("#transmissionRatioMath")?.remove();
