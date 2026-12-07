@@ -202,10 +202,26 @@ assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible
  for(const choice of ["Engine ECU responds","Engine ECU communication comes and goes","Several controllers do not respond or scan connection is uncertain"]){
   assert.equal(outcome("U010087",[["network_confirm",choice]]).stepId,"functional_network_compare");
  }
+ assert.equal(outcome("U010087",[["network_confirm","Engine ECU and aftertreatment ECU both offline; other controllers respond"]]).stepId,"functional_network_shared_first");
+ assert.equal(outcome("U010087",[["network_compare","Engine ECU and aftertreatment ECU both offline; other controllers respond"]]).stepId,"functional_network_shared_first");
+ assert.equal(outcome("U010087",[["network_shared_first","Both modules have verified supplies, grounds and wake-up"]]).stepId,"functional_network_second");
+ assert.equal(outcome("U010087",[["network_shared_first","Shared supply or ground defect proven"]]).stepId,"functional_network_isolate");
+ assert.equal(outcome("U010087",[["network_shared_first","ACM supply or ground abnormal; engine ECU passes"]]).state,"hold");
+ assert.equal(outcome("U010087",[["network_compare","All relevant controllers respond; no crank remains"]]).state,"hold");
+ assert.match(renderTestVisual(plan.steps[0]),/ACM/);
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const rows=["U010087","U010000","U103A00","U012900","U024387","P106063"].map(code=>({fault:{code,status:code==="P106063"?"inactive":"active"}}));
+ assert.equal(correlateFaults(rows,{make:"Mack"}).filter(x=>x.kind==="network-review").length,3);
+ assert.equal(correlateFaults(rows,{make:"Volvo"}).length,0);
+ assert.equal(correlateFaults(rows.map(row=>({...row,fault:{...row.fault,status:"inactive"}})),{make:"Mack"}).length,0);
+ assert.equal(rankFaults(rows,{make:"Mack"}).at(-1).fault.code,"P106063");
  assert.equal(outcome("U010087",[["network_confirm","Unable to check safely"]]).state,"hold");
  assert.equal(outcome("U010087",[["network_verify","Repair and original test verified"]]).state,"hold");
  const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
  assert.ok(mackMeasurementFields({code:"U010087"},{make:"Mack"},{id:"functional_network_first"}).includes("Loaded engine ECU ground voltage drop (V)"));
+ const shared=mackMeasurementFields({code:"U010087"},{make:"Mack"},{id:"functional_network_shared_first"});
+ assert.ok(shared.includes("EMS fuse input voltage (V)")&&shared.includes("ACM fuse output voltage (V)"));
+ assert.equal(new Set(shared).size,shared.length);
 }
 
 const newGroups=[
