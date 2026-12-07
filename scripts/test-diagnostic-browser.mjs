@@ -1213,11 +1213,27 @@ try{
    await title("#transmissionInstruction > div > h2",/^Clutch and torque flow$/);
    await title("#transmissionLearnGuide [data-guide-title]",/^Clutch$/);
    assert.equal(await page.locator("#transmissionLearnMap").getAttribute("data-state"),"engaged");
+   const clutchOnly=page.locator("#transmissionLearnMap"),clutchButtons=page.locator("#transmissionClutchControls");
+   assert.deepEqual(await clutchOnly.locator("[data-transmission-part]").evaluateAll(nodes=>nodes.map(n=>n.dataset.transmissionPart)),["clutch"]);
+   assert.equal(await clutchButtons.getByRole("button",{name:"Engaged",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.equal(await page.locator("#transmissionClutchPressurePlate").getAttribute("x"),"140");
+   assert.equal(await page.locator("#transmissionClutchTorquePath").getAttribute("d"),"M19 208H317");
+   await clutchButtons.getByRole("button",{name:"Disengaged",exact:true}).click();
+   assert.equal(await clutchOnly.getAttribute("data-state"),"released");
+   assert.match(await clutchOnly.getAttribute("aria-label"),/Engine drive is interrupted/);
+   assert.equal(await clutchButtons.getByRole("button",{name:"Disengaged",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.equal(await page.locator("#transmissionClutchPressurePlate").getAttribute("x"),"155");
+   assert.equal(await page.locator("#transmissionClutchDiscHub").getAttribute("x"),"122");
+   assert.equal(await page.locator("#transmissionClutchTorquePath").getAttribute("d"),"M19 208H110");
+   await clutchButtons.getByRole("button",{name:"Engaged",exact:true}).click();
+   assert.equal(await clutchOnly.getAttribute("data-state"),"engaged");
+   assert.equal(await page.locator("#transmissionClutchPressurePlate").getAttribute("x"),"140");
+   assert.equal(await page.locator("#transmissionClutchTorquePath").getAttribute("d"),"M19 208H317");
    for(const [label,part,state] of [["Input shaft","input","neutral"],["Countershaft","counter","neutral"],["Neutral","collar","neutral"],["Engagement collar","collar","selected"],["Mainshaft and output","output","selected"],["Clutch released","clutch","released"]]){
-    await page.locator("#transmissionLearnGuide [data-guide-next]").click();await title("#transmissionLearnGuide [data-guide-title]",new RegExp("^"+label+"$"));assert.equal(await page.locator("#transmissionLearnMap").getAttribute("data-state"),state);assert.equal(await page.locator('#transmissionLearnMap [data-active="true"]').getAttribute("data-transmission-part"),part);
+    await page.locator("#transmissionLearnGuide [data-guide-next]").click();await title("#transmissionLearnGuide [data-guide-title]",new RegExp("^"+label+"$"));assert.equal(await page.locator("#transmissionLearnMap").getAttribute("data-state"),state);assert.equal(await page.locator('#transmissionLearnMap [data-active="true"]').getAttribute("data-transmission-part"),part);assert.equal(await clutchButtons.isVisible(),false);assert.equal(await clutchOnly.locator("#transmissionClutchPressurePlate").count(),0);
    }
    await title("#transmissionLearnGuide [data-guide-text]",/back-drive/);
-   await page.locator("#transmissionLearnGuide [data-guide-next]").click();await title("#transmissionLearnGuide [data-guide-title]",/^Clutch$/);
+   await page.locator("#transmissionLearnGuide [data-guide-next]").click();await title("#transmissionLearnGuide [data-guide-title]",/^Clutch$/);assert.ok(await clutchButtons.isVisible());assert.deepEqual(await clutchOnly.locator("[data-transmission-part]").evaluateAll(nodes=>nodes.map(n=>n.dataset.transmissionPart)),["clutch"]);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();assert.equal(await page.locator("#transmissionLearnVisual").isVisible(),false);
    assert.equal(await page.locator("#transmissionLessonReference").evaluate(el=>el.open),false);
    assert.equal(await page.locator("#transmissionInstruction .academy-unit-resources").evaluate(el=>el.open),false);
