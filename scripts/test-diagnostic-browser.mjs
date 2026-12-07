@@ -1142,7 +1142,32 @@ try{
    await title("#vtLiveState",/^Valve state: closed$/);
    await page.locator("#valveGuide [data-guide-prev]").click();await title("#valveGuide [data-guide-title]",/^Valve springs$/);await title("#vtLiveState",/^Valve state: open$/);
    await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
-   await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
+   await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");
+   const fuelVisual=page.locator("#dieselFuelVisual");
+   const fuelModes=[["rail",[["tank","Tank and pickup"],["filter","Filter / water separator"],["supply-pump","Supply pump"],["high-pressure-pump","High-pressure pump"],["rail","Common rail"],["injectors","Injectors"],["return","Return circuit"]]],["unit",[["tank","Tank and pickup"],["filter","Filter / water separator"],["supply-pump","Supply pump"],["gallery","Head fuel gallery"],["cam-plunger","Cam and plunger"],["injectors","Unit injectors"],["return","Return circuit"]]]];
+   for(const [architecture,steps] of fuelModes){
+    await page.locator("#fuelArchitecture").selectOption(architecture);
+    assert.equal(await page.locator("#fuelPrev").isEnabled(),false);
+    assert.equal(await fuelVisual.locator('[data-fuel-part="'+(architecture==="rail"?"gallery":"high-pressure-pump")+'"]').count(),0);
+    for(const [index,[part,label]] of steps.entries()){
+     await title("#fuelStage [data-fuel-step]",new RegExp("^STEP "+(index+1)+" OF 7$"));
+     await title("#fuelStage [data-fuel-title]",new RegExp("^"+label+"$"));
+     const active=fuelVisual.locator('[data-fuel-part][data-active="true"]');
+     assert.ok(await active.count()>0,"Selected component must exist in the diagram");
+     assert.deepEqual([...new Set(await active.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-fuel-part"))))],[part]);
+     assert.ok(await active.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).filter.includes("drop-shadow")&&getComputedStyle(n).opacity==="1"&&getComputedStyle(n.firstElementChild).stroke==="rgb(255, 179, 77)")),"Active component must visibly glow and have an amber outline");
+     assert.ok(await fuelVisual.locator('[data-fuel-part][data-active="false"]').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).filter==="none"&&Number(getComputedStyle(n).opacity)<1)));
+     assert.ok(await fuelVisual.locator(".fuel-flow-active").evaluateAll((nodes,expectedPart)=>nodes.every(n=>n.getAttribute("data-fuel-route").split(" ").includes(expectedPart)),part));
+     if(index<steps.length-1)await page.locator("#fuelNext").click();
+    }
+    await title("#fuelNext",/^Restart$/);
+    await page.locator("#fuelPrev").click();await title("#fuelStage [data-fuel-title]",new RegExp("^"+steps[5][1]+"$"));
+    assert.ok(await fuelVisual.locator('[data-fuel-part="injectors"][data-active="true"]').count()>0);
+    await page.locator("#fuelNext").click();await page.locator("#fuelNext").click();await title("#fuelStage [data-fuel-title]",/^Tank and pickup$/);
+    assert.equal(await page.locator("#fuelPrev").isEnabled(),false);
+   }
+   assert.ok(await fuelVisual.locator("svg").evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+1));
+   await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
    await page.goto(origin+"/learning.html?system=engine&unit=boost");
    const boostIntro = page.locator('[data-intro-unit="boost"]');
    await title('[data-intro-unit="boost"] h3', /Where does boost come from/);
