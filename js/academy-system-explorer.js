@@ -1014,13 +1014,13 @@ function mountTransmissionGuide(host,unit){
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
  let clutchEngaged=true;
- let meshTurns=0,meshFrame=0,meshStage=0;
+ let meshTurns=0,meshFrame=0,meshStage=0,meshCollar=0;
  if(unit==="gear-engagement"){
   const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0";
   controls.innerHTML='<button type="button" id="transmissionMeshPlay" aria-pressed="false">Play</button><button type="button" id="transmissionMeshReset">Reset motion</button>';
   svg.after(controls);const play=controls.firstElementChild;
   function stop(){cancelAnimationFrame(meshFrame);meshFrame=0;play.textContent="Play";play.setAttribute("aria-pressed","false");}
-  play.onclick=()=>{if(meshFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}meshTurns+=(last===null?0:Math.min(.05,(now-last)/1000))*.6;last=now;draw(meshStage);meshFrame=requestAnimationFrame(tick);}meshFrame=requestAnimationFrame(tick);};
+  play.onclick=()=>{if(meshFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}const dt=last===null?0:Math.min(.05,(now-last)/1000);meshTurns+=dt*.6;last=now;const target=stages[meshStage][3]==="selected"?1:0;meshCollar+=Math.sign(target-meshCollar)*Math.min(Math.abs(target-meshCollar),dt*3);draw(meshStage);meshFrame=requestAnimationFrame(tick);}meshFrame=requestAnimationFrame(tick);};
   controls.lastElementChild.onclick=()=>{stop();meshTurns=0;draw(meshStage);};
  }
  let ratioTurns=0,ratioStage=-1,ratioFrame=0;
@@ -1110,11 +1110,11 @@ function mountTransmissionGuide(host,unit){
   clutchControls.querySelectorAll("button").forEach(button=>{const active=(button.dataset.clutchState==="engaged")===engaged;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
  }
  function draw(i){
-  const [title,copy,focus,state]=stages[i];if(unit==="gear-engagement")meshStage=i;if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
+  const [title,copy,focus,state]=stages[i];if(unit==="gear-engagement"){meshStage=i;if(!meshFrame)meshCollar=state==="selected"?1:0;}if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
   if(unit==="torque-flow"){clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
   if(unit==="gear-engagement"){
-   const selected=state==="selected";
+   const selected=meshCollar>=1;
    const input=group("input",focus==="input"),counter=group("counter",focus==="counter"),free=group("free",focus==="free"),collar=group("collar",focus==="collar"),output=group("output",focus==="output");
    line("M12 92H325",muted,7);line("M112 164H232",muted,8);
    function meshGear(parent,id,x,y,n,angle,phase){
@@ -1128,7 +1128,7 @@ function mountTransmissionGuide(host,unit){
    meshGear(counter,"counter-output",232,164,22,b,0);
    meshGear(free,"free",232,92,18,c,180/18);
    // Collar stays splined to the output shaft; only its axial position changes.
-   const cx=selected?255:282;
+   const cx=282-27*meshCollar;
    rect(cx,79,20,26,selected?"#b18442":"#506d7d",amber,collar);
    line("M"+(cx+10)+" 57V79",amber,3,collar);
    const marker=el("g",{"data-mesh-rotor":"output","data-mesh-angle":selected?c:0,transform:"rotate("+(selected?c:0)+" 309 92)"},undefined,output);
@@ -1136,7 +1136,7 @@ function mountTransmissionGuide(host,unit){
    label(112,39,"Input gear",input);label(232,39,"Free gear",free);label(283,50,"Shift fork",collar,10);
    label(172,218,"Countershaft · gears fixed to shaft",svg,11);
    label(309,122,"Output",output,10);label(32,77,"Input",svg,10);
-   label(170,238,selected?"Selected · collar locks gear to output":"Neutral · gear spins independently",svg,11);
+   label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · gear spins independently",svg,11);
    svg.dataset.meshSelected=String(selected);
   }else if(unit==="torque-flow"){
    const engaged=state!=="released",selected=state==="selected"||state==="released",driven=engaged&&selected;
