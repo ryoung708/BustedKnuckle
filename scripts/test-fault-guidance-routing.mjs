@@ -194,6 +194,20 @@ assert.equal(outcome("P203F00",[["level_fill","Normal low quantity corrected; no
 const repaired=outcome("P056200",[["ecu_isolate","Defect confirmed and corrected"],["ecu_retest","Original voltage fault corrected; loaded tests pass"],["ecu_verify","Repair and original test verified"]]);
 assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible,true);
 
+
+{ // Field test: a no-crank case with EMS communication faults must start with an observable scan result.
+ const plan=getMackFunctionalFaultGuidance({code:"U010087"},"Mack");
+ assert.match(plan.steps[0].title,/communicate with the engine ECU/i);
+ assert.equal(outcome("U010087",[["network_confirm","Engine ECU does not respond; other controllers respond"]]).stepId,"functional_network_first");
+ for(const choice of ["Engine ECU responds","Engine ECU communication comes and goes","Several controllers do not respond or scan connection is uncertain"]){
+  assert.equal(outcome("U010087",[["network_confirm",choice]]).stepId,"functional_network_compare");
+ }
+ assert.equal(outcome("U010087",[["network_confirm","Unable to check safely"]]).state,"hold");
+ assert.equal(outcome("U010087",[["network_verify","Repair and original test verified"]]).state,"hold");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ assert.ok(mackMeasurementFields({code:"U010087"},{make:"Mack"},{id:"functional_network_first"}).includes("Loaded engine ECU ground voltage drop (V)"));
+}
+
 const newGroups=[
  ["wheel",["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7","P215A64"]],
  ["network",["SPN639FMI2","U010087","U041500","PID84FMI9","PSID201FMI9","PSID204FMI9"]],
