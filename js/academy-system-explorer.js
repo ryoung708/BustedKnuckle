@@ -954,10 +954,97 @@ function mountStartingReasoning(host){
  host.append(box);show(cases[1]);
 }
 
+// Shared instructional scene; practice models and assessments remain independent.
+function mountTransmissionGuide(host,unit){
+ const box=document.createElement("section");box.id="transmissionLearnVisual";box.className="academy-inline-demo";
+ const guides={
+  "torque-flow":[
+   ["Clutch","With the clutch engaged, friction connects the engine flywheel to the input shaft. Releasing the clutch interrupts this connection.","clutch","engaged"],
+   ["Input shaft","The input shaft carries engine torque into the gearbox. Its driving gear turns the countershaft even when no output gear is selected.","input","neutral"],
+   ["Countershaft","The countershaft drives mating mainshaft gears. In constant mesh, gears can rotate without being locked to the mainshaft.","counter","neutral"],
+   ["Neutral","No selected gear is locked to the mainshaft. Input and countershaft can turn, but the intended engine-driven output path is open.","collar","neutral"],
+   ["Engagement collar","Selecting a gear moves the collar to lock the selected gear to the mainshaft. Torque now has a path through the selected ratio.","collar","selected"],
+   ["Mainshaft and output","The engaged gear transfers torque to the mainshaft and output. In this conceptual indirect-drive example the path runs through the countershaft.","output","selected"],
+   ["Clutch released","The engine-driven path stops at the clutch even when a gear remains selected. A moving vehicle can still back-drive the gearbox.","clutch","released"]
+  ],
+  "gear-ratios":[
+   ["Reduction · 4:1","Four input revolutions produce one output revolution. At 1,600 rpm and 500 N·m, ideal output is 400 rpm and 2,000 N·m.","driven","4"],
+   ["Direct drive · 1:1","Input and output turn at the same speed. Ideal output equals 1,600 rpm and 500 N·m. Direct drive can couple shafts rather than use a gear pair.","both","1"],
+   ["Overdrive · 0.8:1","The output rotates faster than the input. Ideal output is 2,000 rpm and 400 N·m.","driver","0.8"],
+   ["Speed and torque","Output rpm = input rpm ÷ ratio. Ideal output torque = input torque × ratio. Gears trade speed for torque, not create energy; real losses reduce delivered power.","both","2"]
+  ],
+  "gear-engagement":[
+   ["Constant mesh","The mainshaft gear teeth remain meshed with their mating countershaft gears. A free-running gear can rotate independently of the mainshaft.","free","neutral"],
+   ["Shift fork and collar","The fork moves the collar along the shaft. The collar is splined to the shaft and couples to the gear's engagement teeth.","collar","neutral"],
+   ["Gear selected","When the collar locks the selected gear to the shaft, the selected ratio transmits torque. The gears do not need to slide out of mesh.","collar","selected"],
+   ["Speed matching","Synchronizers where fitted help match speed before engagement. Many heavy-duty designs use other speed-matching methods. Grinding alone does not establish a failed collar.","free","neutral"]
+  ],
+  "range-splitter":[
+   ["Main section","The main gear selection establishes a base ratio. Some conventional 10-speeds use five main positions in each of two ranges.","main","low"],
+   ["Low range","The auxiliary range section supplies a broader reduction group. The same main selection can produce different overall ratios in low and high range.","range","low"],
+   ["High range","A change to high range changes the auxiliary ratio group. Exact shift sequences depend on the transmission.","range","high"],
+   ["Splitter (where fitted)","A splitter supplies additional closely spaced ratios within a gear group. It is a distinct function from range selection; not every transmission has both.","splitter","split"],
+   ["Range-specific complaint","If a symptom occurs only during range changes, compare the applicable actuator supply, command, feedback and mechanical response before condemning the main gearbox.","range","high"]
+  ],
+  "amt-control":[
+   ["Transmission controller","The controller coordinates requested gear, engine torque and clutch operation as applicable. A request is not proof of movement.","controller","request"],
+   ["Clutch actuator","The actuator operates the clutch as required during the shift sequence. Air, electric and other designs differ.","clutch","release"],
+   ["Shift actuator","Moves the selection mechanism to the requested gear. The controller must coordinate speed and torque before engagement.","actuator","shift"],
+   ["Position and speed feedback","Feedback tells the controller about measured movement and shaft speeds. Compare request, feedback and operating conditions before assuming a mechanical failure.","feedback","confirm"],
+   ["Torque restored","After engagement is established, torque is restored according to the shift strategy. Failure to confirm engagement requires applicable control and mechanical checks.","gearbox","complete"]
+  ],
+  "diagnostic-reasoning":[
+   ["Classify the complaint","Distinguish no engagement, slipping, harsh shifting, noise or a loss of one gear or range. The complaint determines the useful evidence.","complaint","classify"],
+   ["Clutch and supply evidence","Check applicable clutch response, power, ground, air or other supply conditions with approved procedures. A command does not establish actuator motion.","supply","check"],
+   ["Command versus actual gear","Compare requested gear with actual position and measured shaft speeds where supported. A missing response can reflect control, supply or mechanical resistance.","feedback","compare"],
+   ["Mechanical and lubricant evidence","Use applicable fluid, noise, engagement and mechanical measurements to test the remaining possibilities. Do not diagnose clutch slip from engine speed alone.","mechanical","inspect"],
+   ["Verify the repair","Secure the vehicle and follow stored-energy and support precautions. Repeat the failed test and confirm the original symptom under comparable conditions.","verify","verify"]
+  ]
+ };
+ const stages=guides[unit];if(!stages)return;
+ const ns="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(ns,"svg");svg.id="transmissionLearnMap";svg.setAttribute("viewBox","0 0 340 252");svg.setAttribute("role","img");svg.style.cssText="display:block;width:100%;max-width:520px;margin:10px auto;height:auto";box.append(svg);
+ function el(tag,attrs,text,parent=svg){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;parent.append(n);return n}
+ function group(part,active){const g=el("g",{"data-transmission-part":part,"data-active":String(active)});g.style.opacity=active?"1":".62";g.style.filter=active?"drop-shadow(0 0 3px #ffb34d)":"none";return g}
+ function label(x,y,copy,parent=svg,size=11){el("text",{x,y,fill:"#e6eff5","font-size":size,"text-anchor":"middle"},copy,parent)}
+ function line(d,stroke="#a4b9c5",width=5,parent=svg){return el("path",{d,stroke,"stroke-width":width,fill:"none","stroke-linejoin":"round","stroke-linecap":"round"},undefined,parent)}
+ function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
+ function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
+ function draw(i){
+  const [title,copy,focus,state]=stages[i];svg.replaceChildren();svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
+  const amber="#ffb34d",green="#70c69a",muted="#718894";
+  if(unit==="torque-flow"||unit==="gear-engagement"){
+   const engaged=state!=="released",selected=state==="selected",driven=engaged&&selected;
+   line("M12 92H60",green,5);line(engaged?"M60 92H95":"M60 92H70M85 92H95",engaged?green:muted,5);
+   line("M95 92H139V160H232",engaged?green:muted,5);line("M232 160V92H327",driven?green:muted,5);
+   const clutch=group("clutch",focus==="clutch");rect(50,70,12,44,"#627e8e",focus==="clutch"?amber:"#bfd1dc",clutch);rect(engaged?64:77,72,9,40,"#b89d70",focus==="clutch"?amber:"#aebfca",clutch);rect(83,77,12,30,"#506c7c","#9eb5c4",clutch);label(72,57,"Clutch",clutch);
+   const input=group("input",focus==="input");line("M95 92H139",focus==="input"?amber:engaged?green:muted,8,input);gear(139,92,29,18,input,focus==="input"?amber:muted);label(137,44,"Input shaft",input);
+   const counter=group("counter",focus==="counter");line("M139 160H232",focus==="counter"?amber:engaged?green:muted,8,counter);gear(139,160,35,22,counter,focus==="counter"?amber:muted);gear(232,160,35,22,counter,focus==="counter"?amber:muted);label(185,214,"Countershaft",counter);
+   const free=group("free",focus==="free");gear(232,92,29,18,free,focus==="free"?amber:muted);label(232,44,"Mainshaft gear",free);
+   const collar=group("collar",focus==="collar");rect(selected?251:270,80,17,24,selected?"#b18442":"#506d7d",focus==="collar"?amber:"#c1d1db",collar);line("M278 61V78",focus==="collar"?amber:"#91a9b5",3,collar);label(280,52,"Collar",collar);
+   const output=group("output",focus==="output");line("M268 92H327",focus==="output"?amber:driven?green:muted,8,output);label(301,123,"Output",output);
+   label(30,123,"Engine");label(170,238,selected?(engaged?"Gear selected · engine drive reaches output":"Gear selected · clutch released"):"Neutral · gear free on shaft",svg,11);
+  }else if(unit==="gear-ratios"){
+   const ratio=Number(state),r1=ratio===4?24:ratio===2?35:ratio===.8?50:42,r2=ratio===4?96:ratio===2?70:ratio===.8?40:42;
+   const scale=Math.min(1,114/(r1+r2)),a=r1*scale,b=r2*scale,x1=170-a-b/2,x2=x1+a+b+2;
+   const driver=group("driver",focus==="driver"||focus==="both"),driven=group("driven",focus==="driven"||focus==="both");
+   gear(x1,116,a,Math.max(12,Math.round(r1/2)),driver,focus==="driver"||focus==="both"?amber:muted);gear(x2,116,b,Math.max(12,Math.round(r2/2)),driven,focus==="driven"||focus==="both"?amber:muted);
+   label(x1,24,"Input",driver);label(x2,24,"Output",driven);label(170,217,"Ratio "+ratio+":1 · "+(1600/ratio).toLocaleString("en-US")+" rpm out",svg,12);label(170,235,(500*ratio).toLocaleString("en-US")+" N·m ideal output",svg,12);
+  }else{
+   const map=unit==="range-splitter"?[["main","Main section"],["range","Range · "+(state==="low"?"LOW":"HIGH")],["splitter","Splitter (optional)"]]:unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
+   const dy=map.length===3?67:44;
+   map.forEach(([part,name],j)=>{const y=12+j*dy,active=part===focus;if(j)line("M170 "+(y-9)+"V"+y,muted,2);const g=group(part,active);rect(24,y,292,dy-10,active?"#493a27":"#233744",active?amber:muted,g);label(170,y+(dy-10)/2+4,name,g,13)});
+   if(unit==="range-splitter")label(170,238,"Conceptual auxiliary stages · layout varies",svg,11);
+  }
+ }
+ const show=engineGuide(box,"transmissionLearn",stages.map(([title,copy])=>[title,copy]),draw);const note=document.createElement("small");note.textContent=unit==="gear-ratios"?"Ideal ratio illustration, not a vehicle-specific gearset or rating.": "Conceptual teaching diagram; actual designs and service procedures vary.";box.append(note);host.append(box);show(0);
+}
+
 function mountMechanicalIntroduction(key,unit,lesson,host){
  const intro=mechanicalIntroductions[unit];if(!intro)return;
  const d=document,section=d.createElement("section"),heading=d.createElement("h3"),definition=d.createElement("p"),partsTitle=d.createElement("h4"),list=d.createElement("dl");
  section.className="academy-mechanical-intro";section.dataset.introUnit=unit;heading.textContent=intro.question || "What is it?";definition.textContent=intro.definition;partsTitle.textContent="Know the components and terms";list.className="academy-mechanical-parts";
+ if(key==="transmission"){heading.textContent=lesson.title==="Clutch and torque flow"?"Follow the torque path":intro.question||lesson.title;definition.textContent=lesson.objective;section.append(heading,definition);mountTransmissionGuide(section,unit);host.append(section);return;}
  section.append(heading,definition);
  if (unit === "no-start") { heading.textContent="Why will the engine not start or run smoothly?"; mountStartingReasoning(section); host.append(section); return; }
  if (unit === "cooling-lubrication") { mountCoolingOilVisual(section); host.append(section); return; }
@@ -1020,7 +1107,7 @@ function mountSystemInstruction(key){
  const content=document.createElement("div");section.append(content);
  function draw(){
   const l = lessons[Number(select.value)];
-  const diagramFirst = unitMode && diesel && ["boost","four-strokes","no-start"].includes(unitIds[Number(select.value)]);
+  const diagramFirst = unitMode && (transmission || (diesel && ["boost","four-strokes","no-start"].includes(unitIds[Number(select.value)])));
   content.replaceChildren();
   if (unitMode) {
    const title = document.createElement("h2");
