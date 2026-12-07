@@ -960,7 +960,7 @@ function mountTransmissionGuide(host,unit){
  const box=document.createElement("section");box.id="transmissionLearnVisual";box.className="academy-inline-demo";
  const guides={
   "torque-flow":[
-   ["Clutch","With the clutch engaged, friction connects the engine flywheel to the input shaft. Releasing the clutch interrupts this connection.","clutch","engaged"],
+   ["Clutch","The pressure plate clamps the friction disc against the flywheel to transmit engine torque. Release removes the clamping force so the input shaft can turn independently.","clutch","engaged"],
    ["Input shaft","The input shaft carries engine torque into the gearbox. Its driving gear turns the countershaft even when no output gear is selected.","input","neutral"],
    ["Countershaft","The countershaft drives mating mainshaft gears. In constant mesh, gears can rotate without being locked to the mainshaft.","counter","neutral"],
    ["Neutral","No selected gear is locked to the mainshaft. Input and countershaft can turn, but the intended engine-driven output path is open.","collar","neutral"],
@@ -1011,9 +1011,70 @@ function mountTransmissionGuide(host,unit){
  function line(d,stroke="#a4b9c5",width=5,parent=svg){return el("path",{d,stroke,"stroke-width":width,fill:"none","stroke-linejoin":"round","stroke-linecap":"round"},undefined,parent)}
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
+ let clutchEngaged=true;
+ const clutchControls=document.createElement("div");clutchControls.id="transmissionClutchControls";clutchControls.setAttribute("role","group");clutchControls.setAttribute("aria-label","Clutch engagement");clutchControls.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0";
+ if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.onclick=()=>{clutchEngaged=id==="engaged";draw(0)};clutchControls.append(button)}}
+ function drawClutch(){
+  const engaged=clutchEngaged,amber="#ffb34d",green="#70c69a",muted="#718894";
+  svg.dataset.state=engaged?"engaged":"released";svg.setAttribute("aria-label",engaged?"Clutch engaged: pressure plate clamps friction disc to flywheel. Engine torque reaches input shaft.":"Clutch disengaged: pressure plate retracts and releases the friction disc. Engine drive is interrupted.");
+  const defs=el("defs",{}),metal=(id,stops)=>{const gr=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"100%",y2:"0%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,gr));return "url(#"+id+")"};
+  const steel=metal("clutchSteel",[[0,"#344a59"],[.2,"#a9bfca"],[.45,"#526b7b"],[.78,"#c6d5dd"],[1,"#465d6b"]]);
+  const iron=metal("clutchIron",[[0,"#293d4a"],[.25,"#8399a6"],[.72,"#526b7a"],[1,"#b3c5cf"]]);
+  const friction=metal("clutchFriction",[[0,"#63452e"],[.3,"#d5a56b"],[.7,"#97704c"],[1,"#e5bd87"]]);
+  const shaft=metal("clutchShaft",[[0,"#536b7a"],[.5,"#a6bcc9"],[1,"#405867"]]);
+  const g=group("clutch",true);g.style.filter="drop-shadow(0 0 3px #ffb34d55)";
+  const plateX=engaged?140:155,bearingX=engaged?238:222,tipX=bearingX-2;
+  const shape=(d,fill,stroke="#a3b7c3",w=1.2)=>el("path",{d,fill,stroke,"stroke-width":w,"stroke-linejoin":"round"},undefined,g);
+  const block=(x,y,w,h,fill,stroke="#a3b7c3")=>el("rect",{x,y,width:w,height:h,rx:1.8,fill,stroke,"stroke-width":1.1},undefined,g);
+  const bolt=(x,y)=>{el("circle",{cx:x,cy:y,r:3.8,fill:"#293e4a",stroke:"#b7c8d1"},undefined,g);el("path",{d:"M"+(x-2)+" "+y+"h4",stroke:"#bacbd4","stroke-width":1},undefined,g)};
+  const leader=(d)=>line(d,"#8199a8",1.1,g);
+  // Symmetric axial section of a conceptual single-disc push-type clutch.
+  line("M11 118H329","#516978",1,g).setAttribute("stroke-dasharray","4 5");
+  // Crank flange and flywheel, machined friction face and ring gear teeth.
+  shape("M15 104H55V97H76V40H105V47H115V189H105V196H76V139H55V132H15Z",iron);
+  block(105,49,10,138,steel);block(59,104,20,28,steel);
+  for(let x=76;x<105;x+=6){block(x,35,4,6,iron);block(x,195,4,6,iron)}
+  bolt(66,108);bolt(66,128);
+  // Input shaft passes through the disc hub; no solid bridge to the crank.
+  shape("M118 112H153L161 108H312L325 112V124L312 128H161L153 124H118Z",shaft);
+  block(116,113,9,10,"#536a78");
+  // Disc carrier and separated friction linings above and below the shaft.
+  shape("M125 53H131V87L146 100V136L131 149V183H125V153L120 136V100L125 83Z",steel);
+  for(const y of [52,157]){block(115,y,10,26,friction,"#e6b27a");block(131,y,9,26,friction,"#e6b27a");for(let yy=y+5;yy<y+25;yy+=7){line("M117 "+yy+"H123","#6d4b30",1,g);line("M133 "+yy+"H138","#6d4b30",1,g)}}
+  // Torsional damper pockets; hub stays splined to input shaft.
+  for(const y of [93,135]){block(126,y,19,8,"#263b48");for(let x=128;x<144;x+=3)line("M"+x+" "+(y+1)+"l2 6","#c3a378",1.1,g)}
+  block(122,109,30,18,iron).id="transmissionClutchDiscHub";
+  for(let x=125;x<=149;x+=4)line("M"+x+" 111v14","#b0c1ca",1,g);
+  // Annular pressure plate retracts axially; cover is bolted to flywheel and stays fixed.
+  block(plateX,49,18,34,steel,amber).id="transmissionClutchPressurePlate";
+  block(plateX,153,18,34,steel,amber);
+  shape("M"+(plateX+18)+" 55h10v18h-10z",iron);shape("M"+(plateX+18)+" 163h10v18h-10z",iron);
+  shape("M108 35H174Q201 35 213 55L229 90H218L201 65Q191 47 171 47H108Z",iron);
+  shape("M108 201H174Q201 201 213 181L229 146H218L201 171Q191 189 171 189H108Z",iron);
+  bolt(113,41);bolt(113,195);
+  // Diaphragm spring pivots at the fixed cover fulcrum. Bearing pushes the inner fingers toward the flywheel.
+  for(const y of [70,166])el("circle",{cx:198,cy:y,r:4.4,fill:"#bacbd4",stroke:"#334a59"},undefined,g);
+  shape("M"+(plateX+26)+" 66L198 66L"+tipX+" "+(engaged?102:96)+"L"+tipX+" "+(engaged?108:102)+"L198 74L"+(plateX+26)+" 76Z",steel,"#d1e0e8");
+  shape("M"+(plateX+26)+" 170L198 170L"+tipX+" "+(engaged?134:140)+"L"+tipX+" "+(engaged?128:134)+"L198 162L"+(plateX+26)+" 160Z",steel,"#d1e0e8");
+  block(bearingX,96,13,13,steel).id="transmissionClutchReleaseBearing";block(bearingX,127,13,13,steel);block(bearingX+9,105,10,26,iron);
+  if(!engaged){line("M143 59H152M143 177H152",amber,2,g);line("M263 87H241",amber,2,g);line("M247 82L241 87L247 92",amber,2,g)}
+  // Labels stay outside the working section; no other gearbox parts are drawn.
+  label(49,24,"Flywheel",g,11);leader("M49 29L88 51");
+  label(132,22,"Friction disc",g,11);leader("M132 27V48");
+  label(218,22,"Pressure plate",g,11);leader("M218 27H184L"+(plateX+9)+" 48");
+  label(274,57,"Release bearing",g,10);leader("M274 62L"+(bearingX+7)+" 94");
+  label(40,92,"Engine",g,11);label(286,151,"Input shaft",g,11);leader("M286 143V130");
+  label(245,194,"Diaphragm spring",g,10);leader("M245 184L213 151");
+  line("M19 208H"+(engaged?317:110),green,5,g).id="transmissionClutchTorquePath";
+  if(engaged)line("M308 202L317 208L308 214",green,3,g);
+  else{line("M153 208H317",muted,4,g);line("M124 202L136 214M136 202L124 214",amber,3,g)}
+  label(170,232,engaged?"Engine torque reaches input shaft":"Engine drive interrupted",g,12);
+  clutchControls.querySelectorAll("button").forEach(button=>{const active=(button.dataset.clutchState==="engaged")===engaged;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
+ }
  function draw(i){
   const [title,copy,focus,state]=stages[i];svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
+  if(unit==="torque-flow"){clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
   if(unit==="torque-flow"||unit==="gear-engagement"){
    const engaged=state!=="released",selected=state==="selected"||state==="released",driven=engaged&&selected;
    line("M12 92H60",green,5);line(engaged?"M60 92H95":"M60 92H70M85 92H95",engaged?green:muted,5);
