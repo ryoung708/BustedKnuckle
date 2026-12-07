@@ -1024,20 +1024,41 @@ try{
    assert.equal(await page.locator("#academyPathActivities .academy-aftertreatment-path-heading").count(),2);
    await page.locator('#academyPathActivities [data-lesson-id="restriction"]').click();
    await title("#afterLessonPosition",/^LESSON 01 \/ 03$/);await title("#afterLessonStage",/Step 1 of 3 · Learn/);assert.ok(await page.locator("#afterComponentIntro").isVisible());assert.equal(await page.locator("#afterModelCondition").isVisible(),false);assert.equal(await page.locator("#afterAnswers").isVisible(),false);
-   assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
-   await title("#afterConcept",/Regeneration is not an ash-removal process/);
-   assert.equal(await page.locator("#afterDpfPath").getAttribute("aria-current"),"page");assert.ok(await page.locator("#afterDpfVisual").isVisible());assert.ok(await page.locator("#afterDpfVisual .after-premium-cutaway").isVisible());assert.equal(await page.locator("#afterScrVisual").isVisible(),false);await title("#afterComponentIntro",/Passive regeneration/);
-   await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("high");await title("#afterModelReadings",/8 kPa/);await page.locator("#afterModelChoices button").nth(1).click();await title("#afterModelFeedback",/same filter can have a larger difference/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
+   assert.equal(await page.locator("#afterOptionalReference").evaluate(el=>el.open),false);assert.equal(await page.locator("#afterConcept").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),false);
+   async function checkAfterGuide(steps,figureId){
+    const figure=page.locator(figureId);
+    assert.equal(await page.locator("#afterGuidePrev").isEnabled(),false);
+    assert.equal(await page.locator("#afterComponentIntro dl").count(),0);
+    assert.equal(await page.locator("#afterComponentIntro .after-guide-card").count(),1);
+    assert.ok(await figure.locator(".after-premium-cutaway").evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+1));
+    for(const [i,[heading,pattern,parts]] of steps.entries()){
+     await title("#afterGuideStep",new RegExp("^STEP "+(i+1)+" OF "+steps.length+"$"));
+     await title("#afterGuideTitle",heading);await title("#afterGuideText",pattern);
+     const active=figure.locator('[data-after-part][data-active="true"]');
+     assert.deepEqual((await active.evaluateAll(nodes=>nodes.map(n=>n.dataset.afterPart))).sort(),parts.slice().sort());
+     assert.ok(await active.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).opacity==="1"&&getComputedStyle(n).filter.includes("drop-shadow"))));
+     assert.ok(await figure.locator('[data-after-part][data-active="false"]').evaluateAll(nodes=>nodes.every(n=>Number(getComputedStyle(n).opacity)<1&&getComputedStyle(n).filter==="none")));
+     if(i<steps.length-1)await page.locator("#afterGuideNext").click();
+    }
+    await title("#afterGuideNext",/^Restart$/);
+    await page.locator("#afterGuidePrev").click();await title("#afterGuideTitle",steps[steps.length-2][0]);
+    await page.locator("#afterGuideNext").click();await page.locator("#afterGuideNext").click();await title("#afterGuideTitle",steps[0][0]);assert.equal(await page.locator("#afterGuidePrev").isEnabled(),false);
+   }
+   await checkAfterGuide([[/^DOC$/,/Oxidizes carbon monoxide/,["doc"]],[/^DPF$/,/porous walls/,["dpf"]],[/Regeneration: soot versus ash/,/Passive regeneration.*Mineral ash remains/,["dpf"]],[/Exhaust temperature sensors/,/thermal conditions/,["egt"]],[/Differential pressure feedback/,/not soot mass/,["pressure-sensor","tubes"]]],"#afterDpfVisual");
+   assert.equal(await page.locator("#afterDpfPath").getAttribute("aria-current"),"page");assert.ok(await page.locator("#afterDpfVisual").isVisible());assert.ok(await page.locator("#afterDpfVisual .after-premium-cutaway").isVisible());assert.equal(await page.locator("#afterScrVisual").isVisible(),false);await title("#afterGuideTitle",/^DOC$/);
+   await page.getByRole("button",{name:"2. Practice",exact:true}).click();assert.equal(await page.locator("#afterGuideTitle").isVisible(),false);await page.locator("#afterModelCondition").selectOption("high");await title("#afterModelReadings",/8 kPa/);await page.locator("#afterModelChoices button").nth(1).click();await title("#afterModelFeedback",/same filter can have a larger difference/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 02 \/ 03$/);
-   assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
+   assert.equal(await page.locator("#afterOptionalReference").evaluate(el=>el.open),false);assert.equal(await page.locator("#afterConcept").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),false);
+   await checkAfterGuide([[/Pressure taps and tubes/,/Blocked, leaking or reversed tubes/,["tubes"]],[/Differential-pressure sensor/,/12 kPa upstream − 10 kPa downstream = 2 kPa/,["pressure-sensor"]],[/Exhaust temperature sensors/,/regeneration conditions/,["egt"]],[/Actual restriction or bad reading/,/investigate the sensing path first/,["dpf","pressure-sensor","tubes"]]],"#afterDpfVisual");
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("offset");await title("#afterModelReadings",/4 kPa/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/independent reading and indicated reading disagree/);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.getByRole("navigation",{name:"Aftertreatment lesson navigation"}).getByRole("link",{name:"Next lesson →"}).click();
    await title("#afterLessonPosition",/^LESSON 03 \/ 03$/);
-   assert.equal(await page.locator("#afterLessonPrinciple").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),true);
-   assert.equal(await page.locator("#afterScrPath").getAttribute("aria-current"),"page");assert.ok(await page.locator("#afterScrVisual").isVisible());assert.ok(await page.locator("#afterScrVisual .after-premium-cutaway").isVisible());assert.equal(await page.locator("#afterDpfVisual").isVisible(),false);await title("#afterComponentIntro",/32.5%/);
-   await title("#afterObjective",/NOx feedback/);await title("#afterConcept",/apparent concentration reduction/);await title("#afterConcept",/400 − 100/);await title("#afterConcept",/75%/);
+   assert.equal(await page.locator("#afterOptionalReference").evaluate(el=>el.open),false);assert.equal(await page.locator("#afterConcept").isVisible(),false);assert.equal(await page.locator("#afterLessonObserve").isVisible(),false);
+   assert.equal(await page.locator("#afterScrPath").getAttribute("aria-current"),"page");assert.ok(await page.locator("#afterScrVisual").isVisible());assert.ok(await page.locator("#afterScrVisual .after-premium-cutaway").isVisible());assert.equal(await page.locator("#afterDpfVisual").isVisible(),false);await title("#afterGuideText",/32.5%/);
+   await title("#afterObjective",/NOx feedback/);
+   await checkAfterGuide([[/^DEF tank$/,/32.5%/,["def-tank"]],[/DEF supply pump/,/not proof/,["def-pump","def-line"]],[/DEF doser/,/forms? ammonia|form ammonia/,["doser"]],[/^Mixer$/,/distribute/,["mixer"]],[/SCR catalyst/,/nitrogen and water/,["scr"]],[/NOx sensor feedback/,/time-aligned/,["nox"]],[/Apparent NOx reduction/,/400 − 100.*75%/,["nox","scr"]]],"#afterScrVisual");
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#afterModelCondition").selectOption("delivery");await title("#afterModelReadings",/30%/);await page.locator("#afterModelChoices button").first().click();await title("#afterModelFeedback",/command does not prove delivery/);await page.locator("#afterModelCondition").selectOption("invalid");await title("#afterModelReadings",/Unavailable/);assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    assert.equal(await page.locator("#afterVerify").isEnabled(),false);
    await page.locator("#afterDpfPath").click();await page.locator("#afterDpfVisual").waitFor({state:"visible"});await page.locator("#afterScrPath").click();await page.locator("#afterScrVisual").waitFor({state:"visible"});assert.equal(await page.locator("#afterVerify").isEnabled(),false);
