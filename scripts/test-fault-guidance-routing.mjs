@@ -205,6 +205,16 @@ assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible
  assert.equal(outcome("U010087",[["network_confirm","Engine ECU and aftertreatment ECU both offline; other controllers respond"]]).stepId,"functional_network_shared_first");
  assert.equal(outcome("U010087",[["network_compare","Engine ECU and aftertreatment ECU both offline; other controllers respond"]]).stepId,"functional_network_shared_first");
  assert.equal(outcome("U010087",[["network_shared_first","Both modules have verified supplies, grounds and wake-up"]]).stepId,"functional_network_second");
+ assert.equal(outcome("U010087",[["network_shared_first","No power at supply fuse inputs / external fuse box"]]).stepId,"functional_network_distribution_first");
+ assert.equal(outcome("U010087",[["network_first","No power at supply fuse inputs / external fuse box"]]).stepId,"functional_network_distribution_first");
+ assert.equal(outcome("U010087",[["network_distribution_first","Main incoming battery feed missing"]]).stepId,"functional_network_feed_first");
+ assert.equal(outcome("U010087",[["network_distribution_first","Incoming battery feed present; switched circuits dead"]]).stepId,"functional_network_switch_first");
+ assert.equal(outcome("U010087",[["network_feed_first","Broken cable / open connection found at firewall pass-through"]]).stepId,"functional_network_isolate");
+ assert.equal(outcome("U010087",[["network_feed_first","Cause not established / test incomplete"]]).state,"hold");
+ assert.equal(outcome("U010087",[["network_feed_first","Broken cable / open connection found at firewall pass-through"],["network_verify","Repair and original test verified"]]).state,"hold");
+ assert.match(plan.sourceReference,/not yet confirmed/);
+ assert.match(renderTestVisual(plan.steps.find(s=>s.id==="functional_network_feed_first")),/firewall pass-through/i);
+
  assert.equal(outcome("U010087",[["network_shared_first","Shared supply or ground defect proven"]]).stepId,"functional_network_isolate");
  assert.equal(outcome("U010087",[["network_shared_first","ACM supply or ground abnormal; engine ECU passes"]]).state,"hold");
  assert.equal(outcome("U010087",[["network_compare","All relevant controllers respond; no crank remains"]]).state,"hold");
@@ -222,6 +232,8 @@ assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible
  const shared=mackMeasurementFields({code:"U010087"},{make:"Mack"},{id:"functional_network_shared_first"});
  assert.ok(shared.includes("EMS fuse input voltage (V)")&&shared.includes("ACM fuse output voltage (V)"));
  assert.equal(new Set(shared).size,shared.length);
+ assert.ok(mackMeasurementFields({code:"U010087"},{make:"Mack"},{id:"functional_network_distribution_first"}).includes("Main incoming fuse-box voltage (V)"));
+ assert.ok(mackMeasurementFields({code:"U010087"},{make:"Mack"},{id:"functional_network_retest"}).includes("Crank / start result, if applicable"));
 }
 
 const newGroups=[
