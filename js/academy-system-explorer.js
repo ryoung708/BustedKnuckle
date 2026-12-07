@@ -1023,9 +1023,9 @@ function mountTransmissionGuide(host,unit){
   line("M16 118H87","#9fb5c4",15,g);line("M126 118H324","#9fb5c4",12,g);
   rect(87,51,28,134,"#587180","#c4d6df",g);
   rect(115,58,9,120,"#aa8551",amber,g);rect(124,70,12,96,"#667f8d","#c4d6df",g);rect(136,58,4,120,"#aa8551",amber,g);
-  rect(plateX,52,18,132,"#8198a4",amber,g);
+  rect(plateX,52,18,132,"#8198a4",amber,g).id="transmissionClutchPressurePlate";
   // Hub and splines: remain attached to the disc in both positions.
-  rect(122,105,30,26,"#415a69","#c4d6df",g);
+  rect(122,105,30,26,"#415a69","#c4d6df",g).id="transmissionClutchDiscHub";
   for(let y=108;y<=128;y+=5)line("M128 "+y+"H150","#a8bbc6",1.5,g);
   line("M169 51H219V75M169 185H219V161","#8ea6b3",4,g);
   line("M219 75L"+(plateX+18)+" 96M219 161L"+(plateX+18)+" 140","#a9bec9",4,g);
@@ -1036,7 +1036,7 @@ function mountTransmissionGuide(host,unit){
   label(82,24,"Flywheel",g,11);line("M82 29L96 48","#8099a8",1.5,g);
   label(130,39,"Disc",g,11);line("M130 43V55","#8099a8",1.5,g);
   label(201,24,"Pressure plate",g,11);line("M201 29L"+(plateX+9)+" 49","#8099a8",1.5,g);
-  line("M19 208H"+(engaged?317:110),green,5,g);
+  line("M19 208H"+(engaged?317:110),green,5,g).id="transmissionClutchTorquePath";
   if(engaged)line("M308 202L317 208L308 214",green,3,g);
   else{line("M153 208H317",muted,4,g);line("M124 202L136 214M136 202L124 214",amber,3,g)}
   label(170,232,engaged?"Engine torque reaches input shaft":"Engine drive interrupted",g,12);
