@@ -359,12 +359,25 @@ try{
    await openFault("SPN789FMI9");
    await dcc("Applicable definition and test procedure confirmed",/Compare wheel-speed channels/i);
    assert.equal(await page.locator("#measurements").inputValue(),"SPN789FMI9 local reading");
-   for(const code of ["U041500","U010087"]){
-    await openFault(code);await dcc("Applicable definition and test procedure confirmed",/Compare source and receiving controller data/i);
-    assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/Source ECU to Bus \/ gateway to Receiving ECU/i);
-    await screen("dcc-"+code,".ik-test-visual");
-    await dcc("Source controller offline or resetting",/Prove source ECU power and return/i);
-   }
+   await openFault("U041500");
+   await dcc("Applicable definition and test procedure confirmed",/Compare source and receiving controller data/i);
+   assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/Source ECU to Bus \/ gateway to Receiving ECU/i);
+   await screen("dcc-U041500",".ik-test-visual");
+   await dcc("Source controller offline or resetting",/Prove source ECU power and return/i);
+   await openFault("U010087");
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Can Tech Tool communicate with the engine ECU/i);
+   await dcc("Engine ECU and aftertreatment ECU both offline; other controllers respond",/Check power and grounds for BOTH offline controllers/i);
+   await screen("dcc-U010087",".ik-test-visual");
+   await dcc("No power at supply fuse inputs / external fuse box",/Does the external fuse box have its incoming battery feed/i);
+   await page.locator("#mackReading0").fill("12.6 V");
+   await page.locator("#mackReading1").fill("0 V");
+   await screen("dcc-U010087-main-feed",".ik-mack-readings");
+   await dcc("Main incoming battery feed missing",/Trace the missing main power feed/i);
+   assert.match(await page.locator(".ik-test-visual").innerText(),/firewall pass-through/i);
+   await dcc("Broken cable / open connection found at firewall pass-through",/Correct the proven communication defect/i);
+   assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
+   const emsReadings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
+   assert.ok(emsReadings.some(r=>r.values["Main incoming fuse-box voltage (V)"]==="0 V"));
    for(const [code,heading,choice,condition,retest,verify] of [
     ["P114000",/Compare oil temperature and engine-brake request/i,"Inactive code; applicable informational condition confirmed",/Record informational cold-oil event/i,/Recheck normal operating temperature/i,/Verify engine-brake condition/i],
     ["P106063",/Review starting gear, vehicle load and clutch response/i,"Event explained by starting gear or load; no independent symptom",/Record load-related operating event/i,/Recheck normal take-off conditions/i,/Verify clutch operating condition/i],
