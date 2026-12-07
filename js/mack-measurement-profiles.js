@@ -127,7 +127,8 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- if(code==="U010087"&&step?.id==="functional_network_first")return fields("Battery-post voltage (V)","Engine ECU constant feed voltage (V)","Engine ECU ignition feed voltage (V)","Loaded engine ECU ground voltage drop (V)");
+ if(code==="U010087"&&step?.id==="functional_network_shared_first")return fields("Battery-post voltage (V)","EMS supply fuse ID / rating","EMS fuse input voltage (V)","EMS fuse output voltage (V)","EMS feed / wake-up reading (V)","EMS loaded ground voltage drop (V)","ACM supply fuse ID / rating","ACM fuse input voltage (V)","ACM fuse output voltage (V)","ACM feed / wake-up reading (V)","ACM loaded ground voltage drop (V)","Documented shared connection (if any)");
+ if(code==="U010087"&&step?.id==="functional_network_first")return fields("Battery-post voltage (V)","Engine ECU fuse ID / rating","Fuse input voltage (V)","Fuse output voltage (V)","Engine ECU constant feed voltage (V)","Engine ECU ignition feed voltage (V)","Loaded engine ECU ground voltage drop (V)");
  return profiles[MACK_MEASUREMENT_PROFILES[code]]?.[step?.id]||[];
 }
 // Arithmetic only. Exact known comparable fields, explicit matching units, no
