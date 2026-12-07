@@ -1251,7 +1251,7 @@ try{
    async function ratioMotion(inputTurns,outputTurns,direction,counts){
     assert.equal(Number(await ratioMap.getAttribute("data-input-turns")),inputTurns);assert.equal(Number(await ratioMap.getAttribute("data-output-turns")),outputTurns);
     const data=await ratioMap.locator("[data-ratio-angle]").evaluateAll(nodes=>nodes.map(n=>({angle:Number(n.dataset.ratioAngle),teeth:n.dataset.ratioTeeth?Number(n.dataset.ratioTeeth):null,points:n.querySelector("polygon")?.getAttribute("points").split(" ").length||0})));
-    assert.deepEqual(data.map(n=>n.angle),[inputTurns*360,outputTurns*360*direction]);assert.deepEqual(data.map(n=>n.teeth),counts);assert.deepEqual(data.map(n=>n.points),counts.map(n=>n?n*4:0));
+    assert.deepEqual(data.map(n=>n.angle),[inputTurns*360,outputTurns===0?0:outputTurns*360*direction]);assert.deepEqual(data.map(n=>n.teeth),counts);assert.deepEqual(data.map(n=>n.points),counts.map(n=>n?n*4:0));
    }
    await ratioTurn.click();await ratioMotion(1,.25,-1,[20,80]);await title("#transmissionTurnReading",/1 input turns → 0.25 output turns/);
    for(let n=0;n<3;n++)await ratioTurn.click();await ratioMotion(4,1,-1,[20,80]);assert.equal(await ratioTurn.isEnabled(),false);await ratioReset.click();await ratioMotion(0,0,-1,[20,80]);
