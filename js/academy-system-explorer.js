@@ -1018,7 +1018,7 @@ function mountTransmissionGuide(host,unit){
  function stopRatio(){cancelAnimationFrame(ratioFrame);ratioFrame=0;const play=ratioControls.querySelector("#transmissionRatioPlay");if(play){play.textContent="Play";play.setAttribute("aria-pressed","false");}}
  const ratioControls=document.createElement("div");ratioControls.id="transmissionRatioControls";
  if(unit==="gear-ratios"){
-  ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" id="transmissionRatioPlay" aria-pressed="false">Play</button><label for="transmissionRatioSpeed">Speed</label><select id="transmissionRatioSpeed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
+  ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px"><button type="button" id="transmissionRatioPlay" aria-pressed="false">Play</button><div style="min-width:0"><label for="transmissionRatioSpeed" style="display:block;font-size:.85em;margin-bottom:4px">Speed</label><select id="transmissionRatioSpeed" style="width:100%;min-width:0"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
   svg.after(ratioControls);
   const input=ratioControls.querySelector("#transmissionTurnInput");
   const setTurns=n=>{ratioTurns=Math.max(0,n);input.max=String(Math.max(4,Math.ceil(ratioTurns)));input.value=String(ratioTurns);draw(ratioStage)};
@@ -1127,9 +1127,31 @@ function mountTransmissionGuide(host,unit){
     el("path",{d:"M0 "+(-r*.88)+"V"+(-r*.35),stroke:amber,"stroke-width":3,"stroke-linecap":"round"},undefined,rotor);return rotor;
    }
    if(direct){
-    line("M70 107H270","#839eae",12);rect(151,89,38,36,"#936e3d",amber);label(170,143,"Locked shaft coupling");
-    disc(driver,70,107,28,inputAngle,"#476c82");disc(driven,270,107,28,outputAngle,"#a07843");
-    label(70,41,"Input shaft",driver,12);label(270,41,"Output shaft",driven,12);label(170,172,"Both shafts turn together",svg,12);
+    // Side-on cutaway: coaxial shafts and engaged sliding dog collar.
+    function shaft(parent,x1,x2,r,angle,fill,id){
+     const g=el("g",{"data-direct-shaft":id},undefined,parent);
+     el("rect",{x:x1,y:107-r,width:x2-x1,height:r*2,rx:3,fill,stroke:"#a4b9c6"},undefined,g);
+     for(let k=0;k<12;k++){
+      const t=angle*Math.PI/180+k*Math.PI/6;
+      if(Math.cos(t)<0)continue;
+      const y=107+Math.sin(t)*r*.9;
+      el("path",{d:"M"+(x1+2)+" "+y+"H"+(x2-2),stroke:k===0?amber:"#c0d0d9","stroke-width":k===0?3:1,opacity:.35+.65*Math.cos(t)},undefined,g);
+     }
+    }
+    shaft(driver,26,170,15,inputAngle,"#476c82","input");
+    shaft(driven,170,314,15,outputAngle,"#a07843","output");
+    shaft(svg,132,208,25,inputAngle,"#936e3d","collar");
+    // Cutaway window exposes the engaged spline interface.
+    el("rect",{x:145,y:94,width:50,height:26,rx:3,fill:"#182b36",stroke:amber},undefined,svg);
+    for(let k=0;k<8;k++){
+     const t=inputAngle*Math.PI/180+k*Math.PI/4;
+     if(Math.cos(t)<0)continue;
+     const y=107+Math.sin(t)*11;
+     el("path",{d:"M148 "+y+"H192",stroke:k===0?amber:"#b6c6cf","stroke-width":2},undefined,svg);
+    }
+    line("M170 82V64",amber,1.5);label(170,55,"Engaged locking collar",svg,11);
+    disc(driver,52,151,13,inputAngle,"#476c82");disc(driven,288,151,13,outputAngle,"#a07843");
+    label(64,41,"Input shaft",driver,12);label(276,41,"Output shaft",driven,12);label(170,172,"Locked together · no reduction",svg,12);
    }else{
     // Equal tooth pitch: pitch radius is proportional to tooth count, and pitch circles touch.
     const pitch=Math.min(1.04,103/Math.max(...teeth)),a=teeth[0]*pitch,b=teeth[1]*pitch,x1=170-b,x2=170+a,y=111;
