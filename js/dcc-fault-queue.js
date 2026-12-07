@@ -11,7 +11,7 @@ export function parseFaultIntake(text){
  for(const m of input.matchAll(pattern)){gap(input.slice(end,m.index));end=m.index+m[0].length;const code=m[0].toUpperCase().replace(/\s+/g," "),key=faultKey(code);if(!seen.has(key)){seen.add(key);codes.push(code);}}
  gap(input.slice(end));return {codes,unrecognized};
 }
-const supply=new Set(["P056200","SPN639FMI2","U010087","PSID201FMI9","PSID204FMI9"]);
+const supply=new Set(["P056200","SPN639FMI2","U010000","U103A00","U012900","U024387","U010087","PSID201FMI9","PSID204FMI9"]);
 export function rankFaults(items,vehicle={}){
  const mack=mackVehicle(vehicle);
  const pairs=correlateFaults(items,vehicle);
@@ -39,6 +39,9 @@ export function collectCaseFaults(record){
 
  // Explicit pairwise hypotheses, never inferred from a prefix or transitive link.
 const correlationRules=[
+ {codes:["U010087","U010000"],kind:"network-review",title:"Possible common missing engine controller",reason:"Compare current reporting ECU and EMS availability. If EMS and ACM are both offline, check documented feeds, grounds and wake-up for both before network isolation. Do not assume a shared circuit."},
+ {codes:["U010087","U103A00"],kind:"network-review",title:"EMS loss on reported communication paths",reason:"Compare actual EMS availability and powertrain CAN evidence; a missing message does not prove a physical bus fault."},
+ {codes:["U012900","U024387"],kind:"network-review",title:"Possible brake controller communication loss",reason:"Check ABS controller availability independently. A separate brake-network fault may remain after engine communication is restored."},
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
  {codes:["U114600","U010000"],kind:"network-review",title:"Engine controller availability review",reason:"Compare reporting controllers and event conditions. Check documented engine controller supply and return, then applicable network availability. Do not assume both codes use the same physical bus."},
