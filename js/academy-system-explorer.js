@@ -1013,6 +1013,17 @@ function mountTransmissionGuide(host,unit){
  function line(d,stroke="#a4b9c5",width=5,parent=svg){return el("path",{d,stroke,"stroke-width":width,fill:"none","stroke-linejoin":"round","stroke-linecap":"round"},undefined,parent)}
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
+ let rangeStage=-1,rangeLow=true,splitLow=false,rangeFrame=0,rangeTurns=0;
+ const rangeControls=document.createElement("div");
+ if(unit==="range-splitter"){
+  rangeControls.innerHTML='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label>Range<select id="academyRangeMode" style="width:100%"><option value="low">Low</option><option value="high">High</option></select></label><label>Splitter<select id="academySplitMode" style="width:100%"><option value="low">Reduction</option><option value="high">Direct</option></select></label><button type="button" id="academyRangePlay" aria-pressed="false">Play</button><button type="button" id="academyRangeReset">Reset motion</button></div><p id="academyRangeReading" style="text-align:center"></p>';
+  svg.after(rangeControls);const q=id=>rangeControls.querySelector("#"+id),play=q("academyRangePlay");
+  function stop(){cancelAnimationFrame(rangeFrame);rangeFrame=0;play.textContent="Play";play.setAttribute("aria-pressed","false");}
+  function change(){stop();rangeTurns=0;rangeLow=q("academyRangeMode").value==="low";splitLow=q("academySplitMode").value==="low";draw(rangeStage);}
+  q("academyRangeMode").onchange=q("academySplitMode").onchange=change;
+  q("academyRangeReset").onclick=()=>{stop();rangeTurns=0;draw(rangeStage);};
+  play.onclick=()=>{if(rangeFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}rangeTurns+=(last===null?0:Math.min(.05,(now-last)/1000))*.5;last=now;draw(rangeStage);rangeFrame=requestAnimationFrame(tick);}rangeFrame=requestAnimationFrame(tick);};
+ }
  let clutchEngaged=true;
  let meshTurns=0,meshFrame=0,meshStage=0,meshCollar=0;
  if(unit==="gear-engagement"){
@@ -1210,6 +1221,31 @@ function mountTransmissionGuide(host,unit){
    if(i>=4){
     const row=ratioControls.querySelector("#transmissionRatioMath")||document.createElement("p");row.id="transmissionRatioMath";row.style.cssText="font-variant-numeric:tabular-nums;text-align:center;margin:8px 0";row.textContent="1,600 ÷ "+ratio+" = "+fmt(1600/ratio)+" rpm | 500 × "+ratio+" = "+fmt(500*ratio)+" N·m (ideal)";ratioControls.append(row);
    }else ratioControls.querySelector("#transmissionRatioMath")?.remove();
+  }else if(unit==="range-splitter"){
+   if(rangeStage!==i){rangeStage=i;rangeTurns=0;rangeLow=state==="low";splitLow=state==="split";rangeControls.querySelector("#academyRangeMode").value=rangeLow?"low":"high";rangeControls.querySelector("#academySplitMode").value=splitLow?"low":"high";}
+   const ratios=[2,rangeLow?3:1,splitLow?1.25:1],total=ratios.reduce((a,b)=>a*b,1);
+   svg.dataset.rangeRatio=String(total);
+   const defs=el("defs",{}),gradient=el("linearGradient",{id:"rangeSteel",x1:"0%",y1:"0%",x2:"0%",y2:"100%"},undefined,defs);
+   [[0,"#c6d5df"],[.4,"#536d7e"],[.7,"#a4b8c5"],[1,"#3d5362"]].forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,gradient));
+   let turns=rangeTurns;
+   ["main","range","splitter"].forEach((part,j)=>{
+    const x=58+j*112,y=91,g=group(part,focus===part),ratio=ratios[j],out=turns/ratio;
+    label(x,24,["Main · fixed","Range","Splitter"][j],g,11);label(x,39,ratio+":1",g,11);
+    line("M"+(x-47)+" 91H"+(x+47),"#91a7b5",7,g);
+    if(ratio===1){
+     el("rect",{x:x-29,y:77,width:58,height:28,rx:4,fill:"url(#rangeSteel)",stroke:amber},undefined,g);
+     for(let k=0;k<5;k++){const yy=91+Math.sin(turns*2*Math.PI+k*1.25)*11;line("M"+(x-25)+" "+yy+"H"+(x+25),"#d4e0e7",1,g);}
+     label(x,166,"Direct coupling",g,10);
+    }else{
+     const n=ratio===3?12:ratio===2?16:24,m=n*ratio,p=45/(n+m),r1=n*p,r2=m*p;
+     [[y,r1,n,turns*360],[y+45,r2,m,-out*360]].forEach(([cy,r,t,a],k)=>{const rotor=el("g",{transform:"rotate("+a+" "+x+" "+cy+")","data-range-rotor":part+"-"+k},undefined,g);gear(x,cy,r,t,rotor,"#b7c9d4");line("M"+x+" "+(cy-r*.85)+"V"+(cy-r*.4),amber,2,rotor);});
+     label(x,166,"Reduction pair",g,10);
+    }
+    label(x,190,Math.round(1200/(ratios.slice(0,j+1).reduce((a,b)=>a*b,1)))+" rpm",g,11);turns=out;
+   });
+   label(170,218,"Illustrative ratio stages · not a gearbox layout",svg,10);
+   label(170,238,"1,200 rpm input · "+total+":1 overall",svg,11);
+   rangeControls.querySelector("#academyRangeReading").textContent="Output: "+Math.round(1200/total)+" rpm · Main lever unchanged";
   }else{
    const map=unit==="range-splitter"?[["main","Main section"],["range","Range · "+(state==="low"?"LOW":"HIGH")],["splitter","Splitter (optional)"]]:unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
    const dy=map.length===3?67:44;
