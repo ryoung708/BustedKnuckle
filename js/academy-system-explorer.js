@@ -1056,7 +1056,7 @@ function mountTransmissionGuide(host,unit){
   for(const y of [70,166])el("circle",{cx:198,cy:y,r:4.4,fill:"#bacbd4",stroke:"#334a59"},undefined,g);
   shape("M"+(plateX+26)+" 66L198 66L"+tipX+" "+(engaged?102:96)+"L"+tipX+" "+(engaged?108:102)+"L198 74L"+(plateX+26)+" 76Z",steel,"#d1e0e8");
   shape("M"+(plateX+26)+" 170L198 170L"+tipX+" "+(engaged?134:140)+"L"+tipX+" "+(engaged?128:134)+"L198 162L"+(plateX+26)+" 160Z",steel,"#d1e0e8");
-  block(bearingX,96,13,13,steel);block(bearingX,127,13,13,steel);block(bearingX+9,105,10,26,iron);
+  block(bearingX,96,13,13,steel).id="transmissionClutchReleaseBearing";block(bearingX,127,13,13,steel);block(bearingX+9,105,10,26,iron);
   if(!engaged){line("M143 59H152M143 177H152",amber,2,g);line("M263 87H241",amber,2,g);line("M247 82L241 87L247 92",amber,2,g)}
   // Labels stay outside the working section; no other gearbox parts are drawn.
   label(49,24,"Flywheel",g,11);leader("M49 29L88 51");
