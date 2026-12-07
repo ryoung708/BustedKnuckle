@@ -1266,13 +1266,19 @@ try{
     const data=await ratioMap.locator("[data-ratio-angle]").evaluateAll(nodes=>nodes.map(n=>({angle:Number(n.dataset.ratioAngle),teeth:n.dataset.ratioTeeth?Number(n.dataset.ratioTeeth):null,points:n.querySelector("polygon")?.getAttribute("points").split(" ").length||0})));
     assert.deepEqual(data.map(n=>n.angle),[inputTurns*360,outputTurns===0?0:outputTurns*360*direction]);assert.deepEqual(data.map(n=>n.teeth),counts);assert.deepEqual(data.map(n=>n.points),counts.map(n=>n?n*4:0));
    }
-   await ratioTurn.click();await ratioMotion(1,.25,-1,[20,80]);await title("#transmissionTurnReading",/1 input turns → 0.25 output turns/);
-   for(let n=0;n<3;n++)await ratioTurn.click();await ratioMotion(4,1,-1,[20,80]);assert.equal(await ratioTurn.isEnabled(),false);await ratioReset.click();await ratioMotion(0,0,-1,[20,80]);
-   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Reduction/);await ratioTurn.click();await ratioMotion(1,.25,-1,[20,80]);
-   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Direct drive/);await ratioMotion(0,0,1,[null,null]);await ratioTurn.click();await ratioMotion(1,1,1,[null,null]);
-   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Overdrive/);await ratioTurn.click();await ratioMotion(1,1.25,-1,[50,40]);
+   const ratioPlay=page.locator("#transmissionRatioPlay");
+   async function turnOnce(){await ratioTurn.click();await page.waitForFunction(()=>document.querySelector("#transmissionRatioPlay")?.getAttribute("aria-pressed")==="false");}
+   await ratioTurn.click();
+   await page.waitForFunction(()=>{const n=Number(document.querySelector("#transmissionLearnMap")?.dataset.inputTurns);return n>0&&n<1;});
+   const moving=await ratioMap.evaluate(el=>({input:Number(el.dataset.inputTurns),output:Number(el.dataset.outputTurns),angles:[...el.querySelectorAll("[data-ratio-angle]")].map(n=>Number(n.dataset.ratioAngle))}));
+   assert.equal(moving.output,moving.input/4);assert.deepEqual(moving.angles,[moving.input*360,-moving.output*360]);
+   await page.waitForFunction(()=>document.querySelector("#transmissionRatioPlay")?.getAttribute("aria-pressed")==="false");await ratioMotion(1,.25,-1,[20,80]);await title("#transmissionTurnReading",/1 input turns → 0.25 output turns/);
+   for(let n=0;n<3;n++)await turnOnce();await ratioMotion(4,1,-1,[20,80]);await ratioPlay.click();await page.waitForFunction(()=>Number(document.querySelector("#transmissionLearnMap")?.dataset.inputTurns)>4.1);await ratioPlay.click();const paused=await ratioMap.getAttribute("data-input-turns");await page.waitForTimeout(150);assert.equal(await ratioMap.getAttribute("data-input-turns"),paused);await ratioReset.click();await ratioMotion(0,0,-1,[20,80]);
+   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Reduction/);await turnOnce();await ratioMotion(1,.25,-1,[20,80]);
+   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Direct drive/);await ratioMotion(0,0,1,[null,null]);await turnOnce();await ratioMotion(1,1,1,[null,null]);
+   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Overdrive/);await turnOnce();await ratioMotion(1,1.25,-1,[50,40]);
    await ratioNext.click();await title("#transmissionLearnGuide [data-guide-text]",/400 rpm and 2,000 N·m/);await title("#transmissionRatioMath",/1,600 ÷ 4 = 400 rpm.*500 × 4 = 2,000 N·m/);
-   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-text]",/800 rpm and 1,000 N·m/);await ratioTurn.click();await ratioTurn.click();await ratioMotion(2,1,-1,[24,48]);
+   await ratioNext.click();await title("#transmissionLearnGuide [data-guide-text]",/800 rpm and 1,000 N·m/);await turnOnce();await turnOnce();await ratioMotion(2,1,-1,[24,48]);
    await ratioReset.click();await page.locator("#transmissionTurnInput").focus();await page.keyboard.press("ArrowRight");await ratioMotion(.25,.125,-1,[24,48]);
    assert.ok(await ratioMap.evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+1));
    await page.getByRole("button",{name:"3. Test",exact:true}).click();assert.equal(await page.locator("#transmissionRatioControls").isVisible(),false);
