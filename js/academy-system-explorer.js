@@ -1119,7 +1119,7 @@ function mountTransmissionGuide(host,unit){
     const pitch=Math.min(1.04,103/Math.max(...teeth)),a=teeth[0]*pitch,b=teeth[1]*pitch,x1=170-b,x2=170+a,y=111;
     function rotor(parent,x,r,n,angle,phase,fill){
      const rot=el("g",{transform:"translate("+x+" "+y+") rotate("+angle+")","data-ratio-angle":angle,"data-ratio-teeth":n},undefined,parent),points=[];
-     for(let k=0;k<n*4;k++){const t=(k/(n*4))*Math.PI*2+phase,rr=r+([1,2].includes(k%4)?pitch*.72:-pitch*.92);points.push((Math.cos(t)*rr).toFixed(3)+","+(Math.sin(t)*rr).toFixed(3))}
+     for(let k=0;k<n*4;k++){const t=(k/(n*4))*Math.PI*2+phase,rr=r+([1,2].includes(k%4)?pitch*1.45:-pitch*1.45);points.push((Math.cos(t)*rr).toFixed(3)+","+(Math.sin(t)*rr).toFixed(3))}
      el("polygon",{points:points.join(" "),fill,stroke:"#a4b9c6","stroke-width":.8},undefined,rot);
      el("circle",{r:r*.68,fill:"none",stroke:"#7894a5","stroke-width":1},undefined,rot);
      el("circle",{r:Math.max(4,r*.23),fill:"#172a36",stroke:"#a1b8c6","stroke-width":1},undefined,rot);
@@ -1128,13 +1128,11 @@ function mountTransmissionGuide(host,unit){
     }
     rotor(driver,x1,a,teeth[0],inputAngle,-Math.PI/(2*teeth[0]),"#3d6882");
     rotor(driven,x2,b,teeth[1],outputAngle,Math.PI-Math.PI*3/(2*teeth[1]),"#8c6b40");
-    label(x1,13,"INPUT",driver,10);label(x2,13,"OUTPUT",driven,10);
-    label(x1,26,teeth[0]+" teeth",driver,11);label(x2,26,teeth[1]+" teeth",driven,11);
+    label(x1,15,"INPUT · "+teeth[0]+"T",driver,11);label(x2,15,"OUTPUT · "+teeth[1]+"T",driven,11);
     label(170,205,teeth[1]+" driven ÷ "+teeth[0]+" driving = "+ratio+":1",svg,12);
    }
    if(direct)label(170,205,"1 input turn = 1 output turn",svg,12);
-   label(170,225,"Input "+fmt(ratioTurns)+" rev  ·  Output "+fmt(outputTurns)+" rev",svg,12);
-   label(170,241,direct?"Same direction":"External gears rotate in opposite directions",svg,10);
+   label(170,229,direct?"Same direction":"External gears rotate in opposite directions",svg,11);
    ratioControls.querySelector("#transmissionTurnReading").textContent=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";
    ratioControls.querySelector("#transmissionTurnOnce").disabled=ratioTurns>=4;
    if(i>=4){
