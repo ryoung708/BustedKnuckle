@@ -1136,7 +1136,18 @@ try{
    await title("#dieselEvidenceResult", /Review the evidence.*independent gauge/);
    await page.locator("#dieselEvidenceCase").selectOption("signal");await page.locator("#dieselEvidenceAnswers button").nth(2).click();await title("#dieselEvidenceResult",/measurement|pressure signal disagreement/i);
    await page.goto(origin+"/learning.html?system=engine&unit=cooling-lubrication");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("oil");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/Loss of oil pressure/);
-   await page.goto(origin+"/learning.html?system=engine&unit=no-start");await page.getByRole("button",{name:"2. Practice",exact:true}).click();
+   await page.goto(origin+"/learning.html?system=engine&unit=no-start");
+   await title("#startingCardTitle",/^Find the missing starting requirement$/);await title("#startingCardText",/adequate cranking speed or injection enable/);
+   assert.equal(await page.locator('[data-intro-unit="no-start"] dl').count(),0,"Do not repeat the component glossary");
+   assert.equal(await page.locator("#dieselInstruction > div > ol").count(),0,"Do not repeat the evidence guide as a separate list");
+   const startGuide=page.locator("#startingReasoning");
+   for(const [id,heading,reason,map,focus] of [["no-crank","Start with the cranking system",/Never bypass interlocks/,/Battery \/ starter circuit/,1],["rough-running","Separate the symptom from its cause",/not a defective injector/,/Cylinder contribution/,2],["crank-no-start","Find the missing starting requirement",/Low fuel pressure alone/,/Combustion requirements/,1]]){
+    const button=startGuide.locator('[data-starting-symptom="'+id+'"]');await button.click();assert.equal(await button.getAttribute("aria-pressed"),"true");assert.equal(await startGuide.locator('button[aria-pressed="true"]').count(),1);
+    await title("#startingCardTitle",new RegExp("^"+heading+"$"));await title("#startingCardText",reason);assert.match(await page.locator("#startingMap").getAttribute("aria-label"),map);
+    assert.equal(await startGuide.locator('[data-starting-node][data-active="true"]').count(),1);assert.equal(await startGuide.locator('[data-starting-node="'+focus+'"]').getAttribute("data-active"),"true");
+   }
+   assert.ok(await page.locator("#startingMap").evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth));
+   await page.getByRole("button",{name:"2. Practice",exact:true}).click();assert.equal(await startGuide.isVisible(),false);assert.equal(await page.locator("#dieselEvidenceModel").isVisible(),true);
    await page.locator("#dieselEvidenceCase").selectOption("no-crank");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/not supported/);await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/No-crank and crank\/no-start/);
    await title("#dieselInstruction > div > h2",/Crank\/no-start/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();assert.ok(await page.getByRole("link",{name:"Continue to practice →"}).isVisible());
