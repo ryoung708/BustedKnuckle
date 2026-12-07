@@ -1136,7 +1136,7 @@ try{
      assert.deepEqual([...new Set(await active.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-fuel-part"))))],[part]);
      assert.ok(await active.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).filter.includes("drop-shadow")&&getComputedStyle(n).opacity==="1"&&getComputedStyle(n.firstElementChild).stroke==="rgb(255, 179, 77)")),"Active component must visibly glow and have an amber outline");
      assert.ok(await fuelVisual.locator('[data-fuel-part][data-active="false"]').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).filter==="none"&&Number(getComputedStyle(n).opacity)<1)));
-     assert.ok(await fuelVisual.locator(".fuel-flow-active").evaluateAll(nodes=>nodes.every(n=>n.getAttribute("data-fuel-route").split(" ").includes(part))));
+     assert.ok(await fuelVisual.locator(".fuel-flow-active").evaluateAll((nodes,expectedPart)=>nodes.every(n=>n.getAttribute("data-fuel-route").split(" ").includes(expectedPart)),part));
      if(index<steps.length-1)await page.locator("#fuelNext").click();
     }
     await title("#fuelNext",/^Restart$/);
