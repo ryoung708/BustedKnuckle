@@ -969,10 +969,12 @@ function mountTransmissionGuide(host,unit){
    ["Clutch released","The engine-driven path stops at the clutch even when a gear remains selected. A moving vehicle can still back-drive the gearbox.","clutch","released"]
   ],
   "gear-ratios":[
-   ["Reduction · 4:1","Four input revolutions produce one output revolution. At 1,600 rpm and 500 N·m, ideal output is 400 rpm and 2,000 N·m.","driven","4"],
-   ["Direct drive · 1:1","Input and output turn at the same speed. Ideal output equals 1,600 rpm and 500 N·m. Direct drive can couple shafts rather than use a gear pair.","both","1"],
-   ["Overdrive · 0.8:1","The output rotates faster than the input. Ideal output is 2,000 rpm and 400 N·m.","driver","0.8"],
-   ["Speed and torque","Output rpm = input rpm ÷ ratio. Ideal output torque = input torque × ratio. Gears trade speed for torque, not create energy; real losses reduce delivered power.","both","2"]
+   ["What is a gear ratio?","The ratio tells you how many times the input turns for one output turn. For one meshing gear pair, divide driven teeth by driving teeth: 80 ÷ 20 = 4:1. Try turning the input once.","both","4"],
+   ["Reduction · 4:1","The 20-tooth input moves only 20 of the output gear's 80 teeth in one turn. Turn the input four times: the output completes one turn. This slower output provides more ideal torque for pulling a load.","driven","4"],
+   ["Direct drive · 1:1","A direct-drive coupling joins the input and output shafts. One input revolution produces one output revolution, in the same direction. Speed and ideal torque stay the same.","both","1"],
+   ["Overdrive · 0.8:1","A 50-tooth input drives a 40-tooth output: 40 ÷ 50 = 0.8:1. One input turn produces 1.25 output turns. This lets the engine run slower at a given road speed, with less ideal output torque.","driver","0.8"],
+   ["Calculate speed and torque","Use output rpm = input rpm ÷ ratio; ideal output torque = input torque × ratio. A 4:1 reduction with 1,600 rpm and 500 N·m gives 400 rpm and 2,000 N·m. The ideal power is unchanged; real losses reduce it.","both","4"],
+   ["Try another ratio · 2:1","A 24-tooth driving gear and 48-tooth driven gear give 48 ÷ 24 = 2:1. Predict the output after two input turns, then use the model to check. At 1,600 rpm and 500 N·m, ideal output is 800 rpm and 1,000 N·m.","both","2"]
   ],
   "gear-engagement":[
    ["Constant mesh","The mainshaft gear teeth remain meshed with their mating countershaft gears. A free-running gear can rotate independently of the mainshaft.","free","neutral"],
@@ -1012,6 +1014,17 @@ function mountTransmissionGuide(host,unit){
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
  let clutchEngaged=true;
+ let ratioTurns=0,ratioStage=-1;
+ const ratioControls=document.createElement("div");ratioControls.id="transmissionRatioControls";
+ if(unit==="gear-ratios"){
+  ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
+  svg.after(ratioControls);
+  const input=ratioControls.querySelector("#transmissionTurnInput");
+  const setTurns=n=>{ratioTurns=Math.max(0,Math.min(4,n));input.value=String(ratioTurns);draw(ratioStage)};
+  input.oninput=()=>setTurns(Number(input.value));
+  ratioControls.querySelector("#transmissionTurnOnce").onclick=()=>setTurns(ratioTurns+1);
+  ratioControls.querySelector("#transmissionTurnReset").onclick=()=>setTurns(0);
+ }
  const clutchControls=document.createElement("div");clutchControls.id="transmissionClutchControls";clutchControls.setAttribute("role","group");clutchControls.setAttribute("aria-label","Clutch engagement");clutchControls.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0";
  if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.onclick=()=>{clutchEngaged=id==="engaged";draw(0)};clutchControls.append(button)}}
  function drawClutch(){
@@ -1072,7 +1085,7 @@ function mountTransmissionGuide(host,unit){
   clutchControls.querySelectorAll("button").forEach(button=>{const active=(button.dataset.clutchState==="engaged")===engaged;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
  }
  function draw(i){
-  const [title,copy,focus,state]=stages[i];svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
+  const [title,copy,focus,state]=stages[i];if(unit==="gear-ratios"&&ratioStage!==i){ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
   if(unit==="torque-flow"){clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
   if(unit==="torque-flow"||unit==="gear-engagement"){
@@ -1087,10 +1100,46 @@ function mountTransmissionGuide(host,unit){
    const output=group("output",focus==="output");line("M268 92H327",focus==="output"?amber:driven?green:muted,8,output);label(301,123,"Output",output);
    label(30,123,"Engine");label(170,238,selected?(engaged?"Gear selected · engine drive reaches output":"Gear selected · clutch released"):"Neutral · gear free on shaft",svg,11);
   }else if(unit==="gear-ratios"){
-   const ratio=Number(state),r1=ratio===4?24:ratio===2?35:ratio===.8?50:42,r2=ratio===4?96:ratio===2?70:ratio===.8?40:42;
-   const scale=Math.min(1,114/(r1+r2)),a=r1*scale,b=r2*scale,x1=170-a-b/2,x2=x1+a+b+2;
+   const ratio=Number(state),direct=ratio===1,teeth=ratio===4?[20,80]:ratio===2?[24,48]:ratio===.8?[50,40]:[0,0];
+   const outputTurns=ratioTurns/ratio,fmt=n=>n.toLocaleString("en-US",{maximumFractionDigits:2}),inputAngle=ratioTurns*360,outputAngle=outputTurns*360*(direct?1:-1);
+   svg.dataset.inputTurns=String(ratioTurns);svg.dataset.outputTurns=String(outputTurns);
    const driver=group("driver",focus==="driver"||focus==="both"),driven=group("driven",focus==="driven"||focus==="both");
-   if(ratio===1){line("M25 116H164",amber,12,driver);line("M176 116H315",amber,12,driven);rect(151,97,38,38,"#b18442",amber);label(85,88,"Input shaft",driver);label(255,88,"Output shaft",driven);label(170,151,"Direct coupling");}else{gear(x1,116,a,Math.max(12,Math.round(r1/2)),driver,focus==="driver"||focus==="both"?amber:muted);gear(x2,116,b,Math.max(12,Math.round(r2/2)),driven,focus==="driven"||focus==="both"?amber:muted);label(x1,24,"Input",driver);label(x2,24,"Output",driven);}label(170,217,"Ratio "+ratio+":1 · "+(1600/ratio).toLocaleString("en-US")+" rpm out",svg,12);label(170,235,(500*ratio).toLocaleString("en-US")+" N·m ideal output",svg,12);
+   function disc(parent,x,y,r,angle,fill){
+    const rotor=el("g",{transform:"translate("+x+" "+y+") rotate("+angle+")","data-ratio-angle":angle},undefined,parent);
+    el("circle",{r,fill,stroke:"#b5c9d3","stroke-width":1.5},undefined,rotor);
+    el("circle",{r:r*.22,fill:"#172a36",stroke:"#9cb3c1"},undefined,rotor);
+    el("path",{d:"M0 "+(-r*.88)+"V"+(-r*.35),stroke:amber,"stroke-width":3,"stroke-linecap":"round"},undefined,rotor);return rotor;
+   }
+   if(direct){
+    line("M70 107H270","#839eae",12);rect(151,89,38,36,"#936e3d",amber);label(170,143,"Locked shaft coupling");
+    disc(driver,70,107,28,inputAngle,"#476c82");disc(driven,270,107,28,outputAngle,"#a07843");
+    label(70,41,"Input shaft",driver,12);label(270,41,"Output shaft",driven,12);label(170,172,"Both shafts turn together",svg,12);
+   }else{
+    // Equal tooth pitch: pitch radius is proportional to tooth count, and pitch circles touch.
+    const pitch=Math.min(1.04,103/Math.max(...teeth)),a=teeth[0]*pitch,b=teeth[1]*pitch,x1=170-b,x2=170+a,y=111;
+    function rotor(parent,x,r,n,angle,phase,fill){
+     const rot=el("g",{transform:"translate("+x+" "+y+") rotate("+angle+")","data-ratio-angle":angle,"data-ratio-teeth":n},undefined,parent),points=[];
+     for(let k=0;k<n*4;k++){const t=(k/(n*4))*Math.PI*2+phase,rr=r+([1,2].includes(k%4)?pitch*.72:-pitch*.92);points.push((Math.cos(t)*rr).toFixed(3)+","+(Math.sin(t)*rr).toFixed(3))}
+     el("polygon",{points:points.join(" "),fill,stroke:"#a4b9c6","stroke-width":.8},undefined,rot);
+     el("circle",{r:r*.68,fill:"none",stroke:"#7894a5","stroke-width":1},undefined,rot);
+     el("circle",{r:Math.max(4,r*.23),fill:"#172a36",stroke:"#a1b8c6","stroke-width":1},undefined,rot);
+     el("path",{d:"M0 "+(-r*.85)+"V"+(-r*.32),stroke:amber,"stroke-width":3,"stroke-linecap":"round"},undefined,rot);
+     el("circle",{cy:-r*.83,r:2.7,fill:"#fff0b6"},undefined,rot);
+    }
+    rotor(driver,x1,a,teeth[0],inputAngle,-Math.PI/(2*teeth[0]),"#3d6882");
+    rotor(driven,x2,b,teeth[1],outputAngle,Math.PI-Math.PI*3/(2*teeth[1]),"#8c6b40");
+    label(x1,13,"INPUT",driver,10);label(x2,13,"OUTPUT",driven,10);
+    label(x1,26,teeth[0]+" teeth",driver,11);label(x2,26,teeth[1]+" teeth",driven,11);
+    label(170,205,teeth[1]+" driven ÷ "+teeth[0]+" driving = "+ratio+":1",svg,12);
+   }
+   if(direct)label(170,205,"1 input turn = 1 output turn",svg,12);
+   label(170,225,"Input "+fmt(ratioTurns)+" rev  ·  Output "+fmt(outputTurns)+" rev",svg,12);
+   label(170,241,direct?"Same direction":"External gears rotate in opposite directions",svg,10);
+   ratioControls.querySelector("#transmissionTurnReading").textContent=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";
+   ratioControls.querySelector("#transmissionTurnOnce").disabled=ratioTurns>=4;
+   if(i>=4){
+    const row=ratioControls.querySelector("#transmissionRatioMath")||document.createElement("p");row.id="transmissionRatioMath";row.style.cssText="font-variant-numeric:tabular-nums;text-align:center;margin:8px 0";row.textContent="1,600 ÷ "+ratio+" = "+fmt(1600/ratio)+" rpm | 500 × "+ratio+" = "+fmt(500*ratio)+" N·m (ideal)";ratioControls.append(row);
+   }else ratioControls.querySelector("#transmissionRatioMath")?.remove();
   }else{
    const map=unit==="range-splitter"?[["main","Main section"],["range","Range · "+(state==="low"?"LOW":"HIGH")],["splitter","Splitter (optional)"]]:unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
    const dy=map.length===3?67:44;
@@ -1105,7 +1154,7 @@ function mountMechanicalIntroduction(key,unit,lesson,host){
  const intro=mechanicalIntroductions[unit];if(!intro)return;
  const d=document,section=d.createElement("section"),heading=d.createElement("h3"),definition=d.createElement("p"),partsTitle=d.createElement("h4"),list=d.createElement("dl");
  section.className="academy-mechanical-intro";section.dataset.introUnit=unit;heading.textContent=intro.question || "What is it?";definition.textContent=intro.definition;partsTitle.textContent="Know the components and terms";list.className="academy-mechanical-parts";
- if(key==="transmission"){heading.textContent=lesson.title==="Clutch and torque flow"?"Follow the torque path":intro.question||lesson.title;definition.textContent=lesson.objective;section.append(heading,definition);mountTransmissionGuide(section,unit);host.append(section);return;}
+ if(key==="transmission"){heading.textContent=unit==="gear-ratios"?"Why does gear size matter?":lesson.title==="Clutch and torque flow"?"Follow the torque path":intro.question||lesson.title;definition.textContent=unit==="gear-ratios"?"Gears trade rotational speed for torque. Learn to calculate the ratio from tooth counts, then turn the input shaft to see what happens.":lesson.objective;section.append(heading,definition);mountTransmissionGuide(section,unit);host.append(section);return;}
  section.append(heading,definition);
  if (unit === "no-start") { heading.textContent="Why will the engine not start or run smoothly?"; mountStartingReasoning(section); host.append(section); return; }
  if (unit === "cooling-lubrication") { mountCoolingOilVisual(section); host.append(section); return; }
