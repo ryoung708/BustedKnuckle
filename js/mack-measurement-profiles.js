@@ -127,6 +127,10 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(code==="U010087"&&step?.id==="functional_network_distribution_first")return fields("Battery-post voltage (V)","Main incoming fuse-box voltage (V)","Switched output voltage (V)","Documented fuse-box supply terminal");
+ if(code==="U010087"&&step?.id==="functional_network_feed_first")return fields("Battery-post voltage (V)","Upstream connection / test point","Voltage before connection (V)","Voltage after connection (V)","Physical defect / location");
+ if(code==="U010087"&&step?.id==="functional_network_switch_first")return fields("Switching device / circuit ID","Input voltage (V)","Command / enable state","Return test result","Switched output voltage (V)");
+ if(code==="U010087"&&step?.id==="functional_network_retest")return fields("Repeat failed test / reading","Incoming fuse-box voltage (V), if applicable","Switched output voltage (V), if applicable","EMS availability","ACM availability","ABS availability, if implicated","Fresh fault scan","Crank / start result, if applicable");
  if(code==="U010087"&&step?.id==="functional_network_shared_first")return fields("Battery-post voltage (V)","EMS supply fuse ID / rating","EMS fuse input voltage (V)","EMS fuse output voltage (V)","EMS feed / wake-up reading (V)","EMS loaded ground voltage drop (V)","ACM supply fuse ID / rating","ACM fuse input voltage (V)","ACM fuse output voltage (V)","ACM feed / wake-up reading (V)","ACM loaded ground voltage drop (V)","Documented shared connection (if any)");
  if(code==="U010087"&&step?.id==="functional_network_first")return fields("Battery-post voltage (V)","Engine ECU fuse ID / rating","Fuse input voltage (V)","Fuse output voltage (V)","Engine ECU constant feed voltage (V)","Engine ECU ignition feed voltage (V)","Loaded engine ECU ground voltage drop (V)");
  return profiles[MACK_MEASUREMENT_PROFILES[code]]?.[step?.id]||[];
