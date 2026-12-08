@@ -1390,10 +1390,12 @@ try{
    }
    const rangeRotor=rangeMap.locator('[data-range-rotor="main-0"]');
    const initialRangeAngle=await rangeRotor.getAttribute("transform");
+   await rangeRotor.evaluate(node=>{node.dataset.playbackIdentity="retained";});
    await page.locator("#academyRangePlay").click();
    await page.waitForFunction(initial=>document.querySelector('[data-range-rotor="main-0"]')?.getAttribute("transform")!==initial,initialRangeAngle);
    await page.locator("#academyRangePlay").click();
    assert.equal(await page.locator("#academyRangePlay").getAttribute("aria-pressed"),"false");
+   assert.equal(await rangeRotor.getAttribute("data-playback-identity"),"retained");
    await page.locator("#academyRangeReset").click();
    assert.equal(await rangeRotor.getAttribute("transform"),initialRangeAngle);
    assert.equal(await rangeMap.getAttribute("data-range-ratio"),"2");
