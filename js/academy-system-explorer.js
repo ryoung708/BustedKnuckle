@@ -977,10 +977,10 @@ function mountTransmissionGuide(host,unit){
    ["Try another ratio · 2:1","A 24-tooth driving gear and 48-tooth driven gear give 48 ÷ 24 = 2:1. Predict the output after two input turns, then use the model to check. At 1,600 rpm and 500 N·m, ideal output is 800 rpm and 1,000 N·m.","both","2"]
   ],
   "gear-engagement":[
-   ["Constant mesh","The mainshaft gear teeth remain meshed with their mating countershaft gears. A free-running gear can rotate independently of the mainshaft.","free","neutral"],
+   ["Constant mesh","The mainshaft gear teeth remain meshed with their mating countershaft gears. A free-running gear can rotate independently of the mainshaft. This stationary-vehicle example holds the output still in neutral; moving wheels can turn it.","free","neutral"],
    ["Shift fork and collar","The fork moves the collar along the shaft. The collar is splined to the shaft and couples to the gear's engagement teeth.","collar","neutral"],
-   ["Gear selected","When the collar locks the selected gear to the shaft, the selected ratio transmits torque. The gears do not need to slide out of mesh.","collar","selected"],
-   ["Speed matching","Synchronizers where fitted help match speed before engagement. Many heavy-duty designs use other speed-matching methods. Grinding alone does not establish a failed collar.","free","neutral"]
+   ["Gear selected","After speeds and coupling teeth align, the collar locks the selected gear to the shaft. The gears remain meshed; this animation assumes successful speed matching.","collar","selected"],
+   ["Speed matching","The gear and collar must have compatible rotational speeds before engagement. Synchronizers where fitted help equalize speeds; other designs rely on driver or controller coordination. Grinding alone does not prove collar failure.","free","neutral"]
   ],
   "range-splitter":[
    ["Main section","The main gear selection establishes a base ratio. Some conventional 10-speeds use five main positions in each of two ranges.","main","low"],
@@ -1195,7 +1195,7 @@ function mountTransmissionGuide(host,unit){
    label(162,226,"Countershaft · fixed gears",svg,10);
    label(304,121,"Output",output,10);label(30,78,"Input",svg,10);
    label(155,55,"Shaft junction",svg,9);const [jx,jy]=P(106,92);line("M139 59L"+jx+" "+(jy-9),"#91a7b5",1);
-   label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · gear spins independently",svg,11);
+   label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · stationary vehicle example",svg,11);
    svg.dataset.meshSelected=String(selected);
   }else if(unit==="torque-flow"){
    const engaged=state!=="released",selected=state==="selected"||state==="released",driven=engaged&&selected;
