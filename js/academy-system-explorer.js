@@ -1024,7 +1024,7 @@ function mountTransmissionGuide(host,unit){
   q("academyRangeReset").onclick=()=>{stop();rangeTurns=0;draw(rangeStage);};
   play.onclick=()=>{if(rangeFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}rangeTurns+=(last===null?0:Math.min(.05,(now-last)/1000))*.5;last=now;draw(rangeStage);rangeFrame=requestAnimationFrame(tick);}rangeFrame=requestAnimationFrame(tick);};
  }
- let clutchEngaged=true;
+ let clutchEngaged=true,clutchMode="engaged",clutchTravel=0,clutchFrame=0,clutchStep=0;
  let meshTurns=0,meshFrame=0,meshStage=0,meshCollar=0;
  if(unit==="gear-engagement"){
   const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0";
@@ -1061,18 +1061,18 @@ function mountTransmissionGuide(host,unit){
   ratioControls.querySelector("#transmissionTurnOnce").onclick=()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches){stopRatio();setTurns(ratioTurns+1);}else animate(ratioTurns+1);};
   ratioControls.querySelector("#transmissionTurnReset").onclick=()=>{stopRatio();input.max="4";setTurns(0);};
  }
- const clutchControls=document.createElement("div");clutchControls.id="transmissionClutchControls";clutchControls.setAttribute("role","group");clutchControls.setAttribute("aria-label","Clutch engagement");clutchControls.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0";
- if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.onclick=()=>{clutchEngaged=id==="engaged";draw(0)};clutchControls.append(button)}}
+ const clutchControls=document.createElement("div");clutchControls.id="transmissionClutchControls";clutchControls.setAttribute("role","group");clutchControls.setAttribute("aria-label","Clutch engagement");clutchControls.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0";
+ if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["slip","Slipping"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.style.fontSize="clamp(12px,3.5vw,16px)";button.style.padding="8px 2px";button.onclick=()=>{cancelAnimationFrame(clutchFrame);clutchMode=id;clutchEngaged=id==="engaged";const from=clutchTravel,target=id==="released"?1:id==="slip"?.35:0;let start=null;function tick(now){if(!svg.isConnected||clutchStep!==0)return;if(start===null)start=now;const p=Math.min(1,(now-start)/420);clutchTravel=from+(target-from)*p;draw(0);if(p<1)clutchFrame=requestAnimationFrame(tick);}if(matchMedia("(prefers-reduced-motion: reduce)").matches){clutchTravel=target;draw(0);}else clutchFrame=requestAnimationFrame(tick);};clutchControls.append(button)}}
  function drawClutch(){
-  const engaged=clutchEngaged,amber="#ffb34d",green="#70c69a",muted="#718894";
-  svg.dataset.state=engaged?"engaged":"released";svg.setAttribute("aria-label",engaged?"Clutch engaged: pressure plate clamps friction disc to flywheel. Engine torque reaches input shaft.":"Clutch disengaged: pressure plate retracts and releases the friction disc. Engine drive is interrupted.");
+  const engaged=clutchEngaged,slip=clutchMode==="slip",travel=clutchTravel,amber="#ffb34d",green="#70c69a",muted="#718894";
+  svg.dataset.state=clutchMode;svg.dataset.clutchTravel=String(travel);svg.setAttribute("aria-label",slip?"Clutch slipping: friction transmits some torque while relative motion generates heat.":engaged?"Clutch engaged: pressure plate clamps friction disc to flywheel. Engine torque reaches input shaft.":"Clutch disengaged: pressure plate retracts and releases the friction disc. Engine drive is interrupted.");
   const defs=el("defs",{}),metal=(id,stops)=>{const gr=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"100%",y2:"0%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,gr));return "url(#"+id+")"};
   const steel=metal("clutchSteel",[[0,"#344a59"],[.2,"#a9bfca"],[.45,"#526b7b"],[.78,"#c6d5dd"],[1,"#465d6b"]]);
   const iron=metal("clutchIron",[[0,"#293d4a"],[.25,"#8399a6"],[.72,"#526b7a"],[1,"#b3c5cf"]]);
   const friction=metal("clutchFriction",[[0,"#63452e"],[.3,"#d5a56b"],[.7,"#97704c"],[1,"#e5bd87"]]);
   const shaft=metal("clutchShaft",[[0,"#536b7a"],[.5,"#a6bcc9"],[1,"#405867"]]);
   const g=group("clutch",true);g.style.filter="drop-shadow(0 0 3px #ffb34d55)";
-  const plateX=engaged?140:155,bearingX=engaged?238:222,tipX=bearingX-2;
+  const plateX=140+15*Math.max(0,(travel-.35)/.65),bearingX=238-16*travel,tipX=bearingX-2;
   const shape=(d,fill,stroke="#a3b7c3",w=1.2)=>el("path",{d,fill,stroke,"stroke-width":w,"stroke-linejoin":"round"},undefined,g);
   const block=(x,y,w,h,fill,stroke="#a3b7c3")=>el("rect",{x,y,width:w,height:h,rx:1.8,fill,stroke,"stroke-width":1.1},undefined,g);
   const bolt=(x,y)=>{el("circle",{cx:x,cy:y,r:3.8,fill:"#293e4a",stroke:"#b7c8d1"},undefined,g);el("path",{d:"M"+(x-2)+" "+y+"h4",stroke:"#bacbd4","stroke-width":1},undefined,g)};
@@ -1103,10 +1103,10 @@ function mountTransmissionGuide(host,unit){
   bolt(113,41);bolt(113,195);
   // Diaphragm spring pivots at the fixed cover fulcrum. Bearing pushes the inner fingers toward the flywheel.
   for(const y of [70,166])el("circle",{cx:198,cy:y,r:4.4,fill:"#bacbd4",stroke:"#334a59"},undefined,g);
-  shape("M"+(plateX+26)+" 66L198 66L"+tipX+" "+(engaged?102:96)+"L"+tipX+" "+(engaged?108:102)+"L198 74L"+(plateX+26)+" 76Z",steel,"#d1e0e8");
-  shape("M"+(plateX+26)+" 170L198 170L"+tipX+" "+(engaged?134:140)+"L"+tipX+" "+(engaged?128:134)+"L198 162L"+(plateX+26)+" 160Z",steel,"#d1e0e8");
+  shape("M"+(plateX+26)+" 66L198 66L"+tipX+" "+(102-6*travel)+"L"+tipX+" "+(108-6*travel)+"L198 74L"+(plateX+26)+" 76Z",steel,"#d1e0e8");
+  shape("M"+(plateX+26)+" 170L198 170L"+tipX+" "+(134+6*travel)+"L"+tipX+" "+(128+6*travel)+"L198 162L"+(plateX+26)+" 160Z",steel,"#d1e0e8");
   block(bearingX,96,13,13,steel).id="transmissionClutchReleaseBearing";block(bearingX,127,13,13,steel);block(bearingX+9,105,10,26,iron);
-  if(!engaged){line("M143 59H152M143 177H152",amber,2,g);line("M263 87H241",amber,2,g);line("M247 82L241 87L247 92",amber,2,g)}
+  if(travel>.35){line("M143 59H"+(plateX-2)+"M143 177H"+(plateX-2),amber,2,g);line("M263 87H241",amber,2,g);line("M247 82L241 87L247 92",amber,2,g)}
   // Labels stay outside the working section; no other gearbox parts are drawn.
   label(49,24,"Flywheel",g,11);leader("M49 29L88 51");
   label(132,22,"Friction disc",g,11);leader("M132 27V48");
@@ -1114,16 +1114,16 @@ function mountTransmissionGuide(host,unit){
   label(274,57,"Release bearing",g,10);leader("M274 62L"+(bearingX+7)+" 94");
   label(40,92,"Engine",g,11);label(286,151,"Input shaft",g,11);leader("M286 143V130");
   label(245,194,"Diaphragm spring",g,10);leader("M245 184L213 151");
-  line("M19 208H"+(engaged?317:110),green,5,g).id="transmissionClutchTorquePath";
-  if(engaged)line("M308 202L317 208L308 214",green,3,g);
+  line("M19 208H"+(engaged||slip?317:110),slip?amber:green,5,g).id="transmissionClutchTorquePath";
+  if(engaged||slip)line("M308 202L317 208L308 214",slip?amber:green,3,g);
   else{line("M153 208H317",muted,4,g);line("M124 202L136 214M136 202L124 214",amber,3,g)}
-  label(170,232,engaged?"Engine torque reaches input shaft":"Engine drive interrupted",g,12);
-  clutchControls.querySelectorAll("button").forEach(button=>{const active=(button.dataset.clutchState==="engaged")===engaged;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
+  label(170,232,slip?"Relative motion · friction heat":engaged?"Engine torque reaches input shaft":"Engine drive interrupted",g,12);if(slip){for(const y of [55,65,165,175])el("path",{d:"M141 "+y+"q5 -3 2 -7",stroke:"#ff9b45",fill:"none","stroke-width":1.5},undefined,g);}
+  clutchControls.querySelectorAll("button").forEach(button=>{const active=button.dataset.clutchState===clutchMode;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
  }
  function draw(i){
   const [title,copy,focus,state]=stages[i];if(unit==="gear-engagement"){meshStage=i;if(!meshFrame)meshCollar=state==="selected"?1:0;}if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
-  if(unit==="torque-flow"){clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
+  if(unit==="torque-flow"){clutchStep=i;if(i!==0)cancelAnimationFrame(clutchFrame);clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
   if(unit==="gear-engagement"){
    const selected=meshCollar>=1;
    const input=group("input",focus==="input"),counter=group("counter",focus==="counter"),free=group("free",focus==="free"),collar=group("collar",focus==="collar"),output=group("output",focus==="output");
