@@ -986,7 +986,7 @@ function mountTransmissionGuide(host,unit){
    ["Main section","The main gear selection establishes a base ratio. Some conventional 10-speeds use five main positions in each of two ranges.","main","low"],
    ["Low range","The auxiliary range section supplies a broader reduction group. The same main selection can produce different overall ratios in low and high range.","range","low"],
    ["High range","A change to high range changes the auxiliary ratio group. Exact shift sequences depend on the transmission.","range","high"],
-   ["Splitter (where fitted)","A splitter supplies additional closely spaced ratios within a gear group. It is a distinct function from range selection; not every transmission has both.","splitter","split"],
+   ["Splitter (where fitted)","A splitter supplies additional closely spaced ratios within a gear group. It is distinct from range selection. Try both ranges in this example; real transmissions may restrict which combinations are available.","splitter","split"],
    ["Range-specific complaint","If a symptom occurs only during range changes, compare the applicable actuator supply, command, feedback and mechanical response before condemning the main gearbox.","range","high"]
   ],
   "amt-control":[
@@ -1016,7 +1016,7 @@ function mountTransmissionGuide(host,unit){
  let rangeStage=-1,rangeLow=true,splitLow=false,rangeFrame=0,rangeTurns=0;
  const rangeControls=document.createElement("div");
  if(unit==="range-splitter"){
-  rangeControls.innerHTML='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label>Range<select id="academyRangeMode" style="width:100%"><option value="low">Low</option><option value="high">High</option></select></label><label>Splitter<select id="academySplitMode" style="width:100%"><option value="low">Reduction</option><option value="high">Direct</option></select></label><button type="button" id="academyRangePlay" aria-pressed="false">Play</button><button type="button" id="academyRangeReset">Reset motion</button></div><p id="academyRangeReading" style="text-align:center"></p>';
+  rangeControls.innerHTML='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label>Range<select id="academyRangeMode" style="width:100%"><option value="low">Low</option><option value="high">High</option></select></label><label>Splitter<select id="academySplitMode" style="width:100%"><option value="low">Reduction</option><option value="high">Direct</option></select></label><button type="button" id="academyRangePlay" aria-pressed="false">Play</button><button type="button" id="academyRangeReset">Reset motion</button></div><p id="academyRangeReading" style="text-align:center"></p><small>Example only: available range and splitter combinations depend on gearbox design.</small>';
   svg.after(rangeControls);const q=id=>rangeControls.querySelector("#"+id),play=q("academyRangePlay");
   function stop(){cancelAnimationFrame(rangeFrame);rangeFrame=0;play.textContent="Play";play.setAttribute("aria-pressed","false");}
   function change(){stop();rangeTurns=0;rangeLow=q("academyRangeMode").value==="low";splitLow=q("academySplitMode").value==="low";draw(rangeStage);}
@@ -1295,7 +1295,7 @@ function mountTransmissionGuide(host,unit){
    label(170,238,"1,200 rpm input · "+total+":1 overall",svg,11);
    rangeControls.querySelector("#academyRangeReading").textContent="Output: "+Math.round(1200/total)+" rpm · Main lever unchanged";
   }else{
-   const map=unit==="range-splitter"?[["main","Main section"],["range","Range · "+(state==="low"?"LOW":"HIGH")],["splitter","Splitter (optional)"]]:unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
+   const map=unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
    const dy=map.length===3?67:44;
    map.forEach(([part,name],j)=>{const y=12+j*dy,active=part===focus;if(j)line("M170 "+(y-9)+"V"+y,muted,2);const g=group(part,active);rect(24,y,292,dy-10,active?"#493a27":"#233744",active?amber:muted,g);label(170,y+(dy-10)/2+4,name,g,13)});
    if(unit==="range-splitter")label(170,238,"Conceptual auxiliary stages · layout varies",svg,11);
