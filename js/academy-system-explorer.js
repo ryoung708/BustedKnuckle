@@ -1035,7 +1035,7 @@ function mountTransmissionGuide(host,unit){
   controls.lastElementChild.onclick=()=>{stop();meshTurns=0;draw(meshStage);};
  }
  let ratioTurns=0,ratioStage=-1,ratioFrame=0;
- function stopRatio(){cancelAnimationFrame(ratioFrame);ratioFrame=0;const play=ratioControls.querySelector("#transmissionRatioPlay");if(play){play.textContent="Play";play.setAttribute("aria-pressed","false");}}
+ function stopRatio(){cancelAnimationFrame(ratioFrame);ratioFrame=0;ratioControls.querySelector("#transmissionTurnReading")?.setAttribute("aria-live","polite");const play=ratioControls.querySelector("#transmissionRatioPlay");if(play){play.textContent="Play";play.setAttribute("aria-pressed","false");}}
  const ratioControls=document.createElement("div");ratioControls.id="transmissionRatioControls";
  if(unit==="gear-ratios"){
   ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px"><button type="button" id="transmissionRatioPlay" aria-pressed="false">Play</button><div style="min-width:0"><label for="transmissionRatioSpeed" style="display:block;font-size:.85em;margin-bottom:4px">Speed</label><select id="transmissionRatioSpeed" style="width:100%;min-width:0"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
@@ -1045,9 +1045,9 @@ function mountTransmissionGuide(host,unit){
   const play=ratioControls.querySelector("#transmissionRatioPlay");
   function animate(target){
    stopRatio();const stage=ratioStage;let last=null;
-   play.textContent="Pause";play.setAttribute("aria-pressed","true");
+   play.textContent="Pause";play.setAttribute("aria-pressed","true");ratioControls.querySelector("#transmissionTurnReading").setAttribute("aria-live","off");
    function tick(now){
-    if(!svg.isConnected||ratioStage!==stage||document.hidden){stopRatio();return;}
+    if(!svg.isConnected||ratioStage!==stage||document.hidden||!svg.getClientRects().length){stopRatio();return;}
     const dt=last===null?0:Math.min(.05,(now-last)/1000);last=now;
     const next=Math.min(target,ratioTurns+dt*Number(ratioControls.querySelector("#transmissionRatioSpeed").value));
     setTurns(next);
@@ -1264,7 +1264,7 @@ function mountTransmissionGuide(host,unit){
    }
    if(direct)label(170,205,"1 input turn = 1 output turn",svg,12);
    label(170,229,direct?"Same direction":"External gears rotate in opposite directions",svg,11);
-   ratioControls.querySelector("#transmissionTurnReading").textContent=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";
+   const reading=ratioControls.querySelector("#transmissionTurnReading"),readingText=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";if(reading.textContent!==readingText)reading.textContent=readingText;
    ratioControls.querySelector("#transmissionTurnOnce").disabled=false;
    if(i>=4){
     const row=ratioControls.querySelector("#transmissionRatioMath")||document.createElement("p");row.id="transmissionRatioMath";row.style.cssText="font-variant-numeric:tabular-nums;text-align:center;margin:8px 0";row.textContent="1,600 ÷ "+ratio+" = "+fmt(1600/ratio)+" rpm | 500 × "+ratio+" = "+fmt(500*ratio)+" N·m (ideal)";ratioControls.append(row);
@@ -1293,7 +1293,7 @@ function mountTransmissionGuide(host,unit){
    });
    label(170,218,"Illustrative ratio stages · not a gearbox layout",svg,10);
    label(170,238,"1,200 rpm input · "+total+":1 overall",svg,11);
-   rangeControls.querySelector("#academyRangeReading").textContent="Output: "+Math.round(1200/total)+" rpm · Main lever unchanged";
+   const reading=rangeControls.querySelector("#academyRangeReading"),readingText="Output: "+Math.round(1200/total)+" rpm · Main lever unchanged";if(reading.textContent!==readingText)reading.textContent=readingText;
   }else{
    const map=unit==="amt-control"?[["controller","Controller"],["clutch","Clutch actuator"],["actuator","Shift actuator"],["feedback","Speed / position feedback"],["gearbox","Mechanical gearbox"]]:[["complaint","Complaint"],["supply","Clutch / supplies"],["feedback","Command / actual"],["mechanical","Mechanical evidence"],["verify","Verify repair"]];
    const dy=map.length===3?67:44;
