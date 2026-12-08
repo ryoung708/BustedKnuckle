@@ -1024,7 +1024,7 @@ function mountTransmissionGuide(host,unit){
   q("academyRangeReset").onclick=()=>{stop();rangeTurns=0;draw(rangeStage);};
   play.onclick=()=>{if(rangeFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}rangeTurns+=(last===null?0:Math.min(.05,(now-last)/1000))*.5;last=now;draw(rangeStage);rangeFrame=requestAnimationFrame(tick);}rangeFrame=requestAnimationFrame(tick);};
  }
- let clutchEngaged=true,clutchMode="engaged",clutchTravel=0,clutchFrame=0,clutchStep=0;
+ let clutchMode="engaged",clutchTravel=0,clutchFrame=0,clutchStep=0;
  let meshTurns=0,meshFrame=0,meshStage=0,meshCollar=0;
  if(unit==="gear-engagement"){
   const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0";
@@ -1062,10 +1062,10 @@ function mountTransmissionGuide(host,unit){
   ratioControls.querySelector("#transmissionTurnReset").onclick=()=>{stopRatio();input.max="4";setTurns(0);};
  }
  const clutchControls=document.createElement("div");clutchControls.id="transmissionClutchControls";clutchControls.setAttribute("role","group");clutchControls.setAttribute("aria-label","Clutch engagement");clutchControls.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0";
- if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["slip","Slipping"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.style.fontSize="clamp(12px,3.5vw,16px)";button.style.padding="8px 2px";button.onclick=()=>{cancelAnimationFrame(clutchFrame);clutchMode=id;clutchEngaged=id==="engaged";const from=clutchTravel,target=id==="released"?1:id==="slip"?.35:0;let start=null;function tick(now){if(!svg.isConnected||clutchStep!==0)return;if(start===null)start=now;const p=Math.min(1,(now-start)/420);clutchTravel=from+(target-from)*p;draw(0);if(p<1)clutchFrame=requestAnimationFrame(tick);}if(matchMedia("(prefers-reduced-motion: reduce)").matches){clutchTravel=target;draw(0);}else clutchFrame=requestAnimationFrame(tick);};clutchControls.append(button)}}
+ if(unit==="torque-flow"){svg.before(clutchControls);for(const [id,caption] of [["engaged","Engaged"],["slip","Slipping"],["released","Disengaged"]]){const button=document.createElement("button");button.type="button";button.dataset.clutchState=id;button.textContent=caption;button.style.minHeight="44px";button.style.fontSize="clamp(12px,3.5vw,16px)";button.style.padding="8px 2px";button.onclick=()=>{cancelAnimationFrame(clutchFrame);clutchMode=id;const from=clutchTravel,target=id==="released"?1:id==="slip"?.35:0;let start=null;function tick(now){if(!svg.isConnected||clutchStep!==0)return;if(start===null)start=now;const p=Math.min(1,(now-start)/420);clutchTravel=p===1?target:from+(target-from)*p;draw(0);if(p<1)clutchFrame=requestAnimationFrame(tick);}if(matchMedia("(prefers-reduced-motion: reduce)").matches){clutchTravel=target;draw(0);}else clutchFrame=requestAnimationFrame(tick);};clutchControls.append(button)}}
  function drawClutch(){
-  const engaged=clutchEngaged,slip=clutchMode==="slip",travel=clutchTravel,amber="#ffb34d",green="#70c69a",muted="#718894";
-  svg.dataset.state=clutchMode;svg.dataset.clutchTravel=String(travel);svg.setAttribute("aria-label",slip?"Clutch slipping: friction transmits some torque while relative motion generates heat.":engaged?"Clutch engaged: pressure plate clamps friction disc to flywheel. Engine torque reaches input shaft.":"Clutch disengaged: pressure plate retracts and releases the friction disc. Engine drive is interrupted.");
+  const travel=clutchTravel,engaged=travel===0,slip=travel>0&&travel<=.35,amber="#ffb34d",green="#70c69a",muted="#718894";
+  svg.dataset.state=engaged?"engaged":slip?"slip":"released";svg.dataset.clutchTravel=String(travel);svg.setAttribute("aria-label",slip?"Clutch slipping: friction transmits some torque while relative motion generates heat. Torque capacity depends on clamp force and friction; actual torque also depends on load.":engaged?"Clutch engaged: pressure plate clamps friction disc to flywheel. Engine torque reaches input shaft.":"Clutch disengaged: pressure plate retracts and releases the friction disc. Engine drive is interrupted.");
   const defs=el("defs",{}),metal=(id,stops)=>{const gr=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"100%",y2:"0%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,gr));return "url(#"+id+")"};
   const steel=metal("clutchSteel",[[0,"#344a59"],[.2,"#a9bfca"],[.45,"#526b7b"],[.78,"#c6d5dd"],[1,"#465d6b"]]);
   const iron=metal("clutchIron",[[0,"#293d4a"],[.25,"#8399a6"],[.72,"#526b7a"],[1,"#b3c5cf"]]);
@@ -1123,7 +1123,7 @@ function mountTransmissionGuide(host,unit){
  function draw(i){
   const [title,copy,focus,state]=stages[i];if(unit==="gear-engagement"){meshStage=i;if(!meshFrame)meshCollar=state==="selected"?1:0;}if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
-  if(unit==="torque-flow"){clutchStep=i;if(i!==0)cancelAnimationFrame(clutchFrame);clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
+  if(unit==="torque-flow"){clutchStep=i;if(i!==0){cancelAnimationFrame(clutchFrame);clutchTravel=clutchMode==="released"?1:clutchMode==="slip"?.35:0;}clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
   if(unit==="gear-engagement"){
    const selected=meshCollar>=1;
    const input=group("input",focus==="input"),counter=group("counter",focus==="counter"),free=group("free",focus==="free"),collar=group("collar",focus==="collar"),output=group("output",focus==="output");
