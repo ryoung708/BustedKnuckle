@@ -1343,6 +1343,21 @@ try{
      await title("#transmissionLearnGuide [data-guide-next]",/^Restart$/);await guide.locator("[data-guide-prev]").click();await title("#transmissionLearnGuide [data-guide-step]",new RegExp("^STEP "+(expected[0]-1)+" OF "+expected[0]+"$"));await guide.locator("[data-guide-next]").click();await guide.locator("[data-guide-next]").click();await title("#transmissionLearnGuide [data-guide-title]",new RegExp("^"+expected[1]));
     }else if(unit==="no-start"){await title("#startingCardTitle",/^Find the missing starting requirement$/);await title("#startingCardText",/adequate cranking speed or injection enable/);assert.ok(await intro.getByRole("img",{name:/Cranks but will not start/}).isVisible());assert.equal(await intro.locator("[data-starting-symptom]").count(),3);assert.equal(await intro.locator("[data-starting-node]").count(),3);assert.equal(await intro.locator("dl,dt,dd").count(),0,"No-start Learn stage uses the visual guide rather than a repeated glossary");assert.equal(await page.locator("#dieselInstruction > div > ol").count(),0,"No-start Learn stage must not repeat the visual guide as a list");}else{assert.ok(await intro.locator("dt").count()>=3);assert.equal(await intro.locator("dt").count(),await intro.locator("dd").count());assert.ok(await intro.evaluate(el=>el.nextElementSibling.textContent==="How it works"&&el.nextElementSibling.nextElementSibling.tagName==="OL"));}if(name==="mobile")assert.ok(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1));await title("#mechanicalLessonStage",/Step 1 of 3 · Learn/);const assessment=page.locator(".academy-unit-check"),exercise=page.locator(".academy-unit-exercise");assert.equal(await assessment.isVisible(),false);assert.equal(await exercise.isVisible(),false);await page.locator("#mechanicalLessonContinue").click();assert.equal(await intro.isVisible(),false);assert.ok(await exercise.isVisible());assert.equal(await assessment.isVisible(),false);await page.locator("#mechanicalLessonContinue").click();assert.ok(await assessment.isVisible());assert.equal(await exercise.isVisible(),false);assert.equal(await intro.isVisible(),false);}
    }
+   // Stale electrical sessions must preserve earned checks and cross-course bookmarks.
+   await page.goto(origin+"/learning.html?lesson=basic");
+   const staleProgress=await page.evaluate(()=>{
+    const api=window.IronKnuckleAcademyProgress, data=new Map();
+    const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+    const a=api.createProgress(storage,api.electricalIds),b=api.createProgress(storage,api.electricalIds);
+    a.answer("basic",true);
+    api.rememberLesson(storage,"engine","airflow");
+    b.visit("ohms-law");
+    b.answer("ohms-law",true);
+    a.visit("drop");
+    const fresh=api.createProgress(storage,api.electricalIds);
+    return {count:fresh.count,basic:fresh.has("basic"),ohms:fresh.has("ohms-law"),next:fresh.nextIncomplete,resume:api.lastLesson(storage),last:fresh.last};
+   });
+   assert.deepEqual(staleProgress,{count:2,basic:true,ohms:true,next:"electrical-power",resume:{track:"engine",id:"airflow"},last:"drop"});
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
