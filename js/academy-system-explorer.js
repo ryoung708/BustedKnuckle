@@ -1130,37 +1130,52 @@ function mountTransmissionGuide(host,unit){
    const defs=el("defs",{});function metal(id,stops){const g=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"0%",y2:"100%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,g));return "url(#"+id+")";}
    const steel=metal("meshSteel",[[0,"#d6e1e7"],[.25,"#8299a8"],[.48,"#425765"],[.7,"#aebfc9"],[1,"#526674"]]);
    const face=metal("meshFace",[[0,"#b9cbd5"],[.42,"#667e8e"],[.75,"#3d5362"],[1,"#9aafbb"]]);
-   function shaft(x1,x2,y,parent){el("rect",{x:x1,y:y-6,width:x2-x1,height:12,rx:2,fill:steel,stroke:"#91a7b5"},undefined,parent);for(let x=x1+3;x<x2-2;x+=5)line("M"+x+" "+(y-5)+"v10","#455c6a",.65,parent);}
-   shaft(12,112,92,input);shaft(124,325,92,output);shaft(72,272,164,counter);
-   label(118,135,"Shaft junction",svg,9);line("M118 125V101","#91a7b5",1);
+   // Oblique projection: every shaft follows the same axial vector;
+   // every rotating face uses the same projected radial plane.
+   const P=(x,y)=>[x,y-(x-170)*.16];
+   function cylinder(parent,x,y,length,r,fill,edge){
+    const [a,b]=P(x,y),[c,d]=P(x+length,y);
+    el("ellipse",{cx:a,cy:b,rx:r*.48,ry:r,fill,stroke:edge},undefined,parent);
+    el("path",{d:"M"+a+" "+(b-r)+"L"+c+" "+(d-r)+"V"+(d+r)+"L"+a+" "+(b+r)+"Z",fill,stroke:edge,"stroke-width":.7},undefined,parent);
+    el("ellipse",{cx:c,cy:d,rx:r*.48,ry:r,fill:face,stroke:edge,"stroke-width":.8},undefined,parent);
+   }
+   function shaft(x1,x2,y,parent){cylinder(parent,x1,y,x2-x1,7,steel,"#91a7b5");for(let k=-2;k<=2;k++){const [a,b]=P(x1+2,y+k*2),[c,d]=P(x2-2,y+k*2);line("M"+a+" "+b+"L"+c+" "+d,"#455c6a",.7,parent);}}
+   shaft(18,100,92,input);shaft(112,320,92,output);shaft(55,268,164,counter);
    function meshGear(parent,id,x,y,n,angle,phase){
-    const g=el("g",{"data-mesh-rotor":id,"data-mesh-angle":angle,transform:"rotate("+(angle+phase)+" "+x+" "+y+")"},undefined,parent);
-    const r=n*1.8,pts=[];for(let k=0;k<n*8;k++){const t=k*Math.PI*2/(n*8),rr=r+([2,3,4,5].includes(k%8)?2:-2);pts.push((x+rr*Math.cos(t)).toFixed(2)+","+(y+rr*Math.sin(t)).toFixed(2));}
+    const g=el("g",{"data-mesh-rotor":id,"data-mesh-angle":angle},undefined,parent);
+    const r=n*1.8,pts=[],theta=(angle+phase)*Math.PI/180;
+    for(let k=0;k<n*8;k++){const t=k*Math.PI*2/(n*8)+theta,rr=r+([2,3,4,5].includes(k%8)?2:-2);pts.push([rr*Math.cos(t),rr*Math.sin(t)]);}
     const outline=focus==="free"&&id==="free"?amber:"#b3c4ce";
-    el("polygon",{points:pts.join(" "),fill:"#344956",stroke:"#263b48","stroke-width":2,transform:"translate(3 2)"},undefined,g);
-    el("polygon",{points:pts.join(" "),fill:face,stroke:outline,"stroke-width":.9},undefined,g);
-    el("circle",{cx:x,cy:y,r:r*.76,fill:steel,stroke:"#526977","stroke-width":1},undefined,g);
-    el("circle",{cx:x,cy:y,r:r*.59,fill:"#526a79",stroke:"#a8bac5","stroke-width":.8},undefined,g);
-    for(let k=0;k<6;k++){const t=k*Math.PI/3;el("circle",{cx:x+Math.cos(t)*r*.48,cy:y+Math.sin(t)*r*.48,r:2.1,fill:"#293f4d",stroke:"#8199a8","stroke-width":.5},undefined,g);}
-    el("circle",{cx:x,cy:y,r:r*.32,fill:steel,stroke:"#d0dce3"},undefined,g);
-    el("circle",{cx:x,cy:y,r:r*.19,fill:"#263d4b",stroke:"#8fa7b5"},undefined,g);
-    if(id==="free"){for(let k=0;k<10;k++){const t=k*Math.PI/5;el("circle",{cx:x+Math.cos(t)*r*.255,cy:y+Math.sin(t)*r*.255,r:1.4,fill:"#d1b078"},undefined,g);}}
-    line("M"+x+" "+(y-r*.7)+"V"+(y-r*.42),amber,2.5,g);
+    const [cx,cy]=P(x,y),depth=15;
+    const project=(p,dx=0)=>[cx+p[0]*.48+dx,cy+p[1]+p[0]*.12-dx*.16];
+    const str=p=>p.map(v=>v.map(n=>n.toFixed(2)).join(",")).join(" ");
+    el("polygon",{points:str(pts.map(p=>project(p,-depth))),fill:"#344956",stroke:"#263b48"},undefined,g);
+    for(let k=0;k<pts.length;k++){const p=pts[k],q=pts[(k+1)%pts.length];if(q[1]+p[1]<0)continue;el("polygon",{points:str([project(p,-depth),project(q,-depth),project(q),project(p)]),fill:k%8===2||k%8===4?"#526c7c":"#344b59",stroke:"#263b48","stroke-width":.35},undefined,g);}
+    const front=el("g",{transform:"matrix(.48 .12 0 1 "+cx+" "+cy+")"},undefined,g);
+    el("polygon",{points:str(pts),fill:face,stroke:outline,"stroke-width":1},undefined,front);
+    for(const [rr,fill] of [[.76,steel],[.59,"#526a79"],[.32,steel],[.19,"#263d4b"]])el("circle",{r:r*rr,fill,stroke:"#a8bac5","stroke-width":.8},undefined,front);
+    if(id==="free")for(let k=0;k<10;k++){const t=k*Math.PI/5+theta;el("circle",{cx:Math.cos(t)*r*.255,cy:Math.sin(t)*r*.255,r:1.5,fill:"#d1b078"},undefined,front);}
+    line("M"+(Math.cos(theta)*r*.7)+" "+(Math.sin(theta)*r*.7)+"L"+(Math.cos(theta)*r*.42)+" "+(Math.sin(theta)*r*.42),amber,3,front);
    }
    const a=meshTurns*360,b=-a*18/22,c=-b*22/18;
-   meshGear(input,"input",112,92,18,a,0);
-   meshGear(counter,"counter-input",112,164,22,b,180/22);
-   meshGear(counter,"counter-output",232,164,22,b,0);
-   meshGear(free,"free",232,92,18,c,180/18);
-   // Collar stays splined to the output shaft; only its axial position changes.
-   const cx=282-27*meshCollar;
-   el("rect",{x:cx,y:79,width:20,height:26,rx:2,fill:steel,stroke:amber},undefined,collar);for(let k=0;k<4;k++)el("rect",{x:cx-5,y:80+k*6,width:7,height:3,fill:steel,stroke:"#a4b9c6","stroke-width":.5},undefined,collar);line("M"+(cx+13)+" 80V104","#334957",3,collar);
-   line("M"+(cx+10)+" 57V74L"+(cx+16)+" 79V105L"+(cx+10)+" 110",amber,3,collar);
-   const marker=el("g",{"data-mesh-rotor":"output","data-mesh-angle":selected?c:0,transform:"rotate("+(selected?c:0)+" 309 92)"},undefined,output);
-   el("circle",{cx:309,cy:92,r:13,fill:"#263e4d",stroke:selected?green:muted},undefined,marker);line("M309 81V88",amber,3,marker);
-   label(112,39,"Input gear",input);label(232,39,"Free gear / bearing",free,10);label(283,50,"Shift fork",collar,10);
-   label(172,218,"Countershaft · gears fixed to shaft",svg,11);
-   label(309,122,"Output",output,10);label(32,77,"Input",svg,10);
+   meshGear(counter,"counter-input",100,164,22,b,180/22);
+   meshGear(counter,"counter-output",218,164,22,b,0);
+   meshGear(input,"input",100,92,18,a,0);
+   meshGear(free,"free",218,92,18,c,180/18);
+   // Dog ring and sliding sleeve share the mainshaft axis.
+   cylinder(free,218,92,12,15,steel,"#a4b9c6");
+   const cx=265-27*meshCollar;
+   cylinder(collar,cx,92,19,19,steel,amber);
+   cylinder(collar,cx+7,92,5,20,"#344957","#8199a8");
+   for(let k=-2;k<=2;k++){const [x,y]=P(cx-5,92+k*6);el("rect",{x,y:y-1.5,width:6,height:3,fill:steel,stroke:"#a4b9c6","stroke-width":.5},undefined,collar);}
+   const [fx,fy]=P(cx+9,92);line("M"+fx+" "+(fy-39)+"V"+(fy-21)+"Q"+(fx+20)+" "+fy+" "+fx+" "+(fy+21),amber,3,collar);
+   const [ox,oy]=P(319,92),oa=selected?c:0;
+   const marker=el("g",{"data-mesh-rotor":"output","data-mesh-angle":oa,transform:"matrix(.48 .12 0 1 "+ox+" "+oy+") rotate("+oa+")"},undefined,output);
+   el("circle",{r:13,fill:"#263e4d",stroke:selected?green:muted},undefined,marker);line("M0 -11V-4",amber,3,marker);
+   label(83,35,"Input gear",input);label(205,30,"Free gear",free,11);label(284,43,"Shift fork",collar,10);
+   label(162,220,"Countershaft · fixed gears",svg,11);
+   label(304,121,"Output",output,10);label(30,78,"Input",svg,10);
+   label(155,55,"Shaft junction",svg,9);const [jx,jy]=P(106,92);line("M139 59L"+jx+" "+(jy-9),"#91a7b5",1);
    label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · gear spins independently",svg,11);
    svg.dataset.meshSelected=String(selected);
   }else if(unit==="torque-flow"){
