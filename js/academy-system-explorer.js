@@ -1116,11 +1116,25 @@ function mountTransmissionGuide(host,unit){
   if(unit==="gear-engagement"){
    const selected=meshCollar>=1;
    const input=group("input",focus==="input"),counter=group("counter",focus==="counter"),free=group("free",focus==="free"),collar=group("collar",focus==="collar"),output=group("output",focus==="output");
-   line("M12 92H325",muted,7);line("M112 164H232",muted,8);
+   const defs=el("defs",{});function metal(id,stops){const g=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"0%",y2:"100%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,g));return "url(#"+id+")";}
+   const steel=metal("meshSteel",[[0,"#d6e1e7"],[.25,"#8299a8"],[.48,"#425765"],[.7,"#aebfc9"],[1,"#526674"]]);
+   const face=metal("meshFace",[[0,"#b9cbd5"],[.42,"#667e8e"],[.75,"#3d5362"],[1,"#9aafbb"]]);
+   function shaft(x1,x2,y,parent){el("rect",{x:x1,y:y-6,width:x2-x1,height:12,rx:2,fill:steel,stroke:"#91a7b5"},undefined,parent);for(let x=x1+3;x<x2-2;x+=5)line("M"+x+" "+(y-5)+"v10","#455c6a",.65,parent);}
+   shaft(12,112,92,input);shaft(124,325,92,output);shaft(72,272,164,counter);
+   label(118,135,"Shaft junction",svg,9);line("M118 125V101","#91a7b5",1);
    function meshGear(parent,id,x,y,n,angle,phase){
     const g=el("g",{"data-mesh-rotor":id,"data-mesh-angle":angle,transform:"rotate("+(angle+phase)+" "+x+" "+y+")"},undefined,parent);
-    gear(x,y,n*1.8,n,g,focus==="free"&&id==="free"?amber:"#a4b9c6");
-    line("M"+x+" "+(y-n*1.5)+"V"+(y-n*.65),amber,2.5,g);
+    const r=n*1.8,pts=[];for(let k=0;k<n*8;k++){const t=k*Math.PI*2/(n*8),rr=r+([2,3,4,5].includes(k%8)?2:-2);pts.push((x+rr*Math.cos(t)).toFixed(2)+","+(y+rr*Math.sin(t)).toFixed(2));}
+    const outline=focus==="free"&&id==="free"?amber:"#b3c4ce";
+    el("polygon",{points:pts.join(" "),fill:"#344956",stroke:"#263b48","stroke-width":2,transform:"translate(3 2)"},undefined,g);
+    el("polygon",{points:pts.join(" "),fill:face,stroke:outline,"stroke-width":.9},undefined,g);
+    el("circle",{cx:x,cy:y,r:r*.76,fill:steel,stroke:"#526977","stroke-width":1},undefined,g);
+    el("circle",{cx:x,cy:y,r:r*.59,fill:"#526a79",stroke:"#a8bac5","stroke-width":.8},undefined,g);
+    for(let k=0;k<6;k++){const t=k*Math.PI/3;el("circle",{cx:x+Math.cos(t)*r*.48,cy:y+Math.sin(t)*r*.48,r:2.1,fill:"#293f4d",stroke:"#8199a8","stroke-width":.5},undefined,g);}
+    el("circle",{cx:x,cy:y,r:r*.32,fill:steel,stroke:"#d0dce3"},undefined,g);
+    el("circle",{cx:x,cy:y,r:r*.19,fill:"#263d4b",stroke:"#8fa7b5"},undefined,g);
+    if(id==="free"){for(let k=0;k<10;k++){const t=k*Math.PI/5;el("circle",{cx:x+Math.cos(t)*r*.255,cy:y+Math.sin(t)*r*.255,r:1.4,fill:"#d1b078"},undefined,g);}}
+    line("M"+x+" "+(y-r*.7)+"V"+(y-r*.42),amber,2.5,g);
    }
    const a=meshTurns*360,b=-a*18/22,c=-b*22/18;
    meshGear(input,"input",112,92,18,a,0);
@@ -1129,11 +1143,11 @@ function mountTransmissionGuide(host,unit){
    meshGear(free,"free",232,92,18,c,180/18);
    // Collar stays splined to the output shaft; only its axial position changes.
    const cx=282-27*meshCollar;
-   rect(cx,79,20,26,selected?"#b18442":"#506d7d",amber,collar);
-   line("M"+(cx+10)+" 57V79",amber,3,collar);
+   el("rect",{x:cx,y:79,width:20,height:26,rx:2,fill:steel,stroke:amber},undefined,collar);for(let k=0;k<4;k++)el("rect",{x:cx-5,y:80+k*6,width:7,height:3,fill:steel,stroke:"#a4b9c6","stroke-width":.5},undefined,collar);line("M"+(cx+13)+" 80V104","#334957",3,collar);
+   line("M"+(cx+10)+" 57V74L"+(cx+16)+" 79V105L"+(cx+10)+" 110",amber,3,collar);
    const marker=el("g",{"data-mesh-rotor":"output","data-mesh-angle":selected?c:0,transform:"rotate("+(selected?c:0)+" 309 92)"},undefined,output);
    el("circle",{cx:309,cy:92,r:13,fill:"#263e4d",stroke:selected?green:muted},undefined,marker);line("M309 81V88",amber,3,marker);
-   label(112,39,"Input gear",input);label(232,39,"Free gear",free);label(283,50,"Shift fork",collar,10);
+   label(112,39,"Input gear",input);label(232,39,"Free gear / bearing",free,10);label(283,50,"Shift fork",collar,10);
    label(172,218,"Countershaft · gears fixed to shaft",svg,11);
    label(309,122,"Output",output,10);label(32,77,"Input",svg,10);
    label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · gear spins independently",svg,11);
