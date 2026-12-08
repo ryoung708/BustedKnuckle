@@ -1232,6 +1232,19 @@ try{
    assert.equal(await page.locator("#transmissionClutchPressurePlate").getAttribute("x"),"140");
    assert.equal(await page.locator("#transmissionClutchReleaseBearing").getAttribute("x"),"238");
    assert.equal(await page.locator("#transmissionClutchTorquePath").getAttribute("d"),"M19 208H317");
+   // Check the illustrated torque path at every rendered mechanical position, not only endpoints.
+   await page.evaluate(()=>{
+    const map=document.querySelector("#transmissionLearnMap");window.__clutchSamples=[];
+    const observer=new MutationObserver(()=>{const travel=Number(map.dataset.clutchTravel),path=map.querySelector("#transmissionClutchTorquePath");if(path)window.__clutchSamples.push({travel,state:map.dataset.state,path:path.getAttribute("d")});});
+    observer.observe(map,{childList:true,attributes:true});window.__clutchObserver=observer;
+   });
+   await clutchButtons.getByRole("button",{name:"Disengaged",exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector("#transmissionLearnMap")?.dataset.clutchTravel)===1);
+   const clutchSamples=await page.evaluate(()=>{window.__clutchObserver.disconnect();return window.__clutchSamples;});
+   assert.ok(clutchSamples.length>0);
+   for(const sample of clutchSamples){assert.equal(sample.state,sample.travel===0?"engaged":sample.travel<=.35?"slip":"released");assert.equal(sample.path,sample.travel<=.35?"M19 208H317":"M19 208H110");}
+   // Leaving during a transition must settle the selected state before returning.
+   await page.evaluate(()=>{document.querySelector('[data-clutch-state="engaged"]').click();document.querySelector("#transmissionLearnGuide [data-guide-next]").click();document.querySelector("#transmissionLearnGuide [data-guide-prev]").click();});
+   assert.equal(await clutchOnly.getAttribute("data-clutch-travel"),"0");
    await clutchButtons.getByRole("button",{name:"Disengaged",exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector("#transmissionLearnMap")?.dataset.clutchTravel)===1);
    assert.equal(await clutchOnly.getAttribute("data-state"),"released");
    assert.match(await clutchOnly.getAttribute("aria-label"),/Engine drive is interrupted/);
