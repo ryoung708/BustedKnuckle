@@ -1160,6 +1160,13 @@ try{
    const fuelModes=[["rail",[["tank","Tank and pickup"],["filter","Filter / water separator"],["supply-pump","Supply pump"],["high-pressure-pump","High-pressure pump"],["rail","Common rail"],["injectors","Injectors"],["return","Return circuit"]]],["unit",[["tank","Tank and pickup"],["filter","Filter / water separator"],["supply-pump","Supply pump"],["gallery","Head fuel gallery"],["cam-plunger","Cam and plunger"],["injectors","Unit injectors"],["return","Return circuit"]]]];
    for(const [architecture,steps] of fuelModes){
     await page.locator("#fuelArchitecture").selectOption(architecture);
+    const fuelMap=page.locator("#fuelCutaway");
+    assert.equal(await fuelMap.locator("[data-fuel-pressure-legend]").textContent(),architecture==="rail"?"High pressure":"Local injection pressure");
+    const feed=fuelMap.locator('[data-fuel-route="'+(architecture==="rail"?"rail":"gallery")+' injectors"]');
+    assert.equal(await feed.count(),3);
+    assert.ok(await feed.evaluateAll((nodes,color)=>nodes.every(n=>n.getAttribute("stroke")===color),architecture==="rail"?"#ff9955":"#62caff"));
+    assert.equal(await fuelMap.locator("[data-fuel-injection-pressure]").count(),3);
+    assert.ok(await fuelMap.locator("[data-fuel-injection-pressure]").evaluateAll(nodes=>nodes.every(n=>n.getAttribute("stroke")==="#ff9955")));
     assert.equal(await page.locator("#fuelPrev").isEnabled(),false);
     assert.equal(await fuelVisual.locator('[data-fuel-part="'+(architecture==="rail"?"gallery":"high-pressure-pump")+'"]').count(),0);
     for(const [index,[part,label]] of steps.entries()){
