@@ -1162,18 +1162,37 @@ function mountTransmissionGuide(host,unit){
    meshGear(counter,"counter-output",218,164,22,b,0);
    meshGear(input,"input",100,92,18,a,0);
    meshGear(free,"free",218,92,18,c,180/18);
-   // Dog ring and sliding sleeve share the mainshaft axis.
-   cylinder(free,218,92,12,15,steel,"#a4b9c6");
+   // Illustrative axial dog engagement: rotating dog ring and sleeve,
+   // with a stationary fork riding in the sleeve's circumferential groove.
+   const oaDog=selected?c:0;
+   function dogRing(parent,x,length,r,angle,kind){
+    const [px,py]=P(x,92);
+    const g=el("g",{"data-mesh-dog":kind,"data-angle":angle},undefined,parent);
+    for(let k=0;k<12;k++){
+     const t=(angle+k*30)*Math.PI/180;
+     if(Math.cos(t)<-.15)continue;
+     const dx=Math.cos(t)*r*.48,dy=Math.sin(t)*r+Math.cos(t)*r*.12;
+     el("path",{d:"M"+(px+dx)+" "+(py+dy-2)+"l"+length+" "+(-length*.16)+"v4l"+(-length)+" "+(length*.16)+"Z",fill:steel,stroke:"#b6c9d4","stroke-width":.65},undefined,g);
+    }
+   }
+   cylinder(free,218,92,10,15,steel,"#a4b9c6");
+   dogRing(free,228,10,15,c,"gear");
    const cx=265-27*meshCollar;
    cylinder(collar,cx,92,19,19,steel,amber);
-   cylinder(collar,cx+7,92,5,20,"#344957","#8199a8");
-   for(let k=-2;k<=2;k++){const [x,y]=P(cx-5,92+k*6);el("rect",{x,y:y-1.5,width:6,height:3,fill:steel,stroke:"#a4b9c6","stroke-width":.5},undefined,collar);}
-   const [fx,fy]=P(cx+9,92);line("M"+fx+" "+(fy-39)+"V"+(fy-21)+"Q"+(fx+20)+" "+fy+" "+fx+" "+(fy+21),amber,3,collar);
+   cylinder(collar,cx+6,92,7,16,"#263c49","#8199a8");
+   dogRing(collar,cx-7,7,15,oaDog,"sleeve");
+   const [fx,fy]=P(cx+9,92);
+   const forkPath="M"+fx+" "+(fy-39)+"V"+(fy-20)+"C"+(fx+17)+" "+(fy-19)+" "+(fx+17)+" "+(fy+19)+" "+fx+" "+(fy+20);
+   el("path",{d:forkPath,fill:"none",stroke:"#263b48","stroke-width":8,"stroke-linecap":"round","data-mesh-fork":"true"},undefined,collar);
+   el("path",{d:forkPath,fill:"none",stroke:focus==="collar"?amber:"#a9beca","stroke-width":5,"stroke-linecap":"round"},undefined,collar);
+   const [rx,ry]=P(cx+17,92);
+   const sleeveMarker=el("g",{transform:"matrix(.48 .12 0 1 "+rx+" "+ry+") rotate("+oaDog+")"},undefined,collar);
+   line("M0 -17V-12",amber,2.5,sleeveMarker);
    const [ox,oy]=P(319,92),oa=selected?c:0;
    const marker=el("g",{"data-mesh-rotor":"output","data-mesh-angle":oa,transform:"matrix(.48 .12 0 1 "+ox+" "+oy+") rotate("+oa+")"},undefined,output);
    el("circle",{r:13,fill:"#263e4d",stroke:selected?green:muted},undefined,marker);line("M0 -11V-4",amber,3,marker);
    label(83,35,"Input gear",input);label(205,30,"Free gear",free,11);label(284,43,"Shift fork",collar,10);
-   label(162,220,"Countershaft · fixed gears",svg,11);
+   label(162,226,"Countershaft · fixed gears",svg,10);
    label(304,121,"Output",output,10);label(30,78,"Input",svg,10);
    label(155,55,"Shaft junction",svg,9);const [jx,jy]=P(106,92);line("M139 59L"+jx+" "+(jy-9),"#91a7b5",1);
    label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · gear spins independently",svg,11);
