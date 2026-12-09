@@ -1196,6 +1196,7 @@ try{
      assert.ok(await fuelVisual.locator(".fuel-flow-active").evaluateAll((nodes,expectedPart)=>nodes.every(n=>n.getAttribute("data-fuel-route").split(" ").includes(expectedPart)),part));
      if(index<steps.length-1)await page.locator("#fuelNext").click();
     }
+    await title("#fuelStage [data-fuel-description]",architecture==="rail"?/excessive internal leakage can divert fuel and prevent rail pressure buildup.*normal return flow is not a fault/:/common-rail leakage limits and pressure tests do not apply/);
     await title("#fuelNext",/^Restart$/);
     await page.locator("#fuelPrev").click();await title("#fuelStage [data-fuel-title]",new RegExp("^"+steps[5][1]+"$"));
     assert.ok(await fuelVisual.locator('[data-fuel-part="injectors"][data-active="true"]').count()>0);
@@ -1204,6 +1205,7 @@ try{
    }
    assert.ok(await fuelVisual.locator("svg").evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+1));
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
+   await page.locator("#dieselEvidenceCase").selectOption("return-leakage");assert.match(await page.locator("#dieselEvidenceGraphic svg").getAttribute("aria-label"),/Injector return test: Exceeds specified limit/);await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/not supported|Review the evidence/i);await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/Excessive return can divert fuel.*Other faults may remain/);
    // A passing supply test and measured excessive return require evidence-based prioritization.
    await page.getByRole("button",{name:"3. Test",exact:true}).click();const fuelQuestions=page.locator("#dieselLessonCheck fieldset");await title("#dieselLessonCheck",/excessive return from one injector/);
    await fuelQuestions.nth(0).locator("button").nth(1).click();await fuelQuestions.nth(1).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);
