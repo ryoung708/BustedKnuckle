@@ -1527,6 +1527,10 @@ try{
    await page.goto(origin+"/learning.html?lesson=isolate");await page.locator("#basicLessonContinue").click();
    await page.locator("#shortIsolation").selectOption("b");await svgTitle("#shortIsolationState",/B isolated/);
    await page.locator("#shortIsolation").selectOption("a");await svgTitle("#shortIsolationState",/unintended path remains/);
+   // The second check must advance from suspect branch to suspect section.
+   await page.locator("#basicLessonContinue").click();await title("#electricalApplicationCheck legend",/upstream section still reads near zero to ground/);
+   await page.locator('#electricalApplicationCheck [data-application-answer="1"]').click();await title("#electricalApplicationFeedback",/^Reconsider.*do not identify the exact damaged conductor/);
+   await page.locator('#electricalApplicationCheck [data-application-answer="2"]').click();await title("#electricalApplicationFeedback",/^Supported.*isolated upstream section/);
    await page.goto(origin+"/learning.html?lesson=sensors");await page.locator("#basicLessonContinue").click();
    await page.locator("#sensorCondition").selectOption("signal");assert.equal(await page.locator("#evidenceLink1").getAttribute("d"),"M218 80H222M230 80H234");
    await page.locator("#sensorCondition").selectOption("normal");assert.equal(await page.locator("#evidenceLink1").getAttribute("d"),"M218 80H234");
