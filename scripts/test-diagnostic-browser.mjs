@@ -1368,7 +1368,8 @@ try{
    await page.locator("#drivelineInstruction").getByRole("button",{name:"Explore Spider & side gears",exact:true}).click();
    assert.equal(await page.locator("#drivelineLessonReference").evaluate(el=>el.open),true);
    await title("#componentPanel h3",/Spider & side gears/);
-   await page.goto(origin+"/learning.html?system=differential&unit=vibration");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#drivelineEvidenceCase").selectOption("road");await page.locator("#drivelineEvidenceAnswers button").nth(1).click();await title("#drivelineEvidenceResult",/road-speed-related pattern/);
+   await page.goto(origin+"/learning.html?system=differential&unit=vibration");await title("#drivelineInstruction > div > ol",/Divide shaft rpm by 60/);await title("#drivelineInstruction > div > ol",/300 rpm produces a 5 Hz first-order frequency/);await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#drivelineEvidenceCase").selectOption("road");await page.locator("#drivelineEvidenceAnswers button").nth(1).click();await title("#drivelineEvidenceResult",/road-speed-related pattern/);
+   const vibrationExercise=page.locator("#drivelineInstruction .academy-unit-exercise");await title("#drivelineInstruction .academy-unit-exercise",/wheel speed is 240 rpm, driveshaft speed is 960 rpm/);assert.equal(await vibrationExercise.locator("details").evaluate(el=>el.open),false);await vibrationExercise.locator("summary").click();await title("#drivelineInstruction .academy-unit-exercise details p",/960 ÷ 60 = 16 Hz/);await title("#drivelineInstruction .academy-unit-exercise details p",/wheel fourth order/);
    await page.goto(origin+"/learning.html?system=differential&unit=gear-noise");const rock=page.getByRole("slider",{name:"Rock the ring gear"});
    await rock.focus();await rock.press("End");
    assert.equal(await rock.getAttribute("aria-valuetext"),"Opposite flank touching");
