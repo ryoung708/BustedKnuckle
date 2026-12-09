@@ -11,9 +11,9 @@ function diagram(model,index){
  const state=model.states[index];if(!state)throw new RangeError("Unknown component state");const s=state.highlight,g=colors.good,a=colors.fault,bl=colors.blue,st=colors.steel,m=colors.muted;let body="";
  if(model.id==="turbo"){
   const fault=s==="fault",flow=fault?a:g;
-  body=rect(42,38,87,91,"#252e35")+rect(191,38,87,91,"#20323c")+line("M105 83H215",fault?m:g,8);
+  body=rect(42,38,87,91,"#252e35")+rect(191,38,87,91,"#20323c")+line("M105 83H215",g,8);
   for(const cx of [85,235]){body+='<circle cx="'+cx+'" cy="83" r="30" fill="#18232b" stroke="'+st+'" stroke-width="3"/>';for(let i=0;i<6;i++)body+='<path d="M'+cx+' 83l19 -9 4 8Z" fill="'+(cx===85?a:bl)+'" transform="rotate('+(i*60)+' '+cx+' 83)"/>'}
-  body+=line("M8 83H42",flow,fault?2:6)+arrow(39,83,flow)+line("M278 83H312",bl,fault?2:6)+arrow(310,83,bl)+label(85,24,"TURBINE")+label(160,68,"SHAFT")+label(235,24,"COMPRESSOR")+label(38,150,fault?"Reduced drive":"Exhaust energy")+label(268,150,"Charge air");
+  body+=line("M8 83H42",flow,fault?2:6)+arrow(39,83,flow)+line("M278 83H312",bl,fault?2:6)+arrow(310,83,bl)+label(85,24,"TURBINE")+label(160,68,"SHARED SHAFT")+label(235,24,"COMPRESSOR")+label(38,150,fault?"Reduced drive":"Exhaust energy")+label(268,150,"Charge air");
  }else if(model.id==="injector"){
   const open=s==="open";body=rect(120,16,80,103,"#25313a")+rect(138,30,44,71,"#101a22",bl)+line("M160 5V31",bl,5)+line("M160 38V"+(open?89:106),g,7)+line("M145 110L160 121L175 110",st,5)+label(240,42,"FUEL INLET")+line("M183 39H204",bl,1.5)+label(74,79,"NEEDLE")+line("M102 76H150",g,1.5)+label(226,124,"NOZZLE")+line("M178 119H199",m,1.5);
   if(open)for(const x of [130,145,160,175,190])body+=line("M160 123L"+x+" 155",a,2);else body+=label(160,151,"NO SPRAY");
@@ -31,7 +31,7 @@ function diagram(model,index){
  }else{
   body=rect(94,30,132,100,"#27343d",g)+line("M8 80H112M208 80H312",g,8)+line("M160 30V130",m,5);
   for(const [x,y] of [[119,80],[201,80],[160,52],[160,108]])body+='<circle cx="'+x+'" cy="'+y+'" r="19" fill="#17232a" stroke="'+a+'" stroke-width="3"/><path d="M'+(x-12)+' '+y+'H'+(x+12)+'M'+x+' '+(y-12)+'V'+(y+12)+'" stroke="'+a+'" stroke-width="2"/>';
-  const turning=s==="turn";body+=label(160,19,"CARRIER")+label(50,52,turning?"SLOWER":"EQUAL")+label(270,52,turning?"FASTER":"EQUAL")+label(160,150,"SPIDER / SIDE GEARS")+line("M18 102H"+(turning?43:75),g,3)+arrow(turning?43:75,102,g)+line("M245 102H"+(turning?310:302),g,3)+arrow(turning?310:302,102,g);
+  const turning=s==="turn";body+=label(160,19,"CARRIER")+label(50,52,turning?"INNER · SLOW":"EQUAL")+label(270,52,turning?"OUTER · FAST":"EQUAL")+label(160,150,"SPIDER / SIDE GEARS")+line("M18 102H"+(turning?43:75),g,3)+arrow(turning?43:75,102,g)+line("M245 102H"+(turning?310:302),g,3)+arrow(turning?310:302,102,g);
  }
  return '<svg viewBox="0 0 320 164" role="img" aria-label="'+model.title+' — '+state.label+'"><rect width="320" height="164" rx="8" fill="'+colors.bg+'"/>'+body+'</svg>';
 }
