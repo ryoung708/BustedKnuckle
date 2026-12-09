@@ -565,3 +565,56 @@ const dieselCheckData=JSON.parse(academyExplorer.match(/const dieselLessonChecks
 for(const [dataName,ids] of [["transmissionLessonChecks",["torque-flow","gear-ratios","gear-engagement","range-splitter","amt-control","diagnostic-reasoning"]],["drivelineLessonChecks",["final-drive","differential-action","vibration","gear-noise","lubrication"]]]){const data=JSON.parse(academyExplorer.match(new RegExp("const "+dataName+"=(\\{[^\\n]+\\});"))[1]);assert.deepEqual(Object.keys(data),ids);for(const items of Object.values(data)){assert.equal(items.length,2);for(const [question,options,correct,feedback] of items)assert.ok(question&&options.length===3&&new Set(options).size===3&&options[correct]&&feedback.length===3&&feedback.every(Boolean))}}
 
 const electricalApplicationData=JSON.parse(academyElectrical.match(/const electricalApplicationChecks=(\{[^\n]+\});/)[1]);assert.deepEqual(Object.keys(electricalApplicationData),["basic","ohms-law","electrical-power","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]);for(const [question,options,correct,feedback] of Object.values(electricalApplicationData)){assert.ok(question&&options.length===3&&new Set(options).size===3&&options[correct]&&feedback.length===3&&feedback.every(Boolean));}assert.match(academyElectrical,/if\(!principleCorrect\|\|!applicationCorrect\)/);
+
+
+// Exercise every curriculum identifier through the actual progress API, without
+// treating visits, rejected answers, repeated answers or component checks as new lessons.
+{
+ const w={};
+ for(const file of ["academy-progress.js","academy-paths.js"])new Function("window",await readFile(new URL("../js/"+file,import.meta.url),"utf8"))(w);
+ const api=w.IronKnuckleAcademyProgress,paths=w.IronKnuckleAcademyPaths;
+ const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ const key="ironknuckle.academy.quickchecks.v1";
+ // A subset progress writer with no local last lesson must not erase the legacy resume.
+ const legacy=api.createProgress(storage,api.electricalIds);
+ legacy.visit("voltage");
+ api.createProgress(storage,["basic"]).answer("basic",true);
+ assert.equal(api.lastLesson(storage).id,"voltage");
+ values.delete(key);
+ const order=["electrical","engine","aftertreatment","transmission","differential","network"];
+ const groupIds=["electrical","engine-lessons","aftertreatment","transmission-lessons","differential-lessons","network"];
+ const lessonTotal=()=>api.passport(storage).sections.find(s=>s.id==="lessons").count;
+ const electrical=api.createProgress(storage,api.electricalIds);
+ let count=0;
+ assert.equal(api.recordAssessment(storage,"component:engine:turbo",true),true);
+ assert.equal(lessonTotal(),0);
+ for(const [index,track] of order.entries()){
+  assert.equal(api.passport(storage).nextLearning.id,groupIds[index]);
+  const ids=track==="electrical"?api.electricalIds:paths.outlines[track].map(unit=>unit[0]);
+  for(const id of ids){
+   const record=passed=>track==="electrical"?electrical.answer(id,passed):track==="network"?api.recordActivity(storage,id,passed):track==="aftertreatment"?api.recordActivity(storage,"aftertreatment-"+id,passed):api.recordAssessment(storage,"lesson:"+track+":"+id,passed);
+   assert.equal(api.rememberLesson(storage,track,id),true);
+   assert.equal(api.lastLesson(storage).track,track);
+   assert.equal(api.lastLesson(storage).id,id);
+   assert.equal(api.lessonPassed(storage,track,id),false);
+   assert.equal(record(false),false);
+   assert.equal(lessonTotal(),count);
+   assert.equal(record(true),true);
+   assert.equal(api.lessonPassed(storage,track,id),true);
+   assert.equal(lessonTotal(),++count);
+   assert.equal(record(true),true);
+   assert.equal(lessonTotal(),count);
+  }
+ }
+ assert.equal(count,44);
+ assert.equal(api.passport(storage).sections.find(s=>s.id==="lessons").total,44);
+ assert.notEqual(api.passport(storage).nextLearning.id,"network");
+ assert.equal(api.rememberLesson(storage,"engine","unknown"),false);
+ assert.equal(api.lastLesson(storage).track,"network");
+ // A fresh progress instance must recover all electrical answers.
+ assert.equal(api.createProgress(storage,api.electricalIds).count,19);
+ // Reload the API against the same persisted data.
+ const reloaded={};new Function("window",await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8"))(reloaded);
+ assert.equal(reloaded.IronKnuckleAcademyProgress.passport(storage).sections.find(s=>s.id==="lessons").count,44);
+ assert.equal(reloaded.IronKnuckleAcademyProgress.lastLesson(storage).id,paths.outlines.network.at(-1)[0]);
+}
