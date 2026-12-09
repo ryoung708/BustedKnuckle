@@ -1545,6 +1545,10 @@ try{
    await page.locator("#currentCondition").selectOption("sleep");assert.equal(await page.locator("#evidenceClamp").getAttribute("height"),"20");
    await page.goto(origin+"/learning.html?lesson=pwm");await page.locator("#basicLessonContinue").click();
    for(const [n,width] of [[0,"0"],[5,"150"],[10,"300"]]){await page.locator("#lessonPwmHigh").evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event("input",{bubbles:true}))},n);assert.equal(await page.locator("#pwmHighWindow").getAttribute("width"),width);}
+   // Assess changing period independently from the fixed-period practice model.
+   await page.locator("#basicLessonContinue").click();await title("#lessonKnowledgeCheck h3",/period changes from 20 ms to 40 ms/);
+   await page.locator('#lessonKnowledgeCheck [data-a="1"]').click();await title("#feedback",/^Not quite.*fixed high time does not mean fixed duty/i);
+   await page.locator('#lessonKnowledgeCheck [data-a="0"]').click();await title("#feedback",/^Correct.*4 ÷ 40 = 10%/);
    await page.goto(origin+"/learning.html?lesson=electrical-case");await page.locator("#basicLessonContinue").click();
    assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#91a9b6");
    await page.locator("#caseCondition").selectOption("measure");assert.equal(await page.locator("#evidenceReturn").getAttribute("stroke"),"#ffb34d");
