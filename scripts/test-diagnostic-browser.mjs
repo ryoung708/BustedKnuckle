@@ -1228,6 +1228,10 @@ try{
    await page.locator("#dieselEvidenceCase").selectOption("no-crank");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/not supported/);await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/No-crank and crank\/no-start/);
    await title("#dieselInstruction > div > h2",/Crank\/no-start/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();assert.ok(await page.getByRole("link",{name:"Continue to practice →"}).isVisible());
+   // Multiple offline controllers require shared-dependency evidence, not component guessing.
+   const noStartQuestions=page.locator("#dieselLessonCheck fieldset");await title("#dieselLessonCheck",/Several controllers, including the engine controller, do not communicate/);
+   await noStartQuestions.nth(0).locator("button").nth(2).click();await noStartQuestions.nth(1).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);await title("#dieselLessonCheck",/Noncommunication alone does not establish internal failure/);
+   await noStartQuestions.nth(0).locator("button").nth(0).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^2 of 2 correct/);
       // Transmission units use the same lesson renderer and optional component reference.
    await page.goto(origin+"/learning.html?view=paths&track=transmission");
    if (name === "mobile") {
