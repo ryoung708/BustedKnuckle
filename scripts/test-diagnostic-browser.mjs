@@ -833,13 +833,14 @@ try{
     await page.getByRole("button",{name:"Inspect gearset"}).click();
     await page.locator('[data-diff-mode="left"]').click();
     await title("#diffStatus",/LEFT TURN/);
-    // The indicators follow actual wheel rotations. Check relative motion across rendered frames.
-    const wheelTravel=()=>page.locator(".diff-wheel-readouts i").evaluateAll(async dials=>{
-     const angles=()=>dials.map(dial=>Number(dial.style.transform.slice(7,-4)));
-     const start=angles();
-     for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
-     return angles().map((angle,i)=>Math.abs(((angle-start[i]+180)%360+360)%360-180));
-    });
+    // Sample actual rendered frames in radians, not CSS serialization or unrelated RAF callbacks.
+    const wheelTravel=async()=>{
+     const start=await page.evaluate(()=>window.diffWheelSample);
+     await page.waitForFunction(frame=>window.diffWheelSample?.frame>=frame+4,start.frame);
+     const end=await page.evaluate(()=>window.diffWheelSample);
+     for(let i=0;i<2;i++)assert.ok(Math.abs(end.readouts[i]-end.angles[i])<=Math.max(1e-5,Math.abs(end.angles[i])*1e-5),"Wheel indicator must follow its rendered wheel in radians");
+     return end.angles.map((angle,i)=>Math.abs(angle-start.angles[i]));
+    };
     // Sample the painted pinions from the rendered Three.js scene in their carrier frame.
     await page.evaluate(async()=>{
      const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js");
@@ -848,9 +849,14 @@ try{
       update.call(this,force);
       const front=this.getObjectByName("frontSpiderMark"),rear=this.getObjectByName("rearSpiderMark");
       if(front&&rear)window.spiderAngles=[front.parent.rotation.z,rear.parent.rotation.z];
+      const left=this.getObjectByName("leftWheelSpin"),right=this.getObjectByName("rightWheelSpin");
+      if(left&&right){
+       const readouts=[...document.querySelectorAll(".diff-wheel-readouts i")].map(dial=>{const value=dial.style.transform;const match=/^rotate\(([-+\d.eE]+)(rad|deg|turn)\)$/.exec(value);return match?Number(match[1])*(match[2]==="deg"?Math.PI/180:match[2]==="turn"?2*Math.PI:1):NaN;});
+       window.diffWheelSample={frame:(window.diffWheelSample?.frame||0)+1,angles:[left.rotation.x,right.rotation.x],readouts};
+      }
      };
     });
-    await page.waitForFunction(()=>window.spiderAngles);
+    await page.waitForFunction(()=>window.spiderAngles&&window.diffWheelSample);
     const spiderTravel=()=>page.evaluate(async()=>{
      const start=window.spiderAngles;
      for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
