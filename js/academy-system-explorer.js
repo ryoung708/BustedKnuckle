@@ -1044,12 +1044,13 @@ function mountTransmissionGuide(host,unit){
  }
  let ratioTurns=0,ratioStage=-1,ratioFrame=0;
  function stopRatio(){cancelAnimationFrame(ratioFrame);ratioFrame=0;ratioControls.querySelector("#transmissionTurnReading")?.setAttribute("aria-live","polite");const play=ratioControls.querySelector("#transmissionRatioPlay");if(play){play.textContent="Play";play.setAttribute("aria-pressed","false");}}
+ function updateRatioReading(outputTurns){const fmt=n=>n.toLocaleString("en-US",{maximumFractionDigits:2}),reading=ratioControls.querySelector("#transmissionTurnReading"),readingText=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";if(reading.textContent!==readingText)reading.textContent=readingText;}
  const ratioControls=document.createElement("div");ratioControls.id="transmissionRatioControls";
  if(unit==="gear-ratios"){
   ratioControls.innerHTML='<label for="transmissionTurnInput" style="display:block">Turn the input shaft</label><input id="transmissionTurnInput" type="range" min="0" max="4" step="0.25" value="0" style="width:100%" aria-label="Input shaft revolutions"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button type="button" id="transmissionTurnOnce">+ 1 input turn</button><button type="button" id="transmissionTurnReset">Reset</button></div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px"><button type="button" id="transmissionRatioPlay" aria-pressed="false">Play</button><div style="min-width:0"><label for="transmissionRatioSpeed" style="display:block;font-size:.85em;margin-bottom:4px">Speed</label><select id="transmissionRatioSpeed" style="width:100%;min-width:0"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div></div><p id="transmissionTurnReading" role="status" style="text-align:center;font-variant-numeric:tabular-nums;margin:8px 0"></p>';
   svg.after(ratioControls);
   const input=ratioControls.querySelector("#transmissionTurnInput");
-  const setTurns=n=>{ratioTurns=Math.max(0,n);input.max=String(Math.max(4,Math.ceil(ratioTurns)));input.value=String(ratioTurns);draw(ratioStage)};
+  const setTurns=n=>{ratioTurns=Math.max(0,n);input.max=String(Math.max(4,Math.ceil(ratioTurns)));input.value=String(ratioTurns);const ratio=Number(stages[ratioStage][3]);const rotors=svg.querySelectorAll("[data-ratio-teeth]");if(ratio!==1&&rotors.length===2){const outputTurns=ratioTurns/ratio;svg.dataset.inputTurns=String(ratioTurns);svg.dataset.outputTurns=String(outputTurns);rotors.forEach((node,k)=>{const angle=k===0?ratioTurns*360:-outputTurns*360;node.dataset.ratioAngle=String(angle);node.setAttribute("transform",node.getAttribute("transform").replace(/rotate\([^)]*\)/,"rotate("+angle+")"));});updateRatioReading(outputTurns);}else draw(ratioStage)};
   const play=ratioControls.querySelector("#transmissionRatioPlay");
   function animate(target){
    stopRatio();const stage=ratioStage;let last=null;
@@ -1272,7 +1273,7 @@ function mountTransmissionGuide(host,unit){
    }
    if(direct)label(170,205,"1 input turn = 1 output turn",svg,12);
    label(170,229,direct?"Same direction":"External gears rotate in opposite directions",svg,11);
-   const reading=ratioControls.querySelector("#transmissionTurnReading"),readingText=fmt(ratioTurns)+" input turns → "+fmt(outputTurns)+" output turns";if(reading.textContent!==readingText)reading.textContent=readingText;
+   updateRatioReading(outputTurns);
    ratioControls.querySelector("#transmissionTurnOnce").disabled=false;
    if(i>=4){
     const row=ratioControls.querySelector("#transmissionRatioMath")||document.createElement("p");row.id="transmissionRatioMath";row.style.cssText="font-variant-numeric:tabular-nums;text-align:center;margin:8px 0";row.textContent="1,600 ÷ "+ratio+" = "+fmt(1600/ratio)+" rpm | 500 × "+ratio+" = "+fmt(500*ratio)+" N·m (ideal)";ratioControls.append(row);
