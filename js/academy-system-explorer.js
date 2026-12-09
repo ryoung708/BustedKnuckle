@@ -1126,7 +1126,7 @@ function mountTransmissionGuide(host,unit){
   if(unit==="torque-flow"){clutchStep=i;if(i!==0)cancelAnimationFrame(clutchFrame);clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";const controls=box.querySelector("#transmissionMeshControls");controls.hidden=i===0;controls.style.display=i===0?"none":"grid";if(i===0){if(meshFrame)controls.firstElementChild.click();drawClutch();return}}
   if(unit==="gear-engagement"||unit==="torque-flow"){
    const torque=unit==="torque-flow",released=torque&&state==="released",selected=meshCollar>=1;
-   if(torque&&released)group("clutch",true);
+
    const input=group("input",focus==="input"),counter=group("counter",focus==="counter"),free=group("free",focus==="free"),collar=group("collar",focus==="collar"),output=group("output",focus==="output");
    const defs=el("defs",{});function metal(id,stops){const g=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"0%",y2:"100%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,g));return "url(#"+id+")";}
    const steel=metal("meshSteel",[[0,"#d6e1e7"],[.25,"#8299a8"],[.48,"#425765"],[.7,"#aebfc9"],[1,"#526674"]]);
@@ -1197,6 +1197,7 @@ function mountTransmissionGuide(host,unit){
    label(304,121,"Output",output,10);label(30,78,"Input",svg,10);
    label(155,55,"Shaft junction",svg,9);const [jx,jy]=P(106,92);line("M139 59L"+jx+" "+(jy-9),"#91a7b5",1);
    label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · gear spins independently",svg,11);
+   if(torque&&released){const clutch=group("clutch",true);label(46,42,"Clutch released",clutch,9);line("M24 52H39M49 52H64",muted,3,clutch);line("M40 48L48 56M48 48L40 56",amber,2,clutch);}
    if(torque){const pts=[[18,92],[100,92],[100,164],[218,164],[218,92],...(selected?[[319,92]]:[])];const path=pts.map(([x,y],k)=>(k?"L":"M")+P(x,y).join(" ")).join("");el("path",{d:path,fill:"none",stroke:released?muted:green,"stroke-width":3,"stroke-dasharray":"5 4","stroke-opacity":.85,"data-torque-path":released?"interrupted":selected?"output":"neutral"});label(170,238,released?"Clutch released · engine drive interrupted":selected?"Engine drive reaches output":"Neutral · output path open",svg,11);const labels=svg.querySelectorAll("text");for(const node of labels){if(node.textContent.startsWith("Selected ·")||node.textContent.startsWith("Neutral · gear")||node.textContent.startsWith("Collar moving"))node.remove();}}
    svg.dataset.meshSelected=String(selected);
   }else if(unit==="gear-ratios"){
