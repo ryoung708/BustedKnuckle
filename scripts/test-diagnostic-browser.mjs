@@ -1160,6 +1160,11 @@ try{
    }
    await title("#vtLiveState",/^Valve state: closed$/);
    await page.locator("#valveGuide [data-guide-prev]").click();await title("#valveGuide [data-guide-title]",/^Valve springs$/);await title("#vtLiveState",/^Valve state: open$/);
+   // Valve-train mastery must connect insufficient clearance to lost sealing.
+   await page.getByRole("button",{name:"3. Test",exact:true}).click();
+   const valveQuestions=page.locator("#dieselLessonCheck fieldset");await title("#dieselLessonCheck",/insufficient lash and does not fully seat/);
+   await valveQuestions.nth(0).locator("button").nth(0).click();await valveQuestions.nth(1).locator("button").nth(2).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);
+   await valveQuestions.nth(1).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^2 of 2 correct/);
    await page.goto(origin+"/learning.html?system=engine&unit=airflow");await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselAirStage").selectOption("cooler");await title("#dieselAirEvidence",/Cooler air is denser/);assert.equal(await page.locator('[data-air-stage="cooler"]').getAttribute("stroke"),"#ffb34d");await page.locator("#dieselAirStage").selectOption("turbine");await title("#dieselAirEvidence",/Exhaust gas transfers energy/);
    await page.goto(origin+"/learning.html?system=engine&unit=fuel-delivery");
    const fuelVisual=page.locator("#dieselFuelVisual");
