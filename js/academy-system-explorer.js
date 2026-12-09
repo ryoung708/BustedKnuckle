@@ -1034,12 +1034,12 @@ function mountTransmissionGuide(host,unit){
  }
  let clutchMode="engaged",clutchTravel=0,clutchFrame=0,clutchStep=0;
  let meshTurns=0,meshFrame=0,meshStage=0,meshCollar=0;
- if(unit==="gear-engagement"){
+ if(unit==="gear-engagement"||unit==="torque-flow"){
   const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0";
   controls.innerHTML='<button type="button" id="transmissionMeshPlay" aria-pressed="false">Play</button><button type="button" id="transmissionMeshReset">Reset motion</button>';
-  svg.after(controls);const play=controls.firstElementChild;
+  svg.after(controls);controls.id="transmissionMeshControls";const play=controls.firstElementChild;
   function stop(){cancelAnimationFrame(meshFrame);meshFrame=0;play.textContent="Play";play.setAttribute("aria-pressed","false");}
-  play.onclick=()=>{if(meshFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}const dt=last===null?0:Math.min(.05,(now-last)/1000);meshTurns+=dt*.6;last=now;const target=stages[meshStage][3]==="selected"?1:0;meshCollar+=Math.sign(target-meshCollar)*Math.min(Math.abs(target-meshCollar),dt*3);draw(meshStage);meshFrame=requestAnimationFrame(tick);}meshFrame=requestAnimationFrame(tick);};
+  play.onclick=()=>{if(meshFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}const dt=last===null?0:Math.min(.05,(now-last)/1000);if(stages[meshStage][3]!=="released")meshTurns+=dt*.6;last=now;const target=["selected","released"].includes(stages[meshStage][3])?1:0;meshCollar+=Math.sign(target-meshCollar)*Math.min(Math.abs(target-meshCollar),dt*3);draw(meshStage);meshFrame=requestAnimationFrame(tick);}meshFrame=requestAnimationFrame(tick);};
   controls.lastElementChild.onclick=()=>{stop();meshTurns=0;draw(meshStage);};
  }
  let ratioTurns=0,ratioStage=-1,ratioFrame=0;
@@ -1130,11 +1130,11 @@ function mountTransmissionGuide(host,unit){
   clutchControls.querySelectorAll("button").forEach(button=>{const active=button.dataset.clutchState===clutchMode;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?amber:"";button.style.background=active?"#433526":""});
  }
  function draw(i){
-  const [title,copy,focus,state]=stages[i];if(unit==="gear-engagement"){meshStage=i;if(!meshFrame)meshCollar=state==="selected"?1:0;}if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
+  const [title,copy,focus,state]=stages[i];if(unit==="gear-engagement"||unit==="torque-flow"){meshStage=i;if(!meshFrame)meshCollar=["selected","released"].includes(state)?1:0;}if(unit==="gear-ratios"&&ratioStage!==i){stopRatio();ratioStage=i;ratioTurns=0;ratioControls.querySelector("#transmissionTurnInput").max="4";ratioControls.querySelector("#transmissionTurnInput").value="0";}svg.replaceChildren();svg.dataset.state=state;svg.setAttribute("aria-label",title+" — "+copy);rect(2,2,336,248,"#101b23","#3d5563");
   const amber="#ffb34d",green="#70c69a",muted="#718894";
-  if(unit==="torque-flow"){clutchStep=i;if(i!==0){cancelAnimationFrame(clutchFrame);clutchTravel=clutchMode==="released"?1:clutchMode==="slip"?.35:0;}clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";if(i===0){drawClutch();return}}
-  if(unit==="gear-engagement"){
-   const selected=meshCollar>=1;
+  if(unit==="torque-flow"){clutchStep=i;if(i!==0){cancelAnimationFrame(clutchFrame);clutchTravel=clutchMode==="released"?1:clutchMode==="slip"?.35:0;}clutchControls.hidden=i!==0;clutchControls.style.display=i===0?"grid":"none";const controls=box.querySelector("#transmissionMeshControls");controls.hidden=i===0;controls.style.display=i===0?"none":"grid";if(i===0){if(meshFrame)controls.firstElementChild.click();drawClutch();return}}
+  if(unit==="gear-engagement"||unit==="torque-flow"){
+   const torque=unit==="torque-flow",released=torque&&state==="released",selected=meshCollar>=1;
    const input=group("input",focus==="input"),counter=group("counter",focus==="counter"),free=group("free",focus==="free"),collar=group("collar",focus==="collar"),output=group("output",focus==="output");
    const defs=el("defs",{});function metal(id,stops){const g=el("linearGradient",{id,x1:"0%",y1:"0%",x2:"0%",y2:"100%"},undefined,defs);stops.forEach(([offset,color])=>el("stop",{offset,"stop-color":color},undefined,g));return "url(#"+id+")";}
    const steel=metal("meshSteel",[[0,"#d6e1e7"],[.25,"#8299a8"],[.48,"#425765"],[.7,"#aebfc9"],[1,"#526674"]]);
@@ -1205,18 +1205,9 @@ function mountTransmissionGuide(host,unit){
    label(304,121,"Output",output,10);label(30,78,"Input",svg,10);
    label(155,55,"Shaft junction",svg,9);const [jx,jy]=P(106,92);line("M139 59L"+jx+" "+(jy-9),"#91a7b5",1);
    label(170,238,selected?"Selected · collar locks gear to output":meshCollar>0?"Collar moving · speed match assumed":"Neutral · stationary vehicle example",svg,11);
+   if(torque&&released){const clutch=group("clutch",true);label(46,42,"Clutch released",clutch,9);line("M24 52H39M49 52H64",muted,3,clutch);line("M40 48L48 56M48 48L40 56",amber,2,clutch);}
+   if(torque){const pts=[[18,92],[100,92],[100,164],[218,164],[218,92],...(selected?[[319,92]]:[])];const path=pts.map(([x,y],k)=>(k?"L":"M")+P(x,y).join(" ")).join("");el("path",{d:path,fill:"none",stroke:released?muted:green,"stroke-width":3,"stroke-dasharray":"5 4","stroke-opacity":.85,"data-torque-path":released?"interrupted":selected?"output":"neutral"});label(170,238,released?"Clutch released · engine drive interrupted":selected?"Engine drive reaches output":"Neutral · output path open",svg,11);const labels=svg.querySelectorAll("text");for(const node of labels){if(node.textContent.startsWith("Selected ·")||node.textContent.startsWith("Neutral · stationary")||node.textContent.startsWith("Collar moving"))node.remove();}}
    svg.dataset.meshSelected=String(selected);
-  }else if(unit==="torque-flow"){
-   const engaged=state!=="released",selected=state==="selected"||state==="released",driven=engaged&&selected;
-   line("M12 92H60",green,5);line(engaged?"M60 92H95":"M60 92H70M85 92H95",engaged?green:muted,5);
-   line("M95 92H139V160H232V92",engaged?green:muted,5);line("M232 92H327",driven?green:muted,5);
-   const clutch=group("clutch",focus==="clutch");rect(50,70,12,44,"#627e8e",focus==="clutch"?amber:"#bfd1dc",clutch);rect(engaged?64:77,72,9,40,"#b89d70",focus==="clutch"?amber:"#aebfca",clutch);rect(83,77,12,30,"#506c7c","#9eb5c4",clutch);label(72,57,"Clutch",clutch);
-   const input=group("input",focus==="input");line("M95 92H139",focus==="input"?amber:engaged?green:muted,8,input);gear(139,92,29,18,input,focus==="input"?amber:muted);label(137,44,"Input shaft",input);
-   const counter=group("counter",focus==="counter");line("M139 160H232",focus==="counter"?amber:engaged?green:muted,8,counter);gear(139,160,35,22,counter,focus==="counter"?amber:muted);gear(232,160,35,22,counter,focus==="counter"?amber:muted);label(185,214,"Countershaft",counter);
-   const free=group("free",focus==="free");gear(232,92,29,18,free,focus==="free"?amber:muted);label(232,44,"Mainshaft gear",free);
-   const collar=group("collar",focus==="collar");rect(selected?251:270,80,17,24,selected?"#b18442":"#506d7d",focus==="collar"?amber:"#c1d1db",collar);line("M"+(selected?259:278)+" 61V78",focus==="collar"?amber:"#91a9b5",3,collar);label(280,52,"Collar",collar);
-   const output=group("output",focus==="output");line("M268 92H327",focus==="output"?amber:driven?green:muted,8,output);label(301,123,"Output",output);
-   label(30,123,"Engine");label(170,238,selected?(engaged?"Gear selected · engine drive reaches output":"Gear selected · clutch released"):"Neutral · gear free on shaft",svg,11);
   }else if(unit==="gear-ratios"){
    const ratio=Number(state),direct=ratio===1,teeth=ratio===4?[20,80]:ratio===2?[24,48]:ratio===.8?[50,40]:[0,0];
    const outputTurns=ratioTurns/ratio,fmt=n=>n.toLocaleString("en-US",{maximumFractionDigits:2}),inputAngle=ratioTurns*360,outputAngle=outputTurns*360*(direct?1:-1);
