@@ -1012,6 +1012,7 @@ try{
    assert.equal(await page.locator("#networkWaveDemo").isVisible(),false);
    assert.equal(await page.locator("#networkTerminationDemo").isVisible(),true);
    await page.locator("#networkTermA").click();await title("#networkTermReading",/^120 Ω$/);await svgTitle("#networkEndALabel",/^Open$/);await page.locator("#networkTeachingCase").selectOption("one");await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/cannot locate the missing path/);
+   await page.locator("#networkTeachingCase").selectOption("extra");await title("#networkTeachingReadings",/40 Ω/);await page.locator("#networkTeachingAnswers button").first().click();await title("#networkTeachingFeedback",/not supported/i);await page.locator("#networkTeachingAnswers button").nth(1).click();await title("#networkTeachingFeedback",/Three ideal 120 Ω paths in parallel give 40 Ω/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();await page.locator("#networkNext").click();
    await page.waitForURL("**/academy-j1939.html?lesson=j1939-isolation");
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await title("#networkPrediction",/transmission branch/);
