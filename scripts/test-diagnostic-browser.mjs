@@ -1305,6 +1305,12 @@ try{
    await ratioNext.click();await title("#transmissionLearnGuide [data-guide-text]",/800 rpm and 1,000 N·m/);await turnOnce();await turnOnce();await ratioMotion(2,1,-1,[24,48]);
    await ratioReset.click();await page.locator("#transmissionTurnInput").focus();await page.keyboard.press("ArrowRight");await ratioMotion(.25,.125,-1,[24,48]);
    assert.ok(await ratioMap.evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+1));
+   // Reduced motion keeps the same calculation without an animated single-turn transition.
+   await page.emulateMedia({reducedMotion:"reduce"});
+   await ratioReset.click();await ratioTurn.click();await ratioMotion(1,.5,-1,[24,48]);
+   assert.equal(await ratioPlay.getAttribute("aria-pressed"),"false");
+   assert.equal(await page.locator("#transmissionTurnReading").getAttribute("aria-live"),"polite");
+   await page.emulateMedia({reducedMotion:"no-preference"});
    await page.getByRole("button",{name:"3. Test",exact:true}).click();assert.equal(await page.locator("#transmissionRatioControls").isVisible(),false);
    assert.equal(await page.locator("#transmissionLessonCheckSubmit").isEnabled(),false);await page.locator("#transmissionLessonCheck fieldset").nth(0).locator("button").first().click();await page.locator("#transmissionLessonCheck fieldset").nth(1).locator("button").first().click();await page.locator("#transmissionLessonCheckSubmit").click();await title("#transmissionLessonCheckResult",/^1 of 2 correct/);assert.equal(await page.evaluate(()=>window.IronKnuckleAcademyProgress.assessed(localStorage,"lesson:transmission:gear-ratios")),false);await page.locator("#transmissionLessonCheck fieldset").nth(0).locator("button").nth(2).click();await page.locator("#transmissionLessonCheckSubmit").click();await title("#transmissionLessonCheckResult",/Lesson check recorded/);
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await svgTitle("#transmissionSpeed",/^400 rpm$/);await svgTitle("#transmissionTorque",/^2,000 N·m$/);await page.locator("#transmissionRatio").selectOption("0.8");await svgTitle("#transmissionSpeed",/^2,000 rpm$/);await svgTitle("#transmissionTorque",/^400 N·m$/);
