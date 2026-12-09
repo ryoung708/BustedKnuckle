@@ -1014,6 +1014,14 @@ function mountTransmissionGuide(host,unit){
  function rect(x,y,w,h,fill="#344c5b",stroke="#a4b9c5",parent=svg){return el("rect",{x,y,width:w,height:h,rx:5,fill,stroke,"stroke-width":2},undefined,parent)}
  function gear(x,y,r,count,parent,stroke="#9fb5c4"){const pts=[];for(let i=0;i<count*4;i++){const a=i*Math.PI*2/(count*4),rr=r+([1,2].includes(i%4)?2:-2);pts.push((x+rr*Math.cos(a)).toFixed(2)+","+(y+rr*Math.sin(a)).toFixed(2))}el("polygon",{points:pts.join(" "),fill:"#506d7d",stroke,"stroke-width":1.5},undefined,parent);el("circle",{cx:x,cy:y,r:r*.37,fill:"#182d3a",stroke},undefined,parent)}
  let rangeStage=-1,rangeLow=true,splitLow=false,rangeFrame=0,rangeTurns=0;
+ function updateRangeMotion(){
+  const ratios=[2,rangeLow?3:1,splitLow?1.25:1];let turns=rangeTurns;
+  ["main","range","splitter"].forEach((part,j)=>{const x=58+j*112,ratio=ratios[j],out=turns/ratio;
+   if(ratio===1){svg.querySelectorAll(`[data-range-direct="${part}"]`).forEach((node,k)=>{const y=91+Math.sin(turns*2*Math.PI+k*1.25)*11;node.setAttribute("d","M"+(x-25)+" "+y+"H"+(x+25));});}
+   else{[turns*360,-out*360].forEach((angle,k)=>svg.querySelector(`[data-range-rotor="${part}-${k}"]`)?.setAttribute("transform","rotate("+angle+" "+x+" "+(91+k*45)+")"));}
+   turns=out;
+  });
+ }
  const rangeControls=document.createElement("div");
  if(unit==="range-splitter"){
   rangeControls.innerHTML='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label>Range<select id="academyRangeMode" style="width:100%"><option value="low">Low</option><option value="high">High</option></select></label><label>Splitter<select id="academySplitMode" style="width:100%"><option value="low">Reduction</option><option value="high">Direct</option></select></label><button type="button" id="academyRangePlay" aria-pressed="false">Play</button><button type="button" id="academyRangeReset">Reset motion</button></div><p id="academyRangeReading" style="text-align:center"></p><small>Example only: available range and splitter combinations depend on gearbox design.</small>';
@@ -1022,7 +1030,7 @@ function mountTransmissionGuide(host,unit){
   function change(){stop();rangeTurns=0;rangeLow=q("academyRangeMode").value==="low";splitLow=q("academySplitMode").value==="low";draw(rangeStage);}
   q("academyRangeMode").onchange=q("academySplitMode").onchange=change;
   q("academyRangeReset").onclick=()=>{stop();rangeTurns=0;draw(rangeStage);};
-  play.onclick=()=>{if(rangeFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}rangeTurns+=(last===null?0:Math.min(.05,(now-last)/1000))*.5;last=now;draw(rangeStage);rangeFrame=requestAnimationFrame(tick);}rangeFrame=requestAnimationFrame(tick);};
+  play.onclick=()=>{if(rangeFrame){stop();return;}let last=null;play.textContent="Pause";play.setAttribute("aria-pressed","true");function tick(now){if(!svg.isConnected||document.hidden||!svg.getClientRects().length){stop();return;}rangeTurns+=(last===null?0:Math.min(.05,(now-last)/1000))*.5;last=now;updateRangeMotion();rangeFrame=requestAnimationFrame(tick);}rangeFrame=requestAnimationFrame(tick);};
  }
  let clutchMode="engaged",clutchTravel=0,clutchFrame=0,clutchStep=0;
  let meshTurns=0,meshFrame=0,meshStage=0,meshCollar=0;
@@ -1282,7 +1290,7 @@ function mountTransmissionGuide(host,unit){
     line("M"+(x-47)+" 91H"+(x+47),"#91a7b5",7,g);
     if(ratio===1){
      el("rect",{x:x-29,y:77,width:58,height:28,rx:4,fill:"url(#rangeSteel)",stroke:amber},undefined,g);
-     for(let k=0;k<5;k++){const yy=91+Math.sin(turns*2*Math.PI+k*1.25)*11;line("M"+(x-25)+" "+yy+"H"+(x+25),"#d4e0e7",1,g);}
+     for(let k=0;k<5;k++){const yy=91+Math.sin(turns*2*Math.PI+k*1.25)*11;line("M"+(x-25)+" "+yy+"H"+(x+25),"#d4e0e7",1,g).setAttribute("data-range-direct",part);}
      label(x,166,"Direct coupling",g,10);
     }else{
      const n=ratio===3?12:ratio===2?16:24,m=n*ratio,p=45/(n+m),r1=n*p,r2=m*p;
