@@ -1468,6 +1468,9 @@ try{
    await screen("academy-progress",".ik-academy-progress");
    await page.locator("#academyResume").click();
    await title("#lessonPanel h2",/Voltage drop/i);
+   // A completion in another tab must refresh both the electrical summary and Passport.
+   await page.goto(origin+"/learning.html?view=progress");await title("#academyProgressText",/^1 of 19/);
+   const progressTab=await page.context().newPage();try{await progressTab.goto(origin+"/learning.html?system=electrical");await progressTab.evaluate(()=>{const api=window.IronKnuckleAcademyProgress;api.createProgress(localStorage,api.electricalIds).answer("ohms-law",true)});await title("#academyProgressText",/^2 of 19/);await title('[data-skill="electrical"] strong',/^2 \/ 19$/);assert.equal(await page.locator("#academyNextIncomplete").getAttribute("href"),"./learning.html?lesson=electrical-power");}finally{await progressTab.close()}
    // Isolate the unfinished-bookmark cases from earlier successful lesson assessments.
    await page.evaluate(()=>localStorage.clear());
    // Global resume stores valid lesson visits, not reference visits or achievement.
