@@ -1199,6 +1199,10 @@ try{
    }
    assert.ok(await fuelVisual.locator("svg").evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+1));
    await page.getByRole("button",{name:"2. Practice",exact:true}).click();await page.locator("#dieselEvidenceCase").selectOption("supply");await page.locator("#dieselEvidenceAnswers button").first().click();await title("#dieselEvidenceResult",/Supported.*failed supply test/);await page.locator("#dieselEvidenceCase").selectOption("unit");await page.locator("#dieselEvidenceAnswers button").nth(1).click();await title("#dieselEvidenceResult",/generate injection pressure locally/);
+   // A passing supply test and measured excessive return require evidence-based prioritization.
+   await page.getByRole("button",{name:"3. Test",exact:true}).click();const fuelQuestions=page.locator("#dieselLessonCheck fieldset");await title("#dieselLessonCheck",/excessive return from one injector/);
+   await fuelQuestions.nth(0).locator("button").nth(1).click();await fuelQuestions.nth(1).locator("button").nth(1).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^1 of 2 correct/);
+   await fuelQuestions.nth(1).locator("button").nth(0).click();await page.locator("#dieselLessonCheckSubmit").click();await title("#dieselLessonCheckResult",/^2 of 2 correct/);await title("#dieselLessonCheck",/does not establish that no other faults remain/);
    await page.goto(origin+"/learning.html?system=engine&unit=boost");
    const boostIntro = page.locator('[data-intro-unit="boost"]');
    await title('[data-intro-unit="boost"] h3', /Where does boost come from/);
