@@ -338,8 +338,9 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
  assert.equal(resumed.last,"voltage");assert.equal(resumed.count,1);
  assert.equal(resumed.has("voltage"),true);
  assert.equal(create(storage,["basic"]).count,0);
+ const beforeRefresh=create(storage,["basic","voltage","drop"]);const anotherTab=create(storage,["basic","voltage","drop"]);anotherTab.answer("basic",true);assert.equal(beforeRefresh.count,1);const rawBefore=map.get("ironknuckle.academy.quickchecks.v1");beforeRefresh.refresh();assert.equal(beforeRefresh.count,2);assert.equal(beforeRefresh.has("basic"),true);assert.equal(beforeRefresh.nextIncomplete,"drop");assert.equal(map.get("ironknuckle.academy.quickchecks.v1"),rawBefore);beforeRefresh.refresh();assert.equal(beforeRefresh.count,2);
  const unavailable=create(undefined,["basic"]);
- assert.equal(unavailable.visit("basic"),false);assert.equal(unavailable.answer("basic",true),false);assert.equal(unavailable.count,1);
+ assert.equal(unavailable.visit("basic"),false);assert.equal(unavailable.answer("basic",true),false);assert.equal(unavailable.count,1);unavailable.refresh();assert.equal(unavailable.count,1);
  assert.match(learningPage,/Practice only — not certification/);
  assert.match(learningPage,/id="academyResume"/);
 }

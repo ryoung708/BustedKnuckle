@@ -8,6 +8,7 @@
   try{const data=JSON.parse(storage.getItem(key)||"{}");if(Array.isArray(data?.answered))answered=new Set(data.answered.filter(id=>allowed.has(id)));if(allowed.has(data?.last))last=data.last}catch{}
   function save(){try{const current=quickState(storage);const persisted=Array.isArray(current.answered)?current.answered.filter(id=>electricalIds.includes(id)||allowed.has(id)):[];const merged=new Set([...persisted,...answered]);storage.setItem(key,JSON.stringify({...current,answered:[...merged],last}));answered=new Set([...merged].filter(id=>allowed.has(id)));return true}catch{return false}}
   return {
+   refresh(){const current=quickState(storage);if(Array.isArray(current.answered))for(const id of current.answered)if(allowed.has(id))answered.add(id);},
    get last(){return last},
    get count(){return answered.size},
    get total(){return allowed.size},
