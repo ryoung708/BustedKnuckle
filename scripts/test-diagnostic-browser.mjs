@@ -1549,6 +1549,12 @@ try{
    for(const id of ["ohms-law","electrical-power","parallel","protection","relay","voltage","resistance","drop","isolate","battery","starting","charging","sensors","actuators","schematics","current","pwm","electrical-case"]){
     await page.goto(origin+"/learning.html?lesson="+id);await title("#basicLessonStage",/Step 1 of 3 · Learn/);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),false);assert.equal(await page.locator("#lessonPanel .academy-inline-demo").isVisible(),false);await page.locator("#basicLessonContinue").click();assert.equal(await page.locator("#lessonPanel .academy-inline-demo").isVisible(),true);assert.equal(await page.locator("#lessonObjective").isVisible(),false);assert.ok(await page.locator("#lessonPanel .tip").isVisible(),id+" missing safety guidance");await page.locator("#basicLessonContinue").click();assert.equal(await page.locator("#lessonPanel .academy-inline-demo").isVisible(),false);assert.equal(await page.locator("#lessonKnowledgeCheck").isVisible(),true);assert.equal(await page.locator("#learningLessonDiagram").isVisible(),false);assert.equal(await page.locator("#lessonPanel .ik-learning-details").count(),0);
    }
+   // A new calculation checks transfer, not recall of the worked 12 V example.
+   await page.goto(origin+"/learning.html?lesson=ohms-law");
+   await page.locator("#basicLessonContinue").click();await page.locator("#basicLessonContinue").click();
+   await title("#lessonKnowledgeCheck h3",/24 V circuit has a total resistance of 6 Ω/);
+   await page.locator('#lessonKnowledgeCheck [data-a="0"]').click();await title("#feedback",/^Not quite/);
+   await page.locator('#lessonKnowledgeCheck [data-a="1"]').click();await title("#feedback",/^Correct.*24 ÷ 6 = 4 A/);
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.goto(origin+"/learning.html?view=meter");
    const benchExpand=page.locator('[data-ik-expand="learningBenchSurface"]');
