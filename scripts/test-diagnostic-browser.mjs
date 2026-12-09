@@ -1289,8 +1289,10 @@ try{
    }
    const ratioPlay=page.locator("#transmissionRatioPlay");
    async function turnOnce(){await ratioTurn.click();await page.waitForFunction(()=>document.querySelector("#transmissionRatioPlay")?.getAttribute("aria-pressed")==="false");}
+   await ratioMap.locator("[data-ratio-teeth]").first().evaluate(node=>{node.dataset.playbackIdentity="retained";});
    await ratioTurn.click();
    await page.waitForFunction(()=>{const n=Number(document.querySelector("#transmissionLearnMap")?.dataset.inputTurns);return n>0&&n<1;});
+   assert.equal(await ratioMap.locator("[data-ratio-teeth]").first().getAttribute("data-playback-identity"),"retained");
    assert.equal(await page.locator("#transmissionTurnReading").getAttribute("aria-live"),"off");
    const moving=await ratioMap.evaluate(el=>({input:Number(el.dataset.inputTurns),output:Number(el.dataset.outputTurns),angles:[...el.querySelectorAll("[data-ratio-angle]")].map(n=>Number(n.dataset.ratioAngle))}));
    assert.equal(moving.output,moving.input/4);assert.deepEqual(moving.angles,[moving.input*360,-moving.output*360]);
