@@ -1160,6 +1160,13 @@ try{
    const fuelModes=[["rail",[["tank","Tank and pickup"],["filter","Filter / water separator"],["supply-pump","Supply pump"],["high-pressure-pump","High-pressure pump"],["rail","Common rail"],["injectors","Injectors"],["return","Return circuit"]]],["unit",[["tank","Tank and pickup"],["filter","Filter / water separator"],["supply-pump","Supply pump"],["gallery","Head fuel gallery"],["cam-plunger","Cam and plunger"],["injectors","Unit injectors"],["return","Return circuit"]]]];
    for(const [architecture,steps] of fuelModes){
     await page.locator("#fuelArchitecture").selectOption(architecture);
+    const fuelMap=page.locator("#fuelCutaway");
+    assert.equal(await fuelMap.locator("[data-fuel-pressure-legend]").textContent(),architecture==="rail"?"High pressure":"Local injection pressure");
+    const feed=fuelMap.locator('[data-fuel-route="'+(architecture==="rail"?"rail":"gallery")+' injectors"]');
+    assert.equal(await feed.count(),3);
+    assert.ok(await feed.evaluateAll((nodes,color)=>nodes.every(n=>n.getAttribute("stroke")===color),architecture==="rail"?"#ff9955":"#62caff"));
+    assert.equal(await fuelMap.locator("[data-fuel-injection-pressure]").count(),3);
+    assert.ok(await fuelMap.locator("[data-fuel-injection-pressure]").evaluateAll(nodes=>nodes.every(n=>n.getAttribute("stroke")==="#ff9955")));
     assert.equal(await page.locator("#fuelPrev").isEnabled(),false);
     assert.equal(await fuelVisual.locator('[data-fuel-part="'+(architecture==="rail"?"gallery":"high-pressure-pump")+'"]').count(),0);
     for(const [index,[part,label]] of steps.entries()){
@@ -1232,6 +1239,19 @@ try{
    assert.equal(await page.locator("#transmissionClutchPressurePlate").getAttribute("x"),"140");
    assert.equal(await page.locator("#transmissionClutchReleaseBearing").getAttribute("x"),"238");
    assert.equal(await page.locator("#transmissionClutchTorquePath").getAttribute("d"),"M19 208H317");
+   // Check the illustrated torque path at every rendered mechanical position, not only endpoints.
+   await page.evaluate(()=>{
+    const map=document.querySelector("#transmissionLearnMap");window.__clutchSamples=[];
+    const observer=new MutationObserver(()=>{const travel=Number(map.dataset.clutchTravel),path=map.querySelector("#transmissionClutchTorquePath");if(path)window.__clutchSamples.push({travel,state:map.dataset.state,path:path.getAttribute("d")});});
+    observer.observe(map,{childList:true,attributes:true});window.__clutchObserver=observer;
+   });
+   await clutchButtons.getByRole("button",{name:"Disengaged",exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector("#transmissionLearnMap")?.dataset.clutchTravel)===1);
+   const clutchSamples=await page.evaluate(()=>{window.__clutchObserver.disconnect();return window.__clutchSamples;});
+   assert.ok(clutchSamples.length>0);
+   for(const sample of clutchSamples){assert.equal(sample.state,sample.travel===0?"engaged":sample.travel<=.35?"slip":"released");assert.equal(sample.path,sample.travel<=.35?"M19 208H317":"M19 208H110");}
+   // Leaving during a transition must settle the selected state before returning.
+   await page.evaluate(()=>{document.querySelector('[data-clutch-state="engaged"]').click();document.querySelector("#transmissionLearnGuide [data-guide-next]").click();document.querySelector("#transmissionLearnGuide [data-guide-prev]").click();});
+   assert.equal(await clutchOnly.getAttribute("data-clutch-travel"),"0");
    await clutchButtons.getByRole("button",{name:"Disengaged",exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector("#transmissionLearnMap")?.dataset.clutchTravel)===1);
    assert.equal(await clutchOnly.getAttribute("data-state"),"released");
    assert.match(await clutchOnly.getAttribute("aria-label"),/Engine drive is interrupted/);
@@ -1269,11 +1289,14 @@ try{
    }
    const ratioPlay=page.locator("#transmissionRatioPlay");
    async function turnOnce(){await ratioTurn.click();await page.waitForFunction(()=>document.querySelector("#transmissionRatioPlay")?.getAttribute("aria-pressed")==="false");}
+   await ratioMap.locator("[data-ratio-teeth]").first().evaluate(node=>{node.dataset.playbackIdentity="retained";});
    await ratioTurn.click();
    await page.waitForFunction(()=>{const n=Number(document.querySelector("#transmissionLearnMap")?.dataset.inputTurns);return n>0&&n<1;});
+   assert.equal(await ratioMap.locator("[data-ratio-teeth]").first().getAttribute("data-playback-identity"),"retained");
+   assert.equal(await page.locator("#transmissionTurnReading").getAttribute("aria-live"),"off");
    const moving=await ratioMap.evaluate(el=>({input:Number(el.dataset.inputTurns),output:Number(el.dataset.outputTurns),angles:[...el.querySelectorAll("[data-ratio-angle]")].map(n=>Number(n.dataset.ratioAngle))}));
    assert.equal(moving.output,moving.input/4);assert.deepEqual(moving.angles,[moving.input*360,-moving.output*360]);
-   await page.waitForFunction(()=>document.querySelector("#transmissionRatioPlay")?.getAttribute("aria-pressed")==="false");await ratioMotion(1,.25,-1,[20,80]);await title("#transmissionTurnReading",/1 input turns → 0.25 output turns/);
+   await page.waitForFunction(()=>document.querySelector("#transmissionRatioPlay")?.getAttribute("aria-pressed")==="false");await ratioMotion(1,.25,-1,[20,80]);await title("#transmissionTurnReading",/1 input turns → 0.25 output turns/);assert.equal(await page.locator("#transmissionTurnReading").getAttribute("aria-live"),"polite");
    for(let n=0;n<3;n++)await turnOnce();await ratioMotion(4,1,-1,[20,80]);await ratioPlay.click();await page.waitForFunction(()=>Number(document.querySelector("#transmissionLearnMap")?.dataset.inputTurns)>4.1);await ratioPlay.click();const paused=await ratioMap.getAttribute("data-input-turns");await page.waitForTimeout(150);assert.equal(await ratioMap.getAttribute("data-input-turns"),paused);await ratioReset.click();await ratioMotion(0,0,-1,[20,80]);
    await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Reduction/);await turnOnce();await ratioMotion(1,.25,-1,[20,80]);
    await ratioNext.click();await title("#transmissionLearnGuide [data-guide-title]",/Direct drive/);await ratioMotion(0,0,1,[null,null]);assert.equal(await ratioMap.locator("[data-direct-shaft]").count(),3);const directBefore=await ratioMap.locator('[data-direct-shaft="collar"]').innerHTML();await page.locator("#transmissionTurnInput").fill("0.25");await ratioMotion(.25,.25,1,[null,null]);assert.notEqual(await ratioMap.locator('[data-direct-shaft="collar"]').innerHTML(),directBefore);await ratioReset.click();await turnOnce();await ratioMotion(1,1,1,[null,null]);
@@ -1343,6 +1366,41 @@ try{
      await title("#transmissionLearnGuide [data-guide-next]",/^Restart$/);await guide.locator("[data-guide-prev]").click();await title("#transmissionLearnGuide [data-guide-step]",new RegExp("^STEP "+(expected[0]-1)+" OF "+expected[0]+"$"));await guide.locator("[data-guide-next]").click();await guide.locator("[data-guide-next]").click();await title("#transmissionLearnGuide [data-guide-title]",new RegExp("^"+expected[1]));
     }else if(unit==="no-start"){await title("#startingCardTitle",/^Find the missing starting requirement$/);await title("#startingCardText",/adequate cranking speed or injection enable/);assert.ok(await intro.getByRole("img",{name:/Cranks but will not start/}).isVisible());assert.equal(await intro.locator("[data-starting-symptom]").count(),3);assert.equal(await intro.locator("[data-starting-node]").count(),3);assert.equal(await intro.locator("dl,dt,dd").count(),0,"No-start Learn stage uses the visual guide rather than a repeated glossary");assert.equal(await page.locator("#dieselInstruction > div > ol").count(),0,"No-start Learn stage must not repeat the visual guide as a list");}else{assert.ok(await intro.locator("dt").count()>=3);assert.equal(await intro.locator("dt").count(),await intro.locator("dd").count());assert.ok(await intro.evaluate(el=>el.nextElementSibling.textContent==="How it works"&&el.nextElementSibling.nextElementSibling.tagName==="OL"));}if(name==="mobile")assert.ok(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1));await title("#mechanicalLessonStage",/Step 1 of 3 · Learn/);const assessment=page.locator(".academy-unit-check"),exercise=page.locator(".academy-unit-exercise");assert.equal(await assessment.isVisible(),false);assert.equal(await exercise.isVisible(),false);await page.locator("#mechanicalLessonContinue").click();assert.equal(await intro.isVisible(),false);assert.ok(await exercise.isVisible());assert.equal(await assessment.isVisible(),false);await page.locator("#mechanicalLessonContinue").click();assert.ok(await assessment.isVisible());assert.equal(await exercise.isVisible(),false);assert.equal(await intro.isVisible(),false);}
    }
+   // Stale electrical sessions must preserve earned checks and cross-course bookmarks.
+   await page.goto(origin+"/learning.html?lesson=basic");
+   const staleProgress=await page.evaluate(()=>{
+    const api=window.IronKnuckleAcademyProgress, data=new Map();
+    const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+    const a=api.createProgress(storage,api.electricalIds),b=api.createProgress(storage,api.electricalIds);
+    a.answer("basic",true);
+    api.rememberLesson(storage,"engine","airflow");
+    b.visit("ohms-law");
+    b.answer("ohms-law",true);
+    a.visit("drop");
+    const fresh=api.createProgress(storage,api.electricalIds);
+    return {count:fresh.count,basic:fresh.has("basic"),ohms:fresh.has("ohms-law"),next:fresh.nextIncomplete,resume:api.lastLesson(storage),last:fresh.last};
+   });
+   assert.deepEqual(staleProgress,{count:2,basic:true,ohms:true,next:"electrical-power",resume:{track:"engine",id:"airflow"},last:"drop"});
+   // Existing range/splitter lab: all illustrative combinations and motion controls.
+   await page.goto(origin+"/learning.html?system=transmission&unit=range-splitter");
+   const rangeMap=page.locator("#transmissionLearnMap");
+   for(const [range,split,ratio,rpm] of [["low","low",7.5,160],["low","high",6,200],["high","low",2.5,480],["high","high",2,600]]){
+    await page.locator("#academyRangeMode").selectOption(range);
+    await page.locator("#academySplitMode").selectOption(split);
+    assert.equal(await rangeMap.getAttribute("data-range-ratio"),String(ratio));
+    assert.match(await page.locator("#academyRangeReading").textContent(),new RegExp("Output: "+rpm+" rpm"));
+   }
+   const rangeRotor=rangeMap.locator('[data-range-rotor="main-0"]');
+   const initialRangeAngle=await rangeRotor.getAttribute("transform");
+   await rangeRotor.evaluate(node=>{node.dataset.playbackIdentity="retained";});
+   await page.locator("#academyRangePlay").click();
+   await page.waitForFunction(initial=>document.querySelector('[data-range-rotor="main-0"]')?.getAttribute("transform")!==initial,initialRangeAngle);
+   await page.locator("#academyRangePlay").click();
+   assert.equal(await page.locator("#academyRangePlay").getAttribute("aria-pressed"),"false");
+   assert.equal(await rangeRotor.getAttribute("data-playback-identity"),"retained");
+   await page.locator("#academyRangeReset").click();
+   assert.equal(await rangeRotor.getAttribute("transform"),initialRangeAngle);
+   assert.equal(await rangeMap.getAttribute("data-range-ratio"),"2");
    // Academy progress is distinct correct quick checks, not course certification.
    await page.goto(origin+"/learning.html?lesson=basic");
    await page.evaluate(()=>localStorage.removeItem("ironknuckle.academy.quickchecks.v1"));
