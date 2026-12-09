@@ -1346,6 +1346,10 @@ try{
    await page.locator("#transmissionEvidenceCase").selectOption("verify");await page.locator("#transmissionEvidenceAnswers button").first().click();await title("#transmissionEvidenceResult",/Repeat the failed test/);
    await title("#transmissionInstruction > div > h2",/fault isolation and verification/);
    await page.getByRole("button",{name:"3. Test",exact:true}).click();assert.ok(await page.getByRole("link",{name:"Continue to practice →"}).isVisible());
+   // Localize the speed discrepancy without condemning an unverified component.
+   const torquePathQuestions=page.locator("#transmissionLessonCheck fieldset");await title("#transmissionLessonCheck",/engine 1,800 rpm, transmission input 1,500 rpm and output 500 rpm/);
+   await torquePathQuestions.nth(0).locator("button").nth(2).click();await torquePathQuestions.nth(1).locator("button").nth(2).click();await page.locator("#transmissionLessonCheckSubmit").click();await title("#transmissionLessonCheckResult",/^1 of 2 correct/);await title("#transmissionLessonCheck",/not the exact cause/);
+   await torquePathQuestions.nth(0).locator("button").nth(1).click();await page.locator("#transmissionLessonCheckSubmit").click();await title("#transmissionLessonCheckResult",/^2 of 2 correct/);await title("#transmissionLessonCheck",/differ by 300 rpm/);
    await page.goto(origin+"/learning.html?system=transmission");
    assert.equal(await page.locator("#transmissionInstruction").count(),0);
       // Drivetrain lesson sequence preserves the existing practice and assessment surfaces.
