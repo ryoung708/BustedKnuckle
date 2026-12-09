@@ -63,7 +63,7 @@ async function initDifferential3D(){
   const spline=cyl(.145,.145,.42,gold);spline.position.x=-sign*1.71;axleSpin.add(spline);
   const hub=cyl(.48,.48,.32,steel);hub.position.x=sign*5.05;root.add(hub);
   // Wheel assembly spins as one unit around the axle's X axis.
-  const wheelSpin=new THREE.Group();wheelSpin.position.x=sign*5.38;root.add(wheelSpin);
+  const wheelSpin=new THREE.Group();wheelSpin.name=sign<0?"leftWheelSpin":"rightWheelSpin";wheelSpin.position.x=sign*5.38;root.add(wheelSpin);
   // Real wheel silhouette: pneumatic tire, visible tread blocks, deep rim barrel,
   // polished outer lip, dished wheel face, spokes and lug hardware.
   const tire=new THREE.Mesh(new THREE.TorusGeometry(1.90,.52,28,112),rubber);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheelSpin.add(tire);
