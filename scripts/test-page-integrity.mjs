@@ -118,7 +118,10 @@ try {
   assert.match(diagnostics, /startRecommendedFault/);
   assert.match(diagnostics, /launchFaultGuidanceFor\(row\.stepId,row\.index\)/);
   assert.match(diagnostics, /active\.entries\[firstStep\.id\]=\{choice:"",measurements:\{\},notes:"Fault codes entered during investigation intake\."/);
-  assert.match(diagnostics, /faultCodes:intakeCodes\.map\(code=>\(\{id:/);
+  assert.match(diagnostics, /faultCodes:plan\.ranked\.map\(row=>\(\{id:/);
+  assert.match(diagnostics, /\.\.\.row\.fault,source:"intake"/);
+  assert.match(diagnostics, /intakeRowKey\(\{code:row\.code,controller:fields\.controller\}\)/);
+  assert.match(diagnostics, /plan\.ranked\.findIndex\(x=>x\.intakeKey===directKey\)/);
 
   // Both diagnostic intake forms must share manufacturer-filtered engine options.
   const vehicleIdentity = await readFile(join(root, "js/vehicle-identity-ui.js"), "utf8");
