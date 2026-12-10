@@ -49,6 +49,9 @@ export function applyVehiclePrefill() {
   if(new URLSearchParams(location.search).get("handoff")==="1") return null;
   const profile = hasDetails(query) ? query : (hasDetails(stored) ? stored : latestSavedCase());
   if (!hasDetails(profile)) return null;
+  // Never blend historical fields into a partially entered vehicle.
+  const existing=Object.fromEntries(Object.entries(FIELD_MAP).map(([id,key])=>[key,clean(document.getElementById(id)?.value)]));
+  if(hasDetails(existing)||clean(document.getElementById("ikFullVin")?.value)) return null;
   let filled = 0;
   for (const [id,key] of Object.entries(FIELD_MAP)) {
     const field = document.getElementById(id);
