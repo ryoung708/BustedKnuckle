@@ -37,7 +37,9 @@ const groups={case:new THREE.Group(),clutch:new THREE.Group(),input:new THREE.Gr
 const pick=[];function mesh(g,geo,material,pos,rot,part){const o=new THREE.Mesh(geo,material.clone());o.position.set(...pos);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;o.userData.part=part;g.add(o);if(part)pick.push(o);return o}
 function cyl(g,r,len,x,y,z,material,part,axis='x'){const o=mesh(g,new THREE.CylinderGeometry(r,r,len,48),material,[x,y,z],axis==='x'?[0,0,Math.PI/2]:axis==='z'?[Math.PI/2,0,0]:null,part);return o}
 function makeGear(g,x,y,z,r,w,part,teeth=28){cyl(g,r*.9,w,x,y,z,M.gear,part);for(let i=0;i<teeth;i++){const a=i*Math.PI*2/teeth;mesh(g,new THREE.BoxGeometry(w*.88,r*.16,r*.20),M.gear,[x,y+Math.cos(a)*r,z+Math.sin(a)*r],[a,0,0],part)}}
-function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=90;const ctx=c.getContext('2d');ctx.fillStyle='#eaf2f6';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText(text,256,56);const tex=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));s.position.set(x,y,z);s.scale.set(2.7,.48,1);root.add(s)}
+const componentLabels=[];
+function label(part,text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=90;const ctx=c.getContext('2d');ctx.fillStyle='#eaf2f6';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText(text,256,56);const tex=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));s.position.set(x,y,z);s.scale.set(2.7,.48,1);groups[part].add(s);componentLabels.push({part,s})}
+function syncComponentLabels(){const narrow=canvas.clientWidth<600;for(const {part,s} of componentLabels)s.visible=!narrow||part===selected;}
 // Cutaway case, bell housing and rear tail casting.
 mesh(groups.case,new THREE.BoxGeometry(5.8,2.6,2.5),M.case,[.35,0,0],null,'case');
 mesh(groups.case,new THREE.CylinderGeometry(1.45,1.35,.72,64,1,true),M.case,[-2.75,0,0],[0,0,Math.PI/2],'case');
@@ -48,7 +50,7 @@ mesh(groups.case,new THREE.BoxGeometry(.18,2.25,2.3),M.dark,[2.45,0,0],null,'cas
 mesh(groups.control,new THREE.BoxGeometry(1.18,.24,.82),M.dark,[.55,1.48,0],null,'control');
 mesh(groups.control,new THREE.BoxGeometry(.42,.18,.24),M.air,[.22,1.28,.50],null,'control');
 mesh(groups.control,new THREE.BoxGeometry(.42,.18,.24),M.steel,[.86,1.28,.50],null,'control');
-label('AMT CONTROL UNIT',.55,2.0,0);
+label('control','AMT CONTROL UNIT',.55,2.0,0);
 // Engine flywheel, clutch cover, friction disc, release bearing and input shaft.
 const flywheel=new THREE.Group();flywheel.position.set(-3.45,0,0);groups.clutch.add(flywheel);
 cyl(flywheel,1.05,.18,0,0,0,M.steel,'clutch');cyl(flywheel,.72,.22,.18,0,0,M.dark,'clutch');cyl(flywheel,.46,.12,.32,0,0,M.clutch,'clutch');
@@ -126,11 +128,11 @@ const shiftRams=[];
 // Output shaft and yoke.
 cyl(groups.output,.17,1.7,3.55,0,0,M.shaft,'output');cyl(groups.output,.54,.18,4.45,0,0,M.dark,'output');
 const yoke=new THREE.Group();yoke.position.set(4.58,0,0);groups.output.add(yoke);cyl(yoke,.22,.24,0,0,0,M.steel,'output');[-.36,.36].forEach(y=>{mesh(yoke,new THREE.BoxGeometry(.16,.72,.20),M.gear,[.12,y,0],null,'output');cyl(yoke,.11,.22,.12,y,0,M.steel,'output')});mesh(yoke,new THREE.BoxGeometry(.2,.12,.82),M.steel,[.12,0,0],null,'output');
-label('CLUTCH / FLYWHEEL',-3.25,1.65,0);label('PNEUMATIC CLUTCH ACTUATOR',-2.4,2.05,.7);label('INPUT',-.8,1.65,0);label('COUNTERSHAFT',-.4,-1.65,0);label('MAIN SHAFT',1.1,1.45,0);label('SHIFT RAILS / FORKS',1.0,2.05,-.8);label('OUTPUT YOKE',4.45,1.25,0);
+label('clutch','CLUTCH / FLYWHEEL',-3.25,1.65,0);label('pneumatic','PNEUMATIC CLUTCH ACTUATOR',-2.4,2.05,.7);label('input','INPUT',-.8,1.65,0);label('counter','COUNTERSHAFT',-.4,-1.65,0);label('main','MAIN SHAFT',1.1,1.45,0);label('forks','SHIFT RAILS / FORKS',1.0,2.05,-.8);label('output','OUTPUT YOKE',4.45,1.25,0);
 const floor=new THREE.GridHelper(13,26,0x385064,0x233542);floor.position.y=-1.8;scene.add(floor);
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected='case';
 const desc={reverse:['Reverse synchronizer & idler','A dedicated selector fork slides the reverse synchronizer sleeve toward the reverse gear. The sleeve dog teeth lock that free-running gear to the mainshaft; the idler adds the extra gear mesh that reverses output direction.'],case:['Transmission case','The casting supports the geartrain, shafts, bearings and actuator hardware.'],clutch:['Clutch & release system','The flywheel and clutch transfer engine torque to the input shaft. The pneumatic clutch actuator strokes the release fork and bearing to disengage the clutch during a shift.'],input:['Input shaft','The input shaft receives clutch torque. Its drive gear turns the countershaft; splines connect the clutch disc to the shaft.'],counter:['Countershaft','The countershaft carries fixed gears in constant mesh with the free-running mainshaft gears.'],main:['Mainshaft & gears','Mainshaft gears rotate freely until the synchronizer sleeve locks the selected gear to the shaft.'],forks:['Shift rails & forks','The shift actuator moves a rail. Its fork slides the synchronizer sleeve to lock the selected gear to the mainshaft.'],pneumatic:['Pneumatic actuators','Compressed air moves the clutch actuator and selector cylinders. Pressure and position feedback are controlled by the AMT system.'],control:['Transmission controller','The controller coordinates clutch release, gear selection and shift feedback. It uses vehicle-specific inputs and control logic; this model does not represent an OEM controller or its pinout.'],output:['Output shaft & yoke','The engaged mainshaft drives the output shaft and yoke, sending torque to the driveline.']};
-function choosePart(p){selected=p;document.querySelectorAll('.part').forEach(b=>b.classList.toggle('active',b.dataset.part===p));document.getElementById('partTitle').textContent=desc[p][0];document.getElementById('partText').textContent=desc[p][1];pick.forEach(o=>{o.material.emissive=new THREE.Color(o.userData.part===p?0x5b3100:0);o.material.emissiveIntensity=o.userData.part===p?.7:0})}
+function choosePart(p){selected=p;syncComponentLabels();document.querySelectorAll('.part').forEach(b=>{const active=b.dataset.part===p;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});document.getElementById('partTitle').textContent=desc[p][0];document.getElementById('partText').textContent=desc[p][1];pick.forEach(o=>{o.material.emissive=new THREE.Color(o.userData.part===p?0x5b3100:0);o.material.emissiveIntensity=o.userData.part===p?.7:0})}
 function applyGear(){
   syncs.forEach(s=>s.target=0);
   if(gear==='1')syncs[0].target=syncs[0].leftOffset;
@@ -169,7 +171,7 @@ function setMode(next){
  document.getElementById('explodeBtn').classList.toggle('active',explodedView);
 }
 function cameraSet(){phi=Math.max(.2,Math.min(1.5,phi));camera.position.set(radius*Math.sin(phi)*Math.cos(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.sin(theta));camera.lookAt(.25,0,0)}
-function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();cameraSet();
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();syncComponentLabels()}new ResizeObserver(resize).observe(canvas);resize();cameraSet();
 const activePointers=new Map();let pinchStartDistance=0,pinchStartRadius=radius,gestureMoved=false;
 const clampRadius=v=>Math.max(7,Math.min(19,v));
 const pointerDistance=()=>{const p=[...activePointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
