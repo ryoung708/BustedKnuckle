@@ -677,7 +677,7 @@ $("new").onclick=()=>{active=null;document.body.classList.remove("case-active");
 refreshBulletinAttachments();
 }
 function download(name,content){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([content],{type:"application/json"}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
-function openWiringWithComplaint(){sendIntakeHandoff()}$("start").onclick=start;$("openWiring").onclick=openWiringWithComplaint;
+function openWiringWithComplaint(){const plan=intakePlan();if(plan.unrecognized.length){alert("Review unrecognized fault input before transferring.");return;}sendIntakeHandoff(plan.ranked.map(row=>row.fault))}$("start").onclick=start;$("openWiring").onclick=openWiringWithComplaint;
 $("exportAll").onclick=()=>download("ironknuckle-case-library.json",JSON.stringify({product:"IronKnuckle",schemaVersion:1,exportedAt:new Date().toISOString(),sessions:[...sessions,...heldSessions]},null,2));
 $("importAll").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.sessions||(parsed.session?[parsed.session]:[]);if(!Array.isArray(incoming))throw new Error("No case list found");let added=0,rejected=0;for(const source of incoming){const item=normalizeDccSession(source);if(dccRecordIssue(item)||!savedDccFlow(item)){rejected++;continue;}if(!sessions.some(x=>x.id===item.id)){sessions.push(item);added++}}persist();alert("Imported "+added+" new case(s); "+rejected+" rejected as malformed or unsupported. Existing matching case IDs were left unchanged. Original backup is unchanged.");}catch(err){alert("Could not import this file: "+err.message)}e.target.value=""};
