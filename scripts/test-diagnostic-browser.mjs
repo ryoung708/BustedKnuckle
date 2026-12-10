@@ -258,9 +258,13 @@ try{
    await page.waitForFunction(()=>[...document.querySelectorAll("#stage [data-engine-label]")].some(el=>getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility==="visible"));
    const engineLabels=await page.locator("#stage [data-engine-label]").evaluateAll(nodes=>{
     const stage=document.querySelector("#stage").getBoundingClientRect();
-    return nodes.filter(el=>getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility==="visible").map(el=>{const r=el.getBoundingClientRect();return {name:el.textContent,inside:r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1};});
+    return nodes.filter(el=>getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility==="visible").map(el=>{const r=el.getBoundingClientRect();return {name:el.textContent,left:r.left,right:r.right,top:r.top,bottom:r.bottom,inside:r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1};});
    });
    assert.ok(engineLabels.length>0&&engineLabels.every(label=>label.inside),JSON.stringify(engineLabels));
+   for(let i=0;i<engineLabels.length;i++)for(let j=i+1;j<engineLabels.length;j++){
+    const a=engineLabels[i],b=engineLabels[j];
+    assert.ok(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,"Overlapping engine labels: "+a.name+" / "+b.name);
+   }
    await screen("engine-lab","#stage");
    const engineExpand=page.locator('[data-ik-expand="engineView"]');
    await engineExpand.click();
