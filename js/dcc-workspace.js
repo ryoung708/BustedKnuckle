@@ -65,7 +65,6 @@ $("readIntakeReport").addEventListener("click",async()=>{
 });
 $("intakeReportReview").addEventListener("click",event=>{
  if(event.target.id!=="applyIntakeReport")return;
- const selectedRows=[...$("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")];
  const selected=[...$("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")].map(el=>intakeReportCandidates[Number(el.dataset.intakeReportIndex)]?.code).filter(Boolean);
  if(!selected.length){$("intakeReportStatus").textContent="Select the codes you confirmed.";return;}
  for(const el of $("intakeReportReview").querySelectorAll("[data-intake-report-index]:checked")){
