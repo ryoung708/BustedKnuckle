@@ -22,3 +22,17 @@ The starting register contains 52 Mack source records triaged and 89 standardize
 Mack aftertreatment: P245213, P242A15, P220013, P220513, P203F00 and P114500. Preserve existing nine-code UQLS source-specific procedure and its applicability exclusions. Next: ECU supply, network and ABS/wheel-speed codes, then start inhibit and fuel architecture. Treat safety-critical brake and low-pressure oil conditions with appropriate safe-stop constraints.
 
 Run npm run test:fault-audit. A changed source row must be reassessed, not silently re-marked validated. Tests check inventory coverage and drift, not technical correctness. All release claims must distinguish source triage, software verification and independent technical/field validation.
+
+## Field report intake — 2016 Mack GU (report printed 2026-12-10)
+Technician-supplied scan transcription; identifiers omitted. Reporting controller EMS for all rows. Engine, emissions family and calibration not confirmed. Vehicle clock reports July 2015 despite the 2026 print date; do not infer recent event timing or causality. These are review candidates, not validated procedures or a second runtime catalog.
+
+| Exact code | Reported description | Report status / count | Review action |
+|---|---|---|---|
+| P103C00 | NOx catalyst efficiency inducement, SCR unit | Active / 1 | Check existing coverage; assess relationship to P20EE00 without assuming cause. |
+| P114000 | Volvo Compression Brake (VCB) control oil temperature too low | Inactive / 0 | Existing structured EMS variants; retain both and review applicability. |
+| P113712 | Oil thermostat, circuit short to battery | Active / 10 | Review exact subtype separately from P113713; confirm installed circuit and approved tests. |
+| P05E400 | Park brake sensor/switch circuit low | Inactive / 2 | Check coverage; verify brake input architecture and safety prerequisites. |
+| P24F700 | Exhaust aftertreatment fuel air purge valve stuck closed | Active / 1 | Check coverage; verify applicable dosing/purge architecture before correlating. |
+| P20EE00 | SCR NOx catalyst efficiency below threshold (bank 1) | Active / 1 | Existing structured row; review EMS applicability and SCR prerequisites. |
+
+All descriptions have no additional information except P113712, which explicitly reports short to battery. Review exact code/controller/application against existing catalogs and workflows before adding runtime definitions. No pinouts, specifications, confirmed root causes or completed repairs are established by this scan.
