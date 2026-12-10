@@ -61,9 +61,21 @@ assert.equal(startingRecommendation({currentStep:0,entries:{}}).state,"hold");
   Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem(key){return key==="ironknuckle.sessions.v1"?stored:null;}}});
   Object.defineProperty(globalThis,"location",{configurable:true,value:{search:""}});
   Object.defineProperty(globalThis,"document",{configurable:true,value:{getElementById(id){return fields[id]||null;},dispatchEvent(){}}});
+  fields.make.value="Volvo";
+  assert.equal(applyVehiclePrefill(),null);
+  assert.equal(fields.engine.value,"");
+  fields.make.value="";
   const result=applyVehiclePrefill();
   assert.equal(result.profile.make,"Mack");assert.equal(fields.engine.value,"MP8");
   assert.equal(fields.year.value,"2022");
   assert.equal(globalThis.localStorage.getItem("ironknuckle.sessions.v1"),stored);
  }finally{for(const [key,descriptor] of Object.entries(previous)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
 }
+
+import {createIntakeHandoff,handoffMeasurementRows} from "../js/diagnostic-handoff.js";
+const transfer=createIntakeHandoff({},"test",[{code:"U010087",controller:"ACM",status:"active"},{code:"U010087",controller:"VECU",status:"inactive"}]);
+assert.equal(transfer.rows[0].faults.length,2);
+assert.equal(transfer.rows[0].faults[0].controller,"ACM");
+assert.equal(transfer.rows[0].faults[1].status,"inactive");
+const zeroRows=handoffMeasurementRows({electricalEvidence:{values:{supply:0},limit:{confirmed:true,metric:"supply",lower:0,upper:0,unit:"V"},assessment:{relation:"within"}}});
+assert.ok(zeroRows.some(([key,value])=>key==="Source electrical assessment"&&value.includes("0 to 0 V")));
