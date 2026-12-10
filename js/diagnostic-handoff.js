@@ -1,3 +1,4 @@
+import {parseFaultIntake,faultKey} from "./dcc-fault-queue.js";
 import {isArchivedFaultEntry} from "./fault-evidence-scope.js";
 // Cross-workspace reference snapshot. No original case mutation, automatic pass,
 // attachment copying, URL disclosure, or new database permissions.
@@ -32,7 +33,7 @@ export function handoffMeasurementRows(measurements){
  const limit=electrical.limit||{};
  if(limit.condition)rows.push(["Electrical test condition / point",clean(limit.condition)]);
  if(limit.source)rows.push(["Electrical specification / reference",clean(limit.source)]);
- if(electrical.assessment&&limit.confirmed===true&&Object.hasOwn(labels,limit.metric))rows.push(["Source electrical assessment",clean(labels[limit.metric]+": "+electrical.assessment.relation+" entered limits ("+String(limit.lower||"not set")+" to "+String(limit.upper||"not set")+" "+String(limit.unit||"")+")")]);
+ if(electrical.assessment&&limit.confirmed===true&&Object.hasOwn(labels,limit.metric))rows.push(["Source electrical assessment",clean(labels[limit.metric]+": "+electrical.assessment.relation+" entered limits ("+String(limit.lower===""||limit.lower==null?"not set":limit.lower)+" to "+String(limit.upper===""||limit.upper==null?"not set":limit.upper)+" "+String(limit.unit||"")+")")]);
  }
  return rows;
 }
@@ -52,17 +53,20 @@ function validFocus(value){
  return !!expected&&expected.code===f.code&&expected.workflow===f.workflow&&expected.label===f.label&&expected.reason===f.reason;
 }
 export function createIntakeHandoff(vehicle,complaint,codes=[],now=Date.now()){
- const faults=[...new Set(codes.map(code=>clean(code,100)).filter(Boolean))].slice(0,40).map(code=>({code,controller:"",status:"unknown"}));
+ const seen=new Set();
+ const faults=codes.map(value=>typeof value==="string"?{code:value}:value).filter(Boolean).map(f=>({code:clean(f.code,100),controller:clean(f.controller,100),status:clean(f.status,50)||"unknown"})).filter(f=>{const key=JSON.stringify([faultKey(f.code),f.controller.toUpperCase(),f.status]);if(!f.code||seen.has(key))return false;seen.add(key);return true;}).slice(0,40);
  return {version:1,kind:"intake",source:"dcc",target:"wiringhound",sourceCaseId:"",sourceWorkflow:"",createdAt:now,vehicle:identity(vehicle),complaint:clean(complaint,2000),rows:faults.length?[{stage:"Intake scan codes",observation:"",measurements:[],notes:"",faults,attachmentCount:0}]:[]};
 }
 function navigateHandoff(value){
  try{sessionStorage.setItem(KEY,JSON.stringify(value));location.href=(value.target==="dcc"?"./diagnostics.html":"./wiringhound.html")+"?handoff=1";return true;}
  catch{alert("Could not prepare the transfer in this browser. Existing cases are unchanged.");return false;}
 }
-export function sendIntakeHandoff(){
+export function sendIntakeHandoff(faults){
  const vehicle=Object.fromEntries(Object.entries(fields).map(([id,key])=>[key,document.getElementById(id)?.value||""]));
  const complaint=document.getElementById("complaint")?.value||"";
- const codes=(document.getElementById("intakeFaultCodes")?.value||"").split(/[;,\n]+/);
+ const parsed=parseFaultIntake(document.getElementById("intakeFaultCodes")?.value||"");
+ if(parsed.unrecognized.length){alert("Review unrecognized fault input before transferring.");return false;}
+ const codes=Array.isArray(faults)?faults:parsed.codes;
  return navigateHandoff(createIntakeHandoff(vehicle,complaint,codes));
 }
 export function isValidHandoff(value,target,now=Date.now()){
