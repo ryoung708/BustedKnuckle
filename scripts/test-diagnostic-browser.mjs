@@ -254,6 +254,13 @@ try{
    assert.match(await page.locator("#faultStatus").innerText(),/Low compression on cylinder 3/);
    assert.match(await page.locator("#contributionGrid .selected").innerText(),/35%/);
    await page.locator('[data-fault="none"]').click();
+   // Check complete label bounds, not just the projected anchor.
+   await page.waitForFunction(()=>[...document.querySelectorAll("#stage [data-engine-label]")].some(el=>getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility==="visible"));
+   const engineLabels=await page.locator("#stage [data-engine-label]").evaluateAll(nodes=>{
+    const stage=document.querySelector("#stage").getBoundingClientRect();
+    return nodes.filter(el=>getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility==="visible").map(el=>{const r=el.getBoundingClientRect();return {name:el.textContent,inside:r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1};});
+   });
+   assert.ok(engineLabels.length>0&&engineLabels.every(label=>label.inside),JSON.stringify(engineLabels));
    await screen("engine-lab","#stage");
    const engineExpand=page.locator('[data-ik-expand="engineView"]');
    await engineExpand.click();
