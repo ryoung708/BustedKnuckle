@@ -62,3 +62,11 @@ for(const row of legacy.entries){const item=premium.legacy.find(x=>x.key===row.k
 console.log("MACK EXPERIENCE AUDIT:",mackRows.length,"source rows;",new Set(mackRows.map(r=>r.code)).size,"distinct codes;",legacy.entries.length,"legacy rows separately tracked.");
 
 assert.ok(legacy.entries.every(e=>e.status!=="queued"),"All current legacy entries must have an explicit initial triage");
+
+import {rankFaults,correlateFaults} from "../js/dcc-fault-queue.js";
+const scrRows=["P103C00","P20EE00"].map(code=>({fault:{code,controller:"EMS",status:"active"}}));
+assert.equal(rankFaults(scrRows,{make:"Mack"})[0].fault.code,"P20EE00");
+assert.equal(correlateFaults(scrRows,{make:"Mack"})[0].kind,"inducement-review");
+assert.equal(correlateFaults(scrRows,{make:"Volvo"}).length,0);
+assert.equal(correlateFaults([scrRows[0],{fault:{...scrRows[1].fault,controller:"ACM"}}],{make:"Mack"}).length,0);
+assert.equal(correlateFaults([...scrRows,scrRows[1]],{make:"Mack"}).length,0);
