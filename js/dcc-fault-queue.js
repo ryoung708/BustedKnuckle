@@ -17,6 +17,8 @@ export function rankFaults(items,vehicle={}){
  const pairs=correlateFaults(items,vehicle);
  const scrPairs=pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[1]==="P20EE00"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])&&pair.status==="current");
  const scrUpstream=new Set(scrPairs.map(pair=>pair.faults[0])),scrTargets=new Set(scrPairs.map(pair=>pair.faults[1]));
+ const inducementPairs=pairs.filter(pair=>pair.kind==="inducement-review"&&pair.status==="current"&&controllerKey(pair.faults[0])==="EMS"&&controllerKey(pair.faults[1])==="EMS");
+ const inducementTargets=new Set(inducementPairs.map(pair=>pair.faults[1]));
  const fuelPrerequisites=new Set(pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])).map(pair=>pair.faults[0]));
  return items.map((item,index)=>{
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
@@ -26,6 +28,7 @@ export function rankFaults(items,vehicle={}){
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
+  if(inducementTargets.has(f)){priority=Math.max(priority,35);reason="Review the related SCR efficiency investigation before assessing inducement; verify both independently.";}
   if(status==="inactive"){priority+=100;reason="Historical code; review event evidence and current OEM status guidance. "+reason;}
   else if(status==="unknown"){priority+=40;reason="Status unknown — confirm scan before testing. "+reason;}
   else if(status==="intermittent"){priority+=15;reason="Intermittent — capture event conditions. "+reason;}
@@ -39,6 +42,7 @@ export function collectCaseFaults(record){
 
  // Explicit pairwise hypotheses, never inferred from a prefix or transitive link.
 const correlationRules=[
+ {codes:["P20EE00","P103C00"],kind:"inducement-review",title:"Review SCR efficiency before inducement",reason:"Technician report identifies SCR efficiency and inducement faults together. Confirm installed system and applicable OEM direction; do not assume causality or clear inducement without verification."},
  {codes:["U010087","U010000"],kind:"network-review",title:"Possible common missing engine controller",reason:"Compare current reporting ECU and EMS availability. If EMS and ACM are both offline, check documented feeds, grounds and wake-up for both before network isolation. Do not assume a shared circuit."},
  {codes:["U010087","U103A00"],kind:"network-review",title:"EMS loss on reported communication paths",reason:"Compare actual EMS availability and powertrain CAN evidence; a missing message does not prove a physical bus fault."},
  {codes:["U012900","U024387"],kind:"network-review",title:"Possible brake controller communication loss",reason:"Check ABS controller availability independently. A separate brake-network fault may remain after engine communication is restored."},
@@ -66,6 +70,7 @@ export function correlateFaults(items,vehicle={}){
   if(first.length!==1||second.length!==1)return [];
   const a=first[0].fault,b=second[0].fault;
   if(rule.kind==="shared-inspection"&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
+  if(rule.kind==="inducement-review"&&(controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
   const identityConfirmed=rule.kind!=="shared-inspection"||Boolean(controllerKey(a)&&controllerKey(a)===controllerKey(b));
   return [{...rule,faults:[a,b],status:identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
