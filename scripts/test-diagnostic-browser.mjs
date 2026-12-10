@@ -1622,6 +1622,13 @@ try{
      await page.locator(".ik-expand-close").click();
      assert.equal(await page.locator("#gear").inputValue(),"3");
      await screen(trainer.replace(".html",""),"#stage");
+     if(trainer==="amt-transmission.html"){
+      await page.locator('#parts [data-part="control"]').click();
+      assert.equal(await page.locator('#parts [aria-pressed="true"]').count(),1);
+      assert.equal(await page.locator('#parts [data-part="control"]').getAttribute("aria-pressed"),"true");
+      await title("#partTitle",/Transmission controller/);
+      await screen("amt-selected-component","#stage");
+     }
     }
    }
    // Diesel Arena: evidence, interpretation and repair verification gates.
