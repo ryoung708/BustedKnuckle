@@ -261,6 +261,7 @@ try{
    assert.equal(await page.locator("#stage canvas").count(),1);
    const expandedEngine=await page.locator("#engineView").boundingBox();
    assert.ok(expandedEngine&&expandedEngine.width>=viewport.width-2);
+   if(name==="mobile")await screen("engine-expanded","#stage");
    await page.keyboard.press("Escape");
    assert.equal(await engineExpand.getAttribute("aria-expanded"),"false");
    assert.equal(await page.locator("#rpmValue").innerText(),"0");
