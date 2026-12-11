@@ -72,6 +72,10 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "SPN792FMI9":"wheel",
   "SPN1043FMI2":"absSupply",
   "P113713":"oilThermostat",
+  "P113712":"oilThermostatHigh",
+  "P103C00":"scrInducement",
+  "P24F700":"ahiPurge",
+  "P05E400":"parkBrakeLow",
   "B100213":"gps",
   "U000188":"network",
   "PSID230FMI5":"shutdown"
@@ -85,6 +89,10 @@ const railContext=fields(...pressure,...rail,...fuelConditions);
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const aftertreatmentContext=fields("OEM procedure / specification reference","Operating conditions / monitor readiness");
 const profiles={
+ oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
+ scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Inducement status / fresh scan")},
+ ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit"),functional_ahiPurge_retest:fields("Repeat purge command and response","Fresh EMS status")},
+ parkBrakeLow:{functional_parkBrakeLow_compare:fields("Physical park brake state","Source controller parameter","EMS received state","Hardwired signal voltage if applicable"),functional_parkBrakeLow_retest:fields("Application / release response","Interlock verification / fresh scan")},
  oilThermostat:{functional_load_compare:fields("Isolated solenoid resistance (ohms)"),functional_load_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_load_second:fields("Fuse supply voltage (V)","Solenoid supply voltage (V)","Isolated control wire continuity"),functional_load_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
  gps:{functional_network_compare:fields("GPS reception / antenna status","Antenna type / approved cable check","TGW supply / input evidence"),functional_network_retest:fields("Repeat GPS reception","Antenna status","Fresh TGW fault status")},
  absSupply:{functional_network_compare:fields("ABS internal supply status","Documented external feed reading","Documented return reading"),functional_network_retest:fields("Repeat supply status","Repeat feed / return reading","Fresh ABS fault status")},
