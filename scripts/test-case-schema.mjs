@@ -124,3 +124,57 @@ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_
  assert.deepEqual(accepted,[valid]);assert.deepEqual(held,[invalid,null,foreign]);
  assert.equal(JSON.stringify(originals),snapshot);
 }
+
+{
+ const {readCaseRows,loadCaseRecords,persistCaseRecords,caseStorageWarning,relatedCaseRecords,caseRecordIssue}=await import("../js/case-history-integrity.js");
+ const good={id:"current",vehicle:{make:"Mack"},entries:{},complaint:"Valid case"};
+ const bad={id:"held",entries:{step:{measurements:17}}};
+ const old={...good,complaint:"Older copy"};
+ let value=JSON.stringify([good,bad]),writes=0;
+ const storage={getItem:()=>value,setItem:(key,data)=>{writes++;value=data;}};
+ const loaded=loadCaseRecords("fixture",item=>!caseRecordIssue(item),item=>({...item,normalized:true}),storage);
+ assert.equal(loaded.unreadable,false);
+ assert.deepEqual(loaded.accepted,[{...good,normalized:true}]);
+ assert.deepEqual(loaded.held,[bad]);
+ assert.equal(persistCaseRecords("fixture",loaded.accepted,loaded.held,false,storage),true);
+ assert.deepEqual(JSON.parse(value),[{...good,normalized:true},bad]);
+ for(const corrupt of ["{broken","{}",'"not an array"']){
+  value=corrupt;
+  const state=loadCaseRecords("fixture",()=>true,undefined,storage);
+  assert.equal(state.unreadable,true);assert.deepEqual(state.accepted,[]);
+  assert.equal(persistCaseRecords("fixture",[],[],state.unreadable,storage),false);
+  assert.equal(value,corrupt);
+ }
+ assert.equal(writes,1);
+ const denied={getItem(){throw new Error("denied");},setItem(){throw new Error("denied");}};
+ assert.equal(readCaseRows("fixture",denied).unreadable,true);
+ assert.equal(persistCaseRecords("fixture",[good],[bad],false,denied),false);
+ assert.equal(loadCaseRecords("fixture",()=>{throw Error("invalid");},undefined,{getItem:()=>JSON.stringify([good])}).unreadable,true);
+ assert.deepEqual(readCaseRows("fixture",{getItem:()=>null}),{rows:[],unreadable:false});
+ assert.match(caseStorageWarning(1,true),/remain in local storage/);
+ assert.match(caseStorageWarning(1,true),/not being saved/);
+ assert.equal(caseStorageWarning(0,false),"");
+ assert.deepEqual(relatedCaseRecords([[old,bad,null],null,[good,{id:"current",entries:7}]]),[good]);
+ assert.deepEqual(relatedCaseRecords([[good],[old]]),[old]);
+ assert.equal(good.normalized,undefined);
+}
+{
+ const {downloadJson}=await import("../js/diagnostic-presentation.js");
+ const previousDocument=globalThis.document,previousTimeout=globalThis.setTimeout;
+ const create=URL.createObjectURL,revoke=URL.revokeObjectURL;
+ const anchor={click(){this.clicked=true;}},revoked=[];
+ let cleanup,blob;
+ try{
+  globalThis.document={createElement:tag=>{assert.equal(tag,"a");return anchor;}};
+  URL.createObjectURL=value=>{blob=value;return "blob:fixture";};
+  URL.revokeObjectURL=value=>revoked.push(value);
+  globalThis.setTimeout=(fn,delay)=>{assert.equal(delay,1000);cleanup=fn;};
+  downloadJson("case.json",'{"id":"fixture"}');
+  assert.equal(anchor.download,"case.json");assert.equal(anchor.href,"blob:fixture");assert.equal(anchor.clicked,true);
+  assert.equal(blob.type,"application/json");assert.equal(await blob.text(),'{"id":"fixture"}');
+  assert.deepEqual(revoked,[]);cleanup();assert.deepEqual(revoked,["blob:fixture"]);
+ }finally{
+  if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
+  globalThis.setTimeout=previousTimeout;URL.createObjectURL=create;URL.revokeObjectURL=revoke;
+ }
+}
