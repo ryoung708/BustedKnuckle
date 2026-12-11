@@ -23,7 +23,7 @@ import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} f
 import {fuelIsolationChoices} from "./fuel-isolation-guidance.js";
 import {renderTestVisual,renderFuelDiagnosticVisual} from "./guided-test-library.js";
 import {renderOptionalTraining} from "./contextual-training.js";
-import {renderStepActions,renderEgtMeasurementPanel,bindEgtMeasurementPanel,readEgtMeasurements,downloadJson as download} from "./diagnostic-presentation.js";
+import {renderStepActions,renderEgtMeasurementPanel,bindEgtMeasurementPanel,readEgtMeasurements,downloadJson as download,renderRecommendationEvidence} from "./diagnostic-presentation.js";
 import {renderMackMeasurements,readMackMeasurements,bindMackMeasurements} from "./mack-measurement-profiles.js";
 import {recordedVehicleMarkup} from "./recorded-vehicle-markup.js";
 import {getMackP205B64Guidance,MACK_UQLS_YELLOW_CODES} from "./oem-fault-guidance.js";
@@ -471,11 +471,7 @@ function renderWork(){
  const recorded=requiredSteps.filter(s=>active.entries[faultEntryKey(active,s.id)]?.choice).length;
  const progress=Math.round(recorded/Math.max(1,requiredSteps.length)*100);
  const recommendation=brain.recommendation||{};
- const recommendationTrail=(recommendation.evidenceTrail||[]).map(item=>{
-  const details=[item.condition&&"Condition: "+item.condition,item.testPoints&&"Test points: "+item.testPoints,item.actual&&"Measured: "+item.actual,item.faultCodes?.length&&"Fault codes: "+item.faultCodes.join(", "),item.notes&&"Notes: "+item.notes].filter(Boolean);
-  return '<article class="case-card"><b>'+safe(item.stepTitle)+'</b>'+(item.observation?'<p><b>Recorded observation:</b> '+safe(item.observation)+'</p>':'<p class="small">Details recorded; no selected observation</p>')+(details.length?'<p>'+safe(details.join(" · "))+'</p>':"")+'</article>';
- }).join("");
- const recommendationEvidenceMarkup=recommendationTrail?'<div class="caution" style="margin-top:12px"><b>FINDINGS USED IN THIS DECISION</b><div class="history">'+recommendationTrail+'</div><p class="small">These are technician-recorded findings, not independently validated measurements. Confirm test conditions and OEM specifications before acting.</p></div>':"";
+ const recommendationEvidenceMarkup=renderRecommendationEvidence(recommendation,"dcc");
  const existingMeasurements=entry.measurements||{};
  const measurementText=typeof existingMeasurements==="string"?existingMeasurements:(existingMeasurements.manualActual??(existingMeasurements.actual||existingMeasurements.raw||(Object.keys(existingMeasurements).length?JSON.stringify(existingMeasurements,null,2):"")));
  $("work").innerHTML=
