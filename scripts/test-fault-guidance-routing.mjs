@@ -485,3 +485,33 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  const compare=plan.steps.find(s=>s.id==="functional_vcb_compare");
  assert.equal(functionalFaultRecommendation({entries:{}},plan.steps,compare,"Inactive code; applicable informational condition confirmed").stepId,"functional_vcb_condition");
 }
+
+// Confirmed readings may contradict an observation; no reading silently chooses a branch.
+{
+ const {guMeasurementConflict,assessSolenoidResistance,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const {getMackFunctionalFaultGuidance,functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {handoffMeasurementRows}=await import("../js/diagnostic-handoff.js");
+ const stepId="functional_oilThermostatHigh_compare",within="Isolated resistance within confirmed range",outside="Isolated resistance outside confirmed 6.5–11.5 ohm range";
+ const reference="Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician";
+ const resistance=raw=>({mackTestEvidence:{values:{"Isolated solenoid resistance (ohms)":raw},condition:"Isolated; confirmed reference conditions",resistanceReference:reference,resistanceAssessment:assessSolenoidResistance(raw,true)}});
+ for(const [raw,choice,conflict] of [["8.2",within,false],["8.2",outside,true],["6.5",outside,true],["11.5",within,false],["12",within,true],["0",within,true],["12",outside,false],["OL",within,false],["8 V",outside,false]]){
+  assert.equal(Boolean(guMeasurementConflict(stepId,choice,resistance(raw))),conflict,raw+" "+choice);
+ }
+ const unconfirmed=resistance("8.2");delete unconfirmed.mackTestEvidence.resistanceReference;
+ assert.equal(guMeasurementConflict(stepId,outside,unconfirmed),null);
+ const stale=resistance("8.2");stale.mackTestEvidence.values["Isolated solenoid resistance (ohms)"]="12";
+ assert.equal(guMeasurementConflict(stepId,outside,stale),null);
+ const plan=getMackFunctionalFaultGuidance({code:"P113712",controller:"EMS"},"Mack"),step=plan.steps.find(s=>s.id===stepId);
+ assert.equal(functionalFaultRecommendation({entries:{[stepId]:{measurements:resistance("8.2")}}},plan.steps,step,outside).state,"hold");
+ assert.equal(functionalFaultRecommendation({entries:{[stepId]:{measurements:resistance("8.2")}}},plan.steps,step,within).stepId,"functional_oilThermostatHigh_second");
+ const label="Documented air supply pressure / applicable limit",source="Test reference (synthetic test fixture)",condition="Stationary authorized test (fixture)";
+ const evidence={values:{[label]:"20 psi"},condition,specification:source,individualAssessment:{label,...assessIndividualReading("20 psi","psi",30,null,source,condition,true)}};
+ const purge={mackTestEvidence:evidence};
+ assert.match(guMeasurementConflict("functional_ahiPurge_compare","Air supply acceptable but purge response abnormal",purge),/outside the entered applicable limit/);
+ assert.equal(guMeasurementConflict("functional_ahiPurge_compare","Air supply absent or outside applicable criteria",purge),null);
+ assert.equal(guMeasurementConflict("functional_ahiPurge_compare","Air supply acceptable but purge response abnormal",{mackTestEvidence:{...evidence,condition:"Different conditions"}}),null);
+ const rows=handoffMeasurementRows(purge);
+ assert.ok(rows.some(([k,v])=>k==="Source reading assessment (reference only)"&&v.includes("20 psi")&&v.includes("below")));
+ assert.ok(rows.some(([k,v])=>k==="Assessment source / condition"&&v.includes(source)&&v.includes(condition)));
+ assert.ok(rows.every(([k])=>k!=="mackTestEvidence"));
+}
