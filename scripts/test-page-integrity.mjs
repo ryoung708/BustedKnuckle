@@ -107,16 +107,14 @@ try {
   assert.doesNotMatch(dccController,/from "\.\/js\//,"DCC module imports must resolve relative to js directory");
   assert.match(diagnostics, /recommendation\.explanation\|\|recommendation\.reason/,
     "Diagnostic Command Center must display the shared brain's evidence-based explanation");
-  assert.match(diagnostics, /FINDINGS USED IN THIS DECISION/,
-    "Diagnostic Command Center must label the findings used in its recommendation");
-  assert.match(diagnostics, /item\.testPoints&&"Test points: "/,
-    "Recommendation evidence must retain technician-recorded test points");
-  assert.match(diagnostics, /item\.actual&&"Measured: "/,
-    "Recommendation evidence must retain actual recorded measurements");
-  assert.match(diagnostics, /item\.condition&&"Condition: "/,
-    "Recommendation evidence must retain test conditions");
-  assert.match(diagnostics, /not independently validated measurements/,
-    "Recommendation evidence must retain the measurement-validation caution");
+  const sharedPresentation = await readFile(join(root,"js","diagnostic-presentation.js"),"utf8");
+  assert.match(dccController,/renderRecommendationEvidence\(recommendation,"dcc"\)/);
+  assert.match(sharedPresentation,/FINDINGS USED IN THIS DECISION/);
+  assert.match(sharedPresentation,/item\.testPoints&&"Test points: "/);
+  assert.match(sharedPresentation,/item\.actual&&"Measured: "/);
+  assert.match(sharedPresentation,/item\.condition&&"Condition: "/);
+  assert.match(sharedPresentation,/not independently validated measurements/);
+
 
   // Fault codes entered on the intake form must be seeded into the first step of the new case.
   assert.match(diagnostics, /const intakeCodes=plan\.codes/);
@@ -157,6 +155,7 @@ try {
   assert.match(wiringPage, /clearVehiclePrefill/,
     "WiringHound must let technicians clear a prefilled vehicle");
   const wiringWorkspace = await readFile(join(root, "js/wiringhound-workspace.js"), "utf8");
+  assert.match(wiringWorkspace,/renderRecommendationEvidence\(d,"wiringhound"\)/);
   assert.match(wiringWorkspace, /applyVehiclePrefill\(\)/,
     "WiringHound must restore shared vehicle details on intake");
   assert.match(wiringWorkspace, /rememberVehiclePrefill\(\)/,
