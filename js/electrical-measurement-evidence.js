@@ -64,10 +64,40 @@ function readLimit(root){
  const get=id=>root.querySelector("#"+id);
  return {metric:get("ikLimitMetric")?.value||"",lower:get("ikLimitMin")?.value||"",upper:get("ikLimitMax")?.value||"",source:get("ikLimitSource")?.value.trim()||"",condition:get("ikLimitCondition")?.value.trim()||"",confirmed:!!get("ikLimitConfirmed")?.checked};
 }
+// Conceptual boundaries, not vehicle topology or connector assignments.
+// Highlight a test boundary only when a current technician-confirmed assessment is abnormal.
+export function electricalLocalization(workflow,step,evidence){
+ const a=currentElectricalAssessment(workflow,step,evidence);
+ if(!a||a.relation==="within")return null;
+ const id=step?.id;
+ let focus=null;
+ if(workflow==="voltage_drop"||workflow==="starting_system"){
+  if(a.metric==="positive")focus="feed";
+  if(a.metric==="negative")focus="return";
+ }
+ if(["general_electrical","light_inop","power_loss"].includes(workflow)){
+  if(id==="protection"||id==="main_distribution")focus=a.metric==="input"?"source":a.metric==="output"?"protection":null;
+  if(id==="load")focus=a.metric==="supply"?"feed":a.metric==="return"?"return":null;
+  if(id==="grounds")focus="return";
+  if(id==="battery_baseline"&&a.metric==="event")focus="source";
+ }
+ if(workflow==="open_circuit"&&id==="supply")focus=a.metric==="supply"?"feed":a.metric==="return"?"return":null;
+ // Ambiguous segment, smart output, short or intermittent event: no invented location.
+ return focus?{focus,label:a.label,relation:a.relation,reading:a.reading,unit:a.unit}:null;
+}
+const localizationWorkflows=new Set(["voltage_drop","starting_system","general_electrical","light_inop","power_loss","open_circuit"]);
+export function renderElectricalLocalization(workflow,step,evidence){
+ if(!localizationWorkflows.has(workflow)||!electricalReadingFields(workflow,step).length)return "";
+ const result=electricalLocalization(workflow,step,evidence),focus=result?.focus||"none";
+ const color=id=>id===focus?"#f59e0b":"#94a3b8";
+ const box=(id,x,w,label)=>'<rect x="'+x+'" y="25" width="'+w+'" height="42" rx="5" fill="#243746" stroke="'+color(id)+'" stroke-width="'+(id===focus?3:1.5)+'"/><text x="'+(x+w/2)+'" y="50" text-anchor="middle" fill="#fff" font-size="11">'+label+'</text>';
+ return '<figure class="ik-test-visual" data-measured-boundary="'+focus+'" style="margin:12px 0"><svg role="img" aria-label="Conceptual circuit test boundary, '+esc(focus)+'" viewBox="0 0 340 125" style="width:100%;max-width:480px;display:block;margin:auto"><rect width="340" height="125" rx="8" fill="#14202c"/>'+box("source",10,76,"Source")+box("protection",109,92,"Protection")+box("load",251,79,"Load")+'<path d="M86 46H109 M201 46H251" stroke="'+color("feed")+'" stroke-width="'+(focus==="feed"?5:2.5)+'" fill="none"/><path d="M290 67V96H48V67" stroke="'+color("return")+'" stroke-width="'+(focus==="return"?5:2.5)+'" fill="none"/><text x="226" y="37" fill="#e2e8f0" text-anchor="middle" font-size="9">Feed</text><text x="169" y="111" fill="#e2e8f0" text-anchor="middle" font-size="10">Return path</text></svg><figcaption class="small">'+(result?esc(result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" entered limit. Highlight indicates where to investigate, not a proven failed part."):"No confirmed abnormal reading mapped to a specific boundary. Use the documented circuit and actual test points.")+' Conceptual only; not a VIN-specific wiring diagram.</figcaption></figure>';
+}
+
 export function renderElectricalReadings(workflow,step,measurements={}){
  const fields=electricalReadingFields(workflow,step);if(!fields.length)return "";
  const evidence=measurements.electricalEvidence||{},limit=evidence.limit||{};
- return '<section class="ik-electrical-readings" aria-label="Electrical readings"><h3>Record meter readings</h3><p class="small">Use documented points and approved test conditions. Blank means not measured.</p>'+fields.map(x=>'<div class="ik-electrical-field"><label for="ikElectrical_'+x.id+'">'+esc(x.label)+'</label><input type="number" step="any" inputmode="decimal" id="ikElectrical_'+x.id+'" value="'+esc(evidence.values?.[x.id]??"")+'" placeholder="—"><span>'+esc(x.unit)+'</span></div>').join("")+'<details class="ik-limit-details" '+(limit.source?"open":"")+'><summary>Compare with my OEM specification (optional)</summary><p class="small">Enter the limit from the current vehicle-specific procedure. IronKnuckle has not independently verified your entry.</p><div class="field"><label for="ikLimitMetric">Reading to evaluate</label><select id="ikLimitMetric"><option value="">Select reading</option>'+fields.map(x=>'<option value="'+x.id+'" '+(limit.metric===x.id?"selected":"")+'>'+esc(x.label+" ("+x.unit+")")+'</option>').join("")+'</select></div><div class="ik-limit-range"><div class="field"><label for="ikLimitMin">Minimum (optional)</label><input id="ikLimitMin" type="number" step="any" value="'+esc(limit.lower??"")+'"></div><div class="field"><label for="ikLimitMax">Maximum (optional)</label><input id="ikLimitMax" type="number" step="any" value="'+esc(limit.upper??"")+'"></div></div><div class="field"><label for="ikLimitSource">OEM source / revision / page</label><input id="ikLimitSource" value="'+esc(limit.source||"")+'" placeholder="Service procedure reference"></div><div class="field"><label for="ikLimitCondition">Applicable test condition / point</label><input id="ikLimitCondition" value="'+esc(limit.condition||"")+'" placeholder="Key state, load, connector and pin"></div><label class="ik-comparison-check"><input type="checkbox" id="ikLimitConfirmed" '+(limit.confirmed===true?"checked":"")+'> I confirmed this limit applies to this vehicle, test point, condition and displayed unit.</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Comparison only. Select the actual observation separately; a reading within limits does not prove the whole circuit is good.</p></details></section>';
+ return '<section class="ik-electrical-readings" aria-label="Electrical readings"><h3>Record meter readings</h3><p class="small">Use documented points and approved test conditions. Blank means not measured.</p>'+fields.map(x=>'<div class="ik-electrical-field"><label for="ikElectrical_'+x.id+'">'+esc(x.label)+'</label><input type="number" step="any" inputmode="decimal" id="ikElectrical_'+x.id+'" value="'+esc(evidence.values?.[x.id]??"")+'" placeholder="—"><span>'+esc(x.unit)+'</span></div>').join("")+'<details class="ik-limit-details" '+(limit.source?"open":"")+'><summary>Compare with my OEM specification (optional)</summary><p class="small">Enter the limit from the current vehicle-specific procedure. IronKnuckle has not independently verified your entry.</p><div class="field"><label for="ikLimitMetric">Reading to evaluate</label><select id="ikLimitMetric"><option value="">Select reading</option>'+fields.map(x=>'<option value="'+x.id+'" '+(limit.metric===x.id?"selected":"")+'>'+esc(x.label+" ("+x.unit+")")+'</option>').join("")+'</select></div><div class="ik-limit-range"><div class="field"><label for="ikLimitMin">Minimum (optional)</label><input id="ikLimitMin" type="number" step="any" value="'+esc(limit.lower??"")+'"></div><div class="field"><label for="ikLimitMax">Maximum (optional)</label><input id="ikLimitMax" type="number" step="any" value="'+esc(limit.upper??"")+'"></div></div><div class="field"><label for="ikLimitSource">OEM source / revision / page</label><input id="ikLimitSource" value="'+esc(limit.source||"")+'" placeholder="Service procedure reference"></div><div class="field"><label for="ikLimitCondition">Applicable test condition / point</label><input id="ikLimitCondition" value="'+esc(limit.condition||"")+'" placeholder="Key state, load, connector and pin"></div><label class="ik-comparison-check"><input type="checkbox" id="ikLimitConfirmed" '+(limit.confirmed===true?"checked":"")+'> I confirmed this limit applies to this vehicle, test point, condition and displayed unit.</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Comparison only. Select the actual observation separately; a reading within limits does not prove the whole circuit is good.</p></details>'+'<div data-electrical-localization>'+renderElectricalLocalization(workflow,step,evidence)+'</div></section>';
 }
 export function readElectricalEvidence(root,workflow,step){
  const panel=root.querySelector(".ik-electrical-readings"),fields=electricalReadingFields(workflow,step);
@@ -80,7 +110,9 @@ export function readElectricalEvidence(root,workflow,step){
 export function bindElectricalReadings(root,workflow,step,onSave){
  const panel=root.querySelector(".ik-electrical-readings");if(!panel)return;
  const refresh=()=>{
-  const result=readElectricalEvidence(root,workflow,step)?.assessment;
+  const evidence=readElectricalEvidence(root,workflow,step),result=evidence?.assessment;
+  const localization=panel.querySelector("[data-electrical-localization]");
+  if(localization)localization.innerHTML=renderElectricalLocalization(workflow,step,evidence);
   panel.querySelector("#ikLimitResult").textContent=result?({below:"Below",above:"Above",within:"Within"}[result.relation]+" your entered limit(s)."):"Enter a reading, valid limit, source and conditions, then confirm applicability.";
  };
  const invalidate=event=>{const id=event.target.id||"";if((id.startsWith("ikLimit")&&id!=="ikLimitConfirmed")||id.startsWith("ikElectrical_"))panel.querySelector("#ikLimitConfirmed").checked=false;refresh();};
