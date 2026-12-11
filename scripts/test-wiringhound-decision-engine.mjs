@@ -155,3 +155,35 @@ for(const workflowId of ["general_electrical","light_inop"]){
  assert.equal(recommendNextStep(record(workflowId,"control","Switch / relay changes state correctly"),lighting).stepId,"load");
  assert.equal(recommendNextStep(record(workflowId,"load_review","Connector / terminal defect found"),lighting).stepId,"verify");
 }
+
+// Measurement-led isolation: synthetic limits test software behavior, not OEM specifications.
+{
+ const {electricalReadingFields,currentElectricalAssessment}=await import("../js/electrical-measurement-evidence.js");
+ const evidence=(metric,reading,upper=0.2,overrides={})=>({values:{[metric]:reading},limit:{metric,unit:"V",lower:"",upper,source:"Synthetic fixture only",condition:"Approved loaded test fixture",confirmed:true,origin:"technician-entered",...overrides},assessment:{relation:"within"}});
+ const measured=(workflowId,steps,id,choice,e)=>recommendNextStep({workflowId,currentStep:steps.findIndex(x=>x.id===id),entries:{[id]:{choice,measurements:{electricalEvidence:e}}}},steps);
+ const abnormal=measured("voltage_drop",voltageDrop,"positive","Positive path within specification",evidence("positive",0.8));
+ assert.equal(abnormal.state,"hold");assert.equal(abnormal.stepId,"positive");assert.match(abnormal.action,/positive feed/i);
+ const badGround=measured("voltage_drop",voltageDrop,"ground","Ground-path defect repaired; retest passed",evidence("negative",0.8));
+ assert.equal(badGround.state,"hold");assert.match(badGround.action,/return path/i);
+ assert.equal(measured("voltage_drop",voltageDrop,"positive","Positive path within specification",evidence("positive",0)).stepId,"ground");
+ assert.equal(measured("voltage_drop",voltageDrop,"positive","Positive path within specification",evidence("positive",0.2)).stepId,"ground");
+ assert.equal(measured("voltage_drop",voltageDrop,"positive","Positive path within specification",evidence("positive",0.8,0.2,{confirmed:false})).stepId,"ground");
+ assert.equal(currentElectricalAssessment("voltage_drop",{id:"positive"},evidence("negative",0.8)),null);
+ assert.equal(currentElectricalAssessment("voltage_drop",{id:"positive"},evidence("positive",0.8,0.2,{unit:"mV"})),null);
+ assert.equal(currentElectricalAssessment("voltage_drop",{id:"positive"},evidence("positive",0.8,0.2,{source:""})),null);
+ assert.equal(currentElectricalAssessment("voltage_drop",{id:"positive"},evidence("positive",0.8,0.2,{condition:""})),null);
+ const protection=measured("general_electrical",lighting,"protection","Input and output feed appear correct",evidence("output",0,"",{lower:10}));
+ assert.equal(protection.state,"hold");assert.match(protection.action,/input and output/i);
+ const load=measured("general_electrical",lighting,"load","Correct supply and ground present",evidence("supply",0,"",{lower:10}));
+ assert.equal(load.state,"hold");assert.match(load.action,/supply and return/i);
+ assert.equal(measured("general_electrical",lighting,"load","Supply missing at load",evidence("supply",0,"",{lower:10})).stepId,"protection");
+ const only=measured("voltage_drop",voltageDrop,"ground","",evidence("negative",0.8));
+ assert.equal(only.state,"hold");assert.match(only.action,/return path/i);
+ const noLimit=measured("voltage_drop",voltageDrop,"positive","",{values:{positive:0}});
+ assert.equal(noLimit.state,"hold");assert.match(noLimit.reason,/saved notes, measurements/i);
+ assert.equal(measured("power_loss",powerLoss,"grounds","Ground paths remain within applicable limits",evidence("segment",0.8)).state,"hold");
+ assert.equal(measured("power_loss",powerLoss,"battery_baseline","Battery-post voltage stays stable during the event",evidence("rest",0,"",{lower:10})).stepId,"battery_connections");
+ assert.equal(measured("short_power",shortPower,"branches","One branch contains unexpected voltage",evidence("signal",12)).stepId,"inspect");
+ assert.equal(measured("short_ground",shortGround,"powerdown","Voltage remains / isolation incomplete",evidence("resistance",0)).state,"hold");
+ for(const [workflow,id,metric] of [["voltage_drop","positive","positive"],["voltage_drop","ground","negative"],["open_circuit","supply","supply"],["short_power","branches","signal"],["short_ground","segment","resistance"],["intermittent","manipulate","input"]])assert.ok(electricalReadingFields(workflow,{id}).some(x=>x.id===metric),workflow);
+}
