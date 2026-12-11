@@ -450,6 +450,51 @@ const profiles={
  P056200:{system:"electrical",subsystem:"ecu_supply",steps:power,title:"ECU battery potential below range",sourceTitle:"Mack GDC21-001 (February 2021)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10190010-0001.pdf",sourceReference:"ACM power/ground and battery condition may explain related sensor communication faults.",applicability:"Historical US13–US20 scope and ACM-related pattern only. Confirm reporting controller; do not apply ACM-specific procedure to other ECUs."},
  P117900:{system:"electrical",subsystem:"pto_start_inhibit",steps:pto,title:"Starter inhibited — PTO active",sourceTitle:"Group 28 Troubleshooting — published reference",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf",sourceReference:"P117900 PTO-related starter deactivation, printed page 117.",applicability:"Confirm the actual chassis, PTO equipment, interlock logic and current service procedure."}
 };
+// GU field-report refinements: retain existing focused step IDs and source status.
+ // A missing command, invalid monitor or historical event is not a failed component.
+const guRefinements={
+ P113712:{prefix:"oilThermostatHigh",
+  confirm:"Secure truck and allow engine to cool. Save exact EMS status and event conditions. Identify the installed Y110 circuit and confirm the current short-to-battery procedure, connector orientation and switching type. Resolve the conflicting reference terminal table before any energized test; normal supply voltage is not a short.",
+  check:"With the applicable Y110 reference confirmed, switch power off, disconnect Y110 and verify absence of voltage. Measure component terminals 1 and 2. The supplied Tech Tool range is 6.5–11.5 ohms for the confirmed reference only; record actual resistance and test temperature. The technician-confirmed schematic identifies pin 2 as fused supply and pin 1 as ECM control; the supplied measurement table reverses these. Do not use terminal identifiers until the installed connector view is confirmed.",
+  first:"Repeat isolated resistance with meter lead compensation, terminal contact and confirmed test temperature. An abnormal coil reading is not proof of a short to battery. Establish the applicable fault-specific cause before recording a defect; if coil resistance passes on repeat, continue the documented control-circuit investigation.",
+  second:"With the installed diagram and connector orientation confirmed, compare battery, supply and control voltage in the OEM-prescribed key, command and connector states. The technician reference identifies F43 15 A, X11/EI:21, Y110 pin 2 supply and pin 1 control to EB:53. Normal feed voltage or an expected driver state is not proof of a short. Use the approved isolation sequence to distinguish harness from driver; never apply external power.",
+  repair:"Correct only a proven oil thermostat solenoid, connector, harness or documented control defect. Preserve the actual failed short-to-battery test, not just an out-of-range coil reading.",
+  retestTitle:"Repeat short-to-battery test and commanded operation",
+  retest:"Repeat the original failed electrical check in comparable documented connector, key and command states. Confirm commanded operation and fresh EMS fault status; a normal resistance reading alone cannot verify the repair.",
+  verify:"Confirm the original short-to-battery condition is resolved under the applicable fault-setting conditions, including commanded operation and fresh scan. Keep an incomplete or intermittent investigation open.",
+  extraCompareFindings:{"Reference, connector orientation or test conditions not confirmed":stop("Confirm the installed diagram, connector orientation and applicable test conditions before judging resistance or probing terminals.")}},
+ P05E400:{prefix:"parkBrakeLow",
+  confirm:"Chock wheels and secure vehicle before changing park brake state. Save EMS status and any brake or interlock complaint. Confirm the exact P05E400 definition and whether the installed input is hardwired or received over a network. Do not road-test with an unresolved brake defect.",
+  check:"With vehicle secured, use the approved stationary application/release test. Compare physical park brake state, the source controller parameter and EMS received state in both positions. If hardwired, record signal voltage at the documented point in each state. A low signal is not automatically incorrect for every design.",
+  retestTitle:"Repeat secured park brake state comparison",
+  extraCompareFindings:{"Input architecture or expected state unavailable":stop("Identify the source controller or hardwired circuit and applicable expected states before probing or judging the switch."),"Both states agree; historical event not reproduced":stop("Preserve event evidence and investigate any independent brake complaint. Do not bypass interlocks or declare a component repair.")}},
+ P24F700:{prefix:"ahiPurge",
+  repairLabel:"fuel air purge",verifyLabel:"fuel air purge operation",
+  confirm:"Confirm EMS P24F700, installed exhaust fuel dosing and air purge architecture, and the applicable stationary purge test. Secure truck, cool exhaust and follow approved fuel and pneumatic isolation. Do not confuse exhaust fuel dosing with DEF dosing.",
+  check:"Use the applicable stationary OEM purge test. Confirm that test prerequisites are met and a purge command is actually issued. Record command, available feedback or documented response, and air supply pressure against the applicable limit. Do not force regeneration or open pressurized lines.",
+  second:"If the applicable air supply passes, distinguish an issued command with abnormal response from a command that was never issued. With confirmed architecture and authorized isolation, compare actual valve control and documented passage response. A missing command does not prove a stuck valve. Do not jumper the valve.",
+  retestTitle:"Repeat authorized fuel air purge functional test",
+  extraCompareFindings:{"Purge command absent or test prerequisites unmet":stop("Establish the OEM test prerequisites and reason the command is unavailable. Do not condemn the valve."),"Pressure criterion or response method unavailable":stop("Obtain the applicable pressure criterion and authorized response test; no purge defect is established.")}},
+ P20EE00:{prefix:"scrEfficiency",
+  confirm:"Save the full scan, event conditions and active/confirmed status. Identify EATS layout, emissions generation and build date; model year alone is not procedure applicability. The cited US17–US20, OBD2019+ and 2018–2020 one-box references are restricted to their documented scope. Obtain the current applicable SCR test before judging conversion. Address relevant upstream EGR, fuel/AHI, turbo, DPF, temperature, DEF and NOx concerns where supported. Secure vehicle; no forced regeneration or emissions bypass.",
+  extraCompareFindings:{"Applicable SCR monitor incomplete or test conditions invalid":stop("Complete the applicable SCR assessment under its required conditions. Transient NOx readings or a cleared fault do not establish conversion."),"Applicable SCR procedure or emissions scope uncertain":stop("Confirm engine, emissions, build and current applicable procedure; do not apply a newer bulletin to an unsupported configuration.")}},
+ P103C00:{prefix:"scrInducement",
+  repairLabel:"inducement-related",verifyLabel:"SCR inducement status",
+  confirm:"Save the current EMS scan, P103C00 and P20EE00 status, warning and derate. Confirm installed SCR system and current applicable inducement procedure. Review related efficiency first when both EMS faults are current; investigate purge separately. Do not assume causation.",
+  second:"If the applicable SCR monitor passes but inducement remains, record current active faults, monitor completion, warning/derate and authorized recovery prerequisites. Consult vehicle-specific recovery criteria. Do not bypass inducement or replace a component solely because recovery is pending.",
+  retestTitle:"Recheck SCR monitor and inducement status independently",
+  extraCompareFindings:{"SCR monitor incomplete or inducement criteria unavailable":stop("Obtain the applicable monitor and inducement recovery criteria. Keep this fault open until both conditions can be assessed."),"Related efficiency review incomplete":stop("Continue the related P20EE00 investigation where applicable; preserve this inducement fault independently.")}},
+ P114000:{prefix:"vcb",
+  confirm:"Save exact EMS status, oil temperature at engine-brake request and actual braking complaint. The cited Mack K51504202 article concerns inactive P1140-00 only. Confirm its current applicability before treating the event as informational; active faults or independent complaints require the applicable separate diagnosis.",
+  check:"Review saved event data, current oil temperature plausibility and engine-brake request/enable status. Confirm the applicable temperature criterion rather than guessing a threshold. Do not provoke cold engine braking. Evaluate only under approved normal operating conditions.",
+  extraCompareFindings:{"Active fault or independent braking complaint; procedure unavailable":stop("Obtain the applicable engine-brake procedure. The inactive informational article does not establish a diagnosis for an active fault or independent complaint."),"Inactive informational applicability not confirmed":stop("Record event conditions and confirm the article applies before concluding that no repair is indicated.")}}
+};
+for(const [code,refinement] of Object.entries(guRefinements)){
+ const {prefix,...changes}=refinement,p=nextProfiles[code];
+ const updated={...p,...changes,extraCompareFindings:{...p.extraCompareFindings,...changes.extraCompareFindings},routingVersion:p.routingVersion+1};
+ nextProfiles[code]={...updated,steps:focused(prefix,updated)};
+}
+
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code)))return null;
