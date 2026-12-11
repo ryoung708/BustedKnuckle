@@ -1,4 +1,5 @@
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
+import {fuelIsolationRecommendation} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults} from "./fault-evidence-scope.js";
@@ -359,6 +360,8 @@ function powertrainRecommendation(record, steps) {
   const hold=(reason,action)=>({stepId:step.id,reason,action,state:"hold"});
   const next=steps[index+1];
   const go=(target,reason,action)=>({stepId:target.id,reason,action,state:"next"});
+  const fuelDirection=fuelIsolationRecommendation(record,step,choice);
+  if(fuelDirection)return fuelDirection;
   if(step.id.startsWith("functional_"))return functionalFaultRecommendation(record,steps,step,choice);
   if(step.id.startsWith("circuit_"))return circuitFaultRecommendation(record,steps,step,choice);
   if(step.id.startsWith("def_pressure_")){
