@@ -618,3 +618,24 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(currentMackIndividualAssessment(evidence,[label],["kpa"]),null);
  for(const id of ["protection","load","drop"])assert.deepEqual(electricalReadingFields("light_inop",{id}),electricalReadingFields("general_electrical",{id}));
 }
+
+{
+ // The same identity, direct evidence and chronology rules serve the queue,
+ // workspace, saved-case restoration and diagnostic decision adapters.
+ const {isDirectFaultEntry,isArchivedFaultEntry,faultFlowKey,recordedEvidenceTime,currentScanFaults}=await import("../js/fault-evidence-scope.js");
+ const {collectCaseFaults}=await import("../js/dcc-fault-queue.js");
+ assert.equal(faultFlowKey({id:"scan-01:EMS"}),"fault_guidance_scan_01_EMS");
+ assert.equal(isDirectFaultEntry("fault_guidance_scan_01_EMS::test"),true);
+ for(const key of ["superseded::old","scan_reference::current","scan_reference::scan_reference::superseded::old"])assert.equal(isDirectFaultEntry(key),false);
+ assert.equal(isArchivedFaultEntry("scan_reference::scan_reference::superseded::old"),true);
+ const current={id:"scan-01:EMS",code:"P008A00",controller:"EMS",status:"active"};
+ const historical={...current,status:"inactive"};
+ const reference={id:"other",code:"P008700",controller:"EMS",status:"active"};
+ const record={entries:{scan:{faultCodes:[current]},"superseded::old":{faultCodes:[historical]},"scan_reference::scan_reference::superseded::old":{faultCodes:[historical]},"scan_reference::other":{faultCodes:[reference]}},guidedFaultOutcomes:{[faultFlowKey(current)]:{verification:"verified"}}};
+ assert.deepEqual(collectCaseFaults(record),[{fault:current,stepId:"scan",index:0,verified:true}]);
+ assert.deepEqual(currentScanFaults(record),[current,reference]);
+ assert.equal(recordedEvidenceTime({updatedAt:"2026-12-11T12:00:00Z",recordedAt:"2026-12-10T12:00:00Z"}),Date.parse("2026-12-11T12:00:00Z"));
+ assert.equal(recordedEvidenceTime({recordedAt:"2026-12-10T12:00:00Z"}),Date.parse("2026-12-10T12:00:00Z"));
+ assert.ok(Number.isNaN(recordedEvidenceTime({updatedAt:"invalid",recordedAt:"2026-12-10T12:00:00Z"})));
+ assert.ok(Number.isNaN(recordedEvidenceTime(null)));
+}
