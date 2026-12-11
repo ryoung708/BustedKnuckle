@@ -21,7 +21,12 @@ assert.match(workspace, /vehicle_context:caseRecord\.caseEnvelope\.vehicleContex
 assert.match(similarCases, /sameVehicleGeneration/);
 assert.match(similarCases, /Cross-vehicle code match only/);
 assert.match(workspace, /findSimilarDiagnosticCases\(active,relatedDiagnosticCases\(\),\{\}\)/);
-assert.match(workspace, /localStorage\.getItem\("ironknuckle\.sessions\.v1"\)/);
+assert.match(workspace, /readCaseRows\("ironknuckle\.sessions\.v1"\)\.rows/,
+  "WiringHound must continue to retrieve local DCC references using the shared storage boundary");
+assert.match(workspace, /relatedCaseRecords\(\[readCaseRows\("ironknuckle\.sessions\.v1"\)\.rows,cases\]\)/);
+const storageIntegrity=await readFile(new URL("../js/case-history-integrity.js",import.meta.url),"utf8");
+assert.match(storageIntegrity,/export function readCaseRows\(/);
+assert.match(storageIntegrity,/\.getItem\(key\)/);
 assert.match(brain, /buildVehicleContext\(vehicle\)/);
 assert.match(dcc, /brain\.vehicleContext\.identityStatus/);
 assert.match(workspace, /brain\.vehicleContext\.identityStatus/);

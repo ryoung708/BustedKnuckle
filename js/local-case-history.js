@@ -1,7 +1,7 @@
-import {caseRecordIssue} from "./case-history-integrity.js";
+import {caseRecordIssue,readCaseRows} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 (()=>{const keys=[{key:"ironknuckle.sessions.v1",type:"DCC",url:"./diagnostics.html"},{key:"ironknuckle.wiringhound.cases.v2",type:"WiringHound",url:"./wiringhound.html"}];const box=document.getElementById("localCases"),search=document.getElementById("localSearch"),count=document.getElementById("localCount");let rows=[];
-function load(){rows=[];for(const source of keys){try{const items=JSON.parse(localStorage.getItem(source.key)||"[]");if(Array.isArray(items))for(const item of items)if(item&&typeof item==="object"&&typeof item.id==="string"&&item.id)rows.push({item,source})}catch{}}}
+function load(){rows=[];for(const source of keys){for(const item of readCaseRows(source.key).rows)if(item&&typeof item==="object"&&typeof item.id==="string"&&item.id)rows.push({item,source})}}
 function textOf(row){return JSON.stringify(row.item).toLowerCase()}
 function title(row){const v=row.item.vehicle||{};const parts=[v.year,v.make||row.item.make,v.model||row.item.model,v.engine].filter(Boolean);return parts.join(" ")||String(row.item.complaint||"Untitled repair").slice(0,75)}
 function statusOf(item){if(caseRecordIssue(item))return "review";return item.verification==="verified"?"verified":item.status==="completed"?"completed":item.status==="finished-early"?"followup":"open"}

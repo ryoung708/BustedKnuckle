@@ -102,3 +102,27 @@ export function readEgtMeasurements(root,manual){
  if(data.referenceCondition)values.push("Reference condition: "+data.referenceCondition);
  return {...original,manualActual,temperatureComparison:data,actual:[manualActual,values.join("; ")].filter(Boolean).join("\n")};
 }
+
+// Shared export presentation; keep the URL alive briefly so the browser can
+// begin downloading before cleanup. Content and filenames remain caller-owned.
+export function downloadJson(name,content){
+ const url=URL.createObjectURL(new Blob([content],{type:"application/json"}));
+ try{
+  const a=document.createElement("a");a.href=url;a.download=name;a.click();
+ }finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+}
+
+ // Shared evidence presentation; retain the workspace's existing visual class
+ // and distinction between recorded findings and verified specifications.
+export function renderRecommendationEvidence(recommendation={},workspace="dcc"){
+ const wiring=workspace==="wiringhound";
+ const trail=(recommendation.evidenceTrail||[]).map(item=>{
+  const details=[item.condition&&"Condition: "+item.condition,item.testPoints&&"Test points: "+item.testPoints,item.actual&&"Measured: "+item.actual,item.faultCodes?.length&&"Fault codes: "+item.faultCodes.join(", "),item.notes&&"Notes: "+item.notes].filter(Boolean);
+  const tag=wiring?"div":"article",cls=wiring?"similar-item":"case-card";
+  const observation=item.observation?'<p><b>Recorded observation:</b> '+esc(item.observation)+'</p>':'<p class="'+(wiring?"notice":"small")+'">Details recorded; no selected observation</p>';
+  return '<'+tag+' class="'+cls+'"><b>'+esc(item.stepTitle)+'</b>'+observation+(details.length?'<p>'+esc(details.join(" · "))+'</p>':"")+'</'+tag+'>';
+ }).join("");
+ if(!trail)return "";
+ const caution='<p class="'+(wiring?"notice":"small")+'">These are technician-recorded findings, not independently validated measurements. Confirm test conditions and OEM specifications before acting.</p>';
+ return wiring?'<div class="similar-item"><b>FINDINGS USED IN THIS DECISION</b>'+trail+caution+'</div>':'<div class="caution" style="margin-top:12px"><b>FINDINGS USED IN THIS DECISION</b><div class="history">'+trail+'</div>'+caution+'</div>';
+}

@@ -36,3 +36,47 @@ export function dccRecordIssue(item){
  }
  return "";
 }
+
+ // One storage boundary for both diagnostic workspaces. Fail closed on corrupt
+ // or inaccessible data; never replace an unreadable store with an empty one.
+export function readCaseRows(key,storage){
+ try{
+  const rows=JSON.parse((storage??globalThis.localStorage).getItem(key)||"[]");
+  return Array.isArray(rows)?{rows,unreadable:false}:{rows:[],unreadable:true};
+ }catch{return {rows:[],unreadable:true};}
+}
+export function loadCaseRecords(key,accept,normalize=item=>item,storage){
+ const {rows,unreadable}=readCaseRows(key,storage);
+ if(unreadable)return {accepted:[],held:[],unreadable:true};
+ try{
+  const {accepted,held}=partitionCaseRecords(rows,accept);
+  return {accepted:accepted.map(normalize),held,unreadable:false};
+ }catch{return {accepted:[],held:[],unreadable:true};}
+}
+export function persistCaseRecords(key,accepted,held,unreadable,storage){
+ if(unreadable)return false;
+ try{
+  (storage??globalThis.localStorage).setItem(key,JSON.stringify([...accepted,...held]));
+  return true;
+ }catch{return false;}
+}
+export function caseStorageWarning(heldCount,unreadable){
+ return [
+  heldCount?heldCount+" stored record(s) need review and were excluded from diagnostics. They remain in local storage and library exports.":"",
+  unreadable?"Local storage unavailable or unreadable; changes are not being saved to this browser. Export your current library before leaving.":""
+ ].filter(Boolean).join(" ");
+}
+// Read-only retrieval: filter malformed records, preserve original objects,
+// and prefer the last valid copy of a case in the caller's explicit order.
+export function relatedCaseRecords(groups,normalize=item=>item){
+ const unique=new Map();
+ for(const group of groups){
+  if(!Array.isArray(group))continue;
+  for(const item of group){
+   if(caseRecordIssue(item,{allowLegacyMeasurements:true}))continue;
+   const normalized=normalize(item);
+   if(normalized?.id)unique.set(normalized.id,normalized);
+  }
+ }
+ return [...unique.values()];
+}
