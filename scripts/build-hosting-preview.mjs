@@ -1,10 +1,11 @@
 // Controlled development preview only, NOT a protected commercial release.
 // Only intentionally reviewed browser files may leave the repository.
 import assert from "node:assert/strict";
-import {copyFile, lstat, mkdir, realpath} from "node:fs/promises";
+import {copyFile, lstat, mkdir, realpath, readFile} from "node:fs/promises";
 import {constants} from "node:fs";
 import {dirname, isAbsolute, relative, resolve, sep} from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath, pathToFileURL} from "node:url";
+import * as vm from "node:vm";
 import {WORKSPACE_CATALOG} from "../backend/launch-capability-catalog.js";
 
 const root=await realpath(fileURLToPath(new URL("../",import.meta.url)));
@@ -104,7 +105,54 @@ const files=Object.freeze([
   "js/wiringhound-decision-engine.js",
   "js/wiringhound-workspace.js",
 ]);
+// Check the same explicit deployment manifest, rather than maintaining a second
+// list of required dependencies. Parse static module imports without executing
+// browser code; remote and import-map/bare specifiers are outside this check.
+async function verifyPreviewModules(){
+  assert.equal(typeof vm.SourceTextModule,"function","Run --check with node --experimental-vm-modules");
+  const included=new Set(files),visited=new Set();
+  function localDependency(specifier,owner,{scriptSrc=false}={}){
+    if(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(specifier))return null;
+    if(!scriptSrc&&!/^(?:\.{1,2}\/|\/)/.test(specifier))return null;
+    const url=specifier.startsWith("/")?new URL("."+specifier,pathToFileURL(root+sep)):new URL(specifier,pathToFileURL(resolve(root,owner)));
+    const path=relative(root,fileURLToPath(url));
+    assert.ok(included.has(path),"Preview dependency missing from explicit manifest: "+path+" (imported by "+owner+")");
+    return path;
+  }
+  async function checkSource(source,owner){
+    const parsed=new vm.SourceTextModule(source,{identifier:owner});
+    const requests=parsed.moduleRequests?.map(request=>request.specifier)||parsed.dependencySpecifiers;
+    for(const specifier of requests){
+      const path=localDependency(specifier,owner);
+      if(path&&/\.(?:m?js)$/i.test(path))await visitModule(path);
+    }
+  }
+  async function visitModule(path){
+    if(visited.has(path))return;
+    visited.add(path);
+    await checkSource(await readFile(resolve(root,path),"utf8"),path);
+  }
+  // A missing packaged import must fail even if the source exists in the repo.
+  assert.throws(()=>localDependency("./__missing_preview_fixture__.js","js/dcc-workspace.js"),/Preview dependency missing from explicit manifest/);
+  for(const file of files.filter(path=>/\.html$/i.test(path))){
+    const html=await readFile(resolve(root,file),"utf8");
+    for(const [,attributes,source] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
+      const src=attributes.match(/\bsrc\s*=\s*(["'])(.*?)\1/i)?.[2];
+      const type=attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i)?.[2]?.toLowerCase();
+      if(src){
+        const path=localDependency(src,file,{scriptSrc:true});
+        if(path&&type==="module")await visitModule(path);
+      }else if(type==="module"&&source.trim())await checkSource(source,file);
+    }
+  }
+  console.log("Preview static module dependency check passed ("+visited.size+" reachable modules).");
+}
+
 const target=process.argv[2];
+if(target==="--check"){
+  await verifyPreviewModules();
+}else{
+
 assert.ok(target && isAbsolute(target), "Provide an absolute path to a NEW preview directory outside the repository");
 const parent=await realpath(dirname(resolve(target)));
 const out=resolve(parent,resolve(target).split(sep).pop());
@@ -125,3 +173,5 @@ for (const file of files) {
   await copyFile(resolve(root,file),dest,constants.COPYFILE_EXCL);
 }
 console.log("Prepared "+files.length+" explicitly listed preview files outside the repository.");
+
+}
