@@ -515,3 +515,43 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.ok(rows.some(([k,v])=>k==="Assessment source / condition"&&v.includes(source)&&v.includes(condition)));
  assert.ok(rows.every(([k])=>k!=="mackTestEvidence"));
 }
+
+// Fuel references are exact, same-case, low-side data only; they never transfer an observation.
+{
+ const {fuelSupplyReferences}=await import("../js/dcc-fault-queue.js");
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const {getP016F00Guidance}=await import("../js/fault-guidance-routing.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",year:"2019",model:"Anthem",engine:"MP8",emissions:"US17+OBD18"};
+ const faults=[{id:"low",code:"P008A00",controller:"EMS",status:"active"},{id:"rail",code:"P008700",controller:"EMS",status:"active"},{id:"reg",code:"P228F00",controller:"EMS",status:"active"},{id:"p16",code:"P016F00",controller:"EMS",status:"active"}];
+ const plan=Object.fromEntries(faults.map(f=>["fault_guidance_"+f.id,f.code==="P016F00"?getP016F00Guidance(f,{vehicle}):getMackFunctionalFaultGuidance(f,"Mack")]));
+ const source={choice:"Low-side supply meets applicable criteria",updatedAt:"2026-12-11T12:10:00Z",measurements:{mackTestEvidence:{values:{"Actual low-side fuel pressure":"18 psi","Applicable low-side pressure limit":"Synthetic fixture: 15 psi minimum","Engine operating state / test conditions":"First crank after overnight soak (fixture)","Documented low-side test point":"Fixture test point","OEM procedure / specification reference":"Fixture procedure revision A","Time parked / temperature":"10 h / 20 C","First crank / subsequent attempt":"First crank","Time to build supply pressure":"2 s","Actual rail pressure":"900 bar"}}}};
+ const record={id:"fuel-case",vehicle,workflowId:"fault_guidance_rail",returnWorkflowId:"hard_start",activeFaultId:"rail",faultEvidenceVersion:1,guidedFaultFlows:plan,entries:{scan:{faultCodes:faults},hard_start_fuel:source}};
+ const target={id:"functional_fuel_compare"};
+ let refs=fuelSupplyReferences(record,target);
+ assert.equal(refs.length,1);assert.equal(refs[0].pressure,"18 psi");assert.equal(refs[0].source,"Hard start");assert.equal(refs[0].attempt,"First crank");
+ assert.equal(Object.hasOwn(refs[0],"railPressure"),false);assert.ok(!JSON.stringify(refs).includes("900 bar"));assert.equal(record.entries["fault_guidance_rail::functional_fuel_compare"],undefined);
+ for(const [id,step] of [["low","functional_fuel_compare"],["reg","functional_regulator_compare"],["p16","p016f_low_side"]])assert.equal(fuelSupplyReferences({...record,workflowId:"fault_guidance_"+id,activeFaultId:id},{id:step}).length,1,id);
+ assert.deepEqual(fuelSupplyReferences({...record,vehicle:{...vehicle,make:"Volvo"}},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,vehicle:{...vehicle,engine:""}},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,faultEvidenceReviewRequired:true},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,repairPerformed:"A repair"},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_low::functional_fuel_isolate":{choice:"Defect confirmed and corrected"}}},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_rail::functional_fuel_compare":{choice:"Already recorded"}}},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,scan:{faultCodes:[...faults,{...faults[1],id:"duplicate"}]}}},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,hard_start_fuel:{...source,notes:"[Fuel test reference: earlier result]"}}},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,hard_start_fuel:{...source,skipped:true}}},target),[]);
+ for(const label of ["Actual low-side fuel pressure","Applicable low-side pressure limit","Engine operating state / test conditions","Documented low-side test point","OEM procedure / specification reference"]){
+  const incomplete=structuredClone(record);delete incomplete.entries.hard_start_fuel.measurements.mackTestEvidence.values[label];assert.deepEqual(fuelSupplyReferences(incomplete,target),[],label);
+ }
+ const bad=structuredClone(record);bad.entries.hard_start_fuel.measurements.mackTestEvidence.values["Actual low-side fuel pressure"]="18";assert.deepEqual(fuelSupplyReferences(bad,target),[]);
+ const zero=structuredClone(record);zero.entries.hard_start_fuel.measurements.mackTestEvidence.values["Actual low-side fuel pressure"]="0 psi";assert.equal(fuelSupplyReferences(zero,target)[0].pressure,"0 psi");
+ const faultEntry={...source,choice:"Actual low-side pressure outside specification"};
+ const back={...record,workflowId:"hard_start",activeFaultId:undefined,returnWorkflowId:undefined,entries:{scan:{faultCodes:faults},"fault_guidance_low::functional_fuel_compare":faultEntry}};
+ for(const [workflowId,stepId] of [["hard_start","hard_start_fuel"],["crank_no_start","fuel"],["engine_power_loss","airfuel"]])assert.equal(fuelSupplyReferences({...back,workflowId},{id:stepId})[0].source,"P008A00 · EMS");
+ const archived={...back,entries:{scan:{faultCodes:faults},"superseded::7::fault_guidance_low::functional_fuel_compare":faultEntry}};
+ assert.deepEqual(fuelSupplyReferences(archived,{id:"hard_start_fuel"}),[]);
+ for(const id of ["hard_start_fuel","fuel","airfuel"])assert.ok(mackMeasurementFields(undefined,vehicle,{id}).includes("Documented low-side test point"));
+ assert.ok(mackMeasurementFields(undefined,vehicle,{id:"hard_start_fuel"}).includes("First crank / subsequent attempt"));
+ assert.ok(!mackMeasurementFields({code:"P016F00"},vehicle,{id:"p016f_high_side"}).includes("Documented low-side test point"));
+}
