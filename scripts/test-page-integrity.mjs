@@ -13,6 +13,11 @@ let inlineScriptCount = 0;
 let sourceFileCount = 0;
 
 try {
+  // Validate the exact controlled-preview import graph in the fast quality gate.
+  // Browser acceptance remains a separate required check.
+  const preview=spawnSync(process.execPath,["--experimental-vm-modules",join(root,"scripts/build-hosting-preview.mjs"),"--check"],{encoding:"utf8"});
+  assert.equal(preview.status,0,"Preview dependency integrity failed:\n"+preview.stdout+preview.stderr);
+  console.log(preview.stdout.trim());
   // Parse every shipped JavaScript source file, including test and helper scripts.
   for (const directory of [root, join(root, "js"), join(root, "scripts")]) {
     const entries = await readdir(directory, { withFileTypes: true });
