@@ -530,10 +530,11 @@ export function functionalFaultRecommendation(record,steps,step,choice){
   retest=retest&&Number.isFinite(lastRetest)&&lastRetest>=Math.max(corrected?lastRepair:-Infinity,normalCorrection?lastNormal:-Infinity);
  }
  if(route==="review-repair"||route==="review-condition"){
-  // Recheck the saved ECU retest at the final verification boundary too.
-  if(step.id==="functional_ecu_verify"){
-   const saved=entry("ecu_retest"),conflict=guMeasurementConflict("functional_ecu_retest",saved.choice,saved.measurements);
-   if(conflict)return {stepId:"functional_ecu_retest",state:"hold",reason:"Recorded retest conflicts with the selected pass.",action:conflict};
+  // Recheck the scoped saved retest at verification, not just when it is entered.
+  const repeat=steps.find(s=>s.id===step.id.replace(/_verify$/,"_retest"));
+  if(repeat){
+   const saved=entries[repeat.id]||{},conflict=guMeasurementConflict(repeat.id,saved.choice,saved.measurements);
+   if(conflict)return {stepId:repeat.id,state:"hold",reason:"Recorded retest conflicts with the selected pass.",action:conflict};
   }
   if(!retest||(route==="review-repair"?!corrected:!normalCorrection))return hold("Record the supported correction and successful repeat test before closing.");
   return {stepId:step.id,state:"review",verificationEligible:route==="review-repair",reason:route==="review-repair"?"Repair and retest documented.":"Normal operating condition restored; no component failure proven.",action:route==="review-repair"?"Record cause, repair and before/after evidence.":"Record the resolved condition without marking a component repair verified."};
