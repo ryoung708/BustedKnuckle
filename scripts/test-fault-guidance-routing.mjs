@@ -693,3 +693,29 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(correlateFaults([row("U010087",""),row("U010000","ACM")],vehicle)[0].status,"confirm-status");
  assert.equal(correlateFaults([row("U010087","EMS"),row("U010000","ACM")],vehicle)[0].status,"current");
 }
+
+{
+ const {lowSideMeasurementConflict,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack"},label="Actual low-side fuel pressure",condition="Original test condition",specification="Synthetic test limit; not an OEM specification";
+ const readings=(raw,label="Actual low-side fuel pressure")=>({mackTestEvidence:{condition,specification,values:{[label]:raw},individualAssessment:{label,...assessIndividualReading(raw,"psi",10,20,specification,condition,true)}}});
+ const passes={hard_start_fuel:"Low-side supply meets applicable criteria",fuel:"Fuel supply meets specification",fuel_retest:"Fuel supply meets OEM specification under cranking conditions",p016f_low_side:"Low-side pressure meets OEM specification under the fault conditions",p016f_low_side_retest:"Low-side pressure meets OEM specification under the original fault conditions",functional_fuel_compare:"Low-side supply passes but rail pressure or feedback abnormal",functional_regulator_compare:"Low-side supply meets criteria; regulator learning or rail feedback abnormal"};
+ for(const [id,choice] of Object.entries(passes)){
+  for(const raw of ["5 psi","25 psi"])assert.match(lowSideMeasurementConflict(vehicle,id,choice,readings(raw)),/Reconcile the observation/);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,readings("15 psi")),null);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,{}),null);
+  assert.equal(lowSideMeasurementConflict({make:"Volvo"},id,choice,readings("5 psi")),null);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,readings("5 psi","Actual rail pressure")),null);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,"Different observation",readings("5 psi")),null);
+  const stale=readings("5 psi");stale.mackTestEvidence.values[label]="15 psi";
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,stale),null);
+ }
+ assert.match(lowSideMeasurementConflict(vehicle,"functional_fuel_compare","Mechanical supply pressure normal but indicated value abnormal",readings("5 psi")),/Reconcile/);
+ assert.match(lowSideMeasurementConflict(vehicle,"functional_regulator_compare",passes.functional_regulator_compare,readings("5 psi","Low-side fuel pressure")),/Reconcile/);
+ const record={...pBase,entries:{p016f_confirm:{choice:"P016F-00 present; K01029637 combination not present; vehicle and current PTT applicability confirmed"},p016f_low_side:{choice:passes.p016f_low_side,measurements:readings("5 psi")}}};
+ const recommendation=analyzeDiagnosticCase(record,p016f.steps).recommendation;
+ assert.equal(recommendation.state,"hold");
+ assert.equal(recommendation.stepId,"p016f_low_side");
+ assert.match(recommendation.action,/original conditions/);
+ record.entries.p016f_low_side.measurements=readings("15 psi");
+ assert.equal(analyzeDiagnosticCase(record,p016f.steps).recommendation.stepId,"p016f_high_side");
+}
