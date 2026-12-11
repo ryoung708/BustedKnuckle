@@ -108,7 +108,7 @@ const profiles={
  regulator:{functional_regulator_compare:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint),functional_regulator_retest:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint)},
  soot:{functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Regeneration history / inhibit"),functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Regeneration inhibit / monitor status")},
  uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},
- ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:voltage},
+ ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:fields(...voltage,"Loaded positive-side voltage drop (V)","Loaded return-side voltage drop (V)")},
  dpf:{circuit_test:fields("Documented supply voltage (V)","Documented return reading","Signal reading","Applied reference pressure, if specified"),circuit_retest:fields("Original failed check","Repeat measurement")},
  egtCircuit:{circuit_test:fields("EGT sensor 3 temperature","Reference temperature","Authorized isolated resistance or signal reading, if applicable"),circuit_retest:fields("Original failed measurement","Repeat measurement")},
  doser:{circuit_test:fields("Authorized circuit measurement","Actual valve circuit response","Documented circuit test points / applicable limit",...aftertreatmentContext),circuit_retest:fields("Original failed measurement","Repeat measurement",...aftertreatmentContext)},
@@ -223,6 +223,18 @@ function resistanceAssessment(panel,label){
 export function guMeasurementConflict(stepId,choice,measurements={}){
  const e=measurements?.mackTestEvidence;
  if(!e||typeof e!=="object"||!String(e.condition||"").trim())return null;
+ const ecuPassLabels={
+  functional_ecu_battery:{"Battery supply meets applicable criteria":["Battery-post voltage (V)"]},
+  functional_ecu_module:{"Effective ECU voltage low with battery supply acceptable":["Battery-post voltage (V)"],"ECU terminal voltage acceptable but reported voltage implausible":["Effective ECU voltage (V)"]},
+  functional_ecu_supply_drop:{"Positive feed drop acceptable":["Loaded positive-side voltage drop (V)"]},
+  functional_ecu_return_drop:{"Return drop acceptable; module reading remains abnormal":["Loaded return-side voltage drop (V)"]},
+  functional_ecu_retest:{"Original voltage fault corrected; loaded tests pass":[...voltage,"Loaded positive-side voltage drop (V)","Loaded return-side voltage drop (V)"]}
+ };
+ const labels=ecuPassLabels[stepId]?.[choice];
+ if(labels){
+  const actual=currentMackIndividualAssessment(e,labels,["v","mv"]);
+  if(actual&&actual.relation!=="within")return actual.label+" is "+actual.relation+" the confirmed entered limit. Reconcile the observation or repeat the loaded test at the documented points and original conditions before advancing. This does not establish a failed ECU or connection.";
+ }
  if(stepId==="functional_oilThermostatHigh_compare"){
   const label="Isolated solenoid resistance (ohms)",saved=e.resistanceAssessment;
   if(!saved||!String(e.resistanceReference||"").includes("applicability confirmed by technician"))return null;
