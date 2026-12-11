@@ -111,9 +111,12 @@ const files=Object.freeze([
 // browser code; remote and import-map/bare specifiers are outside this check.
 async function verifyPreviewModules(){
   assert.equal(typeof vm.SourceTextModule,"function","Run --check with node --experimental-vm-modules");
-  const included=new Set(files),visited=new Set();
+  const included=new Set(files),visited=new Set(),external=new Set();
   function localDependency(specifier,owner,{scriptSrc=false}={}){
-    if(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(specifier))return null;
+    if(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(specifier)){
+      if(/^(?:https?:)?\/\//i.test(specifier)){try{external.add(new URL(specifier,"https://preview.invalid").hostname)}catch{}}
+      return null;
+    }
     if(!scriptSrc&&!/^(?:\.{1,2}\/|\/)/.test(specifier))return null;
     const url=specifier.startsWith("/")?new URL("."+specifier,pathToFileURL(root+sep)):new URL(specifier,pathToFileURL(resolve(root,owner)));
     const path=relative(root,fileURLToPath(url));
@@ -147,6 +150,7 @@ async function verifyPreviewModules(){
     }
   }
   console.log("Preview static module dependency check passed ("+visited.size+" reachable modules).");
+  console.log("External static script and module hosts (review separately): "+JSON.stringify([...external].sort()));
 }
 
 // Review the explicit manifest itself in both check and build mode.
