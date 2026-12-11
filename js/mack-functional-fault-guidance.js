@@ -1,4 +1,5 @@
 import {classifyFaultGuidanceSystem} from "./fault-guidance-routing.js";
+import {guMeasurementConflict} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
 const stage=(id,title,instruction,visualType,transitions,extra={})=>({id:"functional_"+id,title,instruction,visualType,choices:Object.keys(transitions),transitions,...extra});
 const stop=reason=>({hold:reason});
@@ -507,6 +508,8 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const entries=record.entries||{},key=step.choices.find(x=>norm(x)===norm(choice)),route=key?step.transitions?.[key]:null;
  const hold=reason=>({stepId:step.id,state:"hold",reason,action:reason});
  if(!route||typeof route==="object")return hold(route?.hold||missing);
+ const conflict=guMeasurementConflict(step.id,key,entries[step.id]?.measurements);
+ if(conflict)return hold(conflict);
  const entry=id=>entries["functional_"+id]||{};
  const picked=(id,answer)=>norm(entry(id).choice)===norm(answer);
  const correctionIDs=steps.filter(s=>s.choices.includes("Defect confirmed and corrected")).map(s=>s.id.replace(/^functional_/,""));
