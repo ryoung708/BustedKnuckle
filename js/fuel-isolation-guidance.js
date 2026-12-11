@@ -1,3 +1,4 @@
+import {recordedEvidenceTime} from "./fault-evidence-scope.js";
 // Advisory discriminators inside existing isolation stages. None is a diagnosis,
 // a passed test, or a repair. Preserve existing workflow/step IDs.
 const low=[
@@ -15,7 +16,7 @@ const high=[
  ["Injection data incomplete or architecture uncertain","Identify the installed injection system and obtain current applicable procedure and data. Do not assume common rail or use generic pressure thresholds."]
 ];
 const norm=s=>String(s||"").trim().toLowerCase();
-const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+const time=recordedEvidenceTime;
 function hardStartBoundary(record){
  const failures=[["hard_start_crank","start authorization or synchronization delayed / abnormal","other"],["hard_start_fuel","low-side supply delayed, low or air / restriction evidence","low"],["hard_start_injection","injection enable or delivery delayed / abnormal","high"],["hard_start_other","applicable test identifies abnormality","other"]].filter(([id,choice])=>norm(record.entries?.[id]?.choice)===choice);
  if(failures.length===1)return failures[0][2];
