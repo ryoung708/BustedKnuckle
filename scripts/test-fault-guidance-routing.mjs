@@ -662,3 +662,34 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(electricalEvidenceSummary(evidence),"Resistance: 0 Ω");
  assert.deepEqual(electricalReadingFields("voltage_drop",{id:"positive"}),[{id:"positive",label:"Loaded positive-path drop at documented endpoints",unit:"V"}]);
 }
+
+{
+ const {rankFaults,correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack"}, row=(code,controller,status="active",verified=false)=>({fault:{code,controller,status},verified});
+ for(const target of ["P008700","P016F00","P228F00"]){
+  const a=row("P008A00","EMS"),b=row(target,"ems");
+  assert.equal(correlateFaults([b,a],vehicle)[0].status,"current");
+  assert.equal(rankFaults([b,a],vehicle)[0].fault.code,"P008A00");
+  for(const candidate of [row(target,""),row(target,"ACM"),row(target,"EMS","unknown"),row(target,"EMS","intermittent")]){
+   assert.equal(correlateFaults([a,candidate],vehicle)[0].status,"confirm-status");
+   assert.notEqual(rankFaults([a,candidate],vehicle).find(x=>x.fault===a.fault).priority,5);
+  }
+  assert.equal(correlateFaults([row("P008A00","ACM"),row(target,"ACM")],vehicle)[0].status,"confirm-status");
+  assert.equal(correlateFaults([a,row(target,"EMS","inactive")],vehicle).length,0);
+  assert.equal(correlateFaults([a,row(target,"EMS","active",true)],vehicle).length,0);
+  assert.equal(correlateFaults([a,b,b],vehicle).length,0);
+  assert.equal(correlateFaults([a,b],{make:"Volvo"}).length,0);
+ }
+ for(const code of ["P204713","P220013","P220513"]){
+  const a=row(code,"EMS"),b=row("P20EE00","EMS");
+  assert.equal(correlateFaults([b,a],vehicle)[0].status,"current");
+  assert.equal(rankFaults([b,a],vehicle)[0].fault.code,code);
+  for(const controller of ["","ACM"]){
+   const mismatched=row("P20EE00",controller);
+   assert.equal(correlateFaults([a,mismatched],vehicle)[0].status,"confirm-status");
+   assert.equal(rankFaults([a,mismatched],vehicle).find(x=>x.fault===a.fault).priority,20);
+  }
+ }
+ assert.equal(correlateFaults([row("U010087",""),row("U010000","ACM")],vehicle)[0].status,"confirm-status");
+ assert.equal(correlateFaults([row("U010087","EMS"),row("U010000","ACM")],vehicle)[0].status,"current");
+}
