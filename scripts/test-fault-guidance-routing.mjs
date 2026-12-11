@@ -596,3 +596,25 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(fuelIsolationChoices({workflowId:"fault_guidance_fixture"},{id:"p016f_low_side_isolate"}),lowChoices);
  assert.deepEqual(fuelIsolationChoices({workflowId:"fault_guidance_fixture"},{id:"p016f_high_side_isolate"}),highChoices);
 }
+
+{
+ // Shared limit semantics: unit-aware DCC adapter and WiringHound evaluator
+ // must agree on finite decimal bounds, including zero and exact endpoints.
+ const {evaluateRecordedLimit,electricalReadingFields}=await import("../js/electrical-measurement-evidence.js");
+ const {assessIndividualReading,currentMackIndividualAssessment}=await import("../js/mack-measurement-profiles.js");
+ const source="Synthetic test reference",condition="Synthetic matched test conditions";
+ for(const [reading,lower,upper,confirmed] of [[0,0,10,true],[10,0,10,true],[11,0,10,true],[-1,0,10,true],[1.25,"",2,true],[0,"","",true],[2,3,1,true],[2,"0x1",4,true],[2,"1e0",4,true],[2,0,4,false],[2,0,4,"true"]]){
+  const expected=evaluateRecordedLimit({reading,lower,upper,source,condition,confirmed});
+  const actual=assessIndividualReading(reading+" psi","psi",lower,upper,source,condition,confirmed);
+  assert.equal(actual?.relation,expected?.relation);
+  if(expected)assert.deepEqual([actual.value,actual.lower,actual.upper],[expected.reading,expected.lower,expected.upper]);
+ }
+ const label="Actual low-side fuel pressure";
+ const saved={label,...assessIndividualReading("0 psi","psi",1,10,source,condition,true)};
+ const evidence={values:{[label]:"0 psi"},condition,specification:source,individualAssessment:saved};
+ assert.deepEqual(currentMackIndividualAssessment(evidence,[label],["psi"]),saved);
+ for(const changed of [{...evidence,condition:"Changed"},{...evidence,specification:"Changed"},{...evidence,values:{[label]:"5 psi"}},{...evidence,individualAssessment:{...saved,origin:"unknown"}},{...evidence,individualAssessment:{...saved,relation:"within"}}])assert.equal(currentMackIndividualAssessment(changed,[label],["psi"]),null);
+ assert.equal(currentMackIndividualAssessment(evidence,["Actual rail pressure"],["psi"]),null);
+ assert.equal(currentMackIndividualAssessment(evidence,[label],["kpa"]),null);
+ for(const id of ["protection","load","drop"])assert.deepEqual(electricalReadingFields("light_inop",{id}),electricalReadingFields("general_electrical",{id}));
+}
