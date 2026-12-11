@@ -84,8 +84,9 @@ const fields=(...labels)=>labels;
 const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
 const rail=fields("Requested rail pressure","Actual rail pressure");
 const fuelConditions=fields("Engine operating state / test conditions","OEM procedure / specification reference");
-const supplyContext=fields(...pressure,...fuelConditions);
-const railContext=fields(...pressure,...rail,...fuelConditions);
+const lowSidePoint="Documented low-side test point";
+const supplyContext=fields(...pressure,...fuelConditions,lowSidePoint);
+const railContext=fields(...pressure,...rail,...fuelConditions,lowSidePoint);
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const aftertreatmentContext=fields("OEM procedure / specification reference","Operating conditions / monitor readiness");
 const profiles={
@@ -104,7 +105,7 @@ const profiles={
  defPressure:{def_pressure_test:fields("Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits",...aftertreatmentContext),def_pressure_verify:fields("Repeat requested DEF pressure","Repeat actual DEF pressure","Fresh scan / monitor status",...aftertreatmentContext)},
  pmTip:{functional_pmTip_compare:fields("EMS calibration","ACM calibration","Applicable campaign / bulletin status","Active / Confirmed PM DTC","Related codes / sensor readiness"),functional_pmTip_retest:fields("Fresh PM fault status","Sensor readiness","Monitor completion")},
  injectorOffset:{functional_injectorOffset_compare:fields("Cylinder 5 learning offset","Comparison cylinder readings","Engine speed / temperature","Soak duration","PTO/load state"),functional_injectorOffset_retest:fields("Cylinder 5 learning offset","Comparison cylinder readings","Monitor completion / conditions")},
- regulator:{functional_regulator_compare:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions),functional_regulator_retest:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions)},
+ regulator:{functional_regulator_compare:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint),functional_regulator_retest:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint)},
  soot:{functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Regeneration history / inhibit"),functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Regeneration inhibit / monitor status")},
  uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},
  ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:voltage},
@@ -135,6 +136,9 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(!code&&step?.id==="hard_start_fuel")return fields(...supplyContext,"Time parked / temperature","First crank / subsequent attempt","Time to build supply pressure");
+ if(!code&&["fuel","fuel_retest"].includes(step?.id))return supplyContext;
+ if(!code&&step?.id==="airfuel")return fields(...railContext,"Engine speed / load");
  if(code==="U010087"&&step?.id==="functional_network_distribution_first")return fields("Battery-post voltage (V)","Main incoming fuse-box voltage (V)","Switched output voltage (V)","Documented fuse-box supply terminal");
  if(code==="U010087"&&step?.id==="functional_network_feed_first")return fields("Battery-post voltage (V)","Upstream connection / test point","Voltage before connection (V)","Voltage after connection (V)","Physical defect / location");
  if(code==="U010087"&&step?.id==="functional_network_switch_first")return fields("Switching device / circuit ID","Input voltage (V)","Command / enable state","Return test result","Switched output voltage (V)");

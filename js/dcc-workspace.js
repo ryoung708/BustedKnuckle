@@ -8,7 +8,7 @@ workflows.unexpected_shutdown=unexpectedShutdownWorkflow;
 import {findSimilarDiagnosticCases} from "./diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./fault-interpreter.js";
-import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
+import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,fuelSupplyReferences,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
 import {renderStepBulletins} from "./dcc-step-bulletins.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries} from "./fault-evidence-scope.js";
 import {getMackFunctionalFaultGuidance} from "./mack-functional-fault-guidance.js";
@@ -101,6 +101,27 @@ function sharedInspectionMarkup(step){
  const ref=sharedInspectionReference(active,step);
  if(!ref)return "";
  return '<section class="case-card ik-shared-inspection"><b>Previous inspection available · '+safe(ref.sourceCode)+'</b><p>'+safe(ref.observation)+'</p><p>'+safe(ref.notes)+'</p><small>'+safe(ref.controller)+' · '+safe(ref.recordedAt)+'</small><p class="small">Confirm the same installed component, OEM procedure, conditions and no intervening changes. If still applicable, record your own observation with the source code and date in the notes. Otherwise repeat the inspection. No fault or test is automatically passed.</p></section>';
+}
+function fuelReferenceMarkup(step){
+ const refs=fuelSupplyReferences(active,step);
+ if(!refs.length)return "";
+ return '<details class="details-card ik-shared-inspection" open><summary>Earlier low-side fuel test · '+refs.length+'</summary><div class="details-inner"><p class="small">Same case only. Compare the exact point, procedure, operating state and original fault conditions before reusing a reading. A cold first crank is not interchangeable with a warm restart or loaded test.</p>'+refs.map(ref=>'<article class="case-card"><b>'+safe(ref.source)+'</b><p><strong>'+safe(ref.pressure)+'</strong> · Recorded limit: '+safe(ref.limit)+'</p><small>'+safe(ref.point)+' · '+safe(ref.condition)+' · '+safe(ref.specification)+'</small><p class="small">'+safe([ref.soak,ref.attempt,ref.buildTime,ref.observation,ref.recordedAt].filter(Boolean).join(" · "))+'</p></article>').join("")+(refs.length===1?'<button type="button" class="btn" id="useFuelReference">Review and reuse readings</button><p id="fuelReferenceStatus" class="small" role="status">Copies only the recorded low-side data into this test, after your applicability confirmation. Select your own observation; no test is automatically passed.</p>':'<p class="caution">Multiple earlier results exist. Compare their conditions and repeat the applicable test if they conflict; no result has been selected automatically.</p>')+'</div></details>';
+}
+function reuseFuelReference(step){
+ const refs=fuelSupplyReferences(active,step),status=$("fuelReferenceStatus");
+ if(refs.length!==1||!status)return;
+ const ref=refs[0],panel=$("work").querySelector(".ik-mack-readings"),inputs=[...(panel?.querySelectorAll("[data-mack-reading]")||[])];
+ const find=label=>inputs.find(el=>el.dataset.mackReading===label);
+ const pressure=find("Actual low-side fuel pressure")||find("Low-side fuel pressure");
+ const pairs=[[pressure,ref.pressure],[find("Applicable low-side pressure limit"),ref.limit],[find("Engine operating state / test conditions"),ref.condition],[find("Documented low-side test point"),ref.point],[find("OEM procedure / specification reference"),ref.specification]];
+ if(pairs.some(([el])=>!el)){status.textContent="This test does not have matching low-side capture fields; review the source manually.";return;}
+ if(inputs.some(el=>el.value.trim())||panel.querySelector("#mackTestCondition")?.value.trim()||panel.querySelector("#mackTestSpec")?.value.trim()||$("measurements").value.trim()||document.querySelector('input[name="choice"]:checked')){status.textContent="Existing test evidence or an observation is present. Review the earlier result manually; nothing was overwritten.";return;}
+ if(!confirm("Confirm the same installed engine and current OEM procedure, test point, equipment, operating load/RPM, temperature and soak/first-start conditions where relevant, with no intervening changes. If any condition differs or the required test is not equivalent, cancel and repeat the applicable test. Reuse only the recorded readings, not the earlier observation?"))return;
+ for(const [label,value] of [["Time parked / temperature",ref.soak],["First crank / subsequent attempt",ref.attempt],["Time to build supply pressure",ref.buildTime]])if(find(label)&&value)pairs.push([find(label),value]);
+ pairs.push([panel.querySelector("#mackTestCondition"),ref.extraCondition||ref.condition+"; "+ref.point],[panel.querySelector("#mackTestSpec"),ref.extraSpecification||ref.specification]);
+ for(const [el,value] of pairs){if(!el)continue;el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}
+ const notes=$("notes");notes.value=[notes.value.trim(),"[Fuel test reference: "+ref.source+" · "+ref.key+" · "+ref.recordedAt+"] Technician confirmed equivalent test conditions and no intervening changes; readings reused as reference. Record this investigation's own observation."].filter(Boolean).join("\n");
+ status.textContent="Low-side readings copied with source details. Review them and record your own observation. No rail-pressure result or pass status was copied.";
 }
 function intakePlan(){
  const parsed=parseFaultIntake($("intakeFaultCodes").value);
@@ -462,7 +483,7 @@ function renderWork(){
  faultResearchMarkup()+
  '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+renderTestVisual(step,active.workflowId)+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
- faultQueueShortcut()+sharedInspectionMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
+ faultQueueShortcut()+sharedInspectionMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
  '<section class="step-result ik-test-result" aria-labelledby="ikTestResultTitle"><h3 id="ikTestResultTitle">WHAT DID YOU FIND?</h3><div class="choice-list">'+step.choices.map((c,i)=>'<label class="choice"><input type="radio" name="choice" value="'+safe(c)+'" '+(entry.choice===c?"checked":"")+'><span>'+safe(c)+'</span></label>').join("")+'</div></section>'+
  '<details class="details-card"><summary>Add measurements (optional)</summary><div class="capture-card"><div class="field"><label for="measurements">Measurement / test conditions</label><textarea id="measurements" rows="2" placeholder="Example: 18.2 psi at idle, engine at operating temperature; test point...">'+safe(measurementText)+'</textarea></div><div class="small">Include units, operating state, test points and the applicable specification when relevant.</div></div></details>'+
  '<div class="ik-primary-actions"><button class="btn" id="prev" '+(stepIndex===0?"disabled":"")+'>← Previous</button><button class="btn primary" id="next">'+((step.terminal||stepIndex===flow.steps.length-1)?"Review outcome":"Save result & next →")+'</button></div>'+
@@ -477,6 +498,7 @@ function renderWork(){
  ((step.terminal||stepIndex===flow.steps.length-1)||active.finishedEarly?'<section class="review-fields"><h3>'+(flow.faultGuidance?"FAULT OUTCOME // TECHNICIAN REVIEW":"CASE OUTCOME // TECHNICIAN REVIEW")+'</h3><div class="field"><label for="rootCause">Observed / confirmed root cause</label><textarea id="rootCause" placeholder="What physical fault did you find? Leave blank if not confirmed.">'+safe(outcome.rootCause||"")+'</textarea></div><div class="field"><label for="repairPerformed">Repair performed</label><textarea id="repairPerformed" placeholder="What was repaired or replaced?">'+safe(outcome.repairPerformed||"")+'</textarea></div><div class="field"><label for="verification">Verification result</label><select id="verification"><option value="unverified" '+((outcome.verification||"unverified")==="unverified"?"selected":"")+'>Not yet verified</option><option value="pending" '+(outcome.verification==="pending"?"selected":"")+'>Verification pending</option><option value="verified" '+(outcome.verification==="verified"?"selected":"")+'>Repair verified under original conditions</option><option value="unconfirmed" '+(outcome.verification==="unconfirmed"?"selected":"")+'>Cause remains unconfirmed</option></select></div><div class="actions"><button class="btn primary" id="saveOutcome">Save case outcome</button></div></section>':"")+
  '<p class="small">Your entries are saved when you select Save result & next or save the case outcome. A recorded observation is not an automatic diagnosis.</p>';
  bindEgtMeasurementPanel($("work"));bindMackMeasurements($("work"),currentGuidedFault()?.fault,active.vehicle,step);
+ if($("useFuelReference"))$("useFuelReference").onclick=()=>reuseFuelReference(step);
 async function refreshBulletinAttachments(){
  const box=$("activeBulletinList");if(!box||!active)return;
  const metadata=Array.isArray(active.relatedBulletins)?active.relatedBulletins:[];

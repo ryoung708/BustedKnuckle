@@ -76,6 +76,60 @@ export function correlateFaults(items,vehicle={}){
  });
 }
 // Reference only: no result copying, stage skipping or automatic verification.
+// Same-case low-side evidence only. A reference is neither a transferred pass nor
+// authorization to skip a required OEM test. No cross-case or high-side reuse.
+const complaintFuelStages={hard_start:"hard_start_fuel",crank_no_start:"fuel",engine_power_loss:"airfuel"};
+const fuelFaultStages={
+ P008A00:{step:"functional_fuel_compare",subsystem:"low_side_pressure",version:7,choices:["Actual low-side pressure outside specification"]},
+ P008700:{step:"functional_fuel_compare",subsystem:"rail_pressure",version:7,choices:["Rail pressure low and low-side supply abnormal","Low-side supply passes but rail pressure or feedback abnormal"]},
+ P016F00:{step:"p016f_low_side",choices:["Low-side pressure meets OEM specification under the fault conditions","Low-side pressure below OEM specification","Pressure unstable or air / restriction evidence found"]},
+ P228F00:{step:"functional_regulator_compare",subsystem:"regulator_learning",version:9,choices:["Low-side delivery or applicable filter/vent defect established","Low-side supply meets criteria; regulator learning or rail feedback abnormal"]}
+};
+const complaintFuelChoices={
+ hard_start:["Low-side supply delayed, low or air / restriction evidence","Low-side supply meets applicable criteria"],
+ crank_no_start:["Supply outside specification","Air / restriction evidence","Fuel supply meets specification"]
+};
+const fuelText=value=>typeof value==="string"?value.trim():"";
+function fuelFaultStage(record,row){
+ const f=row?.fault,code=faultKey(f?.code),config=fuelFaultStages[code];
+ if(!config||!f?.id||row.verified||!currentStatus(f)||controllerKey(f)!=="EMS")return null;
+ const id=flowKey(f),plan=record.guidedFaultFlows?.[id],step=plan?.steps?.find(s=>s.id===config.step);
+ if(!plan?.faultGuidance||!step||!config.choices.every(choice=>step.choices?.includes(choice)))return null;
+ if(config.subsystem?(plan.subsystem!==config.subsystem||plan.routingVersion!==config.version):plan.faultSpecific!==true||!String(plan.title||"").includes("P016F00"))return null;
+ return {id,step:config.step,label:f.code+" · EMS",choices:config.choices};
+}
+export function fuelSupplyReferences(record,step){
+ if(!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceReviewRequired||record.faultEvidenceVersion!==1)return [];
+ if(!["year","model","engine","emissions"].every(key=>fuelText(String(record.vehicle[key]??""))))return [];
+ if(record.repairPerformed||record.verification==="verified"||record.previousCaseOutcome?.repairPerformed||Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return [];
+ const entries=record.entries||{},rows=collectCaseFaults(record);
+ // Any recorded correction/retest invalidates simple pre-repair reuse in this
+ // first implementation. New post-repair measurements need fresh evaluation.
+ if(Object.entries(entries).some(([key,e])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::")&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice))))return [];
+ const faultStages=rows.filter(row=>rows.filter(other=>faultKey(other.fault.code)===faultKey(row.fault.code)&&controllerKey(other.fault)===controllerKey(row.fault)).length===1).map(row=>fuelFaultStage(record,row)).filter(Boolean);
+ const base=record.guidedFaultFlows?.[record.workflowId]?record.returnWorkflowId:record.workflowId;
+ const baseStep=complaintFuelStages[base];
+ const targetFault=faultStages.find(f=>f.id===record.workflowId&&step?.id===f.step&&rows.some(row=>row.fault.id===record.activeFaultId&&flowKey(row.fault)===f.id));
+ const targetComplaint=base===record.workflowId&&baseStep===step?.id;
+ if(!targetFault&&!targetComplaint)return [];
+ const targetKey=targetFault?targetFault.id+"::"+targetFault.step:baseStep;
+ if(entries[targetKey]?.choice||Object.keys(entries[targetKey]?.measurements||{}).length)return [];
+ const sources=faultStages.map(f=>({...f,key:f.id+"::"+f.step}));
+ if(baseStep&&complaintFuelChoices[base])sources.push({key:baseStep,label:base==="hard_start"?"Hard start": "Crank / no start",choices:complaintFuelChoices[base]});
+ const candidates=[];
+ for(const source of sources){
+  if(source.key===targetKey)continue;
+  const entry=entries[source.key],e=entry?.measurements?.mackTestEvidence,v=e?.values||{};
+  if(!entry||entry.skipped||!source.choices.includes(entry.choice)||fuelText(entry.notes).includes("[Fuel test reference:"))continue;
+  const pressure=fuelText(v["Actual low-side fuel pressure"]||v["Low-side fuel pressure"]),limit=fuelText(v["Applicable low-side pressure limit"]),condition=fuelText(v["Engine operating state / test conditions"]),point=fuelText(v["Documented low-side test point"]),specification=fuelText(v["OEM procedure / specification reference"]);
+  const match=pressure.match(/^(?:\d+(?:\.\d+)?|\.\d+)\s*(?:psi|kpa|mpa|bar)$/i);
+  const recordedAt=fuelText(entry.updatedAt||entry.recordedAt);
+  if(!match||!Number.isFinite(Number.parseFloat(pressure))||!limit||!condition||!point||!specification||!Number.isFinite(Date.parse(recordedAt)))continue;
+  candidates.push({source:source.label,key:source.key,recordedAt,observation:entry.choice,pressure,limit,condition,point,specification,extraCondition:fuelText(e.condition),extraSpecification:fuelText(e.specification),soak:fuelText(v["Time parked / temperature"]),attempt:fuelText(v["First crank / subsequent attempt"]),buildTime:fuelText(v["Time to build supply pressure"])});
+ }
+ return candidates.sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)).slice(0,3);
+}
+
 export function sharedInspectionReference(record,step){
  if(!mackVehicle(record?.vehicle)||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||step?.id!=="circuit_inspect"||record.repairPerformed||record.previousCaseOutcome?.repairPerformed)return null;
  const items=collectCaseFaults(record);
