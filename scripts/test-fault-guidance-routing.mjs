@@ -719,3 +719,40 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  record.entries.p016f_low_side.measurements=readings("15 psi");
  assert.equal(analyzeDiagnosticCase(record,p016f.steps).recommendation.stepId,"p016f_high_side");
 }
+
+{
+ const {guMeasurementConflict,assessIndividualReading,mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const condition="Documented loaded test",specification="Synthetic test limit; not an OEM specification";
+ const measured=(label,raw,min,max)=>({mackTestEvidence:{condition,specification,values:{[label]:raw},individualAssessment:{label,...assessIndividualReading(raw,"v",min,max,specification,condition,true)}}});
+ for(const [id,choice,label,raw,min,max,good] of [
+ ["battery","Battery supply meets applicable criteria","Battery-post voltage (V)","9 V",11,13,"12 V"],
+ ["module","Effective ECU voltage low with battery supply acceptable","Battery-post voltage (V)","9 V",11,13,"12 V"],
+ ["module","ECU terminal voltage acceptable but reported voltage implausible","Effective ECU voltage (V)","9 V",11,13,"12 V"],
+ ["supply_drop","Positive feed drop acceptable","Loaded positive-side voltage drop (V)","0.8 V","",0.2,"0.1 V"],
+ ["return_drop","Return drop acceptable; module reading remains abnormal","Loaded return-side voltage drop (V)","0.8 V","",0.2,"0.1 V"],
+ ["retest","Original voltage fault corrected; loaded tests pass","Effective ECU voltage (V)","9 V",11,13,"12 V"],
+ ["retest","Original voltage fault corrected; loaded tests pass","Loaded return-side voltage drop (V)","0.8 V","",0.2,"0.1 V"]]){
+  const stepId="functional_ecu_"+id;
+  assert.match(guMeasurementConflict(stepId,choice,measured(label,raw,min,max)),/Reconcile the observation/);
+  assert.equal(guMeasurementConflict(stepId,choice,measured(label,good,min,max)),null);
+  assert.equal(guMeasurementConflict(stepId,choice,{}),null);
+  assert.equal(guMeasurementConflict(stepId,choice,measured("Unrelated reading",raw,min,max)),null);
+  const stale=measured(label,raw,min,max);stale.mackTestEvidence.condition="Different condition";
+  assert.equal(guMeasurementConflict(stepId,choice,stale),null);
+ }
+ const plan=getMackFunctionalFaultGuidance({code:"P056200"},"Mack");
+ const vehicle={make:"Mack"};
+ assert.ok(mackMeasurementFields({code:"P056200"},vehicle,{id:"functional_ecu_retest"}).includes("Loaded return-side voltage drop (V)"));
+ const entries={
+  functional_ecu_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},
+  functional_ecu_retest:{choice:"Original voltage fault corrected; loaded tests pass",recordedAt:"2026-01-01T00:02:00Z",measurements:measured("Loaded return-side voltage drop (V)","0.8 V","",0.2)}
+ };
+ const record={vehicle,workflowId:"fault_guidance_ecu",entries};
+ let rec=analyzeDiagnosticCase(record,plan.steps).recommendation;
+ assert.equal(rec.state,"hold");assert.equal(rec.stepId,"functional_ecu_retest");
+ entries.functional_ecu_verify={choice:"Repair and original test verified",recordedAt:"2026-01-01T00:03:00Z"};
+ rec=analyzeDiagnosticCase(record,plan.steps).recommendation;
+ assert.equal(rec.state,"hold");assert.equal(rec.stepId,"functional_ecu_retest");
+ entries.functional_ecu_retest.measurements=measured("Loaded return-side voltage drop (V)","0.1 V","",0.2);
+ assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.state,"review");
+}
