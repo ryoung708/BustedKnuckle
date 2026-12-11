@@ -227,7 +227,7 @@ export function currentMackDifferenceAssessment(stepId,evidence){
  if(!config||!limit||limit.origin!=="technician-entered"||limit.confirmed!==true||saved.sameCondition!==true||limit.condition!==evidence.condition||!String(limit.condition||"").trim()||!String(limit.source||"").trim()||limit.upper===""||limit.upper==null||!Number.isFinite(Number(limit.upper))||Number(limit.upper)<0)return null;
  const result=compareMackReadings(config,evidence.values,true);
  if(!result||result.unit!==limit.unit||result.unit!==saved.unit||result.difference!==saved.difference)return null;
- const actual=evaluateRecordedLimit({...limit,reading:result.difference});
+ const actual=evaluateRecordedLimit({reading:result.difference,upper:limit.upper,source:limit.source,condition:limit.condition,confirmed:limit.confirmed});
  const prior=saved.assessment;
  return actual&&prior&&actual.reading===prior.reading&&actual.relation===prior.relation&&actual.lower===prior.lower&&actual.upper===prior.upper?{...actual,label:config.label,unit:result.unit}:null;
 }
