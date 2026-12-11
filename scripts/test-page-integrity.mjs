@@ -264,7 +264,8 @@ try {
   assert.match(dccComplaintEngineText, /workflowId:\s*"engine_power_loss"/);
   assert.match(diagnostics, /function normalizeDccSession\(row\)/);
   assert.match(diagnostics, /next\.workflowId==="power_loss"/);
-  assert.match(diagnostics, /normalizeLegacyDcc=item=>normalizeDccSession\(item\)/);
+  assert.match(diagnostics, /relatedCaseRecords\(\[sessions,saved,cloud\],normalizeDccSession\)/,
+    "Related DCC records must retain legacy workflow normalization through the shared helper");
   assert.match(diagnostics, /currentStep>=3\?currentStep\+2:currentStep/);
   assert.match(diagnostics, /step\.optional\?"OPTIONAL BRANCH"/);
   assert.match(diagnostics, /requiredSteps\.filter\(s=>active\.entries\[faultEntryKey\(active,s\.id\)\]\?\.choice\)/);
