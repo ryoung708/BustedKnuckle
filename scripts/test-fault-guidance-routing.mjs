@@ -449,3 +449,39 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 
 // Field-case focused transfer preserves measurements as reference, not a receiving pass.
 {const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");const {createFocusedDiagnosticHandoff,handoffCircuitReference,isValidHandoff}=await import("../js/diagnostic-handoff.js");const step={id:"functional_oilThermostatHigh_second",title:"Control circuit"},flow="fault_guidance_gu";const record={id:"gu-test",vehicle:{make:"Mack",year:"2016"},workflowId:flow,activeFaultId:"gu",guidedFaultFlows:{[flow]:{faultGuidance:true,steps:[step]}},entries:{scan:{faultCodes:[{id:"gu",code:"P113712",controller:"EMS",status:"active"}]},[flow+"::functional_oilThermostatHigh_compare"]:{measurements:{actual:"8.2 ohms"}},other:{measurements:{actual:"unrelated"}}}};const ref=createFocusedDiagnosticHandoff(record,step,1000);assert.ok(isValidHandoff(ref,"wiringhound",1001));assert.equal(ref.focus.workflow,"general_electrical");assert.equal(ref.focus.controller,"EMS");assert.ok(ref.rows.some(r=>r.measurements.some(m=>m[1]==="8.2 ohms")));assert.ok(!JSON.stringify(ref).includes("unrelated"));assert.match(handoffCircuitReference(ref),/2 · Supply/);assert.match(handoffCircuitReference(ref),/1 · Control wire/);assert.equal(handoffCircuitReference({...ref,vehicle:{...ref.vehicle,year:"2020"}}),"");assert.equal(focusedWiringTarget(record.vehicle,{code:"P113712"},{id:"functional_load_second"}),null);}
+
+// GU source-review safeguards: inconclusive results must stay open, not jump to a repair.
+{
+ const {getMackFunctionalFaultGuidance,functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",year:"2016",model:"GU"};
+ const cases=[
+  ["P113712","oilThermostatHigh","Reference, connector orientation or test conditions not confirmed",/connector orientation/i,"Test temperature"],
+  ["P05E400","parkBrakeLow","Both states agree; historical event not reproduced",/do not bypass interlocks/i,"Input architecture / expected state in both positions"],
+  ["P24F700","ahiPurge","Purge command absent or test prerequisites unmet",/do not condemn the valve/i,"Test prerequisites / command issued"],
+  ["P20EE00","scrEfficiency","Applicable SCR monitor incomplete or test conditions invalid",/transient NOx/i,"Operating conditions / monitor readiness"],
+  ["P103C00","scrInducement","Related efficiency review incomplete",/inducement fault independently/i,"SCR monitor status / verdict"],
+  ["P114000","vcb","Inactive informational applicability not confirmed",/confirm the article applies/i,"Event status / applicable informational article"]
+ ];
+ for(const [code,prefix,choice,reason,field] of cases){
+  const fault={code,controller:"EMS"};
+  const plan=getMackFunctionalFaultGuidance(fault,"Mack");
+  assert.ok(plan,code);
+  const step=plan.steps.find(s=>s.id==="functional_"+prefix+"_compare");
+  assert.ok(step?.choices.includes(choice),code);
+  const result=functionalFaultRecommendation({entries:{}},plan.steps,step,choice);
+  assert.equal(result.state,"hold",code);
+  assert.match(result.reason,reason,code);
+  assert.notEqual(result.verificationEligible,true,code);
+  const fields=mackMeasurementFields(fault,vehicle,step);
+  assert.ok(fields.includes(field),code);
+  assert.equal(new Set(fields).size,fields.length,code);
+  if(["P113712","P05E400","P24F700","P103C00"].includes(code))assert.match(plan.sourceReference,/OEM procedure not independently verified/i,code);
+  for(const s of plan.steps)for(const dest of Object.values(s.transitions)){
+   if(typeof dest==="string"&&!dest.startsWith("review-"))assert.ok(plan.steps.some(t=>t.id==="functional_"+dest),code+" dangling route "+dest);
+  }
+ }
+ const plan=getMackFunctionalFaultGuidance({code:"P114000",controller:"EMS"},"Mack");
+ const compare=plan.steps.find(s=>s.id==="functional_vcb_compare");
+ assert.equal(functionalFaultRecommendation({entries:{}},plan.steps,compare,"Inactive code; applicable informational condition confirmed").stepId,"functional_vcb_condition");
+}
