@@ -10,23 +10,22 @@ export function evaluateRecordedLimit({reading,lower,upper,source,condition,conf
 }
 const f=(id,label,unit)=>({id,label,unit});
 const volts=(id,label)=>f(id,label,"V");
-const drop=(id,label)=>f(id,label,"V");
 // Lighting and other conventional loads use the same documented test boundaries.
 const loadCircuitProfile={
  protection:[volts("input","Protection input voltage"),volts("output","Protection output voltage")],
  load:[volts("supply","Loaded supply voltage"),volts("return","Return measurement (specified method)")],
- drop:[drop("segment","Loaded voltage drop across selected segment")]
+ drop:[volts("segment","Loaded voltage drop across selected segment")]
  };
 const profiles={
  voltage_drop:{
- positive:[drop("positive","Loaded positive-path drop at documented endpoints")],
- ground:[drop("negative","Loaded ground-return drop at documented endpoints")],
- verify:[drop("positive","Repeat loaded positive-path drop"),drop("negative","Repeat loaded ground-return drop")]
+ positive:[volts("positive","Loaded positive-path drop at documented endpoints")],
+ ground:[volts("negative","Loaded ground-return drop at documented endpoints")],
+ verify:[volts("positive","Repeat loaded positive-path drop"),volts("negative","Repeat loaded ground-return drop")]
  },
- open_circuit:{supply:[volts("supply","Supply under specified load"),volts("return","Return measurement (specified method)")],segment:[drop("segment","Loaded drop across selected conductor / connection")]},
+ open_circuit:{supply:[volts("supply","Supply under specified load"),volts("return","Return measurement (specified method)")],segment:[volts("segment","Loaded drop across selected conductor / connection")]},
  short_power:{branches:[volts("signal","Voltage at documented isolated branch test point")],inspect:[volts("signal","Repeat documented branch voltage")]},
  short_ground:{segment:[f("resistance","Resistance to documented return only after approved isolation and absence of voltage","Ω")]},
- intermittent:{baseline:[volts("rest","Stable-state voltage at selected point"),volts("event","Failed-state voltage at same point")],manipulate:[volts("input","Upstream reference voltage during event"),volts("output","Downstream voltage during same event")],isolate:[drop("segment","Loaded drop across isolated suspect boundary")]},
+ intermittent:{baseline:[volts("rest","Stable-state voltage at selected point"),volts("event","Failed-state voltage at same point")],manipulate:[volts("input","Upstream reference voltage during event"),volts("output","Downstream voltage during same event")],isolate:[volts("segment","Loaded drop across isolated suspect boundary")]},
 
  electronic_actuator:{actuator_integrated:[volts("supply","Supply at documented actuator points"),volts("return","Return measurement (specified method)")],actuator_direct:[volts("supply","Documented supply voltage"),volts("control","Control voltage only where specified"),f("coilResistance","Isolated passive coil resistance only if specified","Ω")],actuator_external_isolate:[volts("supply","Documented supply voltage"),volts("return","Return measurement (specified method)")]},
  smart_sensor:{smart_supply:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")],smart_supply_isolate:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")]},
@@ -40,14 +39,14 @@ const profiles={
  start_battery:[volts("battery","Battery-post voltage during attempted crank")],
  start_battery_isolate:[volts("battery","Battery-post voltage during approved repeat test")],
  start_control:[volts("control","Starter control voltage at documented test point")],
- start_drop:[drop("positive","Loaded positive-path voltage drop"),drop("negative","Loaded return-path voltage drop")]
+ start_drop:[volts("positive","Loaded positive-path voltage drop"),volts("negative","Loaded return-path voltage drop")]
  },
  power_loss:{
  battery_baseline:[volts("rest","Battery-post voltage at rest"),volts("event","Battery-post voltage during event")],
- battery_connections:[drop("segment","Loaded voltage drop across selected connection")],
- main_disconnect:[volts("input","Switch input voltage"),volts("output","Switch output voltage"),drop("segment","Loaded drop across closed switch")],
+ battery_connections:[volts("segment","Loaded voltage drop across selected connection")],
+ main_disconnect:[volts("input","Switch input voltage"),volts("output","Switch output voltage"),volts("segment","Loaded drop across closed switch")],
  main_distribution:[volts("input","Protection / feed input voltage"),volts("output","Protection / feed output voltage")],
- grounds:[drop("segment","Loaded voltage drop across selected return path")],
+ grounds:[volts("segment","Loaded voltage drop across selected return path")],
  ignition_feed:[volts("input","Documented input voltage"),volts("output","Documented output voltage")]
  },
  j1939_network:{
@@ -158,7 +157,7 @@ export function electricalMeasurementDirection(workflow,step,choice,evidence){
  return {reason:a.label+" is "+a.relation+" the confirmed entered limit. "+(answer?"The selected observation needs reconciliation.":"Select an observation only after confirming the result."),action:where+" No component defect or completed repair is established by this reading alone."};
 }
 
-export function electricalEvidenceSummary(evidence){
- const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:"Bus resistance",coilResistance:"Isolated coil resistance"};
+export function electricalEvidenceSummary(evidence,workflow,stepId){
+ const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:workflow==="j1939_network"&&stepId==="resistance"?"Bus resistance":workflow==="short_ground"&&stepId==="segment"?"Resistance to documented return":"Resistance",coilResistance:"Isolated coil resistance"};
  return Object.entries(evidence?.values||{}).filter(([k,v])=>Object.hasOwn(labels,k)&&typeof v==="number"&&Number.isFinite(v)).map(([k,v])=>labels[k]+": "+v+" "+(["resistance","coilResistance"].includes(k)?"Ω":"V")).join("; ");
 }

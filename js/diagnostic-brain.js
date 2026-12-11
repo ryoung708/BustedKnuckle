@@ -99,7 +99,7 @@ function recommendationEvidence(record = {}, steps = [], recommendation = {}) {
     const step = steps.find(item => item.id === stepId);
     const measurements = entry?.measurements || {};
     const faultCodes = Array.isArray(entry?.faultCodes) ? entry.faultCodes : [];
-    const actual = [clean(measurements.actual),electricalEvidenceSummary(measurements.electricalEvidence)].filter(Boolean).join("; ");
+    const actual = [clean(measurements.actual),electricalEvidenceSummary(measurements.electricalEvidence,record.workflowId,stepId)].filter(Boolean).join("; ");
     const condition = clean(measurements.condition);
     const testPoints = clean(measurements.testPoints);
     const notes = clean(entry?.notes);
