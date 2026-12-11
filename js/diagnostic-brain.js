@@ -751,6 +751,43 @@ function powertrainRecommendation(record, steps) {
       );
     }
   }
+  // Hard start: route only explicit observations; incomplete or unrepeatable results stay open.
+  if(record.workflowId==="hard_start"){
+    const target=id=>steps.find(x=>x.id==="hard_start_"+id);
+    const route={
+      hard_start_scope:{"normal crank speed; eventually starts":"scan"},
+      hard_start_scan:{"scan complete; relevant faults reviewed and architecture confirmed":"crank"},
+      hard_start_crank:{"start authorization or synchronization delayed / abnormal":"isolate","cranking speed, authorization and synchronization meet criteria":"fuel"},
+      hard_start_fuel:{"low-side supply delayed, low or air / restriction evidence":"isolate","low-side supply meets applicable criteria":"injection"},
+      hard_start_injection:{"injection enable or delivery delayed / abnormal":"isolate","applicable injection prerequisites meet criteria":"other"},
+      hard_start_other:{"applicable test identifies abnormality":"isolate"},
+      hard_start_isolate:{"defect confirmed and corrected":"retest"},
+      hard_start_retest:{"original start conditions reproduced; failed test and start time now meet criteria":"verify","hard start remains or failed test remains":"crank"}
+    };
+    const knownFailures={
+      hard_start_crank:["start authorization or synchronization delayed / abnormal"],
+      hard_start_fuel:["low-side supply delayed, low or air / restriction evidence"],
+      hard_start_injection:["injection enable or delivery delayed / abnormal"],
+      hard_start_other:["applicable test identifies abnormality"]
+    };
+    const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+    const failures=Object.keys(knownFailures).filter(id=>knownFailures[id].includes(lower(entries[id]?.choice)));
+    const correction=entries.hard_start_isolate||{},retest=entries.hard_start_retest||{};
+    const validCorrection=failures.length>0&&lower(correction.choice)==="defect confirmed and corrected"&&Number.isFinite(time(correction))&&failures.some(id=>Number.isFinite(time(entries[id]))&&time(entries[id])<=time(correction))&&time(correction)>=Math.max(...Object.keys(knownFailures).map(id=>time(entries[id])).filter(Number.isFinite));
+    const validRetest=validCorrection&&lower(retest.choice)==="original start conditions reproduced; failed test and start time now meet criteria"&&Number.isFinite(time(retest))&&time(retest)>=time(correction)&&populated(retest.measurements?.actual)&&populated(retest.measurements?.condition);
+    if(step.id==="hard_start_scope"&&choice==="slow crank or no starter engagement"||step.id==="hard_start_crank"&&choice==="cranking speed below applicable criteria")return hold("Cranking speed or starter engagement is abnormal.","Continue in the existing WiringHound Starting System workflow; record cranking speed, loaded supply and return tests. Do not diagnose fuel delivery until cranking is adequate.");
+    if(step.id==="hard_start_scope"&&choice==="normal crank; engine never starts")return hold("This is a crank/no-start rather than a delayed start.","Use the existing DCC Cranks but will not start workflow; preserve the original scan and cranking evidence.");
+    if(step.id==="hard_start_scan"&&choice==="relevant active faults require investigation")return hold("Relevant active faults have not yet been investigated.","Use the attached exact-code paths first; retain this hard-start complaint and return when related findings are reviewed.");
+    if(step.id==="hard_start_isolate"&&choice==="defect confirmed and corrected"&&!validCorrection)return hold("No current abnormal boundary is recorded before the correction.","Record the failed test, confirmed cause and correction before moving to verification.");
+    if(step.id==="hard_start_retest"&&choice==="original start conditions reproduced; failed test and start time now meet criteria"&&!validRetest)return hold("The original hard-start repair and comparable retest evidence are incomplete.","Record the actual repeat reading, original soak/temperature and cranking conditions, start duration and fresh scan before review.");
+    if(step.id==="hard_start_verify"){
+      if(choice==="cause and repair verified"&&validRetest)return {stepId:step.id,state:"review",reason:"Comparable first-start retest and correction recorded.",action:"Review the confirmed cause, repair, before/after readings and any unrelated faults."};
+      return hold("Hard-start verification is incomplete or the cause remains unconfirmed.","Keep the case open; repeat the original cold/hot or parked-start conditions and record comparable evidence.");
+    }
+    const nextId=route[step.id]?.[choice];
+    if(nextId)return go(target(nextId),"Recorded observation supports this focused hard-start test.",target(nextId).instruction);
+    return hold("The hard-start condition or required evidence remains unresolved.","Record the original conditions and obtain the applicable test information; do not advance as though a prerequisite passed.");
+  }
   // Crank/no-start is a staged powertrain path. Failed checks stay focused;
   // optional fuel isolation/retest stages are required only when the low side fails.
   if(record.workflowId==="crank_no_start"){
