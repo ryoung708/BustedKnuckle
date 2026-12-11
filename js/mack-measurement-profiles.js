@@ -256,6 +256,23 @@ export function currentMackIndividualAssessment(evidence,labels=[],units=[]){
  const actual=assessIndividualReading(evidence.values?.[saved.label],saved.unit,saved.lower,saved.upper,evidence.specification,evidence.condition,true);
  return actual&&actual.value===saved.value&&actual.relation===saved.relation?{label:saved.label,...actual}:null;
 }
+// Only exact observations claiming acceptable low-side pressure are gated.
+// A pressure inside one entered limit cannot establish every OEM criterion.
+const lowSidePassChoices=Object.freeze({
+ hard_start_fuel:["low-side supply meets applicable criteria"],
+ fuel:["fuel supply meets specification"],
+ fuel_retest:["fuel supply meets oem specification under cranking conditions"],
+ p016f_low_side:["low-side pressure meets oem specification under the fault conditions"],
+ p016f_low_side_retest:["low-side pressure meets oem specification under the original fault conditions"],
+ functional_fuel_compare:["low-side supply passes but rail pressure or feedback abnormal","mechanical supply pressure normal but indicated value abnormal"],
+ functional_regulator_compare:["low-side supply meets criteria; regulator learning or rail feedback abnormal"]
+});
+export function lowSideMeasurementConflict(vehicle,stepId,choice,measurements={}){
+ if(String(vehicle?.make||"").trim().toLowerCase()!=="mack"||!lowSidePassChoices[stepId]?.includes(String(choice||"").trim().toLowerCase()))return null;
+ const actual=currentMackIndividualAssessment(measurements?.mackTestEvidence,["Actual low-side fuel pressure","Low-side fuel pressure"],["psi","kpa","mpa","bar"]);
+ if(!actual||actual.relation==="within")return null;
+ return "Recorded low-side fuel pressure is "+actual.relation+" the confirmed entered limit. Reconcile the observation or repeat the pressure test at the documented point and original conditions before advancing. This does not identify a failed component.";
+}
 function individualLimitMarkup(labels,existing={}){
  return '<details class="ik-limit-details"><summary>Evaluate a reading against my specification (optional)</summary><label>Reading<select id="ikLimitReading"><option value="">Select reading</option>'+labels.map(l=>'<option value="'+esc(l)+'" '+(existing.label===l?"selected":"")+'>'+esc(l)+'</option>').join("")+'</select></label><label>Unit<select id="ikLimitUnit"><option value="">Select unit</option>'+["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].map(u=>'<option '+(existing.unit===u?"selected":"")+'>'+u+'</option>').join("")+'</select></label><label>Minimum<input id="ikLimitLower" type="number" step="any" value="'+esc(existing.lower??"")+'"></label><label>Maximum<input id="ikLimitUpper" type="number" step="any" value="'+esc(existing.upper??"")+'"></label><label><input type="checkbox" id="ikLimitConfirmed"> Confirm applicable specification, test point and conditions</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Enter explicit units in the reading and record the source above. No built-in limit or automatic test completion.</p></details>';
 }
