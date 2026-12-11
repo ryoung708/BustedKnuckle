@@ -214,6 +214,30 @@ function resistanceAssessment(panel,label){
  const field=[...panel.querySelectorAll("[data-mack-reading]")].find(el=>el.dataset.mackReading===label);
  return assessSolenoidResistance(field?.value,!!panel.querySelector("#ikResistanceConfirmed")?.checked&&!!panel.querySelector("#mackTestCondition")?.value.trim());
 }
+// Only compare explicitly confirmed, current raw evidence with an exact observation.
+// No automatic choice, pass, repair or diagnosis is produced.
+export function guMeasurementConflict(stepId,choice,measurements={}){
+ const e=measurements?.mackTestEvidence;
+ if(!e||typeof e!=="object"||!String(e.condition||"").trim())return null;
+ if(stepId==="functional_oilThermostatHigh_compare"){
+  const label="Isolated solenoid resistance (ohms)",saved=e.resistanceAssessment;
+  if(!saved||!String(e.resistanceReference||"").includes("applicability confirmed by technician"))return null;
+  const actual=assessSolenoidResistance(e.values?.[label],true);
+  if(!actual||saved.value!==actual.value||saved.relation!==actual.relation)return null;
+  if(choice==="Isolated resistance outside confirmed 6.5–11.5 ohm range"&&actual.relation==="within")return "Recorded isolated resistance is within the confirmed reference. Reconcile the observation or repeat the measurement; continue the control-circuit investigation if the result stands.";
+  if(choice==="Isolated resistance within confirmed range"&&actual.relation!=="within")return "Recorded isolated resistance is outside the confirmed reference. Reconcile the observation or repeat the isolated measurement before advancing; this does not prove a short to battery.";
+ }
+ if(stepId==="functional_ahiPurge_compare"){
+  const label="Documented air supply pressure / applicable limit",saved=e.individualAssessment;
+  if(!saved||saved.label!==label||!["psi","kpa","mpa","bar"].includes(saved.unit)||saved.origin!=="technician-entered"||saved.source!==e.specification||saved.condition!==e.condition)return null;
+  const actual=assessIndividualReading(e.values?.[label],saved.unit,saved.lower,saved.upper,e.specification,e.condition,true);
+  if(!actual||saved.value!==actual.value||saved.relation!==actual.relation)return null;
+  // A within result based on only one bound cannot prove pressure meets every criterion.
+  if(choice==="Air supply acceptable but purge response abnormal"&&actual.relation!=="within")return "Recorded air pressure is outside the entered applicable limit. Reconcile the observation and establish the air-supply condition before judging valve response.";
+ }
+ return null;
+}
+
 export function assessIndividualReading(raw,unit,lower,upper,source,condition,confirmed){
  if(!confirmed||!String(source||"").trim()||!String(condition||"").trim()||!["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].includes(unit))return null;
  const match=String(raw??"").trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zA-ZΩ]+)$/);
@@ -243,7 +267,7 @@ export function bindMackMeasurements(root,fault,vehicle,step){
  const resistancePanel=root.querySelector(".ik-mack-readings"),label=resistanceLabel(fault,vehicle,step);
  if(label&&resistancePanel?.querySelector("#ikResistanceConfirmed")){
  const refreshResistance=()=>{const result=resistanceAssessment(resistancePanel,label);resistancePanel.querySelector("#ikResistanceResult").textContent=result?(result.relation==="within"?"Within confirmed reference range. Continue circuit testing.":"Outside confirmed reference range. Repeat measurement before condemning the component."):"Confirm applicability, record test conditions and enter resistance in ohms.";};
- resistancePanel.addEventListener("input",event=>{if(["mackTestCondition","mackTestSpec"].includes(event.target.id))resistancePanel.querySelector("#ikResistanceConfirmed").checked=false;refreshResistance();});resistancePanel.addEventListener("change",refreshResistance);refreshResistance();
+ resistancePanel.addEventListener("input",event=>{if(event.target.id!=="ikResistanceConfirmed"&&(event.target.hasAttribute?.("data-mack-reading")||["mackTestCondition","mackTestSpec"].includes(event.target.id)))resistancePanel.querySelector("#ikResistanceConfirmed").checked=false;refreshResistance();});resistancePanel.addEventListener("change",refreshResistance);refreshResistance();
  }
 
  const config=mackComparisonConfig(fault,vehicle,step),panel=root.querySelector(".ik-mack-readings");
@@ -255,7 +279,7 @@ export function bindMackMeasurements(root,fault,vehicle,step){
   const assessment=readDifferenceLimit(panel,result).assessment;
   panel.querySelector("#mackDiffAssessment").textContent=assessment?(assessment.relation==="above"?"Above":"Within")+" your entered tolerance.":"Enter a matching-unit tolerance, source and test condition; confirm applicability.";
  };
- panel.addEventListener("input",event=>{if(["mackDiffMax","mackDiffUnit","mackDiffSource","mackTestCondition","mackTestSpec"].includes(event.target.id))panel.querySelector("#mackDiffConfirmed").checked=false;refresh();});panel.addEventListener("change",refresh);refresh();
+ panel.addEventListener("input",event=>{if(event.target.hasAttribute?.("data-mack-reading")||["mackDiffMax","mackDiffUnit","mackDiffSource","mackTestCondition","mackTestSpec","mackComparable"].includes(event.target.id))panel.querySelector("#mackDiffConfirmed").checked=false;refresh();});panel.addEventListener("change",refresh);refresh();
 }
 
 export function renderMackMeasurements(fault,vehicle,step,measurements={}){
