@@ -83,7 +83,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
 const fields=(...labels)=>labels;
 const pressure=fields("Actual low-side fuel pressure","Applicable low-side pressure limit");
 const rail=fields("Requested rail pressure","Actual rail pressure");
-const fuelConditions=fields("Engine operating state / test conditions","OEM procedure / specification reference");
+const fuelConditions=fields("Engine operating state / test conditions","OEM procedure / specification reference","Documented low-side test point");
 const supplyContext=fields(...pressure,...fuelConditions);
 const railContext=fields(...pressure,...rail,...fuelConditions);
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
@@ -135,6 +135,9 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(!code&&step?.id==="hard_start_fuel")return fields(...supplyContext,"Time parked / temperature","First crank / subsequent attempt","Time to build supply pressure");
+ if(!code&&["fuel","fuel_retest"].includes(step?.id))return supplyContext;
+ if(!code&&step?.id==="airfuel")return fields(...railContext,"Engine speed / load");
  if(code==="U010087"&&step?.id==="functional_network_distribution_first")return fields("Battery-post voltage (V)","Main incoming fuse-box voltage (V)","Switched output voltage (V)","Documented fuse-box supply terminal");
  if(code==="U010087"&&step?.id==="functional_network_feed_first")return fields("Battery-post voltage (V)","Upstream connection / test point","Voltage before connection (V)","Voltage after connection (V)","Physical defect / location");
  if(code==="U010087"&&step?.id==="functional_network_switch_first")return fields("Switching device / circuit ID","Input voltage (V)","Command / enable state","Return test result","Switched output voltage (V)");
