@@ -108,7 +108,7 @@ const profiles={
  regulator:{functional_regulator_compare:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint),functional_regulator_retest:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint)},
  soot:{functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Regeneration history / inhibit"),functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Regeneration inhibit / monitor status")},
  uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},
- ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:voltage},
+ ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:fields(...voltage,"Loaded positive-side voltage drop (V)","Loaded return-side voltage drop (V)")},
  dpf:{circuit_test:fields("Documented supply voltage (V)","Documented return reading","Signal reading","Applied reference pressure, if specified"),circuit_retest:fields("Original failed check","Repeat measurement")},
  egtCircuit:{circuit_test:fields("EGT sensor 3 temperature","Reference temperature","Authorized isolated resistance or signal reading, if applicable"),circuit_retest:fields("Original failed measurement","Repeat measurement")},
  doser:{circuit_test:fields("Authorized circuit measurement","Actual valve circuit response","Documented circuit test points / applicable limit",...aftertreatmentContext),circuit_retest:fields("Original failed measurement","Repeat measurement",...aftertreatmentContext)},
@@ -223,6 +223,18 @@ function resistanceAssessment(panel,label){
 export function guMeasurementConflict(stepId,choice,measurements={}){
  const e=measurements?.mackTestEvidence;
  if(!e||typeof e!=="object"||!String(e.condition||"").trim())return null;
+ const ecuPassLabels={
+  functional_ecu_battery:{"Battery supply meets applicable criteria":["Battery-post voltage (V)"]},
+  functional_ecu_module:{"Effective ECU voltage low with battery supply acceptable":["Battery-post voltage (V)"],"ECU terminal voltage acceptable but reported voltage implausible":["Effective ECU voltage (V)"]},
+  functional_ecu_supply_drop:{"Positive feed drop acceptable":["Loaded positive-side voltage drop (V)"]},
+  functional_ecu_return_drop:{"Return drop acceptable; module reading remains abnormal":["Loaded return-side voltage drop (V)"]},
+  functional_ecu_retest:{"Original voltage fault corrected; loaded tests pass":[...voltage,"Loaded positive-side voltage drop (V)","Loaded return-side voltage drop (V)"]}
+ };
+ const labels=ecuPassLabels[stepId]?.[choice];
+ if(labels){
+  const actual=currentMackIndividualAssessment(e,labels,["v","mv"]);
+  if(actual&&actual.relation!=="within")return actual.label+" is "+actual.relation+" the confirmed entered limit. Reconcile the observation or repeat the loaded test at the documented points and original conditions before advancing. This does not establish a failed ECU or connection.";
+ }
  if(stepId==="functional_oilThermostatHigh_compare"){
   const label="Isolated solenoid resistance (ohms)",saved=e.resistanceAssessment;
   if(!saved||!String(e.resistanceReference||"").includes("applicability confirmed by technician"))return null;
@@ -255,6 +267,23 @@ export function currentMackIndividualAssessment(evidence,labels=[],units=[]){
  if(!saved||saved.origin!=="technician-entered"||saved.source!==evidence.specification||saved.condition!==evidence.condition||!labels.includes(saved.label)||!units.includes(saved.unit))return null;
  const actual=assessIndividualReading(evidence.values?.[saved.label],saved.unit,saved.lower,saved.upper,evidence.specification,evidence.condition,true);
  return actual&&actual.value===saved.value&&actual.relation===saved.relation?{label:saved.label,...actual}:null;
+}
+// Only exact observations claiming acceptable low-side pressure are gated.
+// A pressure inside one entered limit cannot establish every OEM criterion.
+const lowSidePassChoices=Object.freeze({
+ hard_start_fuel:["low-side supply meets applicable criteria"],
+ fuel:["fuel supply meets specification"],
+ fuel_retest:["fuel supply meets oem specification under cranking conditions"],
+ p016f_low_side:["low-side pressure meets oem specification under the fault conditions"],
+ p016f_low_side_retest:["low-side pressure meets oem specification under the original fault conditions"],
+ functional_fuel_compare:["low-side supply passes but rail pressure or feedback abnormal","mechanical supply pressure normal but indicated value abnormal"],
+ functional_regulator_compare:["low-side supply meets criteria; regulator learning or rail feedback abnormal"]
+});
+export function lowSideMeasurementConflict(vehicle,stepId,choice,measurements={}){
+ if(String(vehicle?.make||"").trim().toLowerCase()!=="mack"||!lowSidePassChoices[stepId]?.includes(String(choice||"").trim().toLowerCase()))return null;
+ const actual=currentMackIndividualAssessment(measurements?.mackTestEvidence,["Actual low-side fuel pressure","Low-side fuel pressure"],["psi","kpa","mpa","bar"]);
+ if(!actual||actual.relation==="within")return null;
+ return "Recorded low-side fuel pressure is "+actual.relation+" the confirmed entered limit. Reconcile the observation or repeat the pressure test at the documented point and original conditions before advancing. This does not identify a failed component.";
 }
 function individualLimitMarkup(labels,existing={}){
  return '<details class="ik-limit-details"><summary>Evaluate a reading against my specification (optional)</summary><label>Reading<select id="ikLimitReading"><option value="">Select reading</option>'+labels.map(l=>'<option value="'+esc(l)+'" '+(existing.label===l?"selected":"")+'>'+esc(l)+'</option>').join("")+'</select></label><label>Unit<select id="ikLimitUnit"><option value="">Select unit</option>'+["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].map(u=>'<option '+(existing.unit===u?"selected":"")+'>'+u+'</option>').join("")+'</select></label><label>Minimum<input id="ikLimitLower" type="number" step="any" value="'+esc(existing.lower??"")+'"></label><label>Maximum<input id="ikLimitUpper" type="number" step="any" value="'+esc(existing.upper??"")+'"></label><label><input type="checkbox" id="ikLimitConfirmed"> Confirm applicable specification, test point and conditions</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Enter explicit units in the reading and record the source above. No built-in limit or automatic test completion.</p></details>';

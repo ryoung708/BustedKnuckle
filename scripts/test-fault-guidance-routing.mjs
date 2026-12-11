@@ -693,3 +693,66 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(correlateFaults([row("U010087",""),row("U010000","ACM")],vehicle)[0].status,"confirm-status");
  assert.equal(correlateFaults([row("U010087","EMS"),row("U010000","ACM")],vehicle)[0].status,"current");
 }
+
+{
+ const {lowSideMeasurementConflict,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack"},label="Actual low-side fuel pressure",condition="Original test condition",specification="Synthetic test limit; not an OEM specification";
+ const readings=(raw,label="Actual low-side fuel pressure")=>({mackTestEvidence:{condition,specification,values:{[label]:raw},individualAssessment:{label,...assessIndividualReading(raw,"psi",10,20,specification,condition,true)}}});
+ const passes={hard_start_fuel:"Low-side supply meets applicable criteria",fuel:"Fuel supply meets specification",fuel_retest:"Fuel supply meets OEM specification under cranking conditions",p016f_low_side:"Low-side pressure meets OEM specification under the fault conditions",p016f_low_side_retest:"Low-side pressure meets OEM specification under the original fault conditions",functional_fuel_compare:"Low-side supply passes but rail pressure or feedback abnormal",functional_regulator_compare:"Low-side supply meets criteria; regulator learning or rail feedback abnormal"};
+ for(const [id,choice] of Object.entries(passes)){
+  for(const raw of ["5 psi","25 psi"])assert.match(lowSideMeasurementConflict(vehicle,id,choice,readings(raw)),/Reconcile the observation/);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,readings("15 psi")),null);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,{}),null);
+  assert.equal(lowSideMeasurementConflict({make:"Volvo"},id,choice,readings("5 psi")),null);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,readings("5 psi","Actual rail pressure")),null);
+  assert.equal(lowSideMeasurementConflict(vehicle,id,"Different observation",readings("5 psi")),null);
+  const stale=readings("5 psi");stale.mackTestEvidence.values[label]="15 psi";
+  assert.equal(lowSideMeasurementConflict(vehicle,id,choice,stale),null);
+ }
+ assert.match(lowSideMeasurementConflict(vehicle,"functional_fuel_compare","Mechanical supply pressure normal but indicated value abnormal",readings("5 psi")),/Reconcile/);
+ assert.match(lowSideMeasurementConflict(vehicle,"functional_regulator_compare",passes.functional_regulator_compare,readings("5 psi","Low-side fuel pressure")),/Reconcile/);
+ const record={...pBase,entries:{p016f_confirm:{choice:"P016F-00 present; K01029637 combination not present; vehicle and current PTT applicability confirmed"},p016f_low_side:{choice:passes.p016f_low_side,measurements:readings("5 psi")}}};
+ const recommendation=analyzeDiagnosticCase(record,p016f.steps).recommendation;
+ assert.equal(recommendation.state,"hold");
+ assert.equal(recommendation.stepId,"p016f_low_side");
+ assert.match(recommendation.action,/original conditions/);
+ record.entries.p016f_low_side.measurements=readings("15 psi");
+ assert.equal(analyzeDiagnosticCase(record,p016f.steps).recommendation.stepId,"p016f_high_side");
+}
+
+{
+ const {guMeasurementConflict,assessIndividualReading,mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const condition="Documented loaded test",specification="Synthetic test limit; not an OEM specification";
+ const measured=(label,raw,min,max)=>({mackTestEvidence:{condition,specification,values:{[label]:raw},individualAssessment:{label,...assessIndividualReading(raw,"v",min,max,specification,condition,true)}}});
+ for(const [id,choice,label,raw,min,max,good] of [
+ ["battery","Battery supply meets applicable criteria","Battery-post voltage (V)","9 V",11,13,"12 V"],
+ ["module","Effective ECU voltage low with battery supply acceptable","Battery-post voltage (V)","9 V",11,13,"12 V"],
+ ["module","ECU terminal voltage acceptable but reported voltage implausible","Effective ECU voltage (V)","9 V",11,13,"12 V"],
+ ["supply_drop","Positive feed drop acceptable","Loaded positive-side voltage drop (V)","0.8 V","",0.2,"0.1 V"],
+ ["return_drop","Return drop acceptable; module reading remains abnormal","Loaded return-side voltage drop (V)","0.8 V","",0.2,"0.1 V"],
+ ["retest","Original voltage fault corrected; loaded tests pass","Effective ECU voltage (V)","9 V",11,13,"12 V"],
+ ["retest","Original voltage fault corrected; loaded tests pass","Loaded return-side voltage drop (V)","0.8 V","",0.2,"0.1 V"]]){
+  const stepId="functional_ecu_"+id;
+  assert.match(guMeasurementConflict(stepId,choice,measured(label,raw,min,max)),/Reconcile the observation/);
+  assert.equal(guMeasurementConflict(stepId,choice,measured(label,good,min,max)),null);
+  assert.equal(guMeasurementConflict(stepId,choice,{}),null);
+  assert.equal(guMeasurementConflict(stepId,choice,measured("Unrelated reading",raw,min,max)),null);
+  const stale=measured(label,raw,min,max);stale.mackTestEvidence.condition="Different condition";
+  assert.equal(guMeasurementConflict(stepId,choice,stale),null);
+ }
+ const plan=getMackFunctionalFaultGuidance({code:"P056200"},"Mack");
+ const vehicle={make:"Mack"};
+ assert.ok(mackMeasurementFields({code:"P056200"},vehicle,{id:"functional_ecu_retest"}).includes("Loaded return-side voltage drop (V)"));
+ const entries={
+  functional_ecu_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},
+  functional_ecu_retest:{choice:"Original voltage fault corrected; loaded tests pass",recordedAt:"2026-01-01T00:02:00Z",measurements:measured("Loaded return-side voltage drop (V)","0.8 V","",0.2)}
+ };
+ const record={vehicle,workflowId:"fault_guidance_ecu",entries};
+ let rec=analyzeDiagnosticCase(record,plan.steps).recommendation;
+ assert.equal(rec.state,"hold");assert.equal(rec.stepId,"functional_ecu_retest");
+ entries.functional_ecu_verify={choice:"Repair and original test verified",recordedAt:"2026-01-01T00:03:00Z"};
+ rec=analyzeDiagnosticCase(record,plan.steps).recommendation;
+ assert.equal(rec.state,"hold");assert.equal(rec.stepId,"functional_ecu_retest");
+ entries.functional_ecu_retest.measurements=measured("Loaded return-side voltage drop (V)","0.1 V","",0.2);
+ assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.state,"review");
+}

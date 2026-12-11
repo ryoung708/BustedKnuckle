@@ -1,3 +1,4 @@
+import {lowSideMeasurementConflict} from "./mack-measurement-profiles.js";
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
@@ -360,6 +361,8 @@ function powertrainRecommendation(record, steps) {
   const hold=(reason,action)=>({stepId:step.id,reason,action,state:"hold"});
   const next=steps[index+1];
   const go=(target,reason,action)=>({stepId:target.id,reason,action,state:"next"});
+  const fuelConflict=lowSideMeasurementConflict(record.vehicle,step.id,choice,entry.measurements);
+  if(fuelConflict)return hold("Recorded pressure conflicts with the selected observation.",fuelConflict);
   const fuelDirection=fuelIsolationRecommendation(record,step,choice);
   if(fuelDirection)return fuelDirection;
   if(step.id.startsWith("functional_"))return functionalFaultRecommendation(record,steps,step,choice);
