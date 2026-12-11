@@ -243,7 +243,7 @@ const newGroups=[
 ];
 for(const [prefix,codes] of newGroups)for(const code of codes){
  const plan=getMackFunctionalFaultGuidance({code},"Mack");
- assert.ok(plan,code);assert.equal(plan.routingVersion,7);
+ assert.ok(plan,code);assert.equal(plan.routingVersion,code==="P114000"?8:7);
  assert.equal(getMackFunctionalFaultGuidance({code},"Other"),null);
  assert.equal(plan.steps[0].id,"functional_"+prefix+"_confirm");
  for(const step of plan.steps){
