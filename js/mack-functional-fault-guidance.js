@@ -1,3 +1,4 @@
+import {recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {classifyFaultGuidanceSystem} from "./fault-guidance-routing.js";
 import {guMeasurementConflict} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
@@ -518,7 +519,7 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  let retest=step.id.includes("level_")?picked("level_retest","Level agrees and original warning condition resolved"):step.id.includes("ecu_")?picked("ecu_retest","Original voltage fault corrected; loaded tests pass"):step.id.includes("pto_")?picked("pto_retest","PTO status correct and normal start restored"):steps.some(s=>s.id.endsWith("_retest")&&picked(s.id.replace(/^functional_/,""),"Original condition meets applicable criteria"));
  // New focused plans must use results from the current diagnostic attempt.
  if(steps.some(s=>s.choices.includes("Original condition meets applicable criteria"))){
-  const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+  const time=recordedEvidenceTime;
   const newest=list=>Math.max(-Infinity,...list.map(s=>time(entries[s.id])).filter(Number.isFinite));
   const lastInvestigation=newest(steps.filter(s=>/_(confirm|compare|first|second)$/.test(s.id)));
   const lastRepair=newest(steps.filter(s=>correctionIDs.includes(s.id.replace(/^functional_/,""))&&picked(s.id.replace(/^functional_/,""),"Defect confirmed and corrected")));

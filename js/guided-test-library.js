@@ -1,5 +1,5 @@
 import {escapeHtml as esc} from "./html-escape.js";
-import {assessIndividualReading,mackMeasurementFields} from "./mack-measurement-profiles.js";
+import {currentMackIndividualAssessment,mackMeasurementFields} from "./mack-measurement-profiles.js";
 // Shared, evidence-first test instructions for the DCC and WiringHound.
 // Platform-specific pins, ports, topology and limits are deliberately not guessed.
 const G={
@@ -61,17 +61,14 @@ export function fuelVisualFocus(step,wf="",context={}){
   else focus="overview";
  }
  if(!focus)return null;
- const evidence=context.measurements?.mackTestEvidence,stored=evidence?.individualAssessment;
  const labels=mackMeasurementFields(context.fault,context.vehicle,step);
  const lowLabels=["Actual low-side fuel pressure","Low-side fuel pressure"],highLabels=["Actual rail pressure"];
+ const actual=currentMackIndividualAssessment(context.measurements?.mackTestEvidence,labels.filter(label=>[...lowLabels,...highLabels].includes(label)),["psi","kpa","mpa","bar"]);
  let assessment=null;
- if(stored&&stored.origin==="technician-entered"&&stored.source===evidence.specification&&stored.condition===evidence.condition&&labels.includes(stored.label)&&["psi","kpa","mpa","bar"].includes(stored.unit)&&(lowLabels.includes(stored.label)||highLabels.includes(stored.label))){
-  const actual=assessIndividualReading(evidence.values?.[stored.label],stored.unit,stored.lower,stored.upper,evidence.specification,evidence.condition,true);
-  if(actual&&actual.value===stored.value&&actual.relation===stored.relation&&actual.relation!=="within"){
-   const boundary=lowLabels.includes(stored.label)?"low":"injection";
-   // Do not let a reading move an inspection or unrelated test to a different stage.
-   if(focus===boundary||focus==="overview")assessment={boundary,label:stored.label,value:actual.value,unit:actual.unit,relation:actual.relation};
-  }
+ if(actual&&actual.relation!=="within"){
+  const boundary=lowLabels.includes(actual.label)?"low":"injection";
+  // Do not let a reading move an inspection or unrelated test to a different stage.
+  if(focus===boundary||focus==="overview")assessment={boundary,label:actual.label,value:actual.value,unit:actual.unit,relation:actual.relation};
  }
  return {focus:assessment?.boundary||focus,assessment};
 }

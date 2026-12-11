@@ -14,6 +14,17 @@ export function faultOutcome(record){
 export function isArchivedFaultEntry(key){
  return String(key).replace(/^(?:scan_reference::)+/,"").startsWith("superseded::");
 }
+// Direct evidence is the only source of editable fault identity and measurements.
+// Scan-only references remain available to currentScanFaults for reasoning.
+export function isDirectFaultEntry(key){
+ return !isArchivedFaultEntry(key)&&!String(key).startsWith("scan_reference::");
+}
+export function faultFlowKey(fault){
+ return "fault_guidance_"+String(fault?.id||"").replace(/[^a-z0-9]+/gi,"_");
+}
+export function recordedEvidenceTime(entry){
+ return Date.parse(entry?.updatedAt||entry?.recordedAt||"");
+}
 export function scopeFaultEvidence(record,steps){
  const original=record?.entries||{};
  const entries=Object.fromEntries(Object.entries(original).filter(([key])=>!isArchivedFaultEntry(key)));

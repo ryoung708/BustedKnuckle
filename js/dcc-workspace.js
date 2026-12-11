@@ -10,7 +10,7 @@ import {analyzeDiagnosticCase} from "./diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./fault-interpreter.js";
 import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,fuelSupplyReferences,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
 import {renderStepBulletins} from "./dcc-step-bulletins.js";
-import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries} from "./fault-evidence-scope.js";
+import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {getMackFunctionalFaultGuidance} from "./mack-functional-fault-guidance.js";
 import {classifyFaultGuidanceSystem,getP016F00Guidance,getDefPressureGuidance,getCircuitFaultGuidance} from "./fault-guidance-routing.js";
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates,parseReportRowEvidence} from "./fault-report-importer.js";
@@ -190,7 +190,7 @@ function currentGuidedFault(){
  const id=active?.activeFaultId;
  if(!id)return null;
  for(const [stepId,record] of Object.entries(active.entries||{})){
-  if(stepId.startsWith("superseded::")||stepId.startsWith("scan_reference::"))continue;
+  if(!isDirectFaultEntry(stepId))continue;
   const index=(record?.faultCodes||[]).findIndex(item=>item.id===id);
   if(index>=0)return {fault:record.faultCodes[index],stepId,index};
  }
@@ -204,7 +204,7 @@ function faultResearchMarkup(){
  const isMackP016F=normalizeFaultCode(fault.code)==="P016F00"&&String(active?.vehicle?.make||"").toLowerCase().includes("mack");
  const isMackUqls=Object.hasOwn(MACK_UQLS_YELLOW_CODES,normalizeFaultCode(fault.code))&&String(active?.vehicle?.make||"").toLowerCase().includes("mack");
  const relatedStatusCodes=isMackUqls?Object.keys(MACK_UQLS_YELLOW_CODES):["P016F00","P008700","P228F00","P009B13"];
- const primaryP016f=Object.values(active.entries||{}).flatMap(record=>Array.isArray(record?.faultCodes)?record.faultCodes:[]).filter(item=>relatedStatusCodes.includes(normalizeFaultCode(item.code)));
+ const primaryP016f=collectCaseFaults(active).map(row=>row.fault).filter(item=>relatedStatusCodes.includes(normalizeFaultCode(item.code)));
  const statusEditor=(isMackP016F||isMackUqls)?'<article class="case-card"><b>Confirm related fault status from the current scan</b>'+primaryP016f.map(item=>'<div class="field"><label>'+safe(item.code)+' · '+safe(item.controller||"Controller not specified")+'</label><select data-guided-fault-status="'+safe(item.id||"")+'"><option value="unknown" '+((item.status||"unknown")==="unknown"?"selected":"")+'>Unknown</option><option value="active" '+(item.status==="active"?"selected":"")+'>Active</option>'+(isMackUqls?'<option value="confirmed" '+(item.status==="confirmed"?"selected":"")+'>Confirmed (OEM status)</option>':"")+'<option value="intermittent" '+(item.status==="intermittent"?"selected":"")+'>Intermittent</option><option value="inactive" '+(item.status==="inactive"?"selected":"")+'>Inactive / historic</option></select></div>').join("")+'<p class="small">'+(isMackUqls?"Confirm the original scan status of the listed UQLS faults here. Preserve the separate repeat-test and post-repair scans in their test stages.":"Related fault statuses do not need to be marked active to continue. Confirm them only when choosing a related-code branch.")+'</p></article>':"";
  const relatedLinks=Array.isArray(flow.relatedSources)?flow.relatedSources.map(source=>'<li><a href="'+safe(source.url)+'" target="_blank" rel="noopener noreferrer">'+safe(source.title||"Open related OEM reference")+' ↗</a></li>').join(""):"";
  const sourceLinks=relatedLinks?'<ul>'+relatedLinks+'</ul>':(flow.sourceUrl?'<p><a class="btn" href="'+safe(flow.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Open original bulletin ↗</a></p>':"");
@@ -259,7 +259,7 @@ function launchFaultGuidanceFor(stepId,faultIndex){
   fault.source=catalogDefinition.source||"";
   fault.sourceUrl=catalogDefinition.sourceUrl||"";
  }
- const flowId="fault_guidance_"+String(fault.id).replace(/[^a-z0-9]+/gi,"_");
+ const flowId=faultFlowKey(fault);
  prepareFaultEvidence(active);
  const plan=getMackP205B64Guidance(fault,active?.vehicle)||faultGuidancePlan(fault);
  active.guidedFaultFlows=active.guidedFaultFlows||{};
@@ -279,7 +279,7 @@ $("work").addEventListener("change",event=>{
  const statusSelect=event.target.closest("[data-guided-fault-status]");
  if(!statusSelect)return;
  const id=statusSelect.dataset.guidedFaultStatus;
- const fault=Object.values(active?.entries||{}).flatMap(record=>Array.isArray(record?.faultCodes)?record.faultCodes:[]).find(item=>item.id===id);
+ const fault=collectCaseFaults(active).map(row=>row.fault).find(item=>item.id===id);
  if(!fault)return;
  fault.status=statusSelect.value;fault.statusObservedAt=new Date().toISOString();
  saveCurrent();
@@ -440,7 +440,7 @@ function resumeSavedDcc(session){
 function restoreFaultGuidanceFlows(session){
  for(const entry of Object.values(session?.entries||{}))for(const fault of entry?.faultCodes||[])correctLegacyEgrDefinition(fault,session.vehicle);
  if(prepareFaultEvidence(session)&&session===active&&isFaultInvestigation(session))stepIndex=0;
- Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=Object.values(session.entries||{}).flatMap(e=>e.faultCodes||[]).find(f=>"fault_guidance_"+String(f.id).replace(/[^a-z0-9]+/gi,"_")===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const specialized=fault&&(getMackP205B64Guidance(fault,session.vehicle)||getP016F00Guidance(fault,session));const corrected=specialized?.routingVersion?specialized:fault&&!specialized&&(getMackFunctionalFaultGuidance(fault,session.vehicle?.make)||getCircuitFaultGuidance(fault,session.vehicle?.make)||getDefPressureGuidance(fault,session.vehicle?.make));if(corrected&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
+ Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=collectCaseFaults(session).map(row=>row.fault).find(f=>faultFlowKey(f)===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const specialized=fault&&(getMackP205B64Guidance(fault,session.vehicle)||getP016F00Guidance(fault,session));const corrected=specialized?.routingVersion?specialized:fault&&!specialized&&(getMackFunctionalFaultGuidance(fault,session.vehicle?.make)||getCircuitFaultGuidance(fault,session.vehicle?.make)||getDefPressureGuidance(fault,session.vehicle?.make));if(corrected&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
 }
 function faultQueueShortcut(){
  const ranked=rankFaults(collectCaseFaults(active),active.vehicle);
@@ -615,7 +615,7 @@ const faultPreview=()=>{const manufacturer=$("make")?.value||"";const result=int
    importStatus.textContent="Reading "+file.name+"…";
    const extracted=await extractFaultReport(file,{onProgress:message=>{importStatus.textContent=message;}});
    importedFaultRows=parseFaultReportText(extracted.text).map(row=>({...row,controller:"",status:"unknown"}));
-   const existing=Object.values(active.entries||{}).flatMap(value=>Array.isArray(value?.faultCodes)?value.faultCodes:[]);
+   const existing=collectCaseFaults(active).map(row=>row.fault);
    const duplicateIndexes=findFaultDuplicates(importedFaultRows,existing);
    importedFaultRows=importedFaultRows.map((row,index)=>({...row,duplicate:duplicateIndexes.has(index)}));
    if(!importedFaultRows.length)importStatus.textContent="No recognizable P-codes, SPNs or SPN/FMI entries found. Try a clearer image or a PDF with selectable text.";

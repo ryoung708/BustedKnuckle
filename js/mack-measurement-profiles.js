@@ -232,10 +232,9 @@ export function guMeasurementConflict(stepId,choice,measurements={}){
   if(choice==="Isolated resistance within confirmed range"&&actual.relation!=="within")return "Recorded isolated resistance is outside the confirmed reference. Reconcile the observation or repeat the isolated measurement before advancing; this does not prove a short to battery.";
  }
  if(stepId==="functional_ahiPurge_compare"){
-  const label="Documented air supply pressure / applicable limit",saved=e.individualAssessment;
-  if(!saved||saved.label!==label||!["psi","kpa","mpa","bar"].includes(saved.unit)||saved.origin!=="technician-entered"||saved.source!==e.specification||saved.condition!==e.condition)return null;
-  const actual=assessIndividualReading(e.values?.[label],saved.unit,saved.lower,saved.upper,e.specification,e.condition,true);
-  if(!actual||saved.value!==actual.value||saved.relation!==actual.relation)return null;
+  const label="Documented air supply pressure / applicable limit";
+  const actual=currentMackIndividualAssessment(e,[label],["psi","kpa","mpa","bar"]);
+  if(!actual)return null;
   // A within result based on only one bound cannot prove pressure meets every criterion.
   if(choice==="Air supply acceptable but purge response abnormal"&&actual.relation!=="within")return "Recorded air pressure is outside the entered applicable limit. Reconcile the observation and establish the air-supply condition before judging valve response.";
  }
@@ -243,14 +242,19 @@ export function guMeasurementConflict(stepId,choice,measurements={}){
 }
 
 export function assessIndividualReading(raw,unit,lower,upper,source,condition,confirmed){
- if(!confirmed||!String(source||"").trim()||!String(condition||"").trim()||!["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].includes(unit))return null;
+ if(!["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].includes(unit))return null;
  const match=String(raw??"").trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zA-ZΩ]+)$/);
  if(!match||match[2].toLowerCase().replace(/^ω$/,"ohm").replace(/^ohms$/,"ohm")!==unit)return null;
- const lo=String(lower??"").trim(),hi=String(upper??"").trim();
- if(!lo&&!hi)return null;
- const value=Number(match[1]),min=lo?Number(lo):null,max=hi?Number(hi):null;
- if(!Number.isFinite(value)||(min!==null&&!Number.isFinite(min))||(max!==null&&!Number.isFinite(max))||(min!==null&&max!==null&&min>max))return null;
- return {value,unit,lower:min,upper:max,relation:min!==null&&value<min?"below":max!==null&&value>max?"above":"within",source,condition,origin:"technician-entered"};
+ const result=evaluateRecordedLimit({reading:match[1],lower,upper,source,condition,confirmed});
+ return result?{value:result.reading,unit,lower:result.lower,upper:result.upper,relation:result.relation,source,condition,origin:"technician-entered"}:null;
+}
+// Revalidate saved assessments once, using their original scoped raw reading,
+// supported label/unit, source and condition. Never promote cached results.
+export function currentMackIndividualAssessment(evidence,labels=[],units=[]){
+ const saved=evidence?.individualAssessment;
+ if(!saved||saved.origin!=="technician-entered"||saved.source!==evidence.specification||saved.condition!==evidence.condition||!labels.includes(saved.label)||!units.includes(saved.unit))return null;
+ const actual=assessIndividualReading(evidence.values?.[saved.label],saved.unit,saved.lower,saved.upper,evidence.specification,evidence.condition,true);
+ return actual&&actual.value===saved.value&&actual.relation===saved.relation?{label:saved.label,...actual}:null;
 }
 function individualLimitMarkup(labels,existing={}){
  return '<details class="ik-limit-details"><summary>Evaluate a reading against my specification (optional)</summary><label>Reading<select id="ikLimitReading"><option value="">Select reading</option>'+labels.map(l=>'<option value="'+esc(l)+'" '+(existing.label===l?"selected":"")+'>'+esc(l)+'</option>').join("")+'</select></label><label>Unit<select id="ikLimitUnit"><option value="">Select unit</option>'+["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].map(u=>'<option '+(existing.unit===u?"selected":"")+'>'+u+'</option>').join("")+'</select></label><label>Minimum<input id="ikLimitLower" type="number" step="any" value="'+esc(existing.lower??"")+'"></label><label>Maximum<input id="ikLimitUpper" type="number" step="any" value="'+esc(existing.upper??"")+'"></label><label><input type="checkbox" id="ikLimitConfirmed"> Confirm applicable specification, test point and conditions</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Enter explicit units in the reading and record the source above. No built-in limit or automatic test completion.</p></details>';

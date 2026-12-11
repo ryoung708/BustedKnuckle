@@ -2,7 +2,7 @@ import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {fuelIsolationRecommendation} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
-import {scopeFaultEvidence,currentScanFaults} from "./fault-evidence-scope.js";
+import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation} from "./wiringhound-complaint-engine.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
@@ -107,7 +107,7 @@ function recommendationEvidence(record = {}, steps = [], recommendation = {}) {
     const hasDetails = [choice, actual, condition, testPoints, notes].some(Boolean) || faultCodes.length > 0;
     return {
       stepId, stepTitle:step?.title || stepId, index,
-      timestamp:Date.parse(entry?.updatedAt || entry?.recordedAt || "") || 0,
+      timestamp:recordedEvidenceTime(entry) || 0,
       choice, condition, testPoints, actual, notes,
       faultCodes:faultCodes.map(item => clean(item.code)).filter(Boolean),
       hasDetails
@@ -344,8 +344,8 @@ function powertrainRecommendation(record, steps) {
   const recorded = steps.map((step,index)=>({step,index,entry:entries[step.id]||{}}))
     .filter(item=>populated(item.entry.choice) || Object.values(item.entry.measurements||{}).some(populated) || populated(item.entry.notes))
     .sort((a,b)=>{
-      const ta=Date.parse(a.entry.updatedAt||a.entry.recordedAt||"");
-      const tb=Date.parse(b.entry.updatedAt||b.entry.recordedAt||"");
+      const ta=recordedEvidenceTime(a.entry);
+      const tb=recordedEvidenceTime(b.entry);
       return Number.isFinite(ta)&&Number.isFinite(tb)&&ta!==tb ? ta-tb : a.index-b.index;
     });
   const latest = recorded.at(-1);
@@ -773,7 +773,7 @@ function powertrainRecommendation(record, steps) {
       hard_start_injection:["injection enable or delivery delayed / abnormal"],
       hard_start_other:["applicable test identifies abnormality"]
     };
-    const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+    const time=recordedEvidenceTime;
     const failures=Object.keys(knownFailures).filter(id=>knownFailures[id].includes(lower(entries[id]?.choice)));
     const correction=entries.hard_start_isolate||{},retest=entries.hard_start_retest||{};
     const validCorrection=failures.length>0&&lower(correction.choice)==="defect confirmed and corrected"&&Number.isFinite(time(correction))&&failures.some(id=>Number.isFinite(time(entries[id]))&&time(entries[id])<=time(correction))&&time(correction)>=Math.max(...Object.keys(knownFailures).map(id=>time(entries[id])).filter(Number.isFinite));
