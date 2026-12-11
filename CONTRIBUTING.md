@@ -10,8 +10,18 @@ IronKnuckle is a diagnostic and training product. A visual improvement is not co
 4. Add or update a regression test for every bug fixed and every important behavior introduced.
 5. Run `npm test` before opening a pull request.
 6. Open a pull request with the affected flows and test results described.
-7. The **IronKnuckle Regression Gate** runs on every pull request. Fix failures before merging.
+7. The **IronKnuckle CI / Quality Gate** and **Diagnostic browser acceptance** checks must pass on the latest PR head. Fix failures before merging.
 8. After merge, smoke-test the live site on desktop and mobile for the changed workflow.
+
+## Complexity control (applies to every development batch)
+
+- Stabilize and merge the current focused batch before starting another feature; normally only one active development PR. Combine closely related fixes rather than opening competing branches. Never bypass the quality or browser gate.
+- Before adding a capability, identify its existing owner (workflow, shared diagnostic engine, measurement/evidence helper or renderer). Extend that owner first; justify a new module or a new workflow explicitly. One authoritative implementation per behavior, with explicit OEM/architecture exceptions.
+- Prefer replacement/consolidation to parallel implementations. Remove superseded runtime code only after checking references, saved-case compatibility, and neighboring workflows. Preserve fault identity, source provenance, safety holds, and actual verification requirements.
+- Every PR records what it reuses, what it removes or replaces, why new code is necessary, tests run, and limitations. For refactors, preserve workflow/step IDs and evidence schemas unless a reviewed migration is required.
+- After merge, retire the PR's source branch once merged status and absence of unique work are verified. Never bulk-delete unreviewed, open, protected, release, or recovery branches. Squash-merged branch heads are not necessarily ancestors of main; verify PR provenance rather than relying on ancestry alone.
+- Regularly review the diagnostic brain, functional guidance, workspace controllers, measurement capture, shared visuals, and catalog ownership for repeated rules and unnecessary dependencies. File size is a review signal, not an arbitrary splitting target.
+- The controlled preview manifest is the sole deployment allowlist. The existing page-integrity test parses reachable static local module imports against it before the browser suite; no new parallel dependency manifest. Dynamic imports, assets, external services and real browser behavior still require the appropriate checks.
 
 ## What the automated gate protects
 
@@ -45,4 +55,4 @@ IronKnuckle is a diagnostic and training product. A visual improvement is not co
 
 ## Important limitation
 
-Automated checks catch many regressions, not every visual, browser, or real-world diagnostic error. Human technician review and live smoke testing remain required for safety- and accuracy-critical changes. The repository's CI workflow runs the checks on every pull request; repository branch protection should require the regression status check before allowing merges.
+Automated checks catch many regressions, not every visual, browser, or real-world diagnostic error. Human technician review and live smoke testing remain required for safety- and accuracy-critical changes. The repository's CI workflow runs the checks on every pull request; repository branch protection should require both the quality and browser acceptance checks before allowing merges.
