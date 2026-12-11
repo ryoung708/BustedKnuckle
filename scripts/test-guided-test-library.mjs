@@ -250,3 +250,18 @@ for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_syst
  const zero=fuelVisualFocus(step,"fault_guidance_rail",{...context,measurements:measured("0 psi")});
  assert.equal(zero.assessment.value,0);
 }
+
+{
+ const {renderRecommendationEvidence}=await import("../js/diagnostic-presentation.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const recommendation={evidenceTrail:[{stepTitle:"Supply <unsafe>",observation:"Measured & recorded",condition:"Key on",testPoints:"Connector A",actual:"0 V",faultCodes:["P056200"],notes:"<script>fixture</script>"},{stepTitle:"Incomplete reading",actual:"12 V"}]};
+ for(const workspace of ["dcc","wiringhound"]){
+  const markup=renderRecommendationEvidence(recommendation,workspace);
+  for(const label of ["FINDINGS USED IN THIS DECISION","Condition: Key on","Test points: Connector A","Measured: 0 V","Fault codes: P056200","Details recorded; no selected observation","not independently validated measurements","Supply &lt;unsafe&gt;","Measured &amp; recorded"])assert.ok(markup.includes(label),workspace+" missing "+label);
+  assert.ok(!markup.includes("<script>"));
+  assert.equal(renderRecommendationEvidence({},workspace),"");
+ }
+ assert.match(renderTestVisual({id:"p016f_eprv_retest"}),/EPRV configuration/);
+ assert.match(renderTestVisual({id:"p016f_low_side"}),/data-fuel-focus="low"/);
+ assert.match(renderTestVisual({id:"p016f_high_side"}),/data-fuel-focus="injection"/);
+}
