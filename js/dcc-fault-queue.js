@@ -48,6 +48,7 @@ const correlationRules=[
  {codes:["U012900","U024387"],kind:"network-review",title:"Possible brake controller communication loss",reason:"Check ABS controller availability independently. A separate brake-network fault may remain after engine communication is restored."},
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
+ {codes:["P008A00","P228F00"],kind:"prerequisite",title:"Fuel supply before regulator learning assessment",reason:"Check applicable low-side delivery and documented operating conditions before interpreting regulator learning or rail feedback. Confirm installed injection architecture; a learning-limit code alone does not identify a failed regulator."},
  {codes:["U114600","U010000"],kind:"network-review",title:"Engine controller availability review",reason:"Compare reporting controllers and event conditions. Check documented engine controller supply and return, then applicable network availability. Do not assume both codes use the same physical bus."},
  {codes:["SPN639FMI2","U000188"],kind:"network-review",title:"Review network disturbances",reason:"Identify each actual network and reporting controller before testing. Compare event conditions; backbone and brake data link may be independent."},
  {codes:["SPN791FMI9","SPN792FMI9"],kind:"network-review",title:"Compare axle wheel-speed data availability",reason:"Compare left and right wheel-speed data and reporting controller status. Verify actual sensor and controller architecture before checking shared supply or wiring."},
@@ -70,7 +71,16 @@ export function correlateFaults(items,vehicle={}){
   const a=first[0].fault,b=second[0].fault;
   if(rule.kind==="shared-inspection"&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
   if(rule.kind==="inducement-review"&&(controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
-  const identityConfirmed=rule.kind!=="shared-inspection"||Boolean(controllerKey(a)&&controllerKey(a)===controllerKey(b));
+  // A current pair is an investigation-order hypothesis, not proof of a common cause.
+  // Fuel prerequisites are scoped to the reporting EMS. SCR prerequisites
+  // require matching known controller identities; cross-controller cases
+  // remain advisory until applicability is established.
+  const ca=controllerKey(a),cb=controllerKey(b);
+  const identityConfirmed=rule.kind==="prerequisite"&&rule.codes[0]==="P008A00"
+    ?ca==="EMS"&&cb==="EMS"
+    :rule.kind==="prerequisite"||rule.kind==="shared-inspection"
+      ?Boolean(ca&&ca===cb)
+      :Boolean(ca&&cb);
   return [{...rule,faults:[a,b],status:identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
 }
