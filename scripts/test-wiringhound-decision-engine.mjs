@@ -187,3 +187,20 @@ for(const workflowId of ["general_electrical","light_inop"]){
  assert.equal(measured("short_ground",shortGround,"powerdown","Voltage remains / isolation incomplete",evidence("resistance",0)).state,"hold");
  for(const [workflow,id,metric] of [["voltage_drop","positive","positive"],["voltage_drop","ground","negative"],["open_circuit","supply","supply"],["short_power","branches","signal"],["short_ground","segment","resistance"],["intermittent","manipulate","input"]])assert.ok(electricalReadingFields(workflow,{id}).some(x=>x.id===metric),workflow);
 }
+
+// Conceptual localization is driven by a valid current assessment, not a guessed part.
+{
+ const {electricalLocalization,renderElectricalLocalization}=await import("../js/electrical-measurement-evidence.js");
+ const evidence=(metric,reading,confirmed=true)=>({values:{[metric]:reading},limit:{metric,unit:"V",upper:0.2,lower:"",source:"Synthetic fixture",condition:"Loaded fixture",confirmed,origin:"technician-entered"}});
+ const positive={id:"positive"},ground={id:"ground"};
+ assert.equal(electricalLocalization("voltage_drop",positive,evidence("positive",0.8)).focus,"feed");
+ assert.equal(electricalLocalization("voltage_drop",ground,evidence("negative",0.8)).focus,"return");
+ assert.equal(electricalLocalization("voltage_drop",positive,evidence("positive",0)),null);
+ assert.equal(electricalLocalization("voltage_drop",positive,evidence("positive",0.8,false)),null);
+ assert.equal(electricalLocalization("voltage_drop",positive,evidence("negative",0.8)),null);
+ assert.equal(electricalLocalization("general_electrical",{id:"drop"},evidence("segment",0.8)),null);
+ assert.match(renderElectricalLocalization("voltage_drop",ground,evidence("negative",0.8)),/data-measured-boundary="return"/);
+ assert.match(renderElectricalLocalization("voltage_drop",ground,evidence("negative",0.8,false)),/data-measured-boundary="none"/);
+ assert.match(renderElectricalLocalization("voltage_drop",ground,evidence("negative",0.8)),/not a proven failed part/);
+ assert.equal(renderElectricalLocalization("short_power",{id:"branches"},evidence("signal",12)),"");
+}
