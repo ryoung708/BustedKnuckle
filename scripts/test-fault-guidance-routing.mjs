@@ -639,3 +639,17 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.ok(Number.isNaN(recordedEvidenceTime({updatedAt:"invalid",recordedAt:"2026-12-10T12:00:00Z"})));
  assert.ok(Number.isNaN(recordedEvidenceTime(null)));
 }
+
+{
+ const {hardStartFailures,recordedHardStartFailures}=await import("../js/fuel-isolation-guidance.js");
+ const {workflows}=await import("../js/diagnostic-engine.js");
+ assert.equal(Object.keys(hardStartFailures).length,4);
+ for(const [id,definition] of Object.entries(hardStartFailures)){
+  const step=workflows.hard_start.steps.find(item=>item.id===id);
+  assert.ok(step.choices.some(choice=>choice.toLowerCase()===definition.choice),id+" must match the real workflow observation");
+  assert.deepEqual(recordedHardStartFailures({[id]:{choice:" "+definition.choice.toUpperCase()+" "}}),[id]);
+  assert.deepEqual(recordedHardStartFailures({[id]:{choice:definition.choice+" (unconfirmed)"}}),[]);
+ }
+ assert.deepEqual(recordedHardStartFailures(),[]);
+ assert.deepEqual(recordedHardStartFailures({hard_start_fuel:{choice:hardStartFailures.hard_start_fuel.choice},hard_start_injection:{choice:hardStartFailures.hard_start_injection.choice}}),["hard_start_fuel","hard_start_injection"]);
+}
