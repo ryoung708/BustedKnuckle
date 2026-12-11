@@ -1,8 +1,9 @@
 // Controlled development preview only, NOT a protected commercial release.
 // Only intentionally reviewed browser files may leave the repository.
 import assert from "node:assert/strict";
-import {copyFile, lstat, mkdir, realpath, readFile} from "node:fs/promises";
+import {copyFile, lstat, mkdir, realpath, readFile, readdir} from "node:fs/promises";
 import {constants} from "node:fs";
+import {createHash} from "node:crypto";
 import {dirname, isAbsolute, relative, resolve, sep} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import * as vm from "node:vm";
@@ -148,23 +149,88 @@ async function verifyPreviewModules(){
   console.log("Preview static module dependency check passed ("+visited.size+" reachable modules).");
 }
 
+// Review the explicit manifest itself in both check and build mode.
+async function verifyManifest(){
+  assert.equal(new Set(files).size,files.length,"Duplicate preview files");
+  for (const file of files) {
+    assert.match(file,/^(?:[a-z0-9._-]+\/)*[a-z0-9._-]+$/i,"Unsafe preview path");
+    const source=resolve(root,file);
+    assert.equal(relative(root,source),file,"Unexpected source path");
+    assert.ok((await lstat(source)).isFile(),"Not a regular file: "+file);
+    assert.equal(await realpath(source),source,"Symlink not permitted: "+file);
+  }
+
+}
+async function auditPreviewAssets(){
+ const included=new Set(files),references=new Set(),external=new Set(),hashes=new Map(),sources=[];
+ function reference(value,owner){
+  const spec=value.trim();
+  if(!spec||spec.startsWith("#")||/^(?:data|blob|mailto|tel|javascript):/i.test(spec))return;
+  if(/^(?:https?:)?\/\//i.test(spec)){try{external.add(new URL(spec,"https://preview.invalid").hostname)}catch{}return;}
+  // Literal local resources only. Dynamic attributes and template expressions
+  // require the browser suite and are never evidence of an unused file.
+  if(/[{}<>$`]/.test(spec))return;
+  const url=spec.startsWith("/")?new URL("."+spec,pathToFileURL(root+sep)):new URL(spec,pathToFileURL(resolve(root,owner)));
+  if(url.protocol!=="file:")return;
+  const path=relative(root,fileURLToPath(url));
+  assert.ok(included.has(path),"Preview asset missing from explicit manifest: "+path+" (referenced by "+owner+")");
+  references.add(path);
+ }
+ function css(source,owner){
+  for(const match of source.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"]+))\s*\)/gi))reference(match[1]??match[2]??match[3],owner);
+ }
+ assert.throws(()=>reference("./__missing_preview_asset__.svg","index.html"),/Preview asset missing from explicit manifest/);
+ for(const file of files){
+  const bytes=await readFile(resolve(root,file));
+  const hash=createHash("sha256").update(bytes).digest("hex");
+  if(!hashes.has(hash))hashes.set(hash,[]);
+  hashes.get(hash).push(file);
+  if(!/\.(?:html|m?js|css|svg)$/i.test(file))continue;
+  const source=bytes.toString("utf8");sources.push([file,source]);
+  if(/\.html$/i.test(file)){
+   // Inspect literal resource tags, not HTML strings inside inline scripts.
+   const markup=source.replace(/<!--[\s\S]*?-->/g,"").replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,"");
+   for(const [,tag,attrs] of markup.matchAll(/<(img|link|audio|video|source)\b([^>]*)>/gi)){
+    const kind=tag.toLowerCase();
+    if(kind==="link"&&!/\brel\s*=\s*["'](?:stylesheet|icon|apple-touch-icon|preload|modulepreload|manifest)["']/i.test(attrs))continue;
+    for(const [,name,,value] of attrs.matchAll(/\b(src|href|poster)\s*=\s*(["'])(.*?)\2/gi)){
+     if(kind==="link"&&name.toLowerCase()!=="href")continue;
+     reference(value,file);
+    }
+   }
+   for(const [,style] of markup.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi))css(style,file);
+  }else if(/\.css$/i.test(file))css(source.replace(/\/\*[\s\S]*?\*\//g,""),file);
+ }
+ const runtimePaths=files.filter(file=>/\.(?:m?js|css|svg|png|jpe?g|webp|gif|woff2?)$/i.test(file));
+ const literalCandidates=runtimePaths.filter(file=>!references.has(file)&&!sources.some(([owner,source])=>owner!==file&&source.includes(file.split("/").pop())));
+ const outside=[];
+ for(const directory of [".","js","css","assets"]){
+  for(const entry of await readdir(resolve(root,directory),{withFileTypes:true})){
+   if(!entry.isFile()||!/\.(?:html|m?js|css|svg|png|jpe?g|webp|gif|woff2?)$/i.test(entry.name))continue;
+   const path=directory==="."?entry.name:directory+"/"+entry.name;
+   if(!included.has(path))outside.push(path);
+  }
+ }
+ const duplicateGroups=[...hashes.values()].filter(group=>group.length>1);
+ console.log("Preview asset audit: "+files.length+" manifest files; "+references.size+" literal local assets; "+duplicateGroups.length+" byte-identical groups.");
+ console.log("Identical file groups (review before deletion): "+JSON.stringify(duplicateGroups));
+ console.log("Packaged files without a literal filename reference (dynamic or unused candidates): "+JSON.stringify(literalCandidates));
+ console.log("Top-level runtime-like files outside preview (not deletion authorization): "+JSON.stringify(outside.sort()));
+ console.log("External static asset hosts (review separately): "+JSON.stringify([...external].sort()));
+}
+
 const target=process.argv[2];
 if(target==="--check"){
+  await verifyManifest();
   await verifyPreviewModules();
+  await auditPreviewAssets();
 }else{
 
 assert.ok(target && isAbsolute(target), "Provide an absolute path to a NEW preview directory outside the repository");
 const parent=await realpath(dirname(resolve(target)));
 const out=resolve(parent,resolve(target).split(sep).pop());
 assert.ok(out!==root&&!out.startsWith(root+sep),"Preview must be outside the source repository");
-assert.equal(new Set(files).size,files.length,"Duplicate preview files");
-for (const file of files) {
-  assert.match(file,/^(?:[a-z0-9._-]+\/)*[a-z0-9._-]+$/i,"Unsafe preview path");
-  const source=resolve(root,file);
-  assert.equal(relative(root,source),file,"Unexpected source path");
-  assert.ok((await lstat(source)).isFile(),"Not a regular file: "+file);
-  assert.equal(await realpath(source),source,"Symlink not permitted: "+file);
-}
+await verifyManifest();
 // Exclusive creation; never delete or overwrite a user directory.
 await mkdir(out);
 for (const file of files) {
