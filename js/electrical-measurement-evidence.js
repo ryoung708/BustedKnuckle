@@ -11,6 +11,12 @@ export function evaluateRecordedLimit({reading,lower,upper,source,condition,conf
 const f=(id,label,unit)=>({id,label,unit});
 const volts=(id,label)=>f(id,label,"V");
 const drop=(id,label)=>f(id,label,"V");
+// Lighting and other conventional loads use the same documented test boundaries.
+const loadCircuitProfile={
+ protection:[volts("input","Protection input voltage"),volts("output","Protection output voltage")],
+ load:[volts("supply","Loaded supply voltage"),volts("return","Return measurement (specified method)")],
+ drop:[drop("segment","Loaded voltage drop across selected segment")]
+ };
 const profiles={
  voltage_drop:{
  positive:[drop("positive","Loaded positive-path drop at documented endpoints")],
@@ -48,16 +54,8 @@ const profiles={
  baseline:[volts("high","CAN H to verified reference"),volts("low","CAN L to same reference")],
  resistance:[f("resistance","Resistance across documented bus pair (isolated, de-energized)","Ω")]
  },
- light_inop:{
- protection:[volts("input","Protection input voltage"),volts("output","Protection output voltage")],
- load:[volts("supply","Loaded supply voltage"),volts("return","Return measurement (specified method)")],
- drop:[drop("segment","Loaded voltage drop across selected segment")]
- },
- general_electrical:{
- protection:[volts("input","Protection input voltage"),volts("output","Protection output voltage")],
- load:[volts("supply","Loaded supply voltage"),volts("return","Return measurement (specified method)")],
- drop:[drop("segment","Loaded voltage drop across selected segment")]
- }
+ light_inop:loadCircuitProfile,
+ general_electrical:loadCircuitProfile
 };
 export function electricalReadingFields(workflow,step){return profiles[workflow]?.[step?.id]||[];}
 function readLimit(root){
