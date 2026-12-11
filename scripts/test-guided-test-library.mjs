@@ -207,3 +207,46 @@ for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_syst
  const actions=renderActionList(hostile);
  assert.ok(!actions.includes(hostile));assert.ok(actions.includes(escapeHtml(hostile)));
 }
+
+// One fuel visual across existing complaint and exact-code paths; no guessed plumbing.
+{
+ const {fuelVisualFocus,renderFuelDiagnosticVisual}=await import("../js/guided-test-library.js");
+ const {assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const vehicle={make:"Mack",engine:"MP8"};
+ for(const [wf,id,focus] of [["hard_start","hard_start_fuel","low"],["hard_start","hard_start_injection","injection"],["crank_no_start","fuel","low"],["crank_no_start","fuel_isolation","low"],["crank_no_start","fuel_retest","low"],["crank_no_start","injection_check","injection"],["engine_power_loss","airfuel","overview"]]){
+  const visual=renderTestVisual({id},wf);
+  assert.ok(visual.includes('data-fuel-focus="'+focus+'"'),id);
+  assert.match(visual,/no OEM port or pin location implied/);
+  assert.match(visual,/Never loosen pressurized fuel lines/);
+ }
+ assert.equal(renderFuelDiagnosticVisual({id:"hard_start_fuel"},"unknown"),"");
+ assert.equal(renderFuelDiagnosticVisual({id:"hard_start_isolate"},"hard_start"),"");
+ assert.equal(renderFuelDiagnosticVisual({id:"p016f_eprv_retest"}),"");
+ assert.match(renderTestVisual({id:"p016f_low_side"}),/data-fuel-focus="low"/);
+ assert.match(renderTestVisual({id:"p016f_high_side"}),/data-fuel-focus="injection"/);
+ assert.match(renderTestVisual({id:"p016f_cbr_filter"}),/data-fuel-focus="inspection"/);
+ const step=getMackFunctionalFaultGuidance({code:"P008700"},"Mack").steps.find(s=>s.id==="functional_fuel_compare");
+ const label="Actual low-side fuel pressure",source="Synthetic fixture reference",condition="Synthetic documented test";
+ const measured=(reading,confirmed=true,labelName=label,unit="psi")=>({mackTestEvidence:{values:{[labelName]:reading},condition,specification:source,individualAssessment:{label:labelName,...assessIndividualReading(reading,unit,15,null,source,condition,confirmed)}}});
+ const context={fault:{code:"P008700"},vehicle,measurements:measured("10 psi")};
+ const state=fuelVisualFocus(step,"fault_guidance_rail",context);
+ assert.equal(state.focus,"low");assert.equal(state.assessment.relation,"below");
+ assert.match(renderTestVisual(step,"fault_guidance_rail",context),/data-fuel-assessment="abnormal"/);
+ assert.match(renderTestVisual(step,"fault_guidance_rail",context),/no failed component proven/);
+ const high={...context,measurements:measured("10 psi",true,"Actual rail pressure")};
+ assert.equal(fuelVisualFocus(step,"fault_guidance_rail",high).focus,"injection");
+ for(const measurements of [measured("15 psi"),measured("10 psi",false),measured("10 psi",true,"Requested rail pressure"),measured("10 kPa")]){
+  const neutral=fuelVisualFocus(step,"fault_guidance_rail",{...context,measurements});
+  assert.equal(neutral.focus,"overview");assert.equal(neutral.assessment,null);
+ }
+ const changed=structuredClone(context);changed.measurements.mackTestEvidence.values[label]="20 psi";
+ assert.equal(fuelVisualFocus(step,"fault_guidance_rail",changed).assessment,null);
+ const different=structuredClone(context);different.measurements.mackTestEvidence.condition="Changed condition";
+ assert.equal(fuelVisualFocus(step,"fault_guidance_rail",different).assessment,null);
+ const lowPlan=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");
+ const feedback=lowPlan.steps.find(s=>s.id==="functional_fuel_second");
+ assert.match(renderTestVisual(feedback,"fault_guidance_low",{fault:{code:"P008A00"},vehicle}),/data-fuel-focus="feedback"/);
+ const zero=fuelVisualFocus(step,"fault_guidance_rail",{...context,measurements:measured("0 psi")});
+ assert.equal(zero.assessment.value,0);
+}
