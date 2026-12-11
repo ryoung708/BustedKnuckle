@@ -1,5 +1,6 @@
 // IronKnuckle branching diagnostic decision engine v1.
 // Deterministic, evidence-led routing. Recommendations are not diagnoses.
+import {electricalMeasurementDirection} from "./electrical-measurement-evidence.js";
 const has=(value,...terms)=>terms.some(term=>value.includes(term));
 const result=(stepId,reason,action,state="next")=>({stepId,reason,action,state});
 function explicitlyAbnormal(value=""){
@@ -34,11 +35,14 @@ export function recommendNextStep(caseRecord,steps){
   const currentStep=steps[currentIndex],currentEntry=entries[currentStep?.id]||{};
   const currentChoice=String(currentEntry.choice||"").trim();
   const currentMeasurements=currentEntry.measurements||{};
+  const currentDirection=electricalMeasurementDirection(caseRecord?.workflowId,currentStep,currentChoice,currentMeasurements.electricalEvidence);
+  if(!currentChoice&&currentDirection)return result(currentStep.id,currentDirection.reason,currentDirection.action,"hold");
   const hasCurrentDetails=[
     currentEntry.notes,currentMeasurements.condition,currentMeasurements.testPoints,
     currentMeasurements.actual,currentMeasurements.canH,currentMeasurements.canL,
     currentMeasurements.voltage,currentMeasurements.resistance
   ].some(value=>String(value??"").trim()) ||
+    Object.values(currentMeasurements.electricalEvidence?.values||{}).some(value=>typeof value==="number"&&Number.isFinite(value)) ||
     (Array.isArray(currentEntry.faultCodes)&&currentEntry.faultCodes.length>0) ||
     (Array.isArray(currentEntry.evidence)&&currentEntry.evidence.length>0);
   const currentText=[currentMeasurements.actual,currentMeasurements.condition,currentMeasurements.testPoints,currentEntry.notes].filter(Boolean).join(" ");
@@ -60,6 +64,8 @@ export function recommendNextStep(caseRecord,steps){
   const workflow=caseRecord.workflowId||"j1939_network";
   const hold=(why,action)=>result(id,why,action,"hold");
   const go=(target,why,action)=>result(target,why,action);
+  const direction=electricalMeasurementDirection(workflow,latest.step,answer,latest.entry.measurements?.electricalEvidence);
+  if(direction)return hold(direction.reason,direction.action);
   if(workflow==="power_loss" && explicitlyAbnormal([
     latest.entry.measurements?.actual,latest.entry.measurements?.condition,
     latest.entry.measurements?.testPoints,latest.entry.notes,answer

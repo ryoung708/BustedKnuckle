@@ -12,6 +12,16 @@ const f=(id,label,unit)=>({id,label,unit});
 const volts=(id,label)=>f(id,label,"V");
 const drop=(id,label)=>f(id,label,"V");
 const profiles={
+ voltage_drop:{
+ positive:[drop("positive","Loaded positive-path drop at documented endpoints")],
+ ground:[drop("negative","Loaded ground-return drop at documented endpoints")],
+ verify:[drop("positive","Repeat loaded positive-path drop"),drop("negative","Repeat loaded ground-return drop")]
+ },
+ open_circuit:{supply:[volts("supply","Supply under specified load"),volts("return","Return measurement (specified method)")],segment:[drop("segment","Loaded drop across selected conductor / connection")]},
+ short_power:{branches:[volts("signal","Voltage at documented isolated branch test point")],inspect:[volts("signal","Repeat documented branch voltage")]},
+ short_ground:{segment:[f("resistance","Resistance to documented return only after approved isolation and absence of voltage","Ω")]},
+ intermittent:{baseline:[volts("rest","Stable-state voltage at selected point"),volts("event","Failed-state voltage at same point")],manipulate:[volts("input","Upstream reference voltage during event"),volts("output","Downstream voltage during same event")],isolate:[drop("segment","Loaded drop across isolated suspect boundary")]},
+
  electronic_actuator:{actuator_integrated:[volts("supply","Supply at documented actuator points"),volts("return","Return measurement (specified method)")],actuator_direct:[volts("supply","Documented supply voltage"),volts("control","Control voltage only where specified"),f("coilResistance","Isolated passive coil resistance only if specified","Ω")],actuator_external_isolate:[volts("supply","Documented supply voltage"),volts("return","Return measurement (specified method)")]},
  smart_sensor:{smart_supply:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")],smart_supply_isolate:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")]},
  sensor_circuit:{
@@ -77,6 +87,45 @@ export function bindElectricalReadings(root,workflow,step,onSave){
  panel.addEventListener("input",invalidate);
  panel.addEventListener("change",invalidate);
  panel.addEventListener("change",()=>{refresh();onSave?.();});refresh();
+}
+
+// Recompute only the selected, confirmed reading. Never trust a cached assessment,
+// a mismatched metric/unit, or an entry belonging to another test boundary.
+export function currentElectricalAssessment(workflow,step,evidence){
+ const limit=evidence?.limit;
+ if(!limit||limit.origin!=="technician-entered")return null;
+ const field=electricalReadingFields(workflow,step).find(x=>x.id===limit.metric&&x.unit===limit.unit);
+ if(!field||typeof evidence.values?.[field.id]!=="number")return null;
+ const assessment=evaluateRecordedLimit({...limit,reading:evidence.values[field.id]});
+ return assessment?{...assessment,metric:field.id,label:field.label,unit:field.unit}:null;
+}
+export function electricalMeasurementDirection(workflow,step,choice,evidence){
+ const a=currentElectricalAssessment(workflow,step,evidence);
+ if(!a||a.relation==="within")return null;
+ const id=step?.id,answer=String(choice||"").trim().toLowerCase();
+ // Exact pass observations only; an adverse number never identifies a component.
+ const branchPass={
+  protection:["input and output feed appear correct"],
+  load:["correct supply and ground present","correct power and ground"],
+  drop:["both paths within specification"]
+ };
+ const powerPass={
+  battery_baseline:["battery-post voltage stays stable during the event"],
+  battery_connections:["connection checks are within applicable limits","all battery connections pass"],
+  main_disconnect:["switch path remains stable during event"],
+  main_distribution:["main distribution feed remains stable","distribution remains stable"],
+  grounds:["ground paths remain within applicable limits","all primary grounds pass"],
+  ignition_feed:["switched feeds remain stable during event","ignition and run feeds stable"]
+ };
+ const dropPass={positive:["positive path within specification","positive-path defect repaired; retest passed"],ground:["ground path within specification","ground-path defect repaired; retest passed"],verify:["repair verified","repair verified under original conditions","failure no longer occurs"]};
+ let pass=workflow==="general_electrical"||workflow==="light_inop"?branchPass[id]:workflow==="power_loss"?powerPass[id]:workflow==="voltage_drop"?dropPass[id]:null;
+ // Stable voltage is not necessarily adequate voltage; a rest reading alone
+ // cannot contradict the reported event. Limit the battery rule to event evidence.
+ if(workflow==="power_loss"&&id==="battery_baseline"&&a.metric!=="event")pass=null;
+ // Other workflows receive advisory direction for measurements without an observation.
+ if(answer&&!(pass||[]).includes(answer))return null;
+ const where=workflow==="voltage_drop"&&id==="positive"?"Divide the positive feed at documented endpoints and repeat the loaded drop at each segment.":workflow==="voltage_drop"&&id==="ground"?"Divide the return path at documented grounds and connectors and repeat under the same load.":id==="protection"||id==="main_distribution"?"Compare the documented input and output under the same load; trace the exact boundary. Never bypass protection.":id==="load"?"Separate supply and return checks at the documented connected load; establish which side fails under load.":workflow==="short_ground"?"Confirm the documented legitimate return paths and safe isolation before judging continuity.":workflow==="short_power"?"Compare expected circuit state and normal backfeed using the approved isolation sequence; do not infer a short from voltage alone.":workflow==="intermittent"?"Capture the same reference point and affected signal during the event; localize one boundary at a time.":"Recheck the documented test point, applicable limit and operating condition; isolate the affected boundary and repeat the measurement.";
+ return {reason:a.label+" is "+a.relation+" the confirmed entered limit. "+(answer?"The selected observation needs reconciliation.":"Select an observation only after confirming the result."),action:where+" No component defect or completed repair is established by this reading alone."};
 }
 
 export function electricalEvidenceSummary(evidence){
