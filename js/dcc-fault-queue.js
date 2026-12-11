@@ -1,5 +1,5 @@
 import {interpretFaultCode} from "./fault-interpreter.js";
-import {archiveFaultPlanEntries} from "./fault-evidence-scope.js";
+import {archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey as flowKey} from "./fault-evidence-scope.js";
 export const faultKey=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 // Accept compact codes or scan-style code lists; report unmatched text, never
 // infer an omitted FMI or suffix. Repeated exact codes are collapsed at intake only.
@@ -37,7 +37,7 @@ export function rankFaults(items,vehicle={}){
  }).sort((a,b)=>a.priority-b.priority||a.index-b.index);
 }
 export function collectCaseFaults(record){
- return Object.entries(record?.entries||{}).filter(([k])=>!k.startsWith("superseded::")&&!k.startsWith("scan_reference::")).flatMap(([stepId,e])=>(e?.faultCodes||[]).map((fault,index)=>({fault,stepId,index,verified:record.guidedFaultOutcomes?.["fault_guidance_"+String(fault.id||"").replace(/[^a-z0-9]+/gi,"_")]?.verification==="verified"})));
+ return Object.entries(record?.entries||{}).filter(([k])=>isDirectFaultEntry(k)).flatMap(([stepId,e])=>(e?.faultCodes||[]).map((fault,index)=>({fault,stepId,index,verified:record.guidedFaultOutcomes?.[flowKey(fault)]?.verification==="verified"})));
 }
 
  // Explicit pairwise hypotheses, never inferred from a prefix or transitive link.
@@ -59,7 +59,6 @@ const correlationRules=[
 ];
 const currentStatus=f=>["active","confirmed"].includes(f?.status);
 const controllerKey=f=>String(f?.controller||"").trim().toUpperCase();
-const flowKey=f=>"fault_guidance_"+String(f.id||"").replace(/[^a-z0-9]+/gi,"_");
 const mackVehicle=v=>String(v?.make||"").trim().toLowerCase()==="mack";
 export function correlateFaults(items,vehicle={}){
  if(!mackVehicle(vehicle))return [];
@@ -105,7 +104,7 @@ export function fuelSupplyReferences(record,step){
  const entries=record.entries||{},rows=collectCaseFaults(record);
  // Any recorded correction/retest invalidates simple pre-repair reuse in this
  // first implementation. New post-repair measurements need fresh evaluation.
- if(Object.entries(entries).some(([key,e])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::")&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice))))return [];
+ if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice))))return [];
  const faultStages=rows.filter(row=>rows.filter(other=>faultKey(other.fault.code)===faultKey(row.fault.code)&&controllerKey(other.fault)===controllerKey(row.fault)).length===1).map(row=>fuelFaultStage(record,row)).filter(Boolean);
  const base=record.guidedFaultFlows?.[record.workflowId]?record.returnWorkflowId:record.workflowId;
  const baseStep=complaintFuelStages[base];
@@ -144,7 +143,7 @@ export function sharedInspectionReference(record,step){
  if(!a?.faultGuidance||!b?.faultGuidance||a.subsystem!=="inlet_nox_sensor"||b.subsystem!==a.subsystem||a.routingVersion!==5||b.routingVersion!==5||!prior||JSON.stringify(prior)!==JSON.stringify(step)||!b.steps.some(s=>JSON.stringify(s)===JSON.stringify(step)))return null;
  if(entries[targetId+"::"+step.id]?.choice)return null;
  if(Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return null;
- if(Object.entries(entries).some(([key,e])=>!key.startsWith("superseded::")&&!key.startsWith("scan_reference::")&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice))return null;
+ if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice))return null;
  const validConfirm=e=>["Applicable circuit and procedure confirmed","Current OEM internal-failure direction confirmed; active or confirmed fault documented"].includes(e?.choice);
  if(!validConfirm(entries[sourceId+"::circuit_confirm"])||!validConfirm(entries[targetId+"::circuit_confirm"]))return null;
  const entry=entries[sourceId+"::"+step.id];
