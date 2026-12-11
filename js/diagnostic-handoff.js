@@ -25,6 +25,12 @@ export function handoffMeasurementRows(measurements){
  if(structured.resistanceAssessment)rows.push(["Source resistance assessment",clean(JSON.stringify(structured.resistanceAssessment))]);
  if(structured.resistanceReference)rows.push(["Source resistance reference",clean(structured.resistanceReference)]);
  if(structured.comparison)rows.push(["Source comparison",clean(JSON.stringify(structured.comparison))]);
+ const assessment=structured.individualAssessment;
+ if(assessment?.origin==="technician-entered"&&["within","above","below"].includes(assessment.relation)&&Object.hasOwn(structured.values||{},assessment.label)&&Number.isFinite(assessment.value)&&assessment.source&&assessment.condition){
+  const bounds=[assessment.lower==null?"not set":assessment.lower,assessment.upper==null?"not set":assessment.upper];
+  rows.push(["Source reading assessment (reference only)",clean(assessment.label+": "+assessment.value+" "+assessment.unit+" · "+assessment.relation+" entered limits ("+bounds.join(" to ")+" "+assessment.unit+")")]);
+  rows.push(["Assessment source / condition",clean(assessment.source+" · "+assessment.condition)]);
+ }
  if(!Object.keys(structured.values||{}).length&&source.actual&&!source.manualActual)rows.push(["Recorded actual",clean(source.actual)]);
  }
  if(electrical&&typeof electrical==="object"){

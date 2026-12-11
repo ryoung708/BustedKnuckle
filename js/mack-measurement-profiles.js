@@ -89,10 +89,10 @@ const railContext=fields(...pressure,...rail,...fuelConditions);
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const aftertreatmentContext=fields("OEM procedure / specification reference","Operating conditions / monitor readiness");
 const profiles={
- oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
- scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Inducement status / fresh scan")},
- ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit"),functional_ahiPurge_retest:fields("Repeat purge command and response","Fresh EMS status")},
- parkBrakeLow:{functional_parkBrakeLow_compare:fields("Physical park brake state","Source controller parameter","EMS received state","Hardwired signal voltage if applicable"),functional_parkBrakeLow_retest:fields("Application / release response","Interlock verification / fresh scan")},
+ oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)","Test temperature","Confirmed connector view / reference"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Comparable connector / key / command state","Commanded operation / fresh fault status")},
+ scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement status / fresh scan")},
+ ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit","Test prerequisites / command issued"),functional_ahiPurge_retest:fields("Repeat purge command and response","Fresh EMS status")},
+ parkBrakeLow:{functional_parkBrakeLow_compare:fields("Physical park brake state","Source controller parameter","EMS received state","Hardwired signal voltage if applicable","Input architecture / expected state in both positions"),functional_parkBrakeLow_retest:fields("Application / release response","Interlock verification / fresh scan")},
  oilThermostat:{functional_load_compare:fields("Isolated solenoid resistance (ohms)"),functional_load_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_load_second:fields("Fuse supply voltage (V)","Solenoid supply voltage (V)","Isolated control wire continuity"),functional_load_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
  gps:{functional_network_compare:fields("GPS reception / antenna status","Antenna type / approved cable check","TGW supply / input evidence"),functional_network_retest:fields("Repeat GPS reception","Antenna status","Fresh TGW fault status")},
  absSupply:{functional_network_compare:fields("ABS internal supply status","Documented external feed reading","Documented return reading"),functional_network_retest:fields("Repeat supply status","Repeat feed / return reading","Fresh ABS fault status")},
@@ -117,7 +117,7 @@ const profiles={
  network:{functional_network_compare:fields("Source controller / local parameter","Receiver controller / received value","Message status / timestamp"),functional_network_retest:fields("Source local parameter","Received value","Fresh message status")},
  turbo:{functional_turbo_compare:fields("Commanded actuator position","Actual actuator position","Boost reading"),functional_turbo_retest:fields("Commanded actuator position","Actual actuator position","Boost reading")},
  level:{functional_level_compare:fields("Actual DEF quantity / level","Reported DEF level"),functional_level_retest:fields("Actual DEF quantity / level","Reported DEF level")},
- vcb:{functional_vcb_compare:fields("Oil temperature","Engine-brake request","Enable / inhibit status"),functional_vcb_retest:fields("Oil temperature","Engine-brake request","Enable / inhibit status")},
+ vcb:{functional_vcb_compare:fields("Oil temperature","Engine-brake request","Enable / inhibit status","Event status / applicable informational article"),functional_vcb_retest:fields("Oil temperature","Engine-brake request","Enable / inhibit status")},
  coolant:{functional_coolant_compare:fields("Actual cold coolant level","Reported coolant level status","Coolant temperature"),functional_coolant_retest:fields("Actual cold coolant level","Reported coolant level status")},
  idle:{functional_idle_compare:fields("Requested idle (rpm)","Actual idle (rpm)","Pedal / PTO / remote-idle request"),functional_idle_retest:fields("Requested idle (rpm)","Actual idle (rpm)")},
  pto:{functional_pto_compare:fields("PTO request","PTO feedback","Neutral state","Starter authorization"),functional_pto_retest:fields("PTO feedback","Starter authorization","Normal start result")},
@@ -214,6 +214,30 @@ function resistanceAssessment(panel,label){
  const field=[...panel.querySelectorAll("[data-mack-reading]")].find(el=>el.dataset.mackReading===label);
  return assessSolenoidResistance(field?.value,!!panel.querySelector("#ikResistanceConfirmed")?.checked&&!!panel.querySelector("#mackTestCondition")?.value.trim());
 }
+// Only compare explicitly confirmed, current raw evidence with an exact observation.
+// No automatic choice, pass, repair or diagnosis is produced.
+export function guMeasurementConflict(stepId,choice,measurements={}){
+ const e=measurements?.mackTestEvidence;
+ if(!e||typeof e!=="object"||!String(e.condition||"").trim())return null;
+ if(stepId==="functional_oilThermostatHigh_compare"){
+  const label="Isolated solenoid resistance (ohms)",saved=e.resistanceAssessment;
+  if(!saved||!String(e.resistanceReference||"").includes("applicability confirmed by technician"))return null;
+  const actual=assessSolenoidResistance(e.values?.[label],true);
+  if(!actual||saved.value!==actual.value||saved.relation!==actual.relation)return null;
+  if(choice==="Isolated resistance outside confirmed 6.5–11.5 ohm range"&&actual.relation==="within")return "Recorded isolated resistance is within the confirmed reference. Reconcile the observation or repeat the measurement; continue the control-circuit investigation if the result stands.";
+  if(choice==="Isolated resistance within confirmed range"&&actual.relation!=="within")return "Recorded isolated resistance is outside the confirmed reference. Reconcile the observation or repeat the isolated measurement before advancing; this does not prove a short to battery.";
+ }
+ if(stepId==="functional_ahiPurge_compare"){
+  const label="Documented air supply pressure / applicable limit",saved=e.individualAssessment;
+  if(!saved||saved.label!==label||!["psi","kpa","mpa","bar"].includes(saved.unit)||saved.origin!=="technician-entered"||saved.source!==e.specification||saved.condition!==e.condition)return null;
+  const actual=assessIndividualReading(e.values?.[label],saved.unit,saved.lower,saved.upper,e.specification,e.condition,true);
+  if(!actual||saved.value!==actual.value||saved.relation!==actual.relation)return null;
+  // A within result based on only one bound cannot prove pressure meets every criterion.
+  if(choice==="Air supply acceptable but purge response abnormal"&&actual.relation!=="within")return "Recorded air pressure is outside the entered applicable limit. Reconcile the observation and establish the air-supply condition before judging valve response.";
+ }
+ return null;
+}
+
 export function assessIndividualReading(raw,unit,lower,upper,source,condition,confirmed){
  if(!confirmed||!String(source||"").trim()||!String(condition||"").trim()||!["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].includes(unit))return null;
  const match=String(raw??"").trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zA-ZΩ]+)$/);
@@ -243,7 +267,7 @@ export function bindMackMeasurements(root,fault,vehicle,step){
  const resistancePanel=root.querySelector(".ik-mack-readings"),label=resistanceLabel(fault,vehicle,step);
  if(label&&resistancePanel?.querySelector("#ikResistanceConfirmed")){
  const refreshResistance=()=>{const result=resistanceAssessment(resistancePanel,label);resistancePanel.querySelector("#ikResistanceResult").textContent=result?(result.relation==="within"?"Within confirmed reference range. Continue circuit testing.":"Outside confirmed reference range. Repeat measurement before condemning the component."):"Confirm applicability, record test conditions and enter resistance in ohms.";};
- resistancePanel.addEventListener("input",event=>{if(["mackTestCondition","mackTestSpec"].includes(event.target.id))resistancePanel.querySelector("#ikResistanceConfirmed").checked=false;refreshResistance();});resistancePanel.addEventListener("change",refreshResistance);refreshResistance();
+ resistancePanel.addEventListener("input",event=>{if(event.target.id!=="ikResistanceConfirmed"&&(event.target.hasAttribute?.("data-mack-reading")||["mackTestCondition","mackTestSpec"].includes(event.target.id)))resistancePanel.querySelector("#ikResistanceConfirmed").checked=false;refreshResistance();});resistancePanel.addEventListener("change",refreshResistance);refreshResistance();
  }
 
  const config=mackComparisonConfig(fault,vehicle,step),panel=root.querySelector(".ik-mack-readings");
@@ -255,7 +279,7 @@ export function bindMackMeasurements(root,fault,vehicle,step){
   const assessment=readDifferenceLimit(panel,result).assessment;
   panel.querySelector("#mackDiffAssessment").textContent=assessment?(assessment.relation==="above"?"Above":"Within")+" your entered tolerance.":"Enter a matching-unit tolerance, source and test condition; confirm applicability.";
  };
- panel.addEventListener("input",event=>{if(["mackDiffMax","mackDiffUnit","mackDiffSource","mackTestCondition","mackTestSpec"].includes(event.target.id))panel.querySelector("#mackDiffConfirmed").checked=false;refresh();});panel.addEventListener("change",refresh);refresh();
+ panel.addEventListener("input",event=>{if(event.target.hasAttribute?.("data-mack-reading")||["mackDiffMax","mackDiffUnit","mackDiffSource","mackTestCondition","mackTestSpec","mackComparable"].includes(event.target.id))panel.querySelector("#mackDiffConfirmed").checked=false;refresh();});panel.addEventListener("change",refresh);refresh();
 }
 
 export function renderMackMeasurements(fault,vehicle,step,measurements={}){

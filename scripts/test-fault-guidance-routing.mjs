@@ -243,7 +243,7 @@ const newGroups=[
 ];
 for(const [prefix,codes] of newGroups)for(const code of codes){
  const plan=getMackFunctionalFaultGuidance({code},"Mack");
- assert.ok(plan,code);assert.equal(plan.routingVersion,7);
+ assert.ok(plan,code);assert.equal(plan.routingVersion,code==="P114000"?8:7);
  assert.equal(getMackFunctionalFaultGuidance({code},"Other"),null);
  assert.equal(plan.steps[0].id,"functional_"+prefix+"_confirm");
  for(const step of plan.steps){
@@ -449,3 +449,69 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 
 // Field-case focused transfer preserves measurements as reference, not a receiving pass.
 {const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");const {createFocusedDiagnosticHandoff,handoffCircuitReference,isValidHandoff}=await import("../js/diagnostic-handoff.js");const step={id:"functional_oilThermostatHigh_second",title:"Control circuit"},flow="fault_guidance_gu";const record={id:"gu-test",vehicle:{make:"Mack",year:"2016"},workflowId:flow,activeFaultId:"gu",guidedFaultFlows:{[flow]:{faultGuidance:true,steps:[step]}},entries:{scan:{faultCodes:[{id:"gu",code:"P113712",controller:"EMS",status:"active"}]},[flow+"::functional_oilThermostatHigh_compare"]:{measurements:{actual:"8.2 ohms"}},other:{measurements:{actual:"unrelated"}}}};const ref=createFocusedDiagnosticHandoff(record,step,1000);assert.ok(isValidHandoff(ref,"wiringhound",1001));assert.equal(ref.focus.workflow,"general_electrical");assert.equal(ref.focus.controller,"EMS");assert.ok(ref.rows.some(r=>r.measurements.some(m=>m[1]==="8.2 ohms")));assert.ok(!JSON.stringify(ref).includes("unrelated"));assert.match(handoffCircuitReference(ref),/2 · Supply/);assert.match(handoffCircuitReference(ref),/1 · Control wire/);assert.equal(handoffCircuitReference({...ref,vehicle:{...ref.vehicle,year:"2020"}}),"");assert.equal(focusedWiringTarget(record.vehicle,{code:"P113712"},{id:"functional_load_second"}),null);}
+
+// GU source-review safeguards: inconclusive results must stay open, not jump to a repair.
+{
+ const {getMackFunctionalFaultGuidance,functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",year:"2016",model:"GU"};
+ const cases=[
+  ["P113712","oilThermostatHigh","Reference, connector orientation or test conditions not confirmed",/connector orientation/i,"Test temperature"],
+  ["P05E400","parkBrakeLow","Both states agree; historical event not reproduced",/do not bypass interlocks/i,"Input architecture / expected state in both positions"],
+  ["P24F700","ahiPurge","Purge command absent or test prerequisites unmet",/do not condemn the valve/i,"Test prerequisites / command issued"],
+  ["P20EE00","scrEfficiency","Applicable SCR monitor incomplete or test conditions invalid",/transient NOx/i,"Operating conditions / monitor readiness"],
+  ["P103C00","scrInducement","Related efficiency review incomplete",/inducement fault independently/i,"SCR monitor status / verdict"],
+  ["P114000","vcb","Inactive informational applicability not confirmed",/confirm the article applies/i,"Event status / applicable informational article"]
+ ];
+ for(const [code,prefix,choice,reason,field] of cases){
+  const fault={code,controller:"EMS"};
+  const plan=getMackFunctionalFaultGuidance(fault,"Mack");
+  assert.ok(plan,code);
+  const step=plan.steps.find(s=>s.id==="functional_"+prefix+"_compare");
+  assert.ok(step?.choices.includes(choice),code);
+  const result=functionalFaultRecommendation({entries:{}},plan.steps,step,choice);
+  assert.equal(result.state,"hold",code);
+  assert.match(result.reason,reason,code);
+  assert.notEqual(result.verificationEligible,true,code);
+  const fields=mackMeasurementFields(fault,vehicle,step);
+  assert.ok(fields.includes(field),code);
+  assert.equal(new Set(fields).size,fields.length,code);
+  if(["P113712","P05E400","P24F700","P103C00"].includes(code))assert.match(plan.sourceReference,/OEM procedure not independently verified/i,code);
+  for(const s of plan.steps)for(const dest of Object.values(s.transitions)){
+   if(typeof dest==="string"&&!dest.startsWith("review-"))assert.ok(plan.steps.some(t=>t.id==="functional_"+dest),code+" dangling route "+dest);
+  }
+ }
+ const plan=getMackFunctionalFaultGuidance({code:"P114000",controller:"EMS"},"Mack");
+ const compare=plan.steps.find(s=>s.id==="functional_vcb_compare");
+ assert.equal(functionalFaultRecommendation({entries:{}},plan.steps,compare,"Inactive code; applicable informational condition confirmed").stepId,"functional_vcb_condition");
+}
+
+// Confirmed readings may contradict an observation; no reading silently chooses a branch.
+{
+ const {guMeasurementConflict,assessSolenoidResistance,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const {getMackFunctionalFaultGuidance,functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {handoffMeasurementRows}=await import("../js/diagnostic-handoff.js");
+ const stepId="functional_oilThermostatHigh_compare",within="Isolated resistance within confirmed range",outside="Isolated resistance outside confirmed 6.5–11.5 ohm range";
+ const reference="Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician";
+ const resistance=raw=>({mackTestEvidence:{values:{"Isolated solenoid resistance (ohms)":raw},condition:"Isolated; confirmed reference conditions",resistanceReference:reference,resistanceAssessment:assessSolenoidResistance(raw,true)}});
+ for(const [raw,choice,conflict] of [["8.2",within,false],["8.2",outside,true],["6.5",outside,true],["11.5",within,false],["12",within,true],["0",within,true],["12",outside,false],["OL",within,false],["8 V",outside,false]]){
+  assert.equal(Boolean(guMeasurementConflict(stepId,choice,resistance(raw))),conflict,raw+" "+choice);
+ }
+ const unconfirmed=resistance("8.2");delete unconfirmed.mackTestEvidence.resistanceReference;
+ assert.equal(guMeasurementConflict(stepId,outside,unconfirmed),null);
+ const stale=resistance("8.2");stale.mackTestEvidence.values["Isolated solenoid resistance (ohms)"]="12";
+ assert.equal(guMeasurementConflict(stepId,outside,stale),null);
+ const plan=getMackFunctionalFaultGuidance({code:"P113712",controller:"EMS"},"Mack"),step=plan.steps.find(s=>s.id===stepId);
+ assert.equal(functionalFaultRecommendation({entries:{[stepId]:{measurements:resistance("8.2")}}},plan.steps,step,outside).state,"hold");
+ assert.equal(functionalFaultRecommendation({entries:{[stepId]:{measurements:resistance("8.2")}}},plan.steps,step,within).stepId,"functional_oilThermostatHigh_second");
+ const label="Documented air supply pressure / applicable limit",source="Test reference (synthetic test fixture)",condition="Stationary authorized test (fixture)";
+ const evidence={values:{[label]:"20 psi"},condition,specification:source,individualAssessment:{label,...assessIndividualReading("20 psi","psi",30,null,source,condition,true)}};
+ const purge={mackTestEvidence:evidence};
+ assert.match(guMeasurementConflict("functional_ahiPurge_compare","Air supply acceptable but purge response abnormal",purge),/outside the entered applicable limit/);
+ assert.equal(guMeasurementConflict("functional_ahiPurge_compare","Air supply absent or outside applicable criteria",purge),null);
+ assert.equal(guMeasurementConflict("functional_ahiPurge_compare","Air supply acceptable but purge response abnormal",{mackTestEvidence:{...evidence,condition:"Different conditions"}}),null);
+ const rows=handoffMeasurementRows(purge);
+ assert.ok(rows.some(([k,v])=>k==="Source reading assessment (reference only)"&&v.includes("20 psi")&&v.includes("below")));
+ assert.ok(rows.some(([k,v])=>k==="Assessment source / condition"&&v.includes(source)&&v.includes(condition)));
+ assert.ok(rows.every(([k])=>k!=="mackTestEvidence"));
+}
