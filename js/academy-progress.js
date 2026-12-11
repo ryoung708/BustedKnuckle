@@ -22,7 +22,8 @@
  const activityIds=Object.freeze(["j1939-termination","j1939-isolation","j1939-interpretation","aftertreatment-restriction","aftertreatment-sensor","aftertreatment-dosing","diesel-supply-case"]);
  const lightingIds=Object.freeze(["openTail","openBrake","poorGround","openGround","mainFuse","tailFuse","brakeFuse","lampOpen"]);
  function readArray(storage,key,allowed){try{const data=JSON.parse(storage.getItem(key)||"[]");return new Set(Array.isArray(data)?data.filter(id=>allowed.includes(id)):[])}catch{return new Set()}}
- function recordActivity(storage,id,verified){if(verified!==true||!activityIds.includes(id))return false;const done=readArray(storage,activityKey,activityIds);done.add(id);try{storage.setItem(activityKey,JSON.stringify([...done]));return true}catch{return false}}
+ function recordCompletion(storage,key,allowed,id,passed){if(passed!==true||!allowed.includes(id))return false;const done=readArray(storage,key,allowed);done.add(id);try{storage.setItem(key,JSON.stringify([...done]));return true}catch{return false}}
+ function recordActivity(storage,id,verified){return recordCompletion(storage,activityKey,activityIds,id,verified)}
  function overview(storage){const done=readArray(storage,activityKey,activityIds),lighting=readArray(storage,"ironknuckle.challenge.practice.v1",lightingIds),electrical=createProgress(storage,electricalIds);return {electrical:electrical.count,network:activityIds.slice(0,3).filter(id=>done.has(id)).length,aftertreatment:activityIds.slice(3,6).filter(id=>done.has(id)).length,lighting:lighting.size,diesel:done.has("diesel-supply-case")?1:0}}
  // Keep legacy keys and the legacy overview contract. New assessed work uses a separate versioned key.
  const passportKey="ironknuckle.academy.passport.v1";
@@ -37,7 +38,7 @@
  ];
  const extraIds=extraGroups.flatMap(group=>group.ids);
  function assessed(storage,id){return extraIds.includes(id)&&readArray(storage,passportKey,extraIds).has(id)}
- function recordAssessment(storage,id,passed){if(passed!==true||!extraIds.includes(id))return false;const done=readArray(storage,passportKey,extraIds);done.add(id);try{storage.setItem(passportKey,JSON.stringify([...done]));return true}catch{return false}}
+ function recordAssessment(storage,id,passed){return recordCompletion(storage,passportKey,extraIds,id,passed)}
  function passport(storage){const old=overview(storage),done=readArray(storage,passportKey,extraIds);
  const groups=[
  {id:"electrical",kind:"knowledge",count:old.electrical,total:electricalIds.length,href:"./learning.html?system=electrical"},
@@ -49,7 +50,7 @@
  ...extraGroups.filter(g=>g.kind==="practice").map(g=>({id:g.id,kind:g.kind,count:g.ids.filter(id=>done.has(id)).length,total:g.ids.length,href:g.href}))
  ];const summary=kind=>groups.filter(g=>g.kind===kind).reduce((out,g)=>({count:out.count+g.count,total:out.total+g.total}),{count:0,total:0});
  const sectionFor=g=>g.id.endsWith("-components")?"reference":g.kind==="knowledge"||g.id==="aftertreatment"?"lessons":"simulations";const sections=["lessons","simulations","reference"].map(id=>{const lessonOrder=["electrical","engine-lessons","aftertreatment","transmission-lessons","differential-lessons","network"];const entries=groups.filter(g=>sectionFor(g)===id);if(id==="lessons")entries.sort((a,b)=>lessonOrder.indexOf(a.id)-lessonOrder.indexOf(b.id));return {id,groups:entries,count:entries.reduce((n,g)=>n+g.count,0),total:entries.reduce((n,g)=>n+g.total,0)}});return {groups,knowledge:summary("knowledge"),practice:summary("practice"),sections,next:groups.find(g=>g.count<g.total)||null,nextLearning:sections.flatMap(s=>s.groups).find(g=>g.count<g.total)||null}}
- function lessonPassed(storage,track,id){if(track==="electrical")return createProgress(storage,electricalIds).has(id);if(track==="network")return activityIds.slice(0,3).includes(id)&&readArray(storage,activityKey,activityIds).has(id);if(track==="aftertreatment")return ["restriction","sensor","dosing"].includes(id)&&readArray(storage,activityKey,activityIds).has("aftertreatment-"+id);if(["engine","transmission","differential"].includes(track))return assessed(storage,"lesson:"+track+":"+id);return false}
+ function lessonPassed(storage,track,id){if(!validLesson(track,id))return false;if(track==="electrical")return createProgress(storage,electricalIds).has(id);if(track==="network"||track==="aftertreatment")return readArray(storage,activityKey,activityIds).has(track==="network"?id:"aftertreatment-"+id);return assessed(storage,"lesson:"+track+":"+id)}
  function validLesson(track,id){if(typeof id!=="string")return false;if(track==="electrical")return electricalIds.includes(id);if(track==="network")return activityIds.slice(0,3).includes(id);if(track==="aftertreatment")return ["restriction","sensor","dosing"].includes(id);return ["engine","transmission","differential"].includes(track)&&extraIds.includes("lesson:"+track+":"+id)}
  function rememberLesson(storage,track,id){if(!validLesson(track,id))return false;try{const data=quickState(storage);storage.setItem(key,JSON.stringify({...data,resume:{track,id}}));return true}catch{return false}}
  function lastLesson(storage){const data=quickState(storage),r=data.resume;if(r&&validLesson(r.track,r.id))return {track:r.track,id:r.id};return electricalIds.includes(data.last)?{track:"electrical",id:data.last}:null}
