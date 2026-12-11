@@ -8,6 +8,9 @@ export function classifyDiagnosticComplaint(complaint = "") {
   if (match(/\b(?:cranks? (?:over )?(?:normally|fine|strongly)|normal crank(?:ing)?|starter (?:engages|cranks) normally)(?: but)?\s*(?:,\s*)?(?:no[ -]start|(?:will not|won't|does not|doesn't) start)\b/) && !match(/\b(?:no[ -]crank|slow crank|will not crank|won't crank|total (?:vehicle )?power loss|complete (?:vehicle )?power loss)\b/)) {
     return {route:"dcc",workflowId:"crank_no_start",label:"Cranks but will not start",reason:"Normal cranking is explicitly reported; investigate engine start prerequisites rather than starter engagement."};
   }
+  // Delayed firing is a distinct complaint, but explicit no/slow crank takes priority.
+  if (match(/\b(?:slow crank(?:ing)?|cranks? slowly|turns? over slowly)\b/)) return {route:"wiringhound",workflowId:"",label:"WiringHound — starting system",reason:"Cranking speed is abnormal; evaluate the starting circuit and mechanical load before engine-start delivery."};
+  if (match(/\b(?:hard[ -]to[ -]start|hard[ -]start(?:ing)?|difficult[ -]to[ -]start|difficult[ -]start(?:ing)?|long[ -]crank(?:ing)?|extended[ -]crank(?:ing)?|takes? (?:a long time|several attempts) to start|slow to start)\b/) && !match(/\b(?:no[ -]crank|will not crank|won't crank|complete (?:vehicle )?power loss|total (?:vehicle )?power loss|(?:will not|won't|does not|doesn't|never) start|no[ -]start)\b/)) return {route:"dcc",workflowId:"hard_start",label:"Hard to start / extended cranking",reason:"The engine may eventually start; compare first-attempt conditions, cranking speed, authorization and fuel delivery."};
   if (match(/j1939|can\s*(?:bus|network|high|low|h|l)|data\s*link|communication (?:loss|drop|fault)|controllers?\s+(?:go\s+)?offline|network (?:dropout|drops? out)|no[ -]crank|won't crank|will not crank|starter|battery|alternator|charging system|voltage drop|low voltage|short to (?:ground|power)|open circuit|wiring|harness|fuse|relay|ground (?:fault|issue)|head.?lamp|headlight|marker light|turn signal|lighting|lamp inop|light inop|complete (?:vehicle )?power loss|total (?:vehicle )?power loss/)) {
     return { route: "wiringhound", workflowId: "", label: "WiringHound — electrical diagnosis", reason: "The complaint points to an electrical, starting, lighting, power-distribution or network concern. WiringHound is the correct evidence-first workflow for that system." };
   }
@@ -20,8 +23,8 @@ export function classifyDiagnosticComplaint(complaint = "") {
   if (match(/transmission|gearbox|won't shift|will not shift|does not shift|shift concern|stuck in gear|gear engagement|clutch actuator|driveshaft|driveline|differential|axle|u.?joint|power take.?off|pto/)) {
     return { route: "dcc", workflowId: "drivetrain_fault", label: "Transmission / drivetrain concern", reason: "The complaint points to a transmission, clutch, driveline, differential or axle concern." };
   }
-  if (match(/cranks? (?:over )?(?:but )?(?:will not|won't|does not|doesn't) start|crank(?:s|ing)? but no start|crank.?no.?start|hard start|long crank/)) {
-    return { route: "dcc", workflowId: "crank_no_start", label: "Cranks but will not start", reason: "The complaint describes a crank/no-start or difficult-start condition." };
+  if (match(/cranks? (?:over )?(?:but )?(?:will not|won't|does not|doesn't) start|crank(?:s|ing)? but no start|crank.?no.?start/)) {
+    return { route: "dcc", workflowId: "crank_no_start", label: "Cranks but will not start", reason: "The complaint describes a crank/no-start condition." };
   }
   if (match(/low power|lack of power|loss of engine power|engine derate|derate|poor acceleration|low boost|reduced torque|engine runs weak/)) {
     return { route: "dcc", workflowId: "engine_power_loss", label: "Low power / derate", reason: "The complaint describes reduced engine output, a derate or a power-under-load concern." };
