@@ -653,3 +653,12 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(recordedHardStartFailures(),[]);
  assert.deepEqual(recordedHardStartFailures({hard_start_fuel:{choice:hardStartFailures.hard_start_fuel.choice},hard_start_injection:{choice:hardStartFailures.hard_start_injection.choice}}),["hard_start_fuel","hard_start_injection"]);
 }
+
+{
+ const {electricalEvidenceSummary,electricalReadingFields}=await import("../js/electrical-measurement-evidence.js");
+ const evidence={values:{resistance:0}};
+ assert.equal(electricalEvidenceSummary(evidence,"short_ground","segment"),"Resistance to documented return: 0 Ω");
+ assert.equal(electricalEvidenceSummary(evidence,"j1939_network","resistance"),"Bus resistance: 0 Ω");
+ assert.equal(electricalEvidenceSummary(evidence),"Resistance: 0 Ω");
+ assert.deepEqual(electricalReadingFields("voltage_drop",{id:"positive"}),[{id:"positive",label:"Loaded positive-path drop at documented endpoints",unit:"V"}]);
+}
