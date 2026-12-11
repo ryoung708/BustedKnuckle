@@ -78,8 +78,8 @@ export function matchesHandoffVehicle(handoff,record){
 }
 export function handoffCircuitReference(ref){
  if(ref?.source!=="dcc"||ref?.target!=="wiringhound"||!ref.focus||!validFocus(ref))return "";
- if(ref.focus.code!=="P113713"||ref.focus.stepId!=="functional_load_second"||String(ref.vehicle?.year)!=="2016")return "";
- return '<section class="case-card"><b>Oil thermostat reference circuit</b><p class="small">2016 reference configuration only. Verify installed circuit and service information before testing. This is not a VIN-verified schematic.</p>'+renderTestVisual({id:"functional_load_second",visualType:"oil_thermostat_reference"})+'</section>';
+ if(!((ref.focus.code==="P113713"&&ref.focus.stepId==="functional_load_second")||(ref.focus.code==="P113712"&&ref.focus.stepId==="functional_oilThermostatHigh_second"))||String(ref.vehicle?.year)!=="2016")return "";
+ return '<section class="case-card"><b>Oil thermostat reference circuit</b><p class="small">2016 reference configuration only. Verify installed circuit and service information before testing. This is not a VIN-verified schematic.</p>'+renderTestVisual({id:ref.focus.stepId,visualType:"oil_thermostat_reference"})+'</section>';
 }
 export function handoffReferenceMarkup(ref){
  if(!ref||!APPS.includes(ref.source)||!Array.isArray(ref.rows))return "";
