@@ -3,11 +3,10 @@
  if(root.document.body.dataset.academyView!=="home")return;
  function renderHome(){
  const api=root.IronKnuckleAcademyProgress,paths=root.IronKnuckleAcademyPaths,d=root.document;let storage;try{storage=root.localStorage}catch{}
- const electricalTitles=["Basic circuits","Ohm's law","Electrical power","Series and parallel","Voltage measurement","Circuit protection","Relays","Resistance and continuity","Voltage drop","Short isolation","Batteries","Starting systems","Charging systems","Sensors","Actuators","Schematics","Current measurement","PWM signals","Electrical diagnosis"];
  const titles={electrical:"Electrical Fundamentals",engine:"Diesel Engines & Fuel",aftertreatment:"Aftertreatment",transmission:"Transmissions",differential:"Drivetrain",network:"Vehicle Networks"};
  const bookmark=api.lastLesson(storage);
  const track=bookmark?.track||"electrical";
- const units=track==="electrical"?api.electricalIds.map((id,i)=>[id,electricalTitles[i]]):paths.outlines[track];
+ const units=track==="electrical"?api.electricalIds.map(id=>[id,root.IronKnuckleElectricalCurriculum[id]]):paths.outlines[track];
  const passed=units.map(([id])=>api.lessonPassed(storage,track,id));
  const count=passed.filter(Boolean).length;
  const firstOpen=passed.indexOf(false);
