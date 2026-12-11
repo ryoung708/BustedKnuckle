@@ -1,5 +1,5 @@
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
-import {fuelIsolationRecommendation} from "./fuel-isolation-guidance.js";
+import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
@@ -760,23 +760,17 @@ function powertrainRecommendation(record, steps) {
     const route={
       hard_start_scope:{"normal crank speed; eventually starts":"scan"},
       hard_start_scan:{"scan complete; relevant faults reviewed and architecture confirmed":"crank"},
-      hard_start_crank:{"start authorization or synchronization delayed / abnormal":"isolate","cranking speed, authorization and synchronization meet criteria":"fuel"},
-      hard_start_fuel:{"low-side supply delayed, low or air / restriction evidence":"isolate","low-side supply meets applicable criteria":"injection"},
-      hard_start_injection:{"injection enable or delivery delayed / abnormal":"isolate","applicable injection prerequisites meet criteria":"other"},
-      hard_start_other:{"applicable test identifies abnormality":"isolate"},
+      hard_start_crank:{[hardStartFailures.hard_start_crank.choice]:"isolate","cranking speed, authorization and synchronization meet criteria":"fuel"},
+      hard_start_fuel:{[hardStartFailures.hard_start_fuel.choice]:"isolate","low-side supply meets applicable criteria":"injection"},
+      hard_start_injection:{[hardStartFailures.hard_start_injection.choice]:"isolate","applicable injection prerequisites meet criteria":"other"},
+      hard_start_other:{[hardStartFailures.hard_start_other.choice]:"isolate"},
       hard_start_isolate:{"defect confirmed and corrected":"retest"},
       hard_start_retest:{"original start conditions reproduced; failed test and start time now meet criteria":"verify","hard start remains or failed test remains":"crank"}
     };
-    const knownFailures={
-      hard_start_crank:["start authorization or synchronization delayed / abnormal"],
-      hard_start_fuel:["low-side supply delayed, low or air / restriction evidence"],
-      hard_start_injection:["injection enable or delivery delayed / abnormal"],
-      hard_start_other:["applicable test identifies abnormality"]
-    };
     const time=recordedEvidenceTime;
-    const failures=Object.keys(knownFailures).filter(id=>knownFailures[id].includes(lower(entries[id]?.choice)));
+    const failures=recordedHardStartFailures(entries);
     const correction=entries.hard_start_isolate||{},retest=entries.hard_start_retest||{};
-    const validCorrection=failures.length>0&&lower(correction.choice)==="defect confirmed and corrected"&&Number.isFinite(time(correction))&&failures.some(id=>Number.isFinite(time(entries[id]))&&time(entries[id])<=time(correction))&&time(correction)>=Math.max(...Object.keys(knownFailures).map(id=>time(entries[id])).filter(Number.isFinite));
+    const validCorrection=failures.length>0&&lower(correction.choice)==="defect confirmed and corrected"&&Number.isFinite(time(correction))&&failures.some(id=>Number.isFinite(time(entries[id]))&&time(entries[id])<=time(correction))&&time(correction)>=Math.max(...Object.keys(hardStartFailures).map(id=>time(entries[id])).filter(Number.isFinite));
     const validRetest=validCorrection&&lower(retest.choice)==="original start conditions reproduced; failed test and start time now meet criteria"&&Number.isFinite(time(retest))&&time(retest)>=time(correction)&&populated(retest.measurements?.actual)&&populated(retest.measurements?.condition);
     if(step.id==="hard_start_scope"&&choice==="slow crank or no starter engagement"||step.id==="hard_start_crank"&&choice==="cranking speed below applicable criteria")return hold("Cranking speed or starter engagement is abnormal.","Continue in the existing WiringHound Starting System workflow; record cranking speed, loaded supply and return tests. Do not diagnose fuel delivery until cranking is adequate.");
     if(step.id==="hard_start_scope"&&choice==="normal crank; engine never starts")return hold("This is a crank/no-start rather than a delayed start.","Use the existing DCC Cranks but will not start workflow; preserve the original scan and cranking evidence.");

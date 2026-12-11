@@ -618,3 +618,24 @@ const electricalApplicationData=JSON.parse(academyElectrical.match(/const electr
  assert.equal(reloaded.IronKnuckleAcademyProgress.passport(storage).sections.find(s=>s.id==="lessons").count,44);
  assert.equal(reloaded.IronKnuckleAcademyProgress.lastLesson(storage).id,paths.outlines.network.at(-1)[0]);
 }
+
+{
+ const w={};new Function("window",await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8"))(w);
+ const api=w.IronKnuckleAcademyProgress,data=new Map();
+ const storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)};
+ for(const [track,id] of [["network","aftertreatment-sensor"],["aftertreatment","j1939-termination"],["engine","turbo-fake"],["electrical","unknown"],["unknown","basic"]]){
+  assert.equal(api.rememberLesson(storage,track,id),false);
+  assert.equal(api.lessonPassed(storage,track,id),false);
+ }
+ assert.equal(api.recordActivity(storage,"j1939-termination","true"),false);
+ assert.equal(api.recordAssessment(storage,"lesson:engine:four-strokes",1),false);
+ assert.equal(data.size,0);
+ assert.equal(api.recordActivity(storage,"j1939-termination",true),true);
+ assert.equal(api.recordActivity(storage,"j1939-termination",true),true);
+ assert.equal(api.recordAssessment(storage,"lesson:engine:four-strokes",true),true);
+ assert.equal(api.lessonPassed(storage,"network","j1939-termination"),true);
+ assert.equal(api.lessonPassed(storage,"engine","four-strokes"),true);
+ assert.equal(api.lessonPassed(storage,"engine","j1939-termination"),false);
+ assert.deepEqual(JSON.parse(data.get("ironknuckle.academy.activities.v1")),["j1939-termination"]);
+ assert.equal(api.recordActivity({getItem(){return null},setItem(){throw Error("quota")}},"j1939-isolation",true),false);
+}

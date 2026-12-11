@@ -17,12 +17,22 @@ const high=[
 ];
 const norm=s=>String(s||"").trim().toLowerCase();
 const time=recordedEvidenceTime;
+// The same exact observations drive the isolation choices and correction gate.
+export const hardStartFailures=Object.freeze({
+ hard_start_crank:Object.freeze({choice:"start authorization or synchronization delayed / abnormal",boundary:"other"}),
+ hard_start_fuel:Object.freeze({choice:"low-side supply delayed, low or air / restriction evidence",boundary:"low"}),
+ hard_start_injection:Object.freeze({choice:"injection enable or delivery delayed / abnormal",boundary:"high"}),
+ hard_start_other:Object.freeze({choice:"applicable test identifies abnormality",boundary:"other"})
+});
+export function recordedHardStartFailures(entries={}){
+ return Object.keys(hardStartFailures).filter(id=>norm(entries[id]?.choice)===hardStartFailures[id].choice);
+}
 function hardStartBoundary(record){
- const failures=[["hard_start_crank","start authorization or synchronization delayed / abnormal","other"],["hard_start_fuel","low-side supply delayed, low or air / restriction evidence","low"],["hard_start_injection","injection enable or delivery delayed / abnormal","high"],["hard_start_other","applicable test identifies abnormality","other"]].filter(([id,choice])=>norm(record.entries?.[id]?.choice)===choice);
- if(failures.length===1)return failures[0][2];
- if(failures.length<2||failures.some(([id])=>!Number.isFinite(time(record.entries[id]))))return null;
- failures.sort((a,b)=>time(record.entries[b[0]])-time(record.entries[a[0]]));
- return time(record.entries[failures[0][0]])===time(record.entries[failures[1][0]])?null:failures[0][2];
+ const failures=recordedHardStartFailures(record.entries);
+ if(failures.length===1)return hardStartFailures[failures[0]].boundary;
+ if(failures.length<2||failures.some(id=>!Number.isFinite(time(record.entries[id]))))return null;
+ failures.sort((a,b)=>time(record.entries[b])-time(record.entries[a]));
+ return time(record.entries[failures[0]])===time(record.entries[failures[1]])?null:hardStartFailures[failures[0]].boundary;
 }
 function options(record,step){
  const id=step?.id;
