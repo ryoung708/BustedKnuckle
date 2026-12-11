@@ -639,3 +639,17 @@ const electricalApplicationData=JSON.parse(academyElectrical.match(/const electr
  assert.deepEqual(JSON.parse(data.get("ironknuckle.academy.activities.v1")),["j1939-termination"]);
  assert.equal(api.recordActivity({getItem(){return null},setItem(){throw Error("quota")}},"j1939-isolation",true),false);
 }
+
+{
+ const w={};
+ new Function("window",await readFile(new URL("../js/academy-progress.js",import.meta.url),"utf8"))(w);
+ const boundary=academyElectrical.indexOf("const requestedLesson=");
+ assert.ok(boundary>0);
+ new Function("window",academyElectrical.slice(0,boundary))(w);
+ const catalog=w.IronKnuckleElectricalCurriculum;
+ assert.ok(Object.isFrozen(catalog));
+ assert.deepEqual(Object.keys(catalog).sort(),[...w.IronKnuckleAcademyProgress.electricalIds].sort());
+ assert.equal(catalog.basic,"How a basic circuit works");
+ assert.match(dashboardHome,/root\.IronKnuckleElectricalCurriculum\[id\]/);
+ assert.doesNotMatch(dashboardHome,/const electricalTitles=/);
+}
