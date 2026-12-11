@@ -555,3 +555,44 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.ok(mackMeasurementFields(undefined,vehicle,{id:"hard_start_fuel"}).includes("First crank / subsequent attempt"));
  assert.ok(!mackMeasurementFields({code:"P016F00"},vehicle,{id:"p016f_high_side"}).includes("Documented low-side test point"));
 }
+
+ // Same existing stage, different focused directions; no option is a pass.
+{
+ const {fuelIsolationChoices,fuelIsolationRecommendation}=await import("../js/fuel-isolation-guidance.js");
+ const {workflows}=await import("../js/diagnostic-engine.js");
+ const {analyzeDiagnosticCase}=await import("../js/diagnostic-brain.js");
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const low=workflows.crank_no_start.steps.find(s=>s.id==="fuel_isolation");
+ const high=workflows.crank_no_start.steps.find(s=>s.id==="injection_isolate");
+ const base={workflowId:"crank_no_start"};
+ const lowChoices=fuelIsolationChoices(base,low),highChoices=fuelIsolationChoices(base,high);
+ assert.equal(lowChoices.length,5);assert.equal(highChoices.length,5);
+ assert.equal(new Set([...lowChoices,...highChoices]).size,10);
+ for(const [step,choices,patterns] of [[low,lowChoices,[/parking interval/,/air-in-fuel/,/differential/,/inlet supply/,/comparable conditions/]],[high,highChoices,[/inhibit reason/,/confirmed common rail/,/plausibility/,/learning criteria/,/installed injection system/]]]){
+  for(let i=0;i<choices.length;i++){
+   const rec={...base,entries:{[step.id]:{choice:choices[i],updatedAt:"2026-12-11T12:00:00Z"}}};
+   const result=analyzeDiagnosticCase(rec,workflows.crank_no_start.steps).recommendation;
+   assert.equal(result.stepId,step.id);assert.equal(result.state,"hold");assert.match(result.action,patterns[i]);assert.notEqual(result.verificationEligible,true);
+  }
+ }
+ assert.equal(fuelIsolationRecommendation(base,low,"Defect confirmed and corrected"),null);
+ assert.equal(fuelIsolationRecommendation(base,low,highChoices[0]),null);
+ const isolate=workflows.hard_start.steps.find(s=>s.id==="hard_start_isolate");
+ const hard={workflowId:"hard_start",entries:{hard_start_fuel:{choice:"Low-side supply delayed, low or air / restriction evidence",updatedAt:"2026-12-11T12:00:00Z"}}};
+ assert.deepEqual(fuelIsolationChoices(hard,isolate),lowChoices);
+ assert.deepEqual(fuelIsolationChoices({workflowId:"hard_start",entries:{}},isolate),[]);
+ const mixed={...hard,entries:{...hard.entries,hard_start_crank:{choice:"Start authorization or synchronization delayed / abnormal",updatedAt:"2026-12-11T12:01:00Z"}}};
+ assert.deepEqual(fuelIsolationChoices(mixed,isolate),[]);
+ const equal={...hard,entries:{...hard.entries,hard_start_injection:{choice:"Injection enable or delivery delayed / abnormal",updatedAt:"2026-12-11T12:00:00Z"}}};
+ assert.deepEqual(fuelIsolationChoices(equal,isolate),[]);
+ for(const code of ["P008A00","P008700","P228F00"]){
+  const plan=getMackFunctionalFaultGuidance({code},"Mack"),first=plan.steps.find(s=>s.id.endsWith("_first")),second=plan.steps.find(s=>s.id.endsWith("_second"));
+  const record={workflowId:"fault_guidance_fixture",entries:{[first.id]:{choice:lowChoices[0]}}};
+  assert.deepEqual(fuelIsolationChoices(record,first),lowChoices);
+  assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.state,"hold");
+  assert.equal(fuelIsolationChoices(record,second).length,code==="P008A00"?1:5);
+ }
+ assert.deepEqual(fuelIsolationChoices(base,{id:"unrelated"}),[]);
+ assert.deepEqual(fuelIsolationChoices({workflowId:"fault_guidance_fixture"},{id:"p016f_low_side_isolate"}),lowChoices);
+ assert.deepEqual(fuelIsolationChoices({workflowId:"fault_guidance_fixture"},{id:"p016f_high_side_isolate"}),highChoices);
+}
