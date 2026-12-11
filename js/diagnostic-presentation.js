@@ -102,3 +102,12 @@ export function readEgtMeasurements(root,manual){
  if(data.referenceCondition)values.push("Reference condition: "+data.referenceCondition);
  return {...original,manualActual,temperatureComparison:data,actual:[manualActual,values.join("; ")].filter(Boolean).join("\n")};
 }
+
+// Shared export presentation; keep the URL alive briefly so the browser can
+// begin downloading before cleanup. Content and filenames remain caller-owned.
+export function downloadJson(name,content){
+ const url=URL.createObjectURL(new Blob([content],{type:"application/json"}));
+ try{
+  const a=document.createElement("a");a.href=url;a.download=name;a.click();
+ }finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+}
