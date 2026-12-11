@@ -592,7 +592,11 @@ try{
     ["P102600",/Compare cylinder 5 contribution and learning data/i,"Conditions valid; cylinder 5 contribution remains abnormal",/Isolate cylinder 5 contribution fault/i],
     ["P010800",/Compare engine-off pressure and sensor circuit readings/i,"Supply, return or shared reference abnormal",/Isolate sensor supply or return/i],
     ["P011700",/Compare cold-soak temperature and electrical evidence/i,"Circuit supply/return conditions valid; temperature or sensor response implausible",/Compare sensor response against known temperature/i],
-    ["P20EE00",/Compare SCR conversion and DEF delivery evidence/i,"DEF quality, delivery or deposit evidence abnormal",/Isolate DEF delivery or crystallization/i]
+    ["P20EE00",/Compare SCR conversion and DEF delivery evidence/i,"DEF quality, delivery or deposit evidence abnormal",/Isolate DEF delivery or crystallization/i],
+    ["P103C00",/Review SCR monitor and inducement evidence/i,"SCR monitor failed or related efficiency fault remains",/Investigate SCR efficiency concern/i],
+    ["P113712",/Measure isolated Y110 solenoid resistance/i,"Isolated resistance within confirmed range",/Isolate unintended supply on the control circuit/i],
+    ["P24F700",/Compare purge command and actual response/i,"Air supply acceptable but purge response abnormal",/Isolate purge valve and control boundary/i],
+    ["P05E400",/Compare park brake state and scan input/i,"Source input remains low or disagrees with brake state",/Isolate source switch or signal circuit/i]
    ]){
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
