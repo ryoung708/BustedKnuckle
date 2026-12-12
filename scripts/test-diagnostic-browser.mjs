@@ -681,6 +681,18 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#complaint").fill("EMS and ACM offline");
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflowSelect").selectOption("auto");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Establish the symptom/i);
+   await wh(5,/Check affected controller supplies and grounds/i);
+   await wh(1,/Isolate the missing supply or return/i);
+   await wh(0,/Retest supplies and controller communication/i);
+   await wh(1,/Key-off resistance/i);
+   await page.goto(origin+"/wiringhound.html");
+   await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
    await page.locator("#complaint").fill("NOx sensor circuit fault");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
