@@ -25,7 +25,7 @@ const profiles={
  open_circuit:{supply:[volts("supply","Supply under specified load"),volts("return","Return measurement (specified method)")],segment:[volts("segment","Loaded drop across selected conductor / connection")]},
  short_power:{branches:[volts("signal","Voltage at documented isolated branch test point")],inspect:[volts("signal","Repeat documented branch voltage")]},
  short_ground:{segment:[f("resistance","Resistance to documented return only after approved isolation and absence of voltage","Ω")]},
- intermittent:{baseline:[volts("rest","Stable-state voltage at selected point"),volts("event","Failed-state voltage at same point")],manipulate:[volts("input","Upstream reference voltage during event"),volts("output","Downstream voltage during same event")],isolate:[volts("segment","Loaded drop across isolated suspect boundary")]},
+ intermittent:{baseline:[volts("rest","Stable-state voltage at selected point"),volts("event","Failed-state voltage at same point")],manipulate:[volts("input","Upstream reference voltage during event"),volts("output","Downstream voltage during same event")],isolate:[volts("segment","Loaded drop across isolated suspect boundary")],verify:[volts("input","Repeat upstream reference voltage"),volts("output","Repeat downstream voltage"),volts("segment","Repeat loaded drop across repaired boundary")]},
 
  electronic_actuator:{actuator_integrated:[volts("supply","Supply at documented actuator points"),volts("return","Return measurement (specified method)")],actuator_direct:[volts("supply","Documented supply voltage"),volts("control","Control voltage only where specified"),f("coilResistance","Isolated passive coil resistance only if specified","Ω")],actuator_external_isolate:[volts("supply","Documented supply voltage"),volts("return","Return measurement (specified method)")]},
  smart_sensor:{smart_supply:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")],smart_supply_isolate:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")]},
@@ -47,11 +47,14 @@ const profiles={
  main_disconnect:[volts("input","Switch input voltage"),volts("output","Switch output voltage"),volts("segment","Loaded drop across closed switch")],
  main_distribution:[volts("input","Protection / feed input voltage"),volts("output","Protection / feed output voltage")],
  grounds:[volts("segment","Loaded voltage drop across selected return path")],
- ignition_feed:[volts("input","Documented input voltage"),volts("output","Documented output voltage")]
+ ignition_feed:[volts("input","Documented input voltage"),volts("output","Documented output voltage")],
+ intermittent_localization:[volts("input","Upstream reference voltage during dropout"),volts("output","Downstream voltage during same dropout"),volts("segment","Loaded drop across documented suspect boundary")],
+ verify:[volts("event","Repeat battery-post voltage under original conditions"),volts("input","Repeat upstream reference voltage"),volts("output","Repeat downstream voltage"),volts("segment","Repeat loaded drop across repaired boundary")]
  },
  j1939_network:{
  baseline:[volts("high","CAN H to verified reference"),volts("low","CAN L to same reference")],
- resistance:[f("resistance","Resistance across documented bus pair (isolated, de-energized)","Ω")]
+ resistance:[f("resistance","Resistance across documented bus pair (isolated, de-energized)","Ω")],
+ verify:[volts("high","Repeat CAN H to verified reference, powered test"),volts("low","Repeat CAN L to same reference, powered test"),f("resistance","Repeat bus resistance only in approved isolated, de-energized state","Ω")]
  },
  light_inop:loadCircuitProfile,
  general_electrical:loadCircuitProfile
@@ -144,7 +147,8 @@ export function electricalMeasurementDirection(workflow,step,choice,evidence){
   main_disconnect:["switch path remains stable during event"],
   main_distribution:["main distribution feed remains stable","distribution remains stable"],
   grounds:["ground paths remain within applicable limits","all primary grounds pass"],
-  ignition_feed:["switched feeds remain stable during event","ignition and run feeds stable"]
+  ignition_feed:["switched feeds remain stable during event","ignition and run feeds stable"],
+  verify:["repair verified; original dropout no longer occurs","repair verified under original conditions","repair verified","failure no longer occurs"]
  };
  const dropPass={positive:["positive path within specification","positive-path defect repaired; retest passed"],ground:["ground path within specification","ground-path defect repaired; retest passed"],verify:["repair verified","repair verified under original conditions","failure no longer occurs"]};
  const specialistPass={
@@ -153,18 +157,29 @@ export function electricalMeasurementDirection(workflow,step,choice,evidence){
   smart_sensor:{smart_supply:["supply and return meet oem criteria"]},
   electronic_actuator:{actuator_integrated:["power, return and interface meet applicable criteria"],actuator_direct:["direct-control circuit meets applicable criteria"]}
  };
- let pass=workflow==="general_electrical"||workflow==="light_inop"?branchPass[id]:workflow==="power_loss"?powerPass[id]:workflow==="voltage_drop"?dropPass[id]:specialistPass[workflow]?.[id];
+ const repeatPass=["repair verified under original conditions","repair verified","failure no longer occurs"];
+ const networkPass={resistance:["approximately 60ω under this test setup","matches vehicle-specific expectation"],verify:repeatPass};
+ let pass=workflow==="general_electrical"||workflow==="light_inop"?branchPass[id]:workflow==="power_loss"?powerPass[id]:workflow==="voltage_drop"?dropPass[id]:workflow==="j1939_network"?networkPass[id]:workflow==="intermittent"&&id==="verify"?repeatPass:specialistPass[workflow]?.[id];
  // Stable voltage is not necessarily adequate voltage; a rest reading alone
  // cannot contradict the reported event. Limit the battery rule to event evidence.
  if(workflow==="power_loss"&&id==="battery_baseline"&&a.metric!=="event")pass=null;
  // Other workflows receive advisory direction for measurements without an observation.
  if(answer&&!(pass||[]).includes(answer))return null;
  const specialistAction=workflow==="starting_system"&&id==="start_drop"?(a.metric==="positive"?"Divide the documented positive starter feed into loaded test segments.":"Divide the documented starter return path into loaded test segments."):workflow==="starting_system"&&id.startsWith("start_battery")?"Repeat the approved loaded battery test at the bank posts; distinguish battery condition from excessive starter load.":workflow==="sensor_circuit"&&id==="sensor_signal"?"Compare the documented signal to the receiving-controller reading and applicable transfer function at the same known input.":workflow==="sensor_circuit"||workflow==="smart_sensor"||workflow==="electronic_actuator"?"Repeat the applicable measurement at the documented component boundary; distinguish supply, return, control and device-specific test requirements. Do not jumper circuits or assume a pinout.":null;
- const where=specialistAction|| (workflow==="voltage_drop"&&id==="positive"?"Divide the positive feed at documented endpoints and repeat the loaded drop at each segment.":workflow==="voltage_drop"&&id==="ground"?"Divide the return path at documented grounds and connectors and repeat under the same load.":id==="protection"||id==="main_distribution"?"Compare the documented input and output under the same load; trace the exact boundary. Never bypass protection.":id==="load"?"Separate supply and return checks at the documented connected load; establish which side fails under load.":workflow==="short_ground"?"Confirm the documented legitimate return paths and safe isolation before judging continuity.":workflow==="short_power"?"Compare expected circuit state and normal backfeed using the approved isolation sequence; do not infer a short from voltage alone.":workflow==="intermittent"?"Capture the same reference point and affected signal during the event; localize one boundary at a time.":"Recheck the documented test point, applicable limit and operating condition; isolate the affected boundary and repeat the measurement.");
+ const powerAction=workflow==="power_loss"?(
+  id==="battery_baseline"?"Recheck voltage at the battery posts under the actual event load; confirm bank configuration and source condition.":
+  id==="battery_connections"?"Measure the affected post, clamp, interconnect or termination separately under the same load.":
+  id==="main_disconnect"?(a.metric==="input"?"Trace the feed upstream of the disconnect; compare the input with battery-post voltage during the same event.":a.metric==="output"?"Compare the disconnect input and output during the same event, then measure the closed switch and its terminations separately. Do not bridge the switch.":"Repeat the loaded drop directly across the closed switch and each termination separately. Do not bridge the switch."):
+  id==="main_distribution"?(a.metric==="input"?"Trace upstream toward the documented source and junctions; compare the protection input with the battery reference during the same load. Never bypass protection.":"Compare the protection input and output under the same load; trace the documented device and its connections. Never bypass protection."):
+  id==="grounds"?"Divide the documented return path into individual loaded ground segments; repeat the drop at each connection.":
+  id==="ignition_feed"?(a.metric==="input"?"Trace the documented upstream ignition feed and enable conditions before blaming the output device.":"Compare the relay or controller input, command and output during the same dropout; establish the failing boundary before replacement."):
+  id==="intermittent_localization"||id==="verify"?"Repeat the same documented monitoring points under the original safe event conditions; distinguish the upstream reference from the downstream feed and isolate the changed boundary.":null):null;
+ const networkAction=workflow==="j1939_network"?(a.metric==="resistance"?"Recheck the actual topology, connected terminators and approved de-energized measurement setup; use the applicable vehicle-specific resistance criterion, not a universal value.":"Repeat the approved powered network observation at the same verified reference and operating conditions; confirm controller availability independently."):null;
+ const where=powerAction||networkAction||specialistAction|| (workflow==="voltage_drop"&&id==="positive"?"Divide the positive feed at documented endpoints and repeat the loaded drop at each segment.":workflow==="voltage_drop"&&id==="ground"?"Divide the return path at documented grounds and connectors and repeat under the same load.":id==="protection"||id==="main_distribution"?"Compare the documented input and output under the same load; trace the exact boundary. Never bypass protection.":id==="load"?"Separate supply and return checks at the documented connected load; establish which side fails under load.":workflow==="short_ground"?"Confirm the documented legitimate return paths and safe isolation before judging continuity.":workflow==="short_power"?"Compare expected circuit state and normal backfeed using the approved isolation sequence; do not infer a short from voltage alone.":workflow==="intermittent"?"Capture the same reference point and affected signal during the event; localize one boundary at a time.":"Recheck the documented test point, applicable limit and operating condition; isolate the affected boundary and repeat the measurement.");
  return {reason:a.label+" is "+a.relation+" the confirmed entered limit. "+(answer?"The selected observation needs reconciliation.":"Select an observation only after confirming the result."),action:where+" No component defect or completed repair is established by this reading alone."};
 }
 
 export function electricalEvidenceSummary(evidence,workflow,stepId){
- const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:workflow==="j1939_network"&&stepId==="resistance"?"Bus resistance":workflow==="short_ground"&&stepId==="segment"?"Resistance to documented return":"Resistance",coilResistance:"Isolated coil resistance"};
+ const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:workflow==="j1939_network"&&["resistance","verify"].includes(stepId)?"Bus resistance":workflow==="short_ground"&&stepId==="segment"?"Resistance to documented return":"Resistance",coilResistance:"Isolated coil resistance"};
  return Object.entries(evidence?.values||{}).filter(([k,v])=>Object.hasOwn(labels,k)&&typeof v==="number"&&Number.isFinite(v)).map(([k,v])=>labels[k]+": "+v+" "+(["resistance","coilResistance"].includes(k)?"Ω":"V")).join("; ");
 }
