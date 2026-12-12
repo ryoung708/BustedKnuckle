@@ -100,3 +100,47 @@ assert.deepEqual(stale.entries.actuator_integrated.measurements,{});
 for(const complaint of ["EMS and ACM offline","ECM and TCM not responding","Multiple modules offline","ACM offline with NOx sensor communication loss"])assert.equal(classifyComplaint(complaint).id,"j1939_network",complaint);
 assert.equal(classifyComplaint("No crank; EMS and ACM offline").id,"starting_system");
 assert.equal(classifyComplaint("NOx sensor communication loss").id,"smart_sensor");
+
+{
+ const {startingSteps,startingRecommendation}=await import("../js/wiringhound-complaint-engine.js");
+ const {evaluateRecordedLimit}=await import("../js/electrical-measurement-evidence.js");
+ const decide=(id,choice,more={},entry={})=>startingRecommendation({workflowId:"starting_system",currentStep:startingSteps.findIndex(s=>s.id===id),entries:{...more,[id]:{choice,...entry}}},startingSteps);
+ for(const [id,choice,expected] of [
+  ["start_request","Start request absent",/request-source state/i],
+  ["start_request","Start request present; enable denied",/inhibit reason/i],
+  ["start_request","Required controller offline / scan communication unavailable",/J1939 \/ network workflow/i],
+  ["start_request","Unable to establish",/unavailable scan data/i],
+  ["start_control","Control signal absent",/relay command and its output/i],
+  ["start_control","Unable to test",/control architecture/i],
+  ["start_drop","No load or uncertain result",/without current/i]
+ ]){
+  const result=decide(id,choice);
+  assert.equal(result.state,"hold",choice);
+  assert.equal(result.stepId,id,choice);
+  assert.match(result.action,expected);
+ }
+ for(const [id,choice,target] of [
+  ["start_symptom","No starter engagement","start_request"],
+  ["start_request","Start request and enable present","start_battery"],
+  ["start_battery","No starter load occurred","start_control"],
+  ["start_control","Control signal present","start_drop"],
+  ["start_drop","Both paths within limits under load","start_motor"],
+  ["start_request","Request or enable defect confirmed and repaired; starting restored","start_verify"],
+  ["start_control","Control circuit defect confirmed and repaired; starting restored","start_verify"]
+ ]){
+  const result=decide(id,choice);
+  assert.equal(result.stepId,target,choice);
+  assert.equal(result.state,"next",choice);
+ }
+ assert.equal(decide("start_request","Start request and enable present",{}, {skipped:true}).state,"hold");
+ const limit={metric:"control",lower:"10",upper:"14",unit:"V",source:"Synthetic test range, not OEM",condition:"Documented attempt",confirmed:true,origin:"technician-entered"};
+ const evidence={values:{control:0},limit,assessment:evaluateRecordedLimit({...limit,reading:0})};
+ const control={choice:"Control signal present",measurements:{electricalEvidence:evidence}};
+ const contradictory=decide("start_control",control.choice,{},control);
+ assert.equal(contradictory.state,"hold");
+ assert.match(contradictory.reason,/reconciliation/i);
+ assert.equal(decide("start_verify","Original symptom resolved",{start_control:control}).stepId,"start_control");
+ assert.equal(decide("start_control",control.choice,{}, {...control,measurements:{electricalEvidence:{...evidence,limit:{...limit,confirmed:false}}}}).state,"next");
+ const normal={...evidence,values:{control:12},assessment:evaluateRecordedLimit({...limit,reading:12})};
+ assert.equal(decide("start_control",control.choice,{}, {measurements:{electricalEvidence:normal}}).stepId,"start_drop");
+}

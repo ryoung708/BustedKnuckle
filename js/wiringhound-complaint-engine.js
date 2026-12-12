@@ -39,11 +39,11 @@ export const powerLossSteps = [
 const stage=(id,title,copy,choices,targets)=>({id,title,kicker:"STARTING SYSTEM",copy,condition:"Vehicle secured; OEM-approved test conditions",test:title,prompt:copy,choices,targets});
 export const startingSteps=[
  stage("start_symptom","What happens when you request a start?","Secure the truck, apply parking brake and confirm neutral.",["No starter engagement","Starter clicks","Slow crank","Normal crank but no start","Dash resets or loses power","Unable to reproduce"],["start_request","start_battery","start_battery","dcc","power_loss","hold"]),
- stage("start_request","Check start request and enable","Using scan data where supported, check start request, neutral status and starter enable during the attempt. Do not bypass interlocks.",["Start request absent","Start request present; enable denied","Start request and enable present","Unable to establish"],["hold","hold","start_battery","hold"]),
+ stage("start_request","Check start request and enable","Using scan data where supported or a documented alternate test, check start request, neutral status and starter enable during the attempt. First establish whether the required controllers respond. Do not bypass interlocks.",["Start request absent","Start request present; enable denied","Start request and enable present","Unable to establish","Required controller offline / scan communication unavailable","Request or enable defect confirmed and repaired; starting restored"],["hold","hold","start_battery","hold","hold","start_verify"]),
  stage("start_battery","Measure battery voltage during attempted crank","Measure directly across battery bank posts in DC volts. Compare with applicable loaded OEM limits; no engagement is not a loaded battery test.",["Voltage within limits under load","Voltage below limits under load","No starter load occurred","Unable to test"],["start_drop","start_battery_isolate","start_control","hold"]),
  stage("start_battery_isolate","Isolate battery condition","Use an approved battery test for the actual bank configuration; distinguish weak batteries from excessive starter current.",["Battery defect confirmed and repaired","Battery condition acceptable","Unable to isolate"],["start_verify","start_drop","hold"]),
- stage("start_control","Check starter control signal","Identify the documented starter control test point and check command during attempted start. Do not bridge terminals.",["Control signal present","Control signal absent","Unable to test"],["start_drop","hold","hold"]),
- stage("start_drop","Check starter supply and return paths","Under an approved load, measure positive and negative path voltage drop separately using documented accessible points.",["Excessive drop isolated and repaired","Both paths within limits under load","No load or uncertain result"],["start_verify","start_motor","hold"]),
+ stage("start_control","Check starter control signal","Identify the documented starter control test point and expected signal type. Check the actual command during attempted start. Do not bridge terminals.",["Control signal present","Control signal absent","Unable to test","Control circuit defect confirmed and repaired; starting restored"],["start_drop","hold","hold","start_verify"]),
+ stage("start_drop","Check starter supply and return paths","Under an approved load, measure positive and negative path voltage drop separately using documented accessible points. If the starter does not draw current, use a vehicle-specific authorized alternative loaded test if available; a near-zero unloaded drop is not proof of circuit integrity.",["Excessive drop isolated and repaired","Both paths within limits under load","No load or uncertain result"],["start_verify","start_motor","hold"]),
  stage("start_motor","Evaluate starter and mechanical load","With supply and control established, use OEM starter current and mechanical rotation checks. Isolate power before mechanical inspection.",["Defect confirmed and repaired","Cause not confirmed"],["start_verify","hold"]),
  stage("start_verify","Verify the repair","Repeat the original starting conditions and record the physical cause, repair and before/after findings.",["Original symptom resolved","Symptom remains","Verification pending"],["review","start_symptom","hold"])
 ];
@@ -58,11 +58,30 @@ function specialistConflict(record,workflow,steps,ids){
  return null;
 }
 export function startingRecommendation(record,steps=startingSteps){
- const s=steps[record.currentStep||0]||steps[0],choice=record.entries?.[s.id]?.choice;
+ const s=steps[record.currentStep||0]||steps[0],entry=record.entries?.[s.id],choice=entry?.skipped?"":entry?.choice;
  const target=s.targets[s.choices.indexOf(choice)];
- const conflict=specialistConflict(record,"starting_system",steps,[s.id,...(target==="review"?["start_battery","start_battery_isolate","start_drop"]:[])]);
+ const conflict=specialistConflict(record,"starting_system",steps,[s.id,...(target==="review"?["start_battery","start_battery_isolate","start_control","start_drop"]:[])]);
+
  if(conflict)return conflict;
  const actions={dcc:"Engine cranks normally: open DCC for engine no-start diagnosis.",power_loss:"Open a complete power-loss investigation; do not continue starter testing until supply is stable.",hold:"Clarify the recorded result or use the applicable OEM procedure before proceeding."};
+ const focusedHolds={
+  start_request:{
+   "Start request absent":"Compare the physical start-switch or documented request-source state with the receiving controller input during the attempt. Trace the applicable input feed, return or message; identify the exact boundary that loses the request. Do not bypass interlocks.",
+   "Start request present; enable denied":"Read the actual denied enable or inhibit reason. Compare the documented neutral, clutch, brake, immobilizer or other applicable enable inputs with their physical states. Investigate the mismatched input or applicable authorization condition; do not bypass interlocks.",
+   "Required controller offline / scan communication unavailable":"Identify which required controllers respond and verify the diagnostic tool connection. If a required controller is offline, use the existing J1939 / network workflow to establish its documented supply, grounds and wake-up before network isolation. If scan access alone is unavailable, obtain an approved alternate start-request test. Do not assume start request is absent.",
+   "Unable to establish":"Separate unavailable scan data from an actual absent request or denied enable. Confirm required controller availability and applicable service information; use the authorized alternate start-request test where available."
+  },
+  start_control:{
+   "Control signal absent":"Compare the authorized start request with the documented controller or relay command and its output under the same attempt. Trace the actual control circuit, feeds and returns; do not bridge terminals or condemn the starter.",
+   "Unable to test":"Identify the actual starter control architecture and approved measurement method. Do not assume a voltage-switched terminal or treat an unmeasured signal as absent."
+  },
+  start_drop:{"No load or uncertain result":"A near-zero voltage drop without current does not establish circuit integrity. Use an applicable OEM-approved alternate loaded supply and return test if available. Record the load and separate path readings; otherwise obtain the procedure before judging the starter."},
+  start_battery:{"Unable to test":"Measure at the battery bank posts using the approved test conditions. If the starter never engages, use the no-load observation rather than recording a loaded battery pass."},
+  start_battery_isolate:{"Unable to isolate":"Use the approved battery-bank test and compare starter demand if applicable. Separate battery condition from excessive current; do not replace batteries on an inconclusive reading."},
+  start_motor:{"Cause not confirmed":"Use applicable starter current, control and mechanical-load evidence. Verify the approved supply/return loaded checks and command before considering starter or mechanical defects; do not replace a part on suspicion."},
+  start_verify:{"Verification pending":"Repeat the original start conditions and record actual cranking behavior, the proven repair and applicable before/after measurements."}
+ };
+ if(target==="hold"&&focusedHolds[s.id]?.[choice])return {stepId:s.id,state:"hold",reason:choice,action:focusedHolds[s.id][choice]};
  if(target==="review")return {stepId:s.id,state:"review",reason:"Verification observation recorded.",action:"Document cause and repair; review evidence."};
  const next=steps.find(x=>x.id===target);
  return next?{stepId:next.id,state:"next",reason:choice,action:next.copy}:{stepId:s.id,state:"hold",reason:choice||"Select the actual observation.",action:actions[target]||"Record what happened."};
