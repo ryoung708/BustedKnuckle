@@ -1,0 +1,39 @@
+/* DCC presentation only. Existing diagnostic, evidence, vault and identity controls remain authoritative. */
+.dcc-hero{isolation:isolate;position:relative;overflow:hidden;min-height:230px;margin:12px 0 10px;border:1px solid #46515b;border-bottom:2px solid #a85e16;border-radius:12px;background:radial-gradient(ellipse at 70% 20%,#51331c77,transparent 55%),#101419;box-shadow:0 10px 24px #0005}
+.ik-forged-header + .dcc-hero{padding:clamp(18px,3vw,36px)}
+.dcc-hero-art{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#101419 2%,#101419ed 34%,#10141960 61%,#1014190d 100%),url("../assets/dcc-powertrain-hero.webp") right center/auto 100% no-repeat;opacity:.95}
+.dcc-hero-copy{position:relative;max-width:66%}
+.dcc-wordmark{display:flex;align-items:center;gap:14px;width:max-content;font-weight:1000;font-style:italic;font-size:clamp(48px,8vw,92px);line-height:.96;letter-spacing:-.085em;color:#dbe1e7;text-shadow:0 2px #080b0e,0 4px 12px #000}
+@supports (background-clip:text){.dcc-wordmark{background:linear-gradient(#f2f4f6 10%,#a9b4be 46%,#576674 50%,#e1e5e8 95%);background-clip:text;color:transparent;text-shadow:none}}
+.dcc-wordmark svg{width:clamp(45px,7vw,105px);color:#ffb34d;flex:none;filter:drop-shadow(0 0 4px #ff9f1c55)}
+.ik-forged-header + .dcc-hero h1{font-size:clamp(25px,4vw,47px);line-height:1.04;font-weight:950;letter-spacing:-.035em;margin:10px 0}
+.dcc-hero h1 span{color:#ffb34d}
+.dcc-hero p{color:#e0e5ea;font-size:clamp(13px,1.35vw,16px);line-height:1.45}
+.dcc-start-link,.dcc-continue{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:48px;border:1px solid #ffb34d;border-radius:8px;padding:10px 20px;background:linear-gradient(135deg,#ffb34d,#e58b19);color:#15100a;text-decoration:none;font-size:15px;font-weight:850;box-shadow:inset 0 1px #ffffff35}
+.dcc-start-link{margin-top:16px}
+.dcc-continue{width:100%;margin:10px 0 0}
+.dcc-start-link:hover,.dcc-continue:hover{background:#ffc36c}
+.dcc-systems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.dcc-system{min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid #46515b;border-bottom-color:#a85e16;border-radius:8px;background:linear-gradient(145deg,#20262d,#101419);font-weight:750;font-size:clamp(11px,1.2vw,14px);overflow-wrap:anywhere}
+.dcc-system img{flex:none;width:42px;height:42px;object-fit:contain}
+.ik-guided:not(.case-active) .layout{grid-template-columns:minmax(0,1fr)}
+.ik-guided:not(.case-active) #work:has(>.dcc-initial-empty:only-child){display:none}
+.dcc-intake-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.dcc-intake-head h2{font-size:clamp(19px,2.5vw,25px);letter-spacing:-.02em;text-transform:none;font-weight:850}
+.dcc-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none;flex:1 1 400px;max-width:640px}
+.dcc-stages li{min-width:0}
+.dcc-stages li>a,.dcc-stages li>span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#151d25;color:#c4ced7;font-size:12px;font-weight:750;text-decoration:none;line-height:1.2}
+.dcc-stages li>a{border-color:#a85e16;color:#ffbd69}
+.dcc-stages li>a:hover{background:#332513}
+.dcc-stages li>a>span,.dcc-stages li>span>span{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid currentColor;border-radius:50%;font-size:11px}
+#dccVehicle,#dccFaults{scroll-margin-top:12px}
+#dccVehicle:target,#dccFaults:target{border-color:#ffb34d}
+#dccVehicle .ik-private-vin{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+#dccVehicle .ik-private-vin summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px;font-weight:700}
+#dccVehicle .ik-intake-optional>summary{min-height:44px}
+#vehicleIdentityStatus{padding:9px 10px;border-left:2px solid var(--amber);background:#ff9f1c0a}
+#dccFaults .ik-intake-optional>summary{min-height:44px}
+.ik-guided.case-active .dcc-hero,.ik-guided.case-active .dcc-systems,.ik-guided.case-active .dcc-stages,.ik-guided.case-active .dcc-continue{display:none}
+@media(min-width:900px){.ik-guided:not(.case-active) .ik-intake-group{padding:20px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-guided:not(.case-active) #dccFaults .ik-symptom-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.ik-forged-header + .dcc-hero{padding:16px 14px;min-height:205px;margin-top:8px}.dcc-hero-copy{max-width:100%}.dcc-hero-art{opacity:.56;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#101419 0%,#101419e8 20%,#10141978 62%,#10141922 100%),url("../assets/dcc-powertrain-hero.webp")}.dcc-hero p{max-width:250px}.dcc-wordmark{font-size:58px}.dcc-start-link{margin-top:12px;min-height:44px}.dcc-systems{gap:5px}.dcc-system{flex-direction:column;gap:3px;padding:7px 2px;text-align:center;font-size:10px;line-height:1.25}.dcc-system img{width:31px;height:31px}.dcc-intake-head{gap:8px}.dcc-stages{flex-basis:100%;max-width:none}.dcc-stages li>a,.dcc-stages li>span{gap:4px;flex-direction:column;font-size:11px;padding:5px 2px}.dcc-stages li>a>span,.dcc-stages li>span>span{width:18px;height:18px;font-size:10px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ik-guided:not(.case-active) #dccVehicle>.row2>.field{min-width:0;margin:5px 0}.ik-guided:not(.case-active) #dccVehicle>.row2 label{font-size:12px;line-height:1.2}.ik-guided:not(.case-active) #dccVehicle>.row2 input{min-width:0;padding:8px}}
+@media(max-width:350px){.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:minmax(0,1fr)}.dcc-system{font-size:9px}}

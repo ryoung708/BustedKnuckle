@@ -100,6 +100,20 @@ try {
   // Keep the Diagnostic Command Center transparent about the evidence behind its recommendations.
   const diagnosticsHtml = await readFile(join(root, "diagnostics.html"), "utf8");
   const dccController = await readFile(join(root,"js","dcc-workspace.js"), "utf8");
+  // Premium DCC is a presentation layer, not a second diagnostic engine.
+  const dccPremiumCss=await readFile(join(root,"css/dcc-command-center.css"),"utf8");
+  assert.match(diagnosticsHtml,/class="hero dcc-hero"/);
+  assert.match(diagnosticsHtml,/href="\.\/css\/dcc-command-center\.css"/);
+  assert.match(diagnosticsHtml,/href="#dccFaults"/);
+  for(const id of ["year","make","engineMake","engine","vin","emissions","workflow","complaint","intakeFaultCodes","start","openWiring","cloudVaultPanel","work"]){
+    assert.equal(diagnosticsHtml.split('id="'+id+'"').length,2,"DCC must retain exactly one "+id);
+  }
+  assert.match(diagnosticsHtml, /id="vin" maxlength="6"/);
+  assert.match(dccPremiumCss,/\.ik-guided\.case-active \.dcc-hero[^}]*display:none/);
+  assert.match(dccPremiumCss,/\.dcc-hero-art\{[^}]*pointer-events:none/);
+  const dccArt=await readFile(join(root,"assets/dcc-powertrain-hero.webp"));
+  assert.equal(dccArt.subarray(0,4).toString(),"RIFF");
+  assert.equal(dccArt.subarray(8,12).toString(),"WEBP");
   const diagnostics = diagnosticsHtml + "\n" + dccController;
   assert.equal(diagnosticsHtml.split('src="./js/dcc-workspace.js"').length,2);
   assert.match(diagnosticsHtml, /<script type="module" src="\.\/js\/dcc-workspace\.js"><\/script>/);

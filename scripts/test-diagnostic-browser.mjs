@@ -115,10 +115,23 @@ try{
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
+   assert.ok(await page.locator(".dcc-hero").isVisible());
+   assert.equal(await page.locator(".dcc-systems .dcc-system").count(),4);
+   assert.equal(await page.locator(".dcc-stages li").count(),4);
+   const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-powertrain-hero.webp";await img.decode();return img.naturalWidth;});
+   assert.ok(dccArt>0);
+   await page.locator(".dcc-start-link").click();
+   assert.equal(await page.locator("#dccVehicle").count(),1);
+   await page.locator("#dccVehicle .dcc-continue").click();
+   assert.equal(await page.locator("#dccFaults").count(),1);
+   await screen("dcc-premium-intake","#dccVehicle");
    await page.locator("#complaint").fill("No crank; starter does not engage");
    await page.locator("#vin").fill("654321");
    await page.locator("#intakeFaultCodes").fill("P016F00");
    await page.locator("#start").click();
+   await page.locator("body.case-active").waitFor({state:"attached"});
+   assert.equal(await page.locator(".dcc-hero").isVisible(),false);
+   assert.equal(await page.locator(".dcc-systems").isVisible(),false);
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(new URL(page.url()).search,"?handoff=1");
    assert.equal(await page.locator("#vin").inputValue(),"654321");
