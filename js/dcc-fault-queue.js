@@ -58,7 +58,10 @@ const correlationRules=[
  {codes:["P220013","P220513"],kind:"shared-inspection",title:"Possible shared inlet NOx inspection",reason:"Both exact Mack workflows identify inlet NOx sensor 1. Confirm sensor identity and procedure; verify each fault separately."},
  {codes:["P204713","P20EE00"],kind:"prerequisite",title:"DEF dosing circuit before SCR assessment",reason:"Confirm applicability and DEF delivery before judging SCR. An independent SCR failure remains possible."},
  {codes:["P220013","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
- {codes:["P220513","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."}
+ {codes:["P220513","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
+ {codes:["P20E800","P20EE00"],kind:"prerequisite",title:"DEF pressure evidence before SCR assessment",reason:"Check the applicable DEF delivery pressure fault and commanded versus actual evidence before interpreting SCR efficiency. Confirm system configuration and fault relevance; independent catalyst or sensor faults remain possible."},
+ {codes:["P245213","P20EE00"],kind:"prerequisite",title:"DPF pressure feedback before SCR assessment",reason:"Establish the differential-pressure circuit evidence and applicable aftertreatment operating conditions before assessing conversion. A pressure-sensor circuit fault does not prove DPF restriction or SCR failure."},
+ {codes:["P242A15","P20EE00"],kind:"prerequisite",title:"Exhaust temperature feedback before SCR assessment",reason:"Validate the applicable exhaust temperature circuit and monitor conditions before judging SCR conversion. Confirm installed sensor identity and independent fault outcomes."}
 ];
 const currentStatus=f=>["active","confirmed"].includes(f?.status);
 const controllerKey=f=>String(f?.controller||"").trim().toUpperCase();

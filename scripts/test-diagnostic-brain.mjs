@@ -798,3 +798,36 @@ for(const archivedKey of ["superseded::fault-identity::old","scan_reference::sup
  const historicalCandidate={...verifiedReference,complaint:"",entries:{[archivedKey]:{faultCodes:[{code:"SPN 123 FMI 4"}]}}};
  assert.equal(analyzeDiagnosticCase({...currentWithCode,complaint:""},powertrainSteps,{relatedCases:[historicalCandidate]}).verifiedCaseMatches.length,0);
 }
+
+{
+ const {rankFaults,correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const fault=(code,controller="EMS",status="active",id=code)=>({id,code,controller,status});
+ const scr=fault("P20EE00"),inducement=fault("P103C00"),unrelated=fault("P106063");
+ for(const code of ["P20E800","P245213","P242A15"]){
+  const upstream=fault(code),rows=[scr,inducement,upstream,unrelated].map(fault=>({fault}));
+  const ordered=rankFaults(rows,afterBase.vehicle);
+  assert.equal(ordered[0].fault.code,code);
+  assert.equal(ordered.find(x=>x.fault===unrelated).priority,20);
+  assert.ok(ordered.findIndex(x=>x.fault===scr)<ordered.findIndex(x=>x.fault===inducement));
+  assert.equal(correlateFaults(rows,afterBase.vehicle).length,2);
+  for(const choice of ["Multiple related faults; primary not identified","Active after-treatment fault(s) present; not yet diagnosed"]){
+   const record={...afterBase,entries:{codes:{choice,faultCodes:[scr,inducement,upstream,unrelated]}}};
+   const before=JSON.stringify(record),decision=analyzeDiagnosticCase(record,afterSteps).recommendation;
+   assert.equal(decision.state,"hold");
+   assert.equal(decision.stepId,"codes");
+   assert.ok(decision.action.includes("Open Fault queue and select "+code+" (EMS)"),decision.action);
+   assert.match(decision.action,/Review P20EE00 independently afterward/);
+   assert.equal(JSON.stringify(record),before,"Advisory ranking must not mutate evidence");
+  }
+  for(const inactive of [fault(code,"EMS","inactive"),fault(code,"EMS","unknown"),fault(code,"ACM"),fault(code,"")]){
+   assert.notEqual(rankFaults([{fault:inactive},{fault:scr}],afterBase.vehicle).find(x=>x.fault===inactive).priority,10);
+  }
+  const independent={...afterBase,entries:{codes:{choice:"Multiple related faults; primary not identified",faultCodes:[scr,fault(code,"ACM"),unrelated]}}};
+  assert.doesNotMatch(analyzeDiagnosticCase(independent,afterSteps).recommendation.action,/Open Fault queue and select/);
+  const verified={...afterBase,guidedFaultOutcomes:{["fault_guidance_"+code]:{verification:"verified"}},entries:{codes:{choice:"Multiple related faults; primary not identified",faultCodes:[scr,upstream]}}};
+  assert.doesNotMatch(analyzeDiagnosticCase(verified,afterSteps).recommendation.action,/Open Fault queue and select/);
+  const duplicate={...afterBase,entries:{codes:{choice:"Multiple related faults; primary not identified",faultCodes:[scr,upstream,fault(code,"EMS","active","duplicate")]}}};
+  assert.doesNotMatch(analyzeDiagnosticCase(duplicate,afterSteps).recommendation.action,/Open Fault queue and select/);
+  assert.doesNotMatch(analyzeDiagnosticCase({...independent,vehicle:{...afterBase.vehicle,make:"Volvo"},entries:{codes:{choice:"Multiple related faults; primary not identified",faultCodes:[scr,upstream]}}},afterSteps).recommendation.action,/Open Fault queue and select/);
+ }
+}
