@@ -811,12 +811,16 @@ function powertrainRecommendation(record, steps) {
       );
       if(/controllers not communicating|scan incomplete/i.test(choice)) return hold(
         "The controller scan is incomplete; the available fault list may be misleading.",
-        "Restore communication with the missing controller(s), verify diagnostic-tool connection and power/ground as applicable, then repeat the full scan. Do not advance as though no relevant faults exist."
+        "Identify which required controllers are offline versus which data the tool cannot access. Verify diagnostic-tool connection. For an offline controller use WiringHound J1939 / network diagnosis to establish documented supply, return and wake-up before network isolation; then repeat the full scan. Do not advance as though no relevant faults exist."
       );
       if(/active faults reviewed; none explain no-start|no relevant faults found/i.test(choice))
         return go(steps.find(item=>item.id==="enable"),"The available controller scan is complete and no primary no-start fault remains to be evaluated.","Check the start-enable state, cranking engine-speed signal, cam/crank synchronization and only the interlocks fitted to this vehicle. Record the source controller and actual live-data values.");
     }
     if(step.id==="enable"){
+      if(choice==="engine does not actually crank")return hold("Physical cranking is absent; this is not a crank/no-start condition.","Open WiringHound Starting System. Establish starter engagement, request, enable and loaded supply/return before interpreting engine-speed or injection data.");
+      if(choice==="engine physically turns; scan shows no engine speed")return go(steps.find(item=>item.id==="sync_isolate"),"The engine physically rotates but the controller does not report speed.","Verify controller availability and correct live-data parameter, then use the applicable crank-speed signal test at documented points. Compare actual rotation with controller input; do not condemn a sensor from zero scan RPM alone.");
+      if(choice==="cranking speed below applicable specification")return go(steps.find(item=>item.id==="sync_isolate"),"Actual cranking speed is below the applicable criterion.","Establish actual rotation and battery/starter loaded supply, return and mechanical load as indicated. Use WiringHound Starting System for slow cranking; do not chase cam/crank sensors or low rail pressure until cranking speed is adequate.");
+      if(choice==="cranking speed meets criteria; synchronization abnormal")return go(steps.find(item=>item.id==="sync_isolate"),"Cranking speed meets criteria but synchronization does not.","Use the approved cam/crank signal and phase comparison for the installed architecture. Distinguish signal integrity and correlation from mechanical timing; do not infer a timing fault or replace sensors from sync status alone.");
       if(choice==="start enable missing") return go(steps.find(item=>item.id==="enable_isolate"),"Start authorization is denied.","Identify the inhibit reason and trace the relevant input.");
       if(choice==="engine speed / sync data abnormal") return go(steps.find(item=>item.id==="sync_isolate"),"Cranking speed or synchronization is abnormal.","Isolate the speed or synchronization fault using the OEM procedure.");
       if(/enable and sync appear valid/i.test(choice))
@@ -827,8 +831,11 @@ function powertrainRecommendation(record, steps) {
       );
     }
     if(step.id==="enable_isolate"||step.id==="sync_isolate"){
+      if(choice==="defect corrected; engine starts under original conditions")return go(steps.find(item=>item.id==="verify"),"A correction and successful restart were reported.","Repeat applicable original start conditions safely, compare the original failed authorization or speed/sync evidence with post-repair data, record cause and correction, and rescan. Do not require a continuing no-start to complete verification.");
       if(["inhibit cause corrected","speed or synchronization cause corrected"].includes(choice)) return go(steps.find(item=>item.id==="enable"),"A correction was recorded; repeat authorization and synchronization checks.","Repeat the original cranking live-data test before proceeding.");
-      return hold("The abnormal condition is not yet resolved.","Keep the case open and obtain the required OEM procedure or isolate the remaining cause.");
+      const prior=lower(entries.enable?.choice);
+      const action=step.id==="enable_isolate"?"Read the actual inhibit reason and compare the relevant source and receiving input; never bypass interlocks.":prior==="cranking speed below applicable specification"?"Resolve slow cranking through the applicable loaded starting-system and mechanical-load checks before repeating the speed measurement.":prior==="engine physically turns; scan shows no engine speed"?"Compare actual rotation with documented speed-signal integrity and receiving-controller data. Confirm feeds and returns as applicable.":prior==="cranking speed meets criteria; synchronization abnormal"?"Compare documented cam/crank signals and phase under approved conditions; distinguish circuit defects from mechanical timing.":"Obtain the applicable speed/synchronization test and establish which condition is abnormal.";
+      return hold("The abnormal condition is not yet resolved.",action+" Keep the case open.");
     }
     if(step.id==="fuel"){
       if(/supply outside specification|air \/ restriction evidence/i.test(choice))
@@ -867,13 +874,17 @@ function powertrainRecommendation(record, steps) {
       );
     }
     if(step.id==="injection_check"){
+      if(choice==="injection authorization denied")return go(steps.find(item=>item.id==="injection_isolate"),"Injection authorization is denied; delivery evidence alone cannot establish a pump or injector defect.","Identify the actual injection inhibit and its source. Compare relevant enable, engine speed, synchronization and controller inputs using the installed engine procedure. Restore authorization before interpreting commanded delivery.");
+      if(choice==="injection authorized; applicable delivery evidence abnormal")return go(steps.find(item=>item.id==="injection_isolate"),"Injection is authorized but applicable delivery evidence is abnormal.","Confirm the actual injection architecture and adequate cranking/low-side supply. For common rail only, compare actual and commanded pressure with the applicable start criterion; isolate pressure generation, control or leakage using authorized tests. For other architectures use their specified delivery/control checks. Never loosen high-pressure lines.");
       if(choice==="injection delivery and authorization meet oem criteria") return go(steps.find(item=>item.id==="air_exhaust"),"Injection prerequisites meet applicable criteria.","Check air, exhaust and mechanical prerequisites.");
       if(choice==="injection delivery or authorization abnormal") return go(steps.find(item=>item.id==="injection_isolate"),"Injection delivery or authorization is abnormal.","Follow the architecture-specific pinpoint procedure.");
       return hold("Injection prerequisites remain unverified.","Confirm the engine architecture and obtain applicable OEM data.");
     }
     if(step.id==="injection_isolate"){
+      if(choice==="defect corrected; engine starts under original conditions")return go(steps.find(item=>item.id==="verify"),"An injection-related correction and successful restart were reported.","Repeat applicable original start conditions, confirm the previously failed authorization or delivery test as specified for the now-running engine, and document the actual cause, repair and fresh scan.");
       if(choice==="injection defect corrected") return go(steps.find(item=>item.id==="injection_check"),"A correction was recorded.","Repeat the original injection test.");
-      return hold("Injection cause remains unresolved.","Continue the authorized pinpoint procedure; do not infer a failed component.");
+      const prior=lower(entries.injection_check?.choice);
+      return hold("Injection cause remains unresolved.",prior==="injection authorization denied"?"Resolve the actual injection inhibit before interpreting fuel delivery; do not infer a failed injector or pump.":prior==="injection authorized; applicable delivery evidence abnormal"?"Use the installed architecture’s authorized delivery/control tests with adequate cranking and supply; compare commanded and actual evidence and isolate the failed boundary. Never open pressurized lines.":"Continue the authorized pinpoint procedure; do not infer a failed component.");
     }
     if(step.id==="air_exhaust"){
       if(/concern isolated and corrected; prerequisites now pass/i.test(choice))
@@ -896,6 +907,20 @@ function powertrainRecommendation(record, steps) {
       );
     }
     if(step.id==="verify"){
+      if(choice==="cause and repair verified"){
+        const at=id=>lower(entries[id]?.choice),usable=id=>entries[id]&&!entries[id].skipped;
+        const newer=(a,b)=>{const x=recordedEvidenceTime(entries[a]),y=recordedEvidenceTime(entries[b]);return Number.isFinite(x)&&Number.isFinite(y)&&x>y;};
+        const restored=(isolate,source)=>usable(isolate)&&at(isolate)==="defect corrected; engine starts under original conditions"&&!newer(source,isolate)&&!newer(isolate,"verify");
+        const unresolved=(id,reason,action)=>({stepId:id,state:"hold",reason,action});
+        for(const id of ["fuel","fuel_retest"]){
+          if(id==="fuel"&&usable("fuel_retest")&&at("fuel_retest")==="fuel supply meets oem specification under cranking conditions"&&!newer("fuel","fuel_retest"))continue;
+          const conflict=usable(id)&&lowSideMeasurementConflict(record.vehicle,id,at(id),entries[id].measurements);
+          if(conflict)return unresolved(id,"A recorded fuel pressure pass conflicts with the measurement.",conflict);
+        }
+        if(["supply outside specification","air / restriction evidence"].includes(at("fuel"))&&(!usable("fuel_isolation")||at("fuel_isolation")!=="defect confirmed and corrected"||!usable("fuel_retest")||at("fuel_retest")!=="fuel supply meets oem specification under cranking conditions"||newer("fuel","fuel_retest")||newer("fuel_isolation","fuel_retest")))return unresolved("fuel_retest","The recorded low-side fuel failure lacks a successful post-correction retest.","Complete the applicable low-side isolation and repeat the original cranking test; record actual readings before verification.");
+        if(["start enable missing","engine speed / sync data abnormal","engine physically turns; scan shows no engine speed","cranking speed below applicable specification","cranking speed meets criteria; synchronization abnormal","engine does not actually crank","data unavailable"].includes(at("enable"))&&!restored(at("enable")==="start enable missing"?"enable_isolate":"sync_isolate","enable"))return unresolved("enable","The recorded authorization, speed or synchronization finding remains unresolved.","Repeat the applicable original check or record a supported correction and restored starting; do not close on an unresolved prerequisite.");
+        if(["injection delivery or authorization abnormal","injection authorization denied","injection authorized; applicable delivery evidence abnormal","architecture or required data unknown"].includes(at("injection_check"))&&!restored("injection_isolate","injection_check"))return unresolved("injection_check","The recorded injection finding remains unresolved.","Repeat the applicable authorization and delivery assessment after correction, or record the proven repair and restored starting under original conditions.");
+      }
       if(/repair pending verification|cause unconfirmed/i.test(choice)) return hold(
         "The no-start cause or repair has not been verified.",
         "Keep the case open. Complete the repair or obtain the missing evidence, then recreate the original cranking/no-start conditions and record the post-repair scan and restart result."

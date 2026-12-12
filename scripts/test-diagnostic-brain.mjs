@@ -831,3 +831,45 @@ for(const archivedKey of ["superseded::fault-identity::old","scan_reference::sup
   assert.doesNotMatch(analyzeDiagnosticCase({...independent,vehicle:{...afterBase.vehicle,make:"Volvo"},entries:{codes:{choice:"Multiple related faults; primary not identified",faultCodes:[scr,upstream]}}},afterSteps).recommendation.action,/Open Fault queue and select/);
  }
 }
+
+{
+ const decision=(entries)=>analyzeDiagnosticCase({...crankBase,entries},crankPlan).recommendation;
+ const e=(choice,minute=0)=>({choice,updatedAt:"2026-12-12T12:"+String(minute).padStart(2,"0")+":00Z"});
+ for(const [id,choice,target,pattern] of [
+ ["enable","Engine physically turns; scan shows no engine speed","sync_isolate",/zero scan RPM alone/i],
+ ["enable","Cranking speed below applicable specification","sync_isolate",/WiringHound Starting System/i],
+ ["enable","Cranking speed meets criteria; synchronization abnormal","sync_isolate",/phase comparison/i],
+ ["enable","Engine does not actually crank","enable",/WiringHound Starting System/i],
+ ["injection_check","Injection authorization denied","injection_isolate",/actual injection inhibit/i],
+ ["injection_check","Injection authorized; applicable delivery evidence abnormal","injection_isolate",/common rail only/i]
+ ]){
+  assert.ok(crankPlan.find(s=>s.id===id).choices.includes(choice));
+  const d=decision({[id]:e(choice)});
+  assert.equal(d.stepId,target,choice);
+  assert.equal(d.state,id===target?"hold":"next",choice);
+  assert.match(d.action,pattern);
+ }
+ const denied=e("Injection authorization denied",1);
+ assert.match(decision({injection_check:denied,injection_isolate:e("Cause remains unresolved",2)}).action,/actual injection inhibit/i);
+ assert.equal(decision({injection_check:denied,injection_isolate:e("Injection defect corrected",2)}).stepId,"injection_check");
+ for(const [source,choice,isolate] of [["enable","Start enable missing","enable_isolate"],["enable","Cranking speed below applicable specification","sync_isolate"],["injection_check","Injection authorization denied","injection_isolate"]]){
+  const entries={[source]:e(choice,1),[isolate]:e("Defect corrected; engine starts under original conditions",2)};
+  assert.ok(crankPlan.find(s=>s.id===isolate).choices.includes(entries[isolate].choice));
+  assert.equal(decision(entries).stepId,"verify");
+  assert.equal(decision({...entries,verify:e("Cause and repair verified",3)}).state,"review");
+  assert.equal(decision({[source]:e(choice,1),verify:e("Cause and repair verified",3)}).stepId,source);
+  assert.equal(decision({...entries,[source]:e(choice,4),verify:e("Cause and repair verified",5)}).state,"hold");
+  assert.equal(decision({...entries,[isolate]:{...entries[isolate],skipped:true},verify:e("Cause and repair verified",3)}).state,"hold");
+ }
+ const failedFuel={fuel:e("Supply outside specification",1),fuel_isolation:e("Defect confirmed and corrected",2)};
+ assert.equal(decision({...failedFuel,verify:e("Cause and repair verified",4)}).stepId,"fuel_retest");
+ const retest=e("Fuel supply meets OEM specification under cranking conditions",3);
+ assert.equal(decision({...failedFuel,fuel_retest:retest,verify:e("Cause and repair verified",4)}).state,"review");
+ assert.equal(decision({...failedFuel,fuel_isolation:e("Defect confirmed and corrected",4),fuel_retest:retest,verify:e("Cause and repair verified",5)}).stepId,"fuel_retest");
+ const {assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const label="Actual low-side fuel pressure",condition="Fixture cranking state",specification="Synthetic test range only";
+ const evidence={mackTestEvidence:{condition,specification,values:{[label]:"5 psi"},individualAssessment:{label,...assessIndividualReading("5 psi","psi",10,20,specification,condition,true)}}};
+ const conflict={...e("Fuel supply meets specification",1),measurements:evidence};
+ assert.equal(decision({fuel:conflict,verify:e("Cause and repair verified",2)}).stepId,"fuel");
+ assert.equal(decision({...failedFuel,fuel_retest:{...retest,measurements:evidence},verify:e("Cause and repair verified",4)}).stepId,"fuel_retest");
+}
