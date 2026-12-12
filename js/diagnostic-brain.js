@@ -4,6 +4,7 @@ import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures}
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
+import {collectCaseFaults,correlateFaults,rankFaults} from "./dcc-fault-queue.js";
 import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation} from "./wiringhound-complaint-engine.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
@@ -1246,7 +1247,22 @@ function workflowCaution(workflowId) {
     "Use the exact vehicle-specific service information, wiring diagram and approved test procedure.";
 }
 
+// Use the existing advisory queue for actionable holds, never to pass a test.
+function faultQueueHoldAction(record,recommendation,scopedEntries){
+ if(recommendation?.state!=="hold"||record.workflowId!=="aftertreatment_fault"||recommendation.stepId!=="codes")return recommendation;
+ const choice=lower(scopedEntries.codes?.choice);
+ if(!["active after-treatment fault(s) present; not yet diagnosed","multiple related faults; primary not identified"].includes(choice))return recommendation;
+ const rows=collectCaseFaults(record),pairs=correlateFaults(rows,record.vehicle);
+ const relevant=pairs.filter(p=>p.status==="current"&&((p.kind==="prerequisite"&&p.codes[1]==="P20EE00")||p.kind==="inducement-review"));
+ const candidates=new Set(relevant.map(p=>p.faults[0]));
+ const suggested=rankFaults(rows,record.vehicle).find(row=>candidates.has(row.fault)&&!row.verified);
+ if(!suggested)return recommendation;
+ const related=relevant.filter(p=>p.faults[0]===suggested.fault).map(p=>p.faults[1].code);
+ const code=clean(suggested.fault.code),controller=clean(suggested.fault.controller);
+ return {...recommendation,action:"Open Fault queue and select "+code+" ("+controller+"). "+suggested.reason+" Review "+[...new Set(related)].join(", ")+" independently afterward. This is a suggested investigation order, not proof of cause or a required blanket hold. "+recommendation.action};
+}
 export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {}) {
+  const originalRecord=caseRecord;
   caseRecord=scopeFaultEvidence(caseRecord,steps);
   const entries = caseRecord.entries || {};
   const evidence = summarizeEvidence(entries);
@@ -1254,7 +1270,7 @@ export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {})
   const missingVehicle = ["make","model","engine"].filter(key => !populated(vehicle[key]));
   const canonicalVehicleContext = buildVehicleContext(vehicle);
   const system = getSystem(caseRecord);
-  const recommendation = recommendationFor(caseRecord, steps, system);
+  const recommendation = faultQueueHoldAction(originalRecord,recommendationFor(caseRecord, steps, system),entries);
   const current = steps.find(step => step.id === recommendation?.stepId) || null;
   const recommendationContext = recommendationEvidence(caseRecord, steps, recommendation || {});
   const currentEntry = entries[steps[caseRecord.currentStep || 0]?.id] || {};
