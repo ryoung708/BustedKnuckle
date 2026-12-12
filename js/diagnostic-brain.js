@@ -1,4 +1,4 @@
-import {lowSideMeasurementConflict} from "./mack-measurement-profiles.js";
+import {lowSideMeasurementConflict,guMeasurementConflict} from "./mack-measurement-profiles.js";
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
@@ -369,11 +369,23 @@ function powertrainRecommendation(record, steps) {
   if(step.id.startsWith("circuit_"))return circuitFaultRecommendation(record,steps,step,choice);
   if(step.id.startsWith("def_pressure_")){
     const target=id=>steps.find(x=>x.id===id);
+    if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+      const conflict=guMeasurementConflict(step.id,choice,entry.measurements);
+      if(conflict)return hold("Recorded DEF pressure conflicts with the selected observation.",conflict);
+    }
     if(step.id==="def_pressure_confirm"&&choice==="definition and applicable test confirmed")return go(target("def_pressure_test"),"Applicable DEF pressure procedure confirmed.","Compare requested and actual DEF pressure.");
     if(step.id==="def_pressure_test"&&["pressure builds slowly or fails to build","pressure builds but cannot be maintained","pressure reading implausible"].includes(choice))return go(target("def_pressure_isolate"),"DEF pressure response is abnormal.","Isolate DEF delivery or pressure feedback using the applicable OEM procedure.");
     if(step.id==="def_pressure_isolate"&&choice==="defect confirmed and corrected")return go(target("def_pressure_test"),"Correction recorded.","Repeat the original DEF pressure test.");
     if(step.id==="def_pressure_test"&&choice==="pressure meets oem criteria"){if(lower(entries.def_pressure_isolate?.choice)==="defect confirmed and corrected")return go(target("def_pressure_verify"),"DEF pressure meets criteria after reported correction.","Repeat original fault conditions and verify repair.");return hold("DEF pressure meets criteria but no cause has been confirmed.","Review event data, intermittent conditions and related faults using the applicable OEM procedure.");}
-    if(step.id==="def_pressure_verify"&&choice==="cause and repair verified")return {stepId:step.id,state:"review",reason:"Verification observation recorded.",action:"Document physical cause, repair and before/after evidence."};
+    if(step.id==="def_pressure_verify"&&choice==="cause and repair verified"){
+      const correction=entries.def_pressure_isolate||{},repeat=entries.def_pressure_test||{};
+      if(lower(correction.choice)!=="defect confirmed and corrected"||lower(repeat.choice)!=="pressure meets oem criteria"||!Number.isFinite(recordedEvidenceTime(correction))||!Number.isFinite(recordedEvidenceTime(repeat))||recordedEvidenceTime(repeat)<recordedEvidenceTime(correction)||!Number.isFinite(recordedEvidenceTime(entry))||recordedEvidenceTime(entry)<recordedEvidenceTime(repeat))return hold("A current correction and successful repeat DEF pressure test are not documented.","Record the supported correction, repeat the applicable pressure test and then verify the original fault. Keep the case open.");
+      if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+        const conflict=guMeasurementConflict("def_pressure_test",repeat.choice,repeat.measurements);
+        if(conflict)return {stepId:"def_pressure_test",state:"hold",reason:"Recorded DEF pressure retest conflicts with the selected pass.",action:conflict};
+      }
+      return {stepId:step.id,state:"review",reason:"Correction and repeat-test observations recorded.",action:"Document physical cause, repair and before/after evidence."};
+    }
     return hold("DEF diagnosis is incomplete or unresolved.","Complete the applicable test or related fault diagnosis; do not infer a repair.");
   }
   // Shared generated fault flows must not fall through broad keyword progression.

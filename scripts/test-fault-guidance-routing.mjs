@@ -756,3 +756,63 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  entries.functional_ecu_retest.measurements=measured("Loaded return-side voltage drop (V)","0.1 V","",0.2);
  assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.state,"review");
 }
+
+{
+ const {currentMackDifferenceAssessment,guMeasurementConflict,mackComparisonConfig,compareMackReadings,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const {evaluateRecordedLimit}=await import("../js/electrical-measurement-evidence.js");
+ const vehicle={make:"Mack"},condition="Comparable documented test",source="Synthetic test criterion; not OEM";
+ function compared(code,id,a,b,max){
+  const config=mackComparisonConfig({code},vehicle,{id}),values={[config.first]:a,[config.second]:b},result=compareMackReadings(config,values,true);
+  const limit={upper:String(max),unit:result.unit,source,condition,confirmed:true,origin:"technician-entered"};
+  return {mackTestEvidence:{condition,values,comparison:{sameCondition:true,...result,limit,assessment:evaluateRecordedLimit({...limit,reading:result.difference})}}};
+ }
+ const cases=[
+ ["P004607","functional_turbo_compare","Actuator tracks command but boost response abnormal","50 %","30 %","48 %",5],
+ ["P040100","functional_egr_compare","Valve and physical flow response normal; feedback implausible","50 %","30 %","48 %",5],
+ ["P004607","functional_turbo_retest","Original condition meets applicable criteria","50 %","30 %","48 %",5],
+ ["P040100","functional_egr_retest","Original condition meets applicable criteria","50 %","30 %","48 %",5],
+ ["P010800","functional_mapHigh_retest","Original condition meets applicable criteria","100 kPa","80 kPa","98 kPa",5],
+ ["P011700","functional_ectLow_retest","Original condition meets applicable criteria","20 °C","40 °C","22 °C",5],
+ ["P050700","functional_idle_retest","Original condition meets applicable criteria","600 rpm","800 rpm","610 rpm",20],
+ ["P056200","functional_ecu_retest","Original voltage fault corrected; loaded tests pass","12 V","9 V","11.9 V",0.3],
+ ["P008700","functional_fuel_retest","Original condition meets applicable criteria","100 bar","80 bar","98 bar",5],
+ ["P228F00","functional_regulator_retest","Original condition meets applicable criteria","100 bar","80 bar","98 bar",5],
+ ["P20E800","def_pressure_test","Pressure meets OEM criteria","500 kPa","400 kPa","490 kPa",20],
+ ["P20E800","def_pressure_verify","Cause and repair verified","500 kPa","400 kPa","490 kPa",20]
+ ];
+ for(const [code,id,choice,a,b,good,max] of cases){
+  const failed=compared(code,id,a,b,max);
+  assert.equal(currentMackDifferenceAssessment(id,failed.mackTestEvidence).relation,"above");
+  assert.match(guMeasurementConflict(id,choice,failed),/exceeds the confirmed entered tolerance/);
+  assert.equal(guMeasurementConflict(id,choice,compared(code,id,a,good,max)),null);
+  assert.equal(guMeasurementConflict(id,"Unrelated observation",failed),null);
+  for(const mutate of [x=>x.comparison.limit.confirmed=false,x=>x.condition="Changed",x=>x.comparison.sameCondition=false,x=>x.comparison.difference=0,x=>x.comparison.assessment.relation="within",x=>x.comparison.limit.unit="unrelated",x=>x.comparison.limit.upper="",x=>x.values[Object.keys(x.values)[1]]=good]){
+   const stale=structuredClone(failed);mutate(stale.mackTestEvidence);
+   assert.equal(guMeasurementConflict(id,choice,stale),null,id);
+  }
+ }
+ for(const [id,choice,label,raw,unit,lo,hi] of [
+ ["functional_mapHigh_compare","Supply and return meet criteria; signal or pressure data abnormal","Documented supply voltage (V)","2 V","v",4,6],
+ ["functional_ahiFuel_compare","Fuel supply acceptable; AHI command or response abnormal","Actual fuel supply pressure / applicable limit","2 psi","psi",4,6],
+ ["functional_ahiPurge_retest","Original condition meets applicable criteria","Documented air supply pressure / applicable limit","2 psi","psi",4,6],
+ ["def_pressure_test","Pressure meets OEM criteria","Actual DEF pressure","2 psi","psi",4,6]]){
+  const measurement={mackTestEvidence:{condition,specification:source,values:{[label]:raw},individualAssessment:{label,...assessIndividualReading(raw,unit,lo,hi,source,condition,true)}}};
+  assert.match(guMeasurementConflict(id,choice,measurement),/Reconcile the observation/);
+ }
+ const def=getDefPressureGuidance({code:"P20E800"},"Mack");
+ const entries={def_pressure_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},def_pressure_test:{choice:"Pressure meets OEM criteria",recordedAt:"2026-01-01T00:02:00Z",measurements:compared("P20E800","def_pressure_test","500 kPa","400 kPa",20)}};
+ const record={vehicle,workflowId:"fault_guidance_def",entries};
+ assert.equal(analyzeDiagnosticCase(record,def.steps).recommendation.state,"hold");
+ entries.def_pressure_verify={choice:"Cause and repair verified",recordedAt:"2026-01-01T00:03:00Z"};
+ assert.equal(analyzeDiagnosticCase(record,def.steps).recommendation.stepId,"def_pressure_test");
+ entries.def_pressure_test.measurements=compared("P20E800","def_pressure_test","500 kPa","490 kPa",20);
+ assert.equal(analyzeDiagnosticCase(record,def.steps).recommendation.state,"review");
+ assert.equal(analyzeDiagnosticCase({...record,entries:{def_pressure_verify:entries.def_pressure_verify}},def.steps).recommendation.state,"hold");
+ entries.def_pressure_test.recordedAt="2026-01-01T00:00:00Z";
+ assert.equal(analyzeDiagnosticCase(record,def.steps).recommendation.state,"hold");
+ const turbo=getMackFunctionalFaultGuidance({code:"P004607"},"Mack");
+ const turboEntries={functional_turbo_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},functional_turbo_retest:{choice:"Original condition meets applicable criteria",recordedAt:"2026-01-01T00:02:00Z",measurements:compared("P004607","functional_turbo_retest","50 %","30 %",5)},functional_turbo_verify:{choice:"Repair and original test verified",recordedAt:"2026-01-01T00:03:00Z"}};
+ assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.stepId,"functional_turbo_retest");
+ turboEntries.functional_turbo_retest.measurements=compared("P004607","functional_turbo_retest","50 %","48 %",5);
+ assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.state,"review");
+}

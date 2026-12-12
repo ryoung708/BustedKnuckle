@@ -92,7 +92,7 @@ const aftertreatmentContext=fields("OEM procedure / specification reference","Op
 const profiles={
  oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)","Test temperature","Confirmed connector view / reference"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Comparable connector / key / command state","Commanded operation / fresh fault status")},
  scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement status / fresh scan")},
- ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit","Test prerequisites / command issued"),functional_ahiPurge_retest:fields("Repeat purge command and response","Fresh EMS status")},
+ ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit","Test prerequisites / command issued"),functional_ahiPurge_retest:fields("Repeat purge command and response","Documented air supply pressure / applicable limit","Fresh EMS status")},
  parkBrakeLow:{functional_parkBrakeLow_compare:fields("Physical park brake state","Source controller parameter","EMS received state","Hardwired signal voltage if applicable","Input architecture / expected state in both positions"),functional_parkBrakeLow_retest:fields("Application / release response","Interlock verification / fresh scan")},
  oilThermostat:{functional_load_compare:fields("Isolated solenoid resistance (ohms)"),functional_load_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_load_second:fields("Fuse supply voltage (V)","Solenoid supply voltage (V)","Isolated control wire continuity"),functional_load_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
  gps:{functional_network_compare:fields("GPS reception / antenna status","Antenna type / approved cable check","TGW supply / input evidence"),functional_network_retest:fields("Repeat GPS reception","Antenna status","Fresh TGW fault status")},
@@ -100,7 +100,7 @@ const profiles={
  ahiFuel:{functional_ahiFuel_compare:fields("Actual fuel supply pressure / applicable limit","Fuel contamination / filter condition","AHI command and actual response"),functional_ahiFuel_retest:fields("Repeat fuel supply reading","Repeat AHI response","Fresh EMS status / monitor")},
  transHigh:{functional_transHigh_compare:fields("Exact transmission component / source definition","Documented test points / specified limit","Actual authorized electrical reading"),functional_transHigh_retest:fields("Identified circuit / test condition","Repeat electrical reading","Fresh SA 3 fault status")},
  scrEfficiency:{functional_scrEfficiency_compare:fields("Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness / stability","SCR temperature","DEF quality / concentration","Commanded dosing / actual approved delivery result",...aftertreatmentContext),functional_scrEfficiency_retest:fields("Inlet NOx (ppm)","Outlet NOx (ppm)","SCR temperature","Repeat dosing / monitor result",...aftertreatmentContext)},
- mapHigh:{functional_mapHigh_compare:fields("MAP absolute pressure","Barometric reference pressure","Documented supply voltage (V)","Return measurement","Signal voltage (V)"),functional_mapHigh_retest:fields("MAP absolute pressure","Barometric reference pressure","Repeat electrical reading")},
+ mapHigh:{functional_mapHigh_compare:fields("MAP absolute pressure","Barometric reference pressure","Documented supply voltage (V)","Return measurement","Signal voltage (V)"),functional_mapHigh_retest:fields("MAP absolute pressure","Barometric reference pressure","Documented supply voltage (V)","Return measurement","Signal voltage (V)","Repeat electrical reading")},
  ectLow:{functional_ectLow_compare:fields("Scan coolant temperature","Ambient / comparison temperature","Signal voltage (V)","Return measurement","Isolated resistance if authorized"),functional_ectLow_retest:fields("Scan coolant temperature","Reference temperature","Repeat electrical reading")},
  defPressure:{def_pressure_test:fields("Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits",...aftertreatmentContext),def_pressure_verify:fields("Repeat requested DEF pressure","Repeat actual DEF pressure","Fresh scan / monitor status",...aftertreatmentContext)},
  pmTip:{functional_pmTip_compare:fields("EMS calibration","ACM calibration","Applicable campaign / bulletin status","Active / Confirmed PM DTC","Related codes / sensor readiness"),functional_pmTip_retest:fields("Fresh PM fault status","Sensor readiness","Monitor completion")},
@@ -220,9 +220,56 @@ function resistanceAssessment(panel,label){
 }
 // Only compare explicitly confirmed, current raw evidence with an exact observation.
 // No automatic choice, pass, repair or diagnosis is produced.
+// Recompute the confirmed tolerance from scoped raw readings; cached deltas
+// or assessments alone cannot establish a contradiction.
+export function currentMackDifferenceAssessment(stepId,evidence){
+ const config=comparisons[stepId],saved=evidence?.comparison,limit=saved?.limit;
+ if(!config||!limit||limit.origin!=="technician-entered"||limit.confirmed!==true||saved.sameCondition!==true||limit.condition!==evidence.condition||!String(limit.condition||"").trim()||!String(limit.source||"").trim()||limit.upper===""||limit.upper==null||!Number.isFinite(Number(limit.upper))||Number(limit.upper)<0)return null;
+ const result=compareMackReadings(config,evidence.values,true);
+ if(!result||result.unit!==limit.unit||result.unit!==saved.unit||result.difference!==saved.difference)return null;
+ const actual=evaluateRecordedLimit({reading:result.difference,upper:limit.upper,source:limit.source,condition:limit.condition,confirmed:limit.confirmed});
+ const prior=saved.assessment;
+ return actual&&prior&&actual.reading===prior.reading&&actual.relation===prior.relation&&actual.lower===prior.lower&&actual.upper===prior.upper?{...actual,label:config.label,unit:result.unit}:null;
+}
+const differencePassChoices=Object.freeze({
+ functional_turbo_compare:"Actuator tracks command but boost response abnormal",
+ functional_egr_compare:"Valve and physical flow response normal; feedback implausible",
+ functional_turbo_retest:"Original condition meets applicable criteria",
+ functional_egr_retest:"Original condition meets applicable criteria",
+ functional_mapHigh_retest:"Original condition meets applicable criteria",
+ functional_ectLow_retest:"Original condition meets applicable criteria",
+ functional_idle_retest:"Original condition meets applicable criteria",
+ functional_ecu_retest:"Original voltage fault corrected; loaded tests pass",
+ functional_fuel_retest:"Original condition meets applicable criteria",
+ functional_regulator_retest:"Original condition meets applicable criteria",
+ def_pressure_test:"Pressure meets OEM criteria",
+ def_pressure_verify:"Cause and repair verified"
+});
+const individualPassRules=Object.freeze({
+ functional_mapHigh_compare:{"Supply and return meet criteria; signal or pressure data abnormal":[["Documented supply voltage (V)","Return measurement"],["v","mv"]]},
+ functional_mapHigh_retest:{"Original condition meets applicable criteria":[["Documented supply voltage (V)","Return measurement","Signal voltage (V)","Repeat electrical reading"],["v","mv"]]},
+ functional_ectLow_retest:{"Original condition meets applicable criteria":[["Repeat electrical reading"],["v","mv","ohm"]]},
+ functional_ahiFuel_compare:{"Fuel supply acceptable; AHI command or response abnormal":[["Actual fuel supply pressure / applicable limit"],pressureUnits]},
+ functional_ahiFuel_retest:{"Original condition meets applicable criteria":[["Repeat fuel supply reading"],pressureUnits]},
+ functional_ahiPurge_retest:{"Original condition meets applicable criteria":[["Documented air supply pressure / applicable limit"],pressureUnits]},
+ def_pressure_test:{"Pressure meets OEM criteria":[["Actual DEF pressure"],pressureUnits]},
+ def_pressure_verify:{"Cause and repair verified":[["Repeat actual DEF pressure"],pressureUnits]},
+ functional_fuel_retest:{"Original condition meets applicable criteria":[["Actual low-side fuel pressure","Actual rail pressure"],pressureUnits]},
+ functional_regulator_retest:{"Original condition meets applicable criteria":[["Low-side fuel pressure","Actual rail pressure"],pressureUnits]}
+});
 export function guMeasurementConflict(stepId,choice,measurements={}){
  const e=measurements?.mackTestEvidence;
  if(!e||typeof e!=="object"||!String(e.condition||"").trim())return null;
+ const selected=String(choice||"").trim().toLowerCase();
+ if(differencePassChoices[stepId]?.toLowerCase()===selected){
+  const delta=currentMackDifferenceAssessment(stepId,e);
+  if(delta?.relation==="above")return delta.label+" exceeds the confirmed entered tolerance. Reconcile the observation or repeat both readings under comparable original conditions before advancing. The difference does not identify a failed component.";
+ }
+ const rule=Object.entries(individualPassRules[stepId]||{}).find(([answer])=>answer.toLowerCase()===selected)?.[1];
+ if(rule){
+  const actual=currentMackIndividualAssessment(e,...rule);
+  if(actual&&actual.relation!=="within")return actual.label+" is "+actual.relation+" the confirmed entered limit. Reconcile the observation or repeat the applicable test at the documented point and conditions before advancing.";
+ }
  const ecuPassLabels={
   functional_ecu_battery:{"Battery supply meets applicable criteria":["Battery-post voltage (V)"]},
   functional_ecu_module:{"Effective ECU voltage low with battery supply acceptable":["Battery-post voltage (V)"],"ECU terminal voltage acceptable but reported voltage implausible":["Effective ECU voltage (V)"]},
