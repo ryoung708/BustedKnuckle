@@ -19,6 +19,7 @@ export function classifyComplaint(complaint="") {
   if(matches(/(?:sensor|transducer).{0,45}(?:circuit|reference|signal|voltage|ground|open|short)|(?:reference voltage|sensor ground|sensor signal|sensor circuit)/)) return {id:"sensor_circuit",label:"Sensor circuit",reason:"Identify sensor architecture, then test supply, return and signal without guessing pinouts."};
   if(matches(/light|lamp|headlamp|headlight|turn signal|marker light|lighting/))
     return {id:"light_inop",label:"Lighting circuit",reason:"The complaint identifies an inoperative or intermittent lighting function."};
+  if(matches(/\b(?:intermittent|sporadic|random|vibration|wiggle)\b/)&&matches(/\b(?:harness|connector|wiring|circuit|electrical)\b/))return {id:"intermittent",label:"Intermittent electrical circuit fault",reason:"Capture the original event and compare circuit boundaries before disturbing wiring."};
   if(matches(/no.?crank|will not crank|won't crank|no.?start|will not start|won't start|starter|charging|alternator|battery|low voltage|voltage drop|power feed|ground/))
     return {id:"general_electrical",label:"General electrical / starting / charging",reason:"The complaint points to a power supply, starting, charging or general electrical concern."};
   return {id:"general_electrical",label:"General electrical investigation",reason:"No specific subsystem was identified; begin by defining the affected function and establishing a safe electrical baseline."};

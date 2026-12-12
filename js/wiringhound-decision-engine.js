@@ -91,6 +91,11 @@ export function recommendNextStep(caseRecord,steps){
         return result("network_retest","Controller supply integrity or its post-repair retest is still unresolved.","Review the recorded supply finding and repeat the applicable supply, ground, wake-up and communication checks before verification.","hold");
     }
   }
+  if(id==="verify"&&workflow==="intermittent"&&["repair verified","repair verified under original conditions","failure no longer occurs"].includes(answer.trim())){
+    const isolate=entries.isolate,when=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+    const newer=(a,b)=>Number.isFinite(when(a))&&Number.isFinite(when(b))&&when(a)>when(b);
+    if(!isolate||isolate.skipped||String(isolate.choice||"").trim().toLowerCase()!=="defect repaired; ready for verification"||["pattern","baseline","manipulate"].some(stage=>newer(entries[stage],isolate))||newer(isolate,latest.entry))return result("isolate","A localized correction is missing or an earlier finding was changed after the correction.","Record the exact repeatably failed boundary and confirmed repair, then repeat the original conditions and document the monitoring duration.","hold");
+  }
   if(id==="verify"){
     if(["repair verified","repair verified under original conditions","failure no longer occurs","repair verified; original dropout no longer occurs"].includes(answer.trim()))return result("verify","The technician recorded a successful verification.","Review original complaint conditions, before/after evidence and related faults before closing.","review");
     return hold("The cause or repair has not been fully verified.","Keep the case open and identify the missing proof or repeat the original failure conditions.");
@@ -325,11 +330,15 @@ export function recommendNextStep(caseRecord,steps){
   if(workflow==="intermittent"){
     switch(id){
       case "pattern":
-        return go("baseline","The reported intermittent pattern has been documented or identified as not yet repeatable.","Capture stable and failed-state measurements at the relevant circuit points. Preserve temperature, vibration, moisture, load and timing.");
+        if(["heat-related pattern","vibration / movement pattern","moisture-related pattern","random / not yet repeatable"].includes(answer))return go("baseline","The reported intermittent pattern has been documented or identified as not yet repeatable.","Capture stable and failed-state measurements at the relevant circuit points. Preserve temperature, vibration, moisture, load and timing.");
+        return hold("The event pattern is not established.","Identify the affected function, what stays operational, and original safe event conditions.");
       case "baseline":
         if(has(answer,"baseline captured","failure state captured"))return go("manipulate","A baseline or failed-state measurement has been recorded.","Monitor the same signal while safely checking one accessible harness/connector section at a time. Do not disturb the baseline before documenting it.");
         return hold("The intermittent fault has not been captured in a measurable state.","Continue event logging or reproduce only under safe controlled conditions. Record the original trigger conditions before manipulating the harness.");
       case "manipulate":
+        if(answer==="upstream and downstream change together")return hold("Both monitored points change during the same event; the intervening segment is not yet isolated.","Move the monitoring boundary toward the documented source and verify the meter reference and return. Compare both points during the same event before replacing anything.");
+        if(answer==="upstream stable; downstream changes at documented boundary")return go("isolate","The same-event comparison supports a suspect local boundary, not yet a confirmed defect.","Repeat the same loaded comparison at both sides of the documented connector or segment. Confirm the return/reference and physical evidence before repair.");
+        if(answer==="supply remains stable; command, return or load changes")return hold("Stable supply does not establish that the load, return or control is healthy.","Compare documented command, return and load response during the same event. Follow the applicable circuit architecture to isolate which changes first; do not assume a bad feed or component.");
         if(has(answer,"repeatable change at one location","connector movement changes symptom"))return go("isolate","A repeatable change has narrowed the suspected location.","Use the wiring diagram to separate the affected segment, connector and load. Confirm the same response at a documented boundary.");
         if(has(answer,"no change","location remains broad"))return hold("Harness manipulation did not isolate a repeatable location.","Continue monitored capture across upstream/downstream reference points and vary one condition at a time. Do not replace a component from a broad correlation.");
         return hold("The controlled manipulation result is not recognized or is inconclusive.","Record the exact monitored signal, location, conditions and whether the symptom changed. Do not proceed to branch isolation until the observation is clear.");

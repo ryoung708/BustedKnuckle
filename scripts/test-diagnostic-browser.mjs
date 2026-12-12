@@ -681,6 +681,18 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#complaint").fill("Intermittent harness connection");
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflowSelect").selectOption("auto");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Capture the failure pattern/i);
+   await wh(1,/Capture baseline measurements/i);
+   await wh(1,/Controlled harness and connector inspection/i);
+   await wh(5,/Narrow the affected segment/i);
+   await wh(4,/Confirm repair across failure conditions/i);
+   await page.goto(origin+"/wiringhound.html");
+   await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
    await page.locator("#complaint").fill("EMS and ACM offline");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");

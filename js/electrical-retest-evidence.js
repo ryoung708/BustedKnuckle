@@ -2,7 +2,7 @@ import {escapeHtml as esc} from "./html-escape.js";
 import {electricalReadingFields} from "./electrical-measurement-evidence.js";
 
 const number=x=>String(x??"").trim()!==""&&Number.isFinite(Number(x))?Number(x):null;
-const terminal={sensor_circuit:"sensor_review",smart_sensor:"smart_verify",electronic_actuator:"actuator_verify",starting_system:"start_verify",power_loss:"verify",j1939_network:"verify",light_inop:"verify",general_electrical:"verify"};
+const terminal={intermittent:"verify",sensor_circuit:"sensor_review",smart_sensor:"smart_verify",electronic_actuator:"actuator_verify",starting_system:"start_verify",power_loss:"verify",j1939_network:"verify",light_inop:"verify",general_electrical:"verify"};
 export function retestCandidates(record,steps,current){
  if(terminal[record?.workflowId]!==current?.id)return [];
  return steps.filter(s=>s.id!==current.id).flatMap(s=>{

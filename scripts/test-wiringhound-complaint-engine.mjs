@@ -144,3 +144,9 @@ assert.equal(classifyComplaint("NOx sensor communication loss").id,"smart_sensor
  const normal={...evidence,values:{control:12},assessment:evaluateRecordedLimit({...limit,reading:12})};
  assert.equal(decide("start_control",control.choice,{}, {measurements:{electricalEvidence:normal}}).stepId,"start_drop");
 }
+
+assert.equal(classifyComplaint("Intermittent harness connection").id,"intermittent");
+assert.equal(classifyComplaint("Random wiring fault").id,"intermittent");
+assert.equal(classifyComplaint("Intermittent complete power loss").id,"power_loss");
+assert.equal(classifyComplaint("Intermittent headlight circuit").id,"light_inop");
+assert.equal(classifyComplaint("Intermittent sensor circuit").id,"sensor_circuit");
