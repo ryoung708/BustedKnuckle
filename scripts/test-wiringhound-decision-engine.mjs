@@ -204,3 +204,37 @@ for(const workflowId of ["general_electrical","light_inop"]){
  assert.match(renderElectricalLocalization("voltage_drop",ground,evidence("negative",0.8)),/not a proven failed part/);
  assert.equal(renderElectricalLocalization("short_power",{id:"branches"},evidence("signal",12)),"");
 }
+
+{
+ const {electricalReadingFields,electricalMeasurementDirection}=await import("../js/electrical-measurement-evidence.js");
+ const evidence=(metric,reading,upper,unit="V",lower="")=>({values:{[metric]:reading},limit:{metric,unit,upper,lower,confirmed:true,source:"Synthetic fixture; not OEM",condition:"Documented applicable test condition",origin:"technician-entered"}});
+ const step=(id)=>({id});
+ const dir=(w,id,choice,e)=>electricalMeasurementDirection(w,step(id),choice,e);
+ const input=evidence("input",0,"","V",10),output=evidence("output",0,"","V",10);
+ assert.match(dir("power_loss","main_disconnect","Switch path remains stable during event",input).action,/upstream of the disconnect/);
+ assert.match(dir("power_loss","main_disconnect","Switch path remains stable during event",output).action,/input and output/);
+ assert.match(dir("power_loss","main_disconnect","Switch path remains stable during event",evidence("segment",1,0.2)).action,/closed switch/);
+ assert.match(dir("power_loss","main_distribution","Main distribution feed remains stable",input).action,/upstream/);
+ assert.match(dir("power_loss","main_distribution","Main distribution feed remains stable",output).action,/input and output/);
+ assert.match(dir("power_loss","ignition_feed","Switched feeds remain stable during event",input).action,/upstream ignition/);
+ assert.match(dir("power_loss","ignition_feed","Switched feeds remain stable during event",output).action,/input, command and output/);
+ assert.equal(dir("power_loss","main_disconnect","Vehicle has no separate master disconnect / not applicable",input),null);
+ assert.equal(dir("power_loss","main_disconnect","Switch path remains stable during event",{...input,limit:{...input.limit,confirmed:false}}),null);
+ for(const [workflow,steps,choice,metric,raw,upper,unit] of [
+ ["power_loss",powerLoss,"Repair verified; original dropout no longer occurs","segment",0.8,0.2,"V"],
+ ["intermittent",intermittent,"Repair verified under original conditions","segment",0.8,0.2,"V"],
+ ["j1939_network",j1939,"Repair verified under original conditions","resistance",120,70,"Ω"]]){
+  assert.ok(electricalReadingFields(workflow,step("verify")).some(x=>x.id===metric));
+  const e=evidence(metric,raw,upper,unit);
+  const record={workflowId:workflow,currentStep:steps.length-1,entries:{verify:{choice,measurements:{electricalEvidence:e}}}};
+  assert.equal(recommendNextStep(record,steps).state,"hold");
+  record.entries.verify.measurements.electricalEvidence=evidence(metric,upper,upper,unit);
+  assert.equal(recommendNextStep(record,steps).state,"review");
+ }
+ const net={workflowId:"j1939_network",currentStep:1,entries:{resistance:{choice:"Approximately 60Ω under this test setup",measurements:{electricalEvidence:evidence("resistance",120,70,"Ω")}}}};
+ assert.match(recommendNextStep(net,j1939).action,/de-energized/);
+ const stale={workflowId:"power_loss",currentStep:3,entries:{main_disconnect:{choice:"Switch path remains stable during event",recordedAt:"2026-01-01T00:00:00Z",measurements:{electricalEvidence:input}},verify:{choice:"Repair verified; original dropout no longer occurs",recordedAt:"2026-01-01T00:01:00Z"}}};
+ assert.equal(recommendNextStep(stale,powerLoss).stepId,"main_disconnect");
+ assert.equal(recommendNextStep(stale,powerLoss).state,"hold");
+ assert.ok(electricalReadingFields("power_loss",step("intermittent_localization")).some(x=>x.id==="output"));
+}
