@@ -54,3 +54,45 @@ import {invalidateActuatorObservations} from "../js/wiringhound-complaint-engine
 const stale={entries:{actuator_integrated:{choice:"Power, return and interface meet applicable criteria",measurements:{actual:"12 V"}},actuator_response:{choice:"Command and applicable actual response meet criteria; original concern resolved"},actuator_verify:{choice:"Repair verified under original conditions",completed:true}}};invalidateActuatorObservations(stale,"actuator_component","Supported defect corrected using current OEM procedure");assert.equal(stale.entries.actuator_integrated.choice,"");assert.equal(stale.entries.actuator_verify.completed,false);assert.equal(stale.entries.actuator_integrated.priorObservations[0].measurements.actual,"12 V");
 
 assert.deepEqual(stale.entries.actuator_integrated.measurements,{});
+
+{
+ const {startingSteps,startingRecommendation}=await import("../js/wiringhound-complaint-engine.js");
+ const {electricalMeasurementDirection,evaluateRecordedLimit}=await import("../js/electrical-measurement-evidence.js");
+ const evidence=(metric,reading,upper,unit="V")=>{
+  const limit={metric,upper:String(upper),unit,source:"Synthetic regression limit; not OEM",condition:"Documented test conditions",confirmed:true,origin:"technician-entered"};
+  return {values:{[metric]:reading},limit,assessment:evaluateRecordedLimit({...limit,reading})};
+ };
+ const selected=(step,measurements)=>({choice:step.choices[0],measurements:{electricalEvidence:measurements}});
+ const cases=[
+  ["starting_system",startingSteps,startingRecommendation,"start_battery","battery",15,14],
+  ["sensor_circuit",sensorSteps,sensorRecommendation,"sensor_supply","return",1,0.2],
+  ["sensor_circuit",sensorSteps,sensorRecommendation,"sensor_signal","signal",6,5],
+  ["smart_sensor",smartSensorSteps,smartSensorRecommendation,"smart_supply","supply",30,28],
+  ["electronic_actuator",actuatorSteps,actuatorRecommendation,"actuator_integrated","return",1,0.2],
+  ["electronic_actuator",actuatorSteps,actuatorRecommendation,"actuator_direct","coilResistance",20,10,"Ω"]
+ ];
+ for(const [workflow,steps,recommend,id,metric,reading,upper,unit] of cases){
+  const index=steps.findIndex(s=>s.id===id),step=steps[index],e=evidence(metric,reading,upper,unit);
+  const entries=workflow==="electronic_actuator"?{actuator_identity:{choice:actuatorSteps[0].choices[id==="actuator_direct"?1:0]}}:{};
+  entries[id]=selected(step,e);
+  const record={workflowId:workflow,currentStep:index,entries};
+  const result=recommend(record,steps);
+  assert.equal(result.state,"hold",id);assert.equal(result.stepId,id);assert.match(result.reason,/selected observation needs reconciliation/);
+  for(const changed of [{...e,limit:{...e.limit,confirmed:false}},{...e,limit:{...e.limit,unit:"unrelated"}},{...e,values:{[metric]:upper}}]){
+   entries[id]=selected(step,changed);assert.equal(recommend(record,steps).state,"next",id);
+  }
+  assert.equal(electricalMeasurementDirection(workflow,step,"Unrelated observation",e),null);
+ }
+ const drop=startingSteps.find(s=>s.id==="start_drop");
+ const starterEntries={start_drop:{choice:drop.choices[1],measurements:{electricalEvidence:evidence("positive",0.8,0.2)}},start_verify:{choice:startingSteps.at(-1).choices[0]}};
+ assert.equal(startingRecommendation({currentStep:startingSteps.length-1,entries:starterEntries}).stepId,"start_drop");
+ const analogEntries={sensor_supply:selected(sensorSteps[1],evidence("return",1,0.2)),sensor_review:{choice:sensorSteps.at(-1).choices[0]}};
+ assert.equal(sensorRecommendation({currentStep:sensorSteps.length-1,entries:analogEntries}).stepId,"sensor_supply");
+ const smartEntries={...ready,smart_supply:selected(smartSensorSteps[1],evidence("return",1,0.2))};
+ assert.equal(smartSensorRecommendation({currentStep:smartSensorSteps.length-1,entries:smartEntries}).stepId,"smart_supply");
+ const actuatorEntries={...ar,actuator_integrated:selected(actuatorSteps[1],evidence("return",1,0.2)),actuator_verify:{choice:actuatorSteps.at(-1).choices[0]}};
+ assert.equal(actuatorRecommendation({currentStep:actuatorSteps.length-1,entries:actuatorEntries}).stepId,"actuator_integrated");
+ // A confirmed zero remains a real measurement, not an empty field.
+ const zero=evidence("supply",0,12);zero.limit.lower="10";
+ assert.match(electricalMeasurementDirection("smart_sensor",smartSensorSteps[1],smartSensorSteps[1].choices[0],zero).reason,/below/);
+}
