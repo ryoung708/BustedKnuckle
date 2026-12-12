@@ -31,8 +31,8 @@ const profiles={
  smart_sensor:{smart_supply:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")],smart_supply_isolate:[volts("supply","Supply at documented smart-sensor points"),volts("return","Return measurement (specified method)")]},
  sensor_circuit:{
  sensor_supply:[volts("supply","Supply to documented return"),volts("return","Return measurement (specified method)")],
- sensor_supply_isolate:[volts("supply","Supply to documented return"),volts("return","Return measurement (specified method)")],
- sensor_signal:[volts("signal","Signal to documented return")],
+ sensor_supply_isolate:[volts("supply","Affected sensor supply to documented return"),volts("return","Return measurement (specified method)"),volts("source","Documented source output under comparable conditions")],
+ sensor_signal:[volts("signal","Sensor-end signal to documented return"),volts("controller","Controller-end signal under the same input")],
  sensor_signal_isolate:[volts("signal","Signal to documented return"),volts("controller","Controller-end signal (same conditions)")],
  },
  starting_system:{
@@ -194,6 +194,14 @@ export function electricalMeasurementDirection(workflow,step,choice,evidence){
  // cannot contradict the reported event. Limit the battery rule to event evidence.
  if(workflow==="power_loss"&&id==="battery_baseline"&&a.metric!=="event")pass=null;
  // Other workflows receive advisory direction for measurements without an observation.
+ // Partial-pass claims must also agree with the applicable confirmed reading.
+ if(workflow==="sensor_circuit"){
+  const partial=id==="sensor_supply"&&a.metric==="return"&&answer==="supply abnormal; return meets criteria"
+   ||id==="sensor_supply_isolate"&&a.metric==="source"&&answer==="source meets criteria; affected branch remains abnormal"
+   ||id==="sensor_signal"&&a.metric==="signal"&&answer==="sensor-end signal meets criteria; controller-end signal differs"
+   ||id==="sensor_signal"&&["signal","controller"].includes(a.metric)&&answer==="both signal points meet criteria; scan value disagrees";
+  if(partial)pass=[...(pass||[]),answer];
+ }
  if(answer&&!(pass||[]).includes(answer))return null;
  const specialistAction=workflow==="starting_system"&&id==="start_control"?"Reconcile the measured starter-control signal with its documented signal type, applicable limit and actual start command at the same test point. Do not bridge terminals or infer a failed starter.":workflow==="starting_system"&&id==="start_drop"?(a.metric==="positive"?"Divide the documented positive starter feed into loaded test segments.":"Divide the documented starter return path into loaded test segments."):workflow==="starting_system"&&id.startsWith("start_battery")?"Repeat the approved loaded battery test at the bank posts; distinguish battery condition from excessive starter load.":workflow==="sensor_circuit"&&id==="sensor_signal"?"Compare the documented signal to the receiving-controller reading and applicable transfer function at the same known input.":workflow==="sensor_circuit"||workflow==="smart_sensor"||workflow==="electronic_actuator"?"Repeat the applicable measurement at the documented component boundary; distinguish supply, return, control and device-specific test requirements. Do not jumper circuits or assume a pinout.":null;
  const powerAction=workflow==="power_loss"?(
