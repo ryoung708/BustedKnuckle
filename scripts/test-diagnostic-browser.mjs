@@ -86,7 +86,18 @@ try{
     assert.equal(await page.locator("body").getAttribute("data-ik-workspace"),family);
     assert.equal(await header.evaluate(el=>getComputedStyle(el).getPropertyValue("--ik-brand-accent").trim()),accent);
     assert.ok(await header.evaluate(el=>getComputedStyle(el).backgroundImage.includes("repeating-linear-gradient")));
-    await page.waitForFunction(()=>{const image=document.querySelector("header .ik-flagship-emblem");return image?.complete&&image.naturalWidth>0;});
+    const emblemSelector=path==="wiringhound.html"?"header .ik-hound-emblem > img":"header img.ik-flagship-emblem";
+    const emblem=page.locator(emblemSelector);
+    assert.equal(await emblem.count(),1,"Expected one header artwork image: "+path);
+    await page.waitForFunction(selector=>{const image=document.querySelector(selector);return image instanceof HTMLImageElement&&image.complete&&image.naturalWidth>0;},emblemSelector);
+    if(path==="wiringhound.html"){
+     assert.equal(await emblem.getAttribute("src"),"./hound.png");
+     const hero=page.locator(".ik-hound-hero");
+     assert.ok(await hero.isVisible(),"WiringHound hero must be visible before starting a case");
+     const artwork=await hero.evaluate(el=>{const style=getComputedStyle(el,"::before");return {background:style.backgroundImage,pointerEvents:style.pointerEvents};});
+     assert.ok(artwork.background.includes("/hound.png"),"WiringHound hero must reuse the packaged artwork");
+     assert.equal(artwork.pointerEvents,"none","Decorative artwork must not intercept controls");
+    }
     await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
    }
    for(const path of ["diagnostics.html","wiringhound.html"]){
