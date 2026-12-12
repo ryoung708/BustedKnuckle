@@ -816,3 +816,44 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  turboEntries.functional_turbo_retest.measurements=compared("P004607","functional_turbo_retest","50 %","48 %",5);
  assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.state,"review");
 }
+
+{
+ const timestamp=n=>new Date(Date.UTC(2026,0,1,0,n)).toISOString();
+ const observation=(choice,n)=>({choice,recordedAt:timestamp(n)});
+ const base={circuit_isolate:observation("Defect confirmed and corrected",1),circuit_retest:observation("Original failed test now meets OEM criteria",2),circuit_verify:observation("Cause and repair verified",3)};
+ const review=entries=>analyzeDiagnosticCase({entries},doser.steps).recommendation;
+ assert.equal(review(base).state,"review");
+ assert.equal(review({...base,circuit_isolate:observation("Defect confirmed and corrected",4),circuit_verify:observation("Cause and repair verified",5)}).state,"hold");
+ assert.equal(review({...base,circuit_test:observation("Harness or connector fails applicable test",4),circuit_verify:observation("Cause and repair verified",5)}).state,"hold");
+ assert.equal(review({...base,circuit_retest:{choice:base.circuit_retest.choice}}).state,"hold");
+ assert.equal(review({...base,circuit_retest:{...base.circuit_retest,skipped:true}}).state,"hold");
+ assert.equal(review({...base,circuit_isolate:{...base.circuit_isolate,skipped:true}}).state,"hold");
+ assert.equal(review({circuit_related:observation("Related circuit defect corrected",1),circuit_retest:base.circuit_retest,circuit_verify:base.circuit_verify}).state,"review");
+ const {mackComparisonConfig,compareMackReadings,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const {evaluateRecordedLimit}=await import("../js/electrical-measurement-evidence.js");
+ const condition="Documented original condition",source="Synthetic test limit; not OEM",vehicle=pBase.vehicle;
+ function railReadings(id,actual){
+  const config=mackComparisonConfig({code:"P016F00"},vehicle,{id});
+  assert.ok(config);
+  const values={[config.first]:"100 bar",[config.second]:actual},result=compareMackReadings(config,values,true);
+  const limit={upper:"5",unit:"bar",source,condition,confirmed:true,origin:"technician-entered"};
+  return {mackTestEvidence:{condition,values,comparison:{...result,sameCondition:true,limit,assessment:evaluateRecordedLimit({...limit,reading:result.difference})}}};
+ }
+ const high="p016f_high_side",verify="p016f_verify";
+ const highPass="Actual rail pressure tracks commanded within OEM specification",verified="Cause and repair verified under original conditions";
+ const highResult={...observation(highPass,2),measurements:railReadings(high,"80 bar")};
+ const repair=observation("Specific high-pressure fault repaired",1);
+ const result=entries=>analyzeDiagnosticCase({...pBase,entries},p016f.steps).recommendation;
+ assert.equal(result({[high]:highResult}).state,"hold");
+ assert.equal(result({[high]:highResult}).stepId,high);
+ assert.equal(result({[high]:{...highResult,measurements:railReadings(high,"98 bar")}}).stepId,verify);
+ assert.equal(result({p016f_high_side_isolate:repair,[high]:highResult,[verify]:observation(verified,3)}).stepId,high);
+ assert.equal(result({p016f_high_side_isolate:repair,[verify]:{...observation(verified,3),measurements:railReadings(verify,"80 bar")}}).state,"hold");
+ assert.equal(result({p016f_high_side_isolate:repair,[verify]:{...observation(verified,3),measurements:railReadings(verify,"98 bar")}}).state,"review");
+ assert.equal(result({[high]:highResult,p016f_high_side_isolate:observation("Specific high-pressure fault repaired",3),[verify]:{...observation(verified,4),measurements:railReadings(verify,"98 bar")}}).state,"review");
+ const label="Actual low-side fuel pressure",raw="5 psi";
+ const lowMeasurement={mackTestEvidence:{condition,specification:source,values:{[label]:raw},individualAssessment:{label,...assessIndividualReading(raw,"psi",10,20,source,condition,true)}}};
+ const lowEntries={p016f_low_side_isolate:observation("Defect confirmed and corrected",1),p016f_low_side_retest:{...observation("Low-side pressure meets OEM specification under the original fault conditions",2),measurements:lowMeasurement},[verify]:observation(verified,3)};
+ assert.equal(result(lowEntries).stepId,"p016f_low_side_retest");
+ assert.equal(result(lowEntries).state,"hold");
+}

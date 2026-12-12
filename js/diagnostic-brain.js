@@ -1064,11 +1064,31 @@ function powertrainRecommendation(record, steps) {
       return hold("The repaired low-side supply has not been verified under the original fault conditions.","Repeat the specified pressure test with the correct test equipment, operating conditions and engine-specific limit. Do not advance until the low-side result is conclusive.");
   }
   if(step.id==="p016f_verify"){
+    if(choice==="cause and repair verified under original conditions"&&String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+      const conflict=guMeasurementConflict(step.id,choice,entry.measurements);
+      if(conflict)return hold("Recorded rail pressure conflicts with final verification.",conflict);
+      const repeat=entries.p016f_low_side_retest||{};
+      const lowConflict=lowSideMeasurementConflict(record.vehicle,"p016f_low_side_retest",repeat.choice,repeat.measurements);
+      if(lowConflict)return {stepId:"p016f_low_side_retest",state:"hold",reason:"Recorded low-side retest conflicts with the selected pass.",action:lowConflict};
+      const rail=entries.p016f_high_side||{};
+      // A comparison made before a subsequent documented high-side repair
+      // is not the post-repair verification measurement.
+      const repairTime=recordedEvidenceTime(entries.p016f_high_side_isolate);
+      const railTime=recordedEvidenceTime(rail);
+      if(!["specific high-pressure fault repaired","sensor circuit repaired"].includes(lower(entries.p016f_high_side_isolate?.choice))||!Number.isFinite(repairTime)||!Number.isFinite(railTime)||railTime>=repairTime){
+        const railConflict=guMeasurementConflict("p016f_high_side",rail.choice,rail.measurements);
+        if(railConflict)return {stepId:"p016f_high_side",state:"hold",reason:"Recorded rail pressure conflicts with the selected pass.",action:railConflict};
+      }
+    }
     const corrected=lower(entries.p016f_low_side_isolate?.choice)==="defect confirmed and corrected"&&lower(entries.p016f_low_side_retest?.choice)==="low-side pressure meets oem specification under the original fault conditions"||["specific high-pressure fault repaired","sensor circuit repaired"].includes(lower(entries.p016f_high_side_isolate?.choice))||lower(entries.p016f_confirm?.choice)==="both faults inactive after eprv repair; original conditions reproduced"&&lower(entries.p016f_eprv_retest?.choice)==="p009b inactive after repair; reassess p016f";
     if(choice==="cause and repair verified under original conditions"&&corrected)return {stepId:step.id,state:"review",verificationEligible:true,reason:"Correction and original-condition verification recorded.",action:"Save measured before/after evidence, exact repair and fresh EMS scan."};
     return hold("Fuel-pressure repair is not established or verified.","Document the confirmed correction and repeat the original pressure test before marking verified. Passing data alone is not proof of repair.");
   }
   if(step.id==="p016f_high_side"){
+    if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+      const conflict=guMeasurementConflict(step.id,choice,entry.measurements);
+      if(conflict)return hold("Recorded rail pressure conflicts with the selected observation.",conflict);
+    }
     if(/actual rail pressure falls below commanded|cannot track target/.test(choice))
       return go(steps[index+1],"Actual rail pressure is not following the commanded target despite a verified low-side supply.","Continue with the OEM high-pressure pinpoint tests to distinguish pump output, metering/pressure control and injector/rail leakage. Do not replace a component from this discrepancy alone.");
     if(/tracks commanded within oem specification/.test(choice))
