@@ -292,3 +292,19 @@ for(const [id,choice,target,state] of [
  const result=recommendNextStep(record("j1939_network",id,choice),j1939);
  assert.equal(result.stepId,target,choice);assert.equal(result.state,state,choice);
 }
+
+{
+ const {electricalReadingFields}=await import("../js/electrical-measurement-evidence.js");
+ const entry=(choice,minute=0)=>({choice,updatedAt:"2026-01-01T00:"+String(minute).padStart(2,"0")+":00Z"});
+ const verify=entry("Repair verified under original conditions",4);
+ const supply=entry("Supply missing at protection or distribution input",1);
+ const feed=entry("Electrical defect localized and repaired",2);
+ const retest=entry("Supplies and grounds pass; original communication fault resolved",3);
+ const review=entries=>recommendNextStep({workflowId:"j1939_network",currentStep:j1939.findIndex(s=>s.id==="verify"),entries},j1939);
+ assert.equal(review({network_supply:supply,network_feed:feed,verify}).state,"hold");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:retest,verify}).state,"review");
+ assert.equal(review({network_supply:supply,network_feed:entry(feed.choice,5),network_retest:retest,verify:entry(verify.choice,6)}).state,"hold");
+ const conflict={...entry("All affected controller supplies and grounds meet OEM criteria"),measurements:{electricalEvidence:{values:{supply:0},limit:{metric:"supply",unit:"V",lower:10,upper:"",confirmed:true,source:"Synthetic test only",condition:"Same documented test condition",origin:"technician-entered"}}}};
+ assert.ok(electricalReadingFields("j1939_network",{id:"network_supply"}).some(f=>f.id==="supply"));
+ assert.equal(recommendNextStep({workflowId:"j1939_network",currentStep:j1939.findIndex(s=>s.id==="network_supply"),entries:{network_supply:conflict}},j1939).state,"hold");
+}
