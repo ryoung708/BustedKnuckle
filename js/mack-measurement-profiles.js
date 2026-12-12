@@ -128,7 +128,7 @@ const profiles={
  brake:{functional_brake_compare:fields("Pedal state","Brake input state","Shift authorization"),functional_brake_retest:fields("Brake input state","Transmission authorization")},
  lowFuel:{functional_fuel_compare:supplyContext,functional_fuel_retest:supplyContext},
  rail:{functional_fuel_compare:railContext,functional_fuel_retest:railContext},
- p016f:{p016f_low_side:supplyContext,p016f_low_side_isolate:supplyContext,p016f_low_side_retest:supplyContext,p016f_high_side:fields(...rail,...fuelConditions),p016f_high_side_isolate:fields(...rail,...fuelConditions)},
+ p016f:{p016f_low_side:supplyContext,p016f_low_side_isolate:supplyContext,p016f_low_side_retest:supplyContext,p016f_high_side:fields(...rail,...fuelConditions),p016f_high_side_isolate:fields(...rail,...fuelConditions),p016f_verify:fields(...rail,...fuelConditions)},
  clutch:{functional_clutch_compare:fields("Starting gear","Vehicle load","Clutch response / event data"),functional_clutch_retest:fields("Starting gear","Vehicle load","Repeat clutch response")},
  shutdown:{functional_shutdown_compare:fields("Key-transition / shutdown event","Documented ECU supply / return reading","Source / receiver availability"),functional_shutdown_retest:fields("Normal key-transition result","Repeat supply / return reading","Fresh communication status")},
  egr:{functional_egr_compare:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response"),functional_egr_retest:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response")}
@@ -156,7 +156,7 @@ const egrPair=pair("Commanded EGR valve position","Actual EGR valve position","E
 const turboPair=pair("Commanded actuator position","Actual actuator position","Actuator position difference",["%","deg"]);
 const comparisons={
  functional_fuel_compare:pressurePair,functional_fuel_retest:pressurePair,
- p016f_high_side:pressurePair,p016f_high_side_isolate:pressurePair,
+ p016f_high_side:pressurePair,p016f_high_side_isolate:pressurePair,p016f_verify:pressurePair,
  functional_regulator_compare:pressurePair,functional_regulator_retest:pressurePair,
  functional_egr_compare:egrPair,functional_egr_retest:egrPair,
  functional_turbo_compare:turboPair,functional_turbo_retest:turboPair,
@@ -242,6 +242,8 @@ const differencePassChoices=Object.freeze({
  functional_ecu_retest:"Original voltage fault corrected; loaded tests pass",
  functional_fuel_retest:"Original condition meets applicable criteria",
  functional_regulator_retest:"Original condition meets applicable criteria",
+ p016f_high_side:"Actual rail pressure tracks commanded within OEM specification",
+ p016f_verify:"Cause and repair verified under original conditions",
  def_pressure_test:"Pressure meets OEM criteria",
  def_pressure_verify:"Cause and repair verified"
 });
