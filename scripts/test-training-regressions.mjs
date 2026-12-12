@@ -310,9 +310,15 @@ assert.ok(chassis.includes('circuit.lampPowerFraction(kind,side)'));assert.ok(ch
   const header=html.match(/<header\b[\s\S]*?<\/header>/)?.[0]||"";
   assert.match(header,/ik-forged-header/);
   assert.match(header,/ik-flagship-emblem/);
-  const artwork=header.match(/src="(\.\/assets\/[^"]+-emblem\.svg)"/)?.[1];
-  assert.ok(artwork,"Missing emblem: "+filename);
-  assert.ok((await readFile(new URL("../"+artwork.slice(2),import.meta.url),"utf8")).includes("<svg"));
+  if(filename==="wiringhound.html"){
+   assert.match(header,/<span class="ik-flagship-emblem ik-hound-emblem" aria-hidden="true"><img src="\.\/hound\.png" alt=""/,"WiringHound must use the cropped brand PNG");
+   const artwork=await readFile(new URL("../hound.png",import.meta.url));
+   assert.equal(artwork.subarray(0,8).toString("hex"),"89504e470d0a1a0a","WiringHound emblem must be a valid PNG");
+  }else{
+   const artwork=header.match(/src="(\.\/assets\/[^"]+-emblem\.svg)"/)?.[1];
+   assert.ok(artwork,"Missing emblem: "+filename);
+   assert.ok((await readFile(new URL("../"+artwork.slice(2),import.meta.url),"utf8")).includes("<svg"));
+  }
  }
  const css=await readFile(new URL("../css/forged-workspace.css",import.meta.url),"utf8");
  assert.match(css,/--ik-brand-accent:#ffb34d/);
