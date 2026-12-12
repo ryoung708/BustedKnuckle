@@ -238,3 +238,36 @@ for(const workflowId of ["general_electrical","light_inop"]){
  assert.equal(recommendNextStep(stale,powerLoss).state,"hold");
  assert.ok(electricalReadingFields("power_loss",step("intermittent_localization")).some(x=>x.id==="output"));
 }
+
+{
+ const {electricalLocalization,renderElectricalLocalization}=await import("../js/electrical-measurement-evidence.js");
+ const e=(metric,reading=1,confirmed=true)=>({values:{[metric]:reading},limit:{metric,unit:"V",upper:0.2,source:"Synthetic criterion; not OEM",condition:"Documented test point and condition",confirmed,origin:"technician-entered"}});
+ for(const [wf,id,metric,focus,label] of [
+  ["power_loss","main_disconnect","input","input","Input"],
+  ["power_loss","main_disconnect","output","output","Output"],
+  ["power_loss","main_disconnect","segment","segment","Closed switch"],
+  ["power_loss","main_distribution","input","source","Protection input"],
+  ["power_loss","main_distribution","output","protection","Protection output"],
+  ["power_loss","ignition_feed","input","input","Input"],
+  ["power_loss","ignition_feed","output","output","Output"],
+  ["starting_system","start_battery","battery","source","Battery posts"],
+  ["sensor_circuit","sensor_supply","supply","feed","Supply"],
+  ["sensor_circuit","sensor_supply","return","return","Return"],
+  ["sensor_circuit","sensor_signal","signal","signal","Sensor signal"],
+  ["sensor_circuit","sensor_signal_isolate","controller","controller","ECU input"],
+  ["smart_sensor","smart_supply","return","return","Return"]
+ ]){
+  const step={id},evidence=e(metric);
+  assert.equal(electricalLocalization(wf,step,evidence).focus,focus);
+  const html=renderElectricalLocalization(wf,step,evidence);
+  assert.ok(html.includes('data-measured-boundary="'+focus+'"'),wf+" "+id);
+  assert.ok(html.includes("Conceptual measured test boundary: "+label));
+  assert.match(html,/not a proven failed part/);
+  assert.match(renderElectricalLocalization(wf,step,e(metric,0.1)),/data-measured-boundary="none"/);
+  assert.match(renderElectricalLocalization(wf,step,e(metric,1,false)),/data-measured-boundary="none"/);
+ }
+ assert.equal(electricalLocalization("power_loss",{id:"intermittent_localization"},e("segment")),null);
+ assert.equal(renderElectricalLocalization("electronic_actuator",{id:"actuator_direct"},e("control")),"");
+ assert.equal(renderElectricalLocalization("j1939_network",{id:"resistance"},e("resistance")),"");
+ assert.doesNotMatch(renderElectricalLocalization("sensor_circuit",{id:"sensor_signal"},e("signal")),/Protection output|Closed switch/);
+}
