@@ -90,17 +90,49 @@ export function startingRecommendation(record,steps=startingSteps){
 
 export const sensorSteps=[
  stage("sensor_identity","Identify the sensor and circuit type","Use the exact wiring diagram and component procedure. Identify supply, return, signal and operating principle; do not assume a three-wire analog sensor.",["Powered analog sensor confirmed","Other sensor architecture","Circuit type unknown"],["sensor_supply","hold","hold"]),
- stage("sensor_supply","Check sensor supply and return","Use approved back-probing with the sensor connected where specified. Compare supply to its documented return; check return integrity by the OEM method. Never apply battery voltage to a reference circuit.",["Supply and return meet OEM criteria","Supply or return abnormal","Test incomplete"],["sensor_signal","sensor_supply_isolate","hold"]),
- stage("sensor_supply_isolate","Isolate the supply or return fault","Trace documented shared reference branches, connectors and return paths. Isolate only as prescribed; do not short or jumper reference circuits.",["Defect corrected","Cause not isolated","Procedure unavailable"],["sensor_supply","hold","hold"]),
- stage("sensor_signal","Compare signal and scan data","Observe the documented signal and receiving-controller data at known input conditions. Compare with the applicable transfer function; do not force an unsafe operating condition.",["Signal and data meet OEM criteria","Signal or data abnormal","Test incomplete"],["sensor_review","sensor_signal_isolate","hold"]),
- stage("sensor_signal_isolate","Isolate signal discrepancy","Compare the signal at approved sensor and controller points under the same conditions. Inspect terminals and signal wiring; use the specified component test before condemning a sensor.",["Defect corrected","Cause not isolated","Procedure unavailable"],["sensor_signal","hold","hold"]),
+ stage("sensor_supply","Check sensor supply and return","Compare supply to its documented return with the sensor connected where specified. Verify return integrity separately using the applicable method. If several sensors are affected, confirm actual shared topology first. Never apply battery voltage to a reference circuit.",["Supply and return meet OEM criteria","Supply or return abnormal","Test incomplete","Supply abnormal; return meets criteria","Return abnormal; supply source not yet established","Multiple affected sensors; documented shared reference or return abnormal"],["sensor_signal","sensor_supply_isolate","hold","sensor_supply_isolate","sensor_supply_isolate","sensor_supply_isolate"]),
+ stage("sensor_supply_isolate","Isolate the supply or return fault","Compare source and affected points using the diagram. Separate supply, return and branch loading; disconnect only as the OEM procedure directs. A recovered reference does not alone prove the disconnected sensor failed.",["Defect corrected","Cause not isolated","Procedure unavailable","Reference recovers after approved branch isolation; cause not confirmed","Source meets criteria; affected branch remains abnormal","Source abnormal with authorized branches isolated"],["sensor_supply","hold","hold","hold","hold","hold"]),
+ stage("sensor_signal","Compare signal and scan data","Compare the sensor-end signal, receiving-controller signal and scan data at the same known input and reference. Use the applicable transfer function; do not force an unsafe input.",["Signal and data meet OEM criteria","Signal or data abnormal","Test incomplete","Sensor-end signal abnormal with supply and return verified","Sensor-end signal meets criteria; controller-end signal differs","Both signal points meet criteria; scan value disagrees"],["sensor_review","sensor_signal_isolate","hold","sensor_signal_isolate","sensor_signal_isolate","sensor_signal_isolate"]),
+ stage("sensor_signal_isolate","Isolate signal discrepancy","Repeat the comparison at documented points under the same input and reference. Establish whether the discrepancy originates at the sensor, signal path or receiving data; use the applicable component test before replacement.",["Defect corrected","Cause not isolated","Procedure unavailable"],["sensor_signal","hold","hold"]),
  stage("sensor_review","Recheck original symptom","Repeat the original test and fault scan. Document a confirmed defect and repair, or retain an unresolved case.",["Repair verified under original conditions","Symptom remains","No confirmed cause or repair"],["review","sensor_identity","hold"])
 ].map(s=>({...s,kicker:"SENSOR CIRCUIT"}));
 export function sensorRecommendation(record,steps=sensorSteps,workflow="sensor_circuit"){
- const s=steps[record.currentStep||0]||steps[0],choice=record.entries?.[s.id]?.choice;
+ const s=steps[record.currentStep||0]||steps[0],entry=record.entries?.[s.id],choice=entry?.skipped?"":entry?.choice;
  const target=s.targets[s.choices.indexOf(choice)];
  const conflict=specialistConflict(record,workflow,steps,[s.id,...(target==="review"?(workflow==="smart_sensor"?["smart_supply"]:["sensor_supply","sensor_signal"]):[])]);
  if(conflict)return conflict;
+ if(workflow==="sensor_circuit"){
+  const entries=record.entries||{},chosen=id=>entries[id]&&!entries[id].skipped?entries[id].choice:"";
+  const time=id=>Date.parse(entries[id]?.updatedAt||entries[id]?.recordedAt||"");
+  const newer=(a,b)=>Number.isFinite(time(a))&&Number.isFinite(time(b))&&time(a)>time(b);
+  const at=(id,reason,action)=>({stepId:id,state:"hold",reason,action});
+  const supplyActions={
+   "Supply abnormal; return meets criteria":"Compare the documented source output and affected sensor supply under the same approved connected conditions. Divide the supply branch at documented junctions; distinguish wiring loss from a loaded-down reference.",
+   "Return abnormal; supply source not yet established":"Establish the documented return to its source using the applicable loaded or other OEM return test. Compare supply at its source and at the sensor using the correct reference; a shifted return can distort supply and signal readings.",
+   "Multiple affected sensors; documented shared reference or return abnormal":"Map only the documented common reference or return and affected branches. Compare a known-good branch if applicable, then isolate one authorized branch at a time. Do not assume all sensors share the same feed or replace multiple sensors."
+  };
+  const signalActions={
+   "Sensor-end signal abnormal with supply and return verified":"Verify the actual physical input against the specified transfer function. Distinguish incorrect physical input, sensor output and circuit loading using the applicable component procedure.",
+   "Sensor-end signal meets criteria; controller-end signal differs":"Compare both documented signal points to the appropriate verified reference under the same input. Isolate the signal wire, terminals and connectors before judging the controller.",
+   "Both signal points meet criteria; scan value disagrees":"Confirm parameter identity, units, scaling and applicable controller input procedure. Check receiving-controller supply, return and configuration as indicated; a scan disagreement alone does not prove a failed controller."
+  };
+  if(target==="sensor_supply_isolate"&&supplyActions[choice])return {stepId:target,state:"next",reason:choice,action:supplyActions[choice]};
+  if(target==="sensor_signal_isolate"&&signalActions[choice])return {stepId:target,state:"next",reason:choice,action:signalActions[choice]};
+  if(s.id==="sensor_supply_isolate"&&target==="hold"){
+   const action={
+    "Reference recovers after approved branch isolation; cause not confirmed":"Localize the recovered branch using its diagram. Separate component loading, connector damage and wiring cross-contact with the authorized isolation tests; a recovered reference alone does not identify the failed part.",
+    "Source meets criteria; affected branch remains abnormal":"Divide the affected reference or return path at documented boundaries and repeat comparable measurements. Inspect terminal fit and wiring; do not replace the source controller.",
+    "Source abnormal with authorized branches isolated":"Verify source controller feeds, returns, test conditions and all applicable branches. Follow the OEM source-output test before considering controller failure.",
+    "Cause not isolated":supplyActions[chosen("sensor_supply")]
+   }[choice];
+   if(action)return at(s.id,choice,action);
+  }
+  if(s.id==="sensor_signal_isolate"&&choice==="Cause not isolated"&&signalActions[chosen("sensor_signal")])return at(s.id,choice,signalActions[chosen("sensor_signal")]);
+  if(target==="review"){
+   if(chosen("sensor_supply")!=="Supply and return meet OEM criteria"||newer("sensor_supply_isolate","sensor_supply")||newer("sensor_identity","sensor_supply"))return at("sensor_supply","Current supply and return verification is missing or stale.","Repeat the applicable connected supply and return checks after correction or changed circuit identity.");
+   if(chosen("sensor_signal")!=="Signal and data meet OEM criteria"||newer("sensor_signal_isolate","sensor_signal")||newer("sensor_supply","sensor_signal"))return at("sensor_signal","Current signal and receiving-data verification is missing or stale.","Repeat the original signal and scan comparison under the same known input after the supply/return or signal correction.");
+  }
+ }
  const next=steps.find(x=>x.id===target);
  if(target==="review")return {stepId:s.id,state:"review",reason:"Verification observation recorded.",action:"Document the confirmed cause, repair and before/after evidence."};
  if(next)return {stepId:next.id,state:"next",reason:choice,action:next.copy};
