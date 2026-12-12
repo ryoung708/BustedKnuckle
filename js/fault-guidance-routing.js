@@ -1,4 +1,4 @@
-import {currentScanFaults} from "./fault-evidence-scope.js";
+import {currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
 import { interpretFaultCode } from "./fault-interpreter.js";
 
 // Identify the affected subsystem before interpreting the failure mode.
@@ -112,14 +112,22 @@ export function circuitFaultRecommendation(record,steps,step,choice){
   if(c==="all applicable circuit tests pass")return hold("Circuit tests pass but the reported fault is unresolved.","Review intermittent conditions, terminal fit and related controller evidence; use the next applicable OEM test.");
  }
  if(step.id==="circuit_isolate"&&c==="defect confirmed and corrected")return go("retest","Physical correction recorded.");
- const corrected=norm(entries.circuit_isolate?.choice)==="defect confirmed and corrected"||norm(entries.circuit_related?.choice)==="related circuit defect corrected";
+ // A repeat result must follow the current supported correction, not a stale
+ // result from an earlier attempt. Preserve the old evidence for review.
+ const observedTime=e=>e?.skipped?NaN:recordedEvidenceTime(e);
+ const corrections=[["circuit_isolate","defect confirmed and corrected"],["circuit_related","related circuit defect corrected"]].filter(([id,answer])=>norm(entries[id]?.choice)===answer&&!entries[id]?.skipped);
+ const lastCorrection=Math.max(-Infinity,...corrections.map(([id])=>observedTime(entries[id])).filter(Number.isFinite));
+ const lastInvestigation=Math.max(-Infinity,...["circuit_confirm","circuit_inspect","circuit_test","circuit_related","circuit_isolate"].map(id=>observedTime(entries[id])).filter(Number.isFinite));
+ const corrected=Number.isFinite(lastCorrection)&&lastCorrection>=lastInvestigation&&corrections.every(([id])=>Number.isFinite(observedTime(entries[id])));
+ const repeat=entries.circuit_retest||{},repeatTime=observedTime(repeat);
+ const retested=corrected&&norm(repeat.choice)==="original failed test now meets oem criteria"&&Number.isFinite(repeatTime)&&repeatTime>=lastCorrection;
  if(step.id==="circuit_retest"){
   if(c==="original failure remains")return go("inspect","Original fault persists; recheck circuit boundary and conditions.");
-  if(c==="original failed test now meets oem criteria"&&corrected)return go("verify","Failed test now passes after a recorded correction.");
+  if(c==="original failed test now meets oem criteria"&&retested)return go("verify","Failed test now passes after a recorded correction.");
  }
  if(step.id==="circuit_verify"){
   if(c==="fault remains or returns")return go("inspect","Fault returned; continue isolation.");
-  if(c==="cause and repair verified"&&corrected&&norm(entries.circuit_retest?.choice)==="original failed test now meets oem criteria")return {stepId:step.id,state:"review",reason:"Correction and repeat-test observations recorded.",action:"Save physical cause, repair, actual readings and fresh scan."};
+  if(c==="cause and repair verified"&&retested&&Number.isFinite(observedTime(entries.circuit_verify))&&observedTime(entries.circuit_verify)>=repeatTime)return {stepId:step.id,state:"review",reason:"Correction and repeat-test observations recorded.",action:"Save physical cause, repair, actual readings and fresh scan."};
  }
  return hold("Circuit diagnosis or verification is incomplete.","Record the applicable test and actual observation. Do not infer a repair from a fault code or incomplete result.");
 }
