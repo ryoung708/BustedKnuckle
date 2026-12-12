@@ -66,6 +66,7 @@ function readLimit(root){
 }
 // Conceptual boundaries, not vehicle topology or connector assignments.
 // Highlight a test boundary only when a current technician-confirmed assessment is abnormal.
+// A confirmed measurement identifies a test boundary, never a failed part.
 export function electricalLocalization(workflow,step,evidence){
  const a=currentElectricalAssessment(workflow,step,evidence);
  if(!a||a.relation==="within")return null;
@@ -74,24 +75,50 @@ export function electricalLocalization(workflow,step,evidence){
  if(workflow==="voltage_drop"||workflow==="starting_system"){
   if(a.metric==="positive")focus="feed";
   if(a.metric==="negative")focus="return";
+  if(a.metric==="battery")focus="source";
  }
  if(["general_electrical","light_inop","power_loss"].includes(workflow)){
   if(id==="protection"||id==="main_distribution")focus=a.metric==="input"?"source":a.metric==="output"?"protection":null;
   if(id==="load")focus=a.metric==="supply"?"feed":a.metric==="return"?"return":null;
   if(id==="grounds")focus="return";
   if(id==="battery_baseline"&&a.metric==="event")focus="source";
+  if(id==="main_disconnect")focus=a.metric==="input"?"input":a.metric==="output"?"output":a.metric==="segment"?"segment":null;
+  if(id==="ignition_feed")focus=a.metric==="input"?"input":a.metric==="output"?"output":null;
  }
  if(workflow==="open_circuit"&&id==="supply")focus=a.metric==="supply"?"feed":a.metric==="return"?"return":null;
- // Ambiguous segment, smart output, short or intermittent event: no invented location.
+ if(workflow==="sensor_circuit"||workflow==="smart_sensor"){
+  if(a.metric==="supply")focus="feed";
+  if(a.metric==="return")focus="return";
+  if(a.metric==="signal")focus="signal";
+  if(a.metric==="controller")focus="controller";
+ }
+ // No topology is inferred for direct drivers, network legs, or ambiguous segments.
  return focus?{focus,label:a.label,relation:a.relation,reading:a.reading,unit:a.unit}:null;
 }
-const localizationWorkflows=new Set(["voltage_drop","starting_system","general_electrical","light_inop","power_loss","open_circuit"]);
+const localizationWorkflows=new Set(["voltage_drop","starting_system","general_electrical","light_inop","power_loss","open_circuit","sensor_circuit","smart_sensor"]);
+function boundaryLayout(workflow,id){
+ if(workflow==="power_loss"&&["main_disconnect","ignition_feed"].includes(id))return {nodes:[["input","Input"],["segment",id==="main_disconnect"?"Closed switch":"Control path"],["output","Output"]],caption:"Compare documented points under the same load or event."};
+ if(workflow==="sensor_circuit"||workflow==="smart_sensor"){
+  if(id.includes("signal"))return {nodes:[["signal","Sensor signal"],["path","Harness path"],["controller","ECU input"]],caption:"Compare documented signal points and reference under the same input."};
+  return {nodes:[["feed","Supply"],["device",workflow==="smart_sensor"?"Smart sensor":"Sensor"],["return","Return"]],caption:"Use the actual external circuit and documented test method."};
+ }
+ if(workflow==="starting_system"&&id.startsWith("start_battery"))return {nodes:[["source","Battery posts"],["feed","Supply path"],["device","Starter load"]],caption:"Confirm the loaded test conditions at the bank posts."};
+ if(workflow==="power_loss"&&id==="battery_baseline")return {nodes:[["source","Battery posts"],["feed","Main feed"],["device","Vehicle loads"]],caption:"Compare the post reading during the actual event."};
+ if((workflow==="power_loss"&&id==="main_distribution")||(["light_inop","general_electrical"].includes(workflow)&&id==="protection"))return {nodes:[["source","Protection input"],["protection","Protection output"],["device","Downstream feed"]],caption:"Compare input and output under the same load; do not bypass protection."};
+ return {nodes:[["feed","Positive feed"],["device",workflow==="starting_system"?"Starter":"Connected load"],["return","Return path"]],caption:"Separate loaded feed and return tests at documented points."};
+}
 export function renderElectricalLocalization(workflow,step,evidence){
  if(!localizationWorkflows.has(workflow)||!electricalReadingFields(workflow,step).length)return "";
  const result=electricalLocalization(workflow,step,evidence),focus=result?.focus||"none";
- const color=id=>id===focus?"#f59e0b":"#94a3b8";
- const box=(id,x,w,label)=>'<rect x="'+x+'" y="25" width="'+w+'" height="42" rx="5" fill="#243746" stroke="'+color(id)+'" stroke-width="'+(id===focus?3:1.5)+'"/><text x="'+(x+w/2)+'" y="50" text-anchor="middle" fill="#fff" font-size="11">'+label+'</text>';
- return '<figure class="ik-test-visual" data-measured-boundary="'+focus+'" style="margin:12px 0"><svg role="img" aria-label="Conceptual circuit test boundary, '+esc(focus)+'" viewBox="0 0 340 125" style="width:100%;max-width:480px;display:block;margin:auto"><rect width="340" height="125" rx="8" fill="#14202c"/>'+box("source",10,76,"Source")+box("protection",109,92,"Protection")+box("load",251,79,"Load")+'<path d="M86 46H109 M201 46H251" stroke="'+color("feed")+'" stroke-width="'+(focus==="feed"?5:2.5)+'" fill="none"/><path d="M290 67V96H48V67" stroke="'+color("return")+'" stroke-width="'+(focus==="return"?5:2.5)+'" fill="none"/><text x="226" y="37" fill="#e2e8f0" text-anchor="middle" font-size="9">Feed</text><text x="169" y="111" fill="#e2e8f0" text-anchor="middle" font-size="10">Return path</text></svg><figcaption class="small">'+(result?esc(result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" entered limit. Highlight indicates where to investigate, not a proven failed part."):"No confirmed abnormal reading mapped to a specific boundary. Use the documented circuit and actual test points.")+' Conceptual only; not a VIN-specific wiring diagram.</figcaption></figure>';
+ const layout=boundaryLayout(workflow,step.id);
+ // Do not claim an abnormal location when the measured boundary is ambiguous.
+ const nodes=layout.nodes;
+ const active=nodes.some(([id])=>id===focus)?focus:"none";
+ const blocks=nodes.map(([id,label],i)=>{
+  const x=6+i*112,on=id===active;
+  return '<g><rect x="'+x+'" y="12" width="104" height="42" rx="5" fill="'+(on?"#493017":"#202b35")+'" stroke="'+(on?"#ffb347":"#72808c")+'" stroke-width="'+(on?2.5:1)+'"/><text x="'+(x+52)+'" y="38" text-anchor="middle" font-size="11" font-weight="'+(on?"700":"500")+'" fill="#fff">'+esc(label)+'</text>'+(on?'<path d="M'+(x+46)+' 59h12l-6 7z" fill="#ffb347"/>':'')+'</g>';
+ }).join("");
+ return '<figure class="ik-test-visual" data-measured-boundary="'+esc(active)+'" style="margin:10px 0"><svg role="img" aria-label="Conceptual measured test boundary: '+esc(active==='none'?'not localized':nodes.find(([id])=>id===active)[1])+'" viewBox="0 0 340 72" style="width:100%;max-width:480px;display:block;margin:auto"><rect width="340" height="72" rx="7" fill="#101820"/><path d="M110 33h8 M222 33h8" stroke="#a0adb8" stroke-width="2" stroke-dasharray="2 2"/>'+blocks+'</svg><figcaption class="small">'+(active!=="none"?'<strong>'+esc(result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" entered limit")+'</strong>. '+esc(layout.caption)+' Highlight is a test boundary, not a proven failed part.':"No confirmed abnormal reading mapped to this boundary.")+' Conceptual only; not a VIN-specific wiring diagram.</figcaption></figure>';
 }
 
 export function renderElectricalReadings(workflow,step,measurements={}){
