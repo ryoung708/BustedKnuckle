@@ -1,3 +1,4 @@
+import {electricalMeasurementDirection} from "./electrical-measurement-evidence.js";
 // Complaint-first WiringHound workflow selection.
 // Rules identify a useful starting path; they do not diagnose the vehicle.
 export function classifyComplaint(complaint="") {
@@ -41,9 +42,21 @@ export const startingSteps=[
  stage("start_motor","Evaluate starter and mechanical load","With supply and control established, use OEM starter current and mechanical rotation checks. Isolate power before mechanical inspection.",["Defect confirmed and repaired","Cause not confirmed"],["start_verify","hold"]),
  stage("start_verify","Verify the repair","Repeat the original starting conditions and record the physical cause, repair and before/after findings.",["Original symptom resolved","Symptom remains","Verification pending"],["review","start_symptom","hold"])
 ];
+// Use the shared confirmed-limit evaluator, never infer a pass or part failure.
+function specialistConflict(record,workflow,steps,ids){
+ for(const id of ids){
+  const step=steps.find(x=>x.id===id),entry=record.entries?.[id];
+  if(!step||!entry||entry.skipped)continue;
+  const direction=electricalMeasurementDirection(workflow,step,entry.choice,entry.measurements?.electricalEvidence);
+  if(direction)return {stepId:id,state:"hold",...direction};
+ }
+ return null;
+}
 export function startingRecommendation(record,steps=startingSteps){
  const s=steps[record.currentStep||0]||steps[0],choice=record.entries?.[s.id]?.choice;
  const target=s.targets[s.choices.indexOf(choice)];
+ const conflict=specialistConflict(record,"starting_system",steps,[s.id,...(target==="review"?["start_battery","start_battery_isolate","start_drop"]:[])]);
+ if(conflict)return conflict;
  const actions={dcc:"Engine cranks normally: open DCC for engine no-start diagnosis.",power_loss:"Open a complete power-loss investigation; do not continue starter testing until supply is stable.",hold:"Clarify the recorded result or use the applicable OEM procedure before proceeding."};
  if(target==="review")return {stepId:s.id,state:"review",reason:"Verification observation recorded.",action:"Document cause and repair; review evidence."};
  const next=steps.find(x=>x.id===target);
@@ -58,9 +71,11 @@ export const sensorSteps=[
  stage("sensor_signal_isolate","Isolate signal discrepancy","Compare the signal at approved sensor and controller points under the same conditions. Inspect terminals and signal wiring; use the specified component test before condemning a sensor.",["Defect corrected","Cause not isolated","Procedure unavailable"],["sensor_signal","hold","hold"]),
  stage("sensor_review","Recheck original symptom","Repeat the original test and fault scan. Document a confirmed defect and repair, or retain an unresolved case.",["Repair verified under original conditions","Symptom remains","No confirmed cause or repair"],["review","sensor_identity","hold"])
 ].map(s=>({...s,kicker:"SENSOR CIRCUIT"}));
-export function sensorRecommendation(record,steps=sensorSteps){
+export function sensorRecommendation(record,steps=sensorSteps,workflow="sensor_circuit"){
  const s=steps[record.currentStep||0]||steps[0],choice=record.entries?.[s.id]?.choice;
  const target=s.targets[s.choices.indexOf(choice)];
+ const conflict=specialistConflict(record,workflow,steps,[s.id,...(target==="review"?(workflow==="smart_sensor"?["smart_supply"]:["sensor_supply","sensor_signal"]):[])]);
+ if(conflict)return conflict;
  const next=steps.find(x=>x.id===target);
  if(target==="review")return {stepId:s.id,state:"review",reason:"Verification observation recorded.",action:"Document the confirmed cause, repair and before/after evidence."};
  if(next)return {stepId:next.id,state:"next",reason:choice,action:next.copy};
@@ -77,7 +92,7 @@ export const smartSensorSteps=[
  stage("smart_verify","Repeat original smart-sensor checks","Recheck the original symptom, power and return as applicable, communication, readiness, exact fault status and completed monitor under approved conditions. Save fresh evidence. A cleared scan or incomplete monitor is not verification.",["Repair verified under original conditions","Symptom remains or fault returns","Monitor or repair verification incomplete"],["review","smart_identity","hold"])
 ].map(s=>({...s,kicker:"SMART SENSOR"}));
 export function smartSensorRecommendation(record,steps=smartSensorSteps){
- const result=sensorRecommendation(record,steps);
+ const result=sensorRecommendation(record,steps,"smart_sensor");
  if(result.state==="review"){
   const entries=record.entries||{};
   const valid=entries.smart_identity?.choice==="Smart sensor and applicable test procedure confirmed"&&entries.smart_supply?.choice==="Supply and return meet OEM criteria"&&entries.smart_communication?.choice==="Communication and readiness meet criteria; original symptom resolved";
@@ -102,6 +117,9 @@ export function actuatorRecommendation(record,steps=actuatorSteps){
  const hold=(reason)=>({stepId:s.id,state:"hold",reason,action:"Complete the documented applicable test and record the observed result."});
  if(s.id!=="actuator_identity"&&!integrated&&!direct)return hold("Actuator architecture is not established.");
  if((s.id==="actuator_integrated"&&!integrated)||(s.id==="actuator_direct"&&!direct))return hold("This test does not match the confirmed actuator architecture.");
+ const boundary=integrated?"actuator_integrated":"actuator_direct";
+ const conflict=specialistConflict(record,"electronic_actuator",steps,[s.id,...(s.id==="actuator_response"||target==="review"?[boundary]:[])]);
+ if(conflict)return conflict;
  const electricalPass=integrated?entries.actuator_integrated?.choice===actuatorSteps[1].choices[0]:entries.actuator_direct?.choice===actuatorSteps[2].choices[0];
  if(s.id==="actuator_response"&&!electricalPass)return hold("Applicable electrical checks are incomplete.");
  if(target==="repeat_electrical")target=integrated?"actuator_integrated":"actuator_direct";
