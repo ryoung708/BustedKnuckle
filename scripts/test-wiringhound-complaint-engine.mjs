@@ -96,3 +96,7 @@ assert.deepEqual(stale.entries.actuator_integrated.measurements,{});
  const zero=evidence("supply",0,12);zero.limit.lower="10";
  assert.match(electricalMeasurementDirection("smart_sensor",smartSensorSteps[1],smartSensorSteps[1].choices[0],zero).reason,/below/);
 }
+
+for(const complaint of ["EMS and ACM offline","ECM and TCM not responding","Multiple modules offline","ACM offline with NOx sensor communication loss"])assert.equal(classifyComplaint(complaint).id,"j1939_network",complaint);
+assert.equal(classifyComplaint("No crank; EMS and ACM offline").id,"starting_system");
+assert.equal(classifyComplaint("NOx sensor communication loss").id,"smart_sensor");
