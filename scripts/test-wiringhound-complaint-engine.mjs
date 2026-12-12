@@ -185,3 +185,21 @@ assert.equal(classifyComplaint("Intermittent sensor circuit").id,"sensor_circuit
  const independent={...ready,sensor_supply:entry("Multiple affected sensors; documented shared reference or return abnormal",2)};
  assert.equal(decide("sensor_review",verify,independent).state,"hold");
 }
+
+{
+ const {electricalMeasurementDirection,electricalReadingFields}=await import("../js/electrical-measurement-evidence.js");
+ const evidence=metric=>({values:{[metric]:0},limit:{metric,unit:"V",lower:1,upper:2,confirmed:true,source:"Synthetic test only; not OEM",condition:"Documented test points and conditions",origin:"technician-entered"}});
+ for(const [id,choice,metric] of [
+  ["sensor_supply","Supply abnormal; return meets criteria","return"],
+  ["sensor_supply_isolate","Source meets criteria; affected branch remains abnormal","source"],
+  ["sensor_signal","Sensor-end signal meets criteria; controller-end signal differs","signal"],
+  ["sensor_signal","Both signal points meet criteria; scan value disagrees","controller"]
+ ]){
+  const step=sensorSteps.find(s=>s.id===id);
+  assert.ok(electricalReadingFields("sensor_circuit",step).some(f=>f.id===metric));
+  const measurement=evidence(metric);
+  assert.ok(electricalMeasurementDirection("sensor_circuit",step,choice,measurement));
+  assert.equal(electricalMeasurementDirection("sensor_circuit",step,choice,{...measurement,limit:{...measurement.limit,confirmed:false}}),null);
+  assert.equal(sensorRecommendation({currentStep:sensorSteps.indexOf(step),entries:{[id]:{choice,measurements:{electricalEvidence:measurement}}}}).state,"hold");
+ }
+}
