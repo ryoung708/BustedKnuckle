@@ -9,7 +9,8 @@ const electricalSteps = [
   {id:"baseline",title:"Baseline"},
   {id:"resistance",title:"Resistance"},
   {id:"addon",title:"Add-on isolation"},
-  {id:"verify",title:"Verify"}
+  {id:"verify",title:"Verify"},
+  {id:"network_supply",title:"Controller supplies"}
 ];
 const powertrainSteps = [
   {id:"complaint",title:"Define complaint"},
@@ -32,7 +33,7 @@ assert.equal(measuredOnly.status,"evidence-needed");
 assert.match(measuredOnly.limitations.join(" "),/no result has been inferred/i);
 
 const branch = analyzeDiagnosticCase({...base,entries:{baseline:{choice:"Multiple modules offline",updatedAt:"2026-11-16T10:00:00Z",measurements:{actual:"0.4 V",testPoints:"CAN H to ground"}}}},electricalSteps);
-assert.equal(branch.recommendation.stepId,"resistance");
+assert.equal(branch.recommendation.stepId,"network_supply");
 assert.equal(branch.evidence.stagesWithObservations,1);
 assert.equal(branch.evidence.stagesWithMeasurements,1);
 assert.ok(branch.caution.length>20);
