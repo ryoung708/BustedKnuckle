@@ -29,10 +29,30 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
   <link rel="stylesheet" href="./mobile-ergonomics.css">
 <link rel="stylesheet" href="./vehicle-architecture.css">
 <style>.ik-observations{display:grid;gap:8px}.ik-observation{text-align:left;white-space:normal;min-height:48px}.ik-observation[aria-pressed="true"]{border-color:#ff9f1c;background:#382a19}</style><link rel="stylesheet" href="./diagnostic-intake.css"><link rel="stylesheet" href="./css/forged-workspace.css"><link rel="stylesheet" href="./css/precision-test-layout.css">
-<link rel="stylesheet" href="./css/mobile-workspace.css"></head>
+<link rel="stylesheet" href="./css/mobile-workspace.css">
+<style>
+/* WiringHound only. Reuse the original square brand art; crop away its
+   embedded wordmark so the live heading stays readable and accessible. */
+body[data-ik-workspace] .ik-forged-header .ik-hound-emblem{position:relative;overflow:hidden;padding:0;border-color:#ff9f1c;background:#090b0e}
+.ik-hound-emblem img{position:absolute;display:block;width:170%;max-width:none;height:auto;left:-35%;top:-8%}
+.ik-hound-hero{position:relative;isolation:isolate;overflow:hidden;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;min-height:240px;padding:24px 0 20px}
+.ik-hound-hero::before{content:"";position:absolute;z-index:-1;pointer-events:none;right:0;top:50%;transform:translateY(-50%);width:min(55%,520px);aspect-ratio:1.66;background-image:linear-gradient(90deg,#090b0e 0%,#090b0e10 35%,transparent 70%),linear-gradient(0deg,#090b0e 0%,transparent 24%),url("./hound.png");background-size:100% 100%,100% 100%,100% auto;background-position:center,center,center top;background-repeat:no-repeat;opacity:.86}
+.ik-hound-copy{max-width:55%;min-width:0}
+.ik-hound-hero .eyebrow,.ik-hound-hero h1,.ik-hound-hero p{text-shadow:0 1px 5px #090b0e,0 2px 12px #090b0e}
+.ik-hound-hero p{color:#c2ccd5}
+.ik-hound-hero .beta{background:#090b0edb}
+@media(max-width:920px){
+ .ik-hound-hero{min-height:0;gap:12px;padding:20px 0 16px}
+ .ik-hound-copy{max-width:100%}
+ .ik-hound-hero::before{top:0;transform:none;width:min(78%,360px);opacity:.48;background-image:linear-gradient(90deg,#090b0e 0%,#090b0e55 40%,transparent 90%),linear-gradient(0deg,#090b0e 0%,transparent 32%),url("./hound.png")}
+}
+@media(max-width:380px){.ik-hound-hero::before{opacity:.34}}
+/* The shared active-case focus mode remains authoritative: no hero in tests. */
+.ik-guided.case-active .ik-hound-hero{display:none}
+</style></head>
 <body class="ik-guided" data-ik-workspace="diagnostics"><div class="wrap">
-<header class="ik-forged-header"><div class="brand ik-flagship-brand"><img class="ik-flagship-emblem" src="./assets/wiringhound-emblem.svg" alt="" width="48" height="48"><div><strong>WIRINGHOUND</strong><small>IRONKNUCKLE // ELECTRICAL DIAGNOSTICS</small></div></div><nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./oem-specification-assistant.html">OEM SPEC ASSISTANT</a><a class="back" href="./case-vault.html">CASE VAULT</a><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav></header>
-<section class="hero"><div><div class="eyebrow">Electrical diagnostic workspace</div><h1>Find the fault.<br>Follow the circuit.</h1><p>Trace lighting, power, ground, harness, sensor, module and J1939/CAN faults. Record measurements and findings as you test.</p></div><div class="beta">● FIELD WORKFLOW // BETA</div></section>
+<header class="ik-forged-header"><div class="brand ik-flagship-brand"><span class="ik-flagship-emblem ik-hound-emblem" aria-hidden="true"><img src="./hound.png" alt="" width="1254" height="1254" decoding="async"></span><div><strong>WIRINGHOUND</strong><small>IRONKNUCKLE // ELECTRICAL DIAGNOSTICS</small></div></div><nav class="ik-direct-nav" aria-label="Workspace navigation"><a class="back" href="./oem-specification-assistant.html">OEM SPEC ASSISTANT</a><a class="back" href="./case-vault.html">CASE VAULT</a><a class="back" href="./index.html">← MAIN WORKSPACE</a></nav></header>
+<section class="hero ik-hound-hero"><div class="ik-hound-copy"><div class="eyebrow">Electrical diagnostic workspace</div><h1>Find the fault.<br>Follow the circuit.</h1><p>Trace lighting, power, ground, harness, sensor, module and J1939/CAN faults. Record measurements and findings as you test.</p></div><div class="beta">● FIELD WORKFLOW // BETA</div></section>
 <details class="guard ik-global-safety"><summary>Safety · Never resistance-test an energized circuit</summary><p>This is an evidence-first reasoning aid, not an OEM-specific procedure. Confirm vehicle topology, approved test points, isolation steps and specifications for the exact vehicle. A measurement or similar case does not prove a component has failed.</p></details>
 <div class="layout">
 <aside class="stack"><details class="ik-case-tools" open><summary>Case setup & saved cases</summary>
