@@ -18,6 +18,7 @@ const files=Object.freeze([
   "vehicle-architecture.css",
   "ironknuckle-logo.jpeg",
   "logo.png",
+  "hound.png",
   "assets/case-vault-emblem.svg",
   "assets/chassis-lab-emblem.svg",
   "assets/dcc-emblem.svg",
