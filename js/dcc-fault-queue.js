@@ -1,4 +1,5 @@
 import {interpretFaultCode} from "./fault-interpreter.js";
+import {lowSideMeasurementConflict} from "./mack-measurement-profiles.js";
 import {archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey as flowKey} from "./fault-evidence-scope.js";
 export const faultKey=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 // Accept compact codes or scan-style code lists; report unmatched text, never
@@ -53,6 +54,7 @@ const correlationRules=[
  {codes:["SPN639FMI2","U000188"],kind:"network-review",title:"Review network disturbances",reason:"Identify each actual network and reporting controller before testing. Compare event conditions; backbone and brake data link may be independent."},
  {codes:["SPN791FMI9","SPN792FMI9"],kind:"network-review",title:"Compare axle wheel-speed data availability",reason:"Compare left and right wheel-speed data and reporting controller status. Verify actual sensor and controller architecture before checking shared supply or wiring."},
 
+ {codes:["P010800","P011700"],kind:"shared-circuit-review",title:"Compare pressure and temperature circuit boundaries",reason:"Both exact Mack workflows involve engine sensor circuit evidence. Confirm actual sensor technologies and whether the applicable wiring diagram shows a shared reference, return or connector. A passive temperature sensor is not automatically on the MAP reference supply. Check each signal independently; do not transfer a pass or assume one sensor caused both codes."},
  {codes:["P220013","P220513"],kind:"shared-inspection",title:"Possible shared inlet NOx inspection",reason:"Both exact Mack workflows identify inlet NOx sensor 1. Confirm sensor identity and procedure; verify each fault separately."},
  {codes:["P204713","P20EE00"],kind:"prerequisite",title:"DEF dosing circuit before SCR assessment",reason:"Confirm applicability and DEF delivery before judging SCR. An independent SCR failure remains possible."},
  {codes:["P220013","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
@@ -69,7 +71,7 @@ export function correlateFaults(items,vehicle={}){
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(first.length!==1||second.length!==1)return [];
   const a=first[0].fault,b=second[0].fault;
-  if(rule.kind==="shared-inspection"&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
+  if(["shared-inspection","shared-circuit-review"].includes(rule.kind)&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
   if(rule.kind==="inducement-review"&&(controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
   // A current pair is an investigation-order hypothesis, not proof of a common cause.
   // Fuel prerequisites are scoped to the reporting EMS. SCR prerequisites
@@ -78,6 +80,7 @@ export function correlateFaults(items,vehicle={}){
   const ca=controllerKey(a),cb=controllerKey(b);
   const identityConfirmed=rule.kind==="prerequisite"&&rule.codes[0]==="P008A00"
     ?ca==="EMS"&&cb==="EMS"
+    :rule.kind==="shared-circuit-review"?ca==="EMS"&&cb==="EMS"
     :rule.kind==="prerequisite"||rule.kind==="shared-inspection"
       ?Boolean(ca&&ca===cb)
       :Boolean(ca&&cb);
@@ -99,6 +102,13 @@ const complaintFuelChoices={
  crank_no_start:["Supply outside specification","Air / restriction evidence","Fuel supply meets specification"]
 };
 const fuelText=value=>typeof value==="string"?value.trim():"";
+// Evidence reuse is deliberately conservative after a recorded intervention.
+// Applies to all live investigation paths; historical/archived rows are not live evidence.
+function hasInterveningRepairOrRetest(record){
+ if(record.repairPerformed||record.verification==="verified"||record.previousCaseOutcome?.repairPerformed||Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return true;
+ return Object.entries(record.entries||{}).some(([key,e])=>isDirectFaultEntry(key)&&!e?.skipped&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice)));
+}
+function liveEvidenceTime(entry){return Date.parse(entry?.updatedAt||entry?.recordedAt||"");}
 function fuelFaultStage(record,row){
  const f=row?.fault,code=faultKey(f?.code),config=fuelFaultStages[code];
  if(!config||!f?.id||row.verified||!currentStatus(f)||controllerKey(f)!=="EMS")return null;
@@ -110,11 +120,8 @@ function fuelFaultStage(record,row){
 export function fuelSupplyReferences(record,step){
  if(!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceReviewRequired||record.faultEvidenceVersion!==1)return [];
  if(!["year","model","engine","emissions"].every(key=>fuelText(String(record.vehicle[key]??""))))return [];
- if(record.repairPerformed||record.verification==="verified"||record.previousCaseOutcome?.repairPerformed||Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return [];
+ if(hasInterveningRepairOrRetest(record))return [];
  const entries=record.entries||{},rows=collectCaseFaults(record);
- // Any recorded correction/retest invalidates simple pre-repair reuse in this
- // first implementation. New post-repair measurements need fresh evaluation.
- if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice))))return [];
  const faultStages=rows.filter(row=>rows.filter(other=>faultKey(other.fault.code)===faultKey(row.fault.code)&&controllerKey(other.fault)===controllerKey(row.fault)).length===1).map(row=>fuelFaultStage(record,row)).filter(Boolean);
  const base=record.guidedFaultFlows?.[record.workflowId]?record.returnWorkflowId:record.workflowId;
  const baseStep=complaintFuelStages[base];
@@ -130,6 +137,8 @@ export function fuelSupplyReferences(record,step){
   if(source.key===targetKey)continue;
   const entry=entries[source.key],e=entry?.measurements?.mackTestEvidence,v=e?.values||{};
   if(!entry||entry.skipped||!source.choices.includes(entry.choice)||fuelText(entry.notes).includes("[Fuel test reference:"))continue;
+  const sourceStep=source.key.split("::").at(-1);
+  if(lowSideMeasurementConflict(record.vehicle,sourceStep,entry.choice,entry.measurements))continue;
   const pressure=fuelText(v["Actual low-side fuel pressure"]||v["Low-side fuel pressure"]),limit=fuelText(v["Applicable low-side pressure limit"]),condition=fuelText(v["Engine operating state / test conditions"]),point=fuelText(v["Documented low-side test point"]),specification=fuelText(v["OEM procedure / specification reference"]);
   const match=pressure.match(/^(?:\d+(?:\.\d+)?|\.\d+)\s*(?:psi|kpa|mpa|bar)$/i);
   const recordedAt=fuelText(entry.updatedAt||entry.recordedAt);
@@ -140,7 +149,7 @@ export function fuelSupplyReferences(record,step){
 }
 
 export function sharedInspectionReference(record,step){
- if(!mackVehicle(record?.vehicle)||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||step?.id!=="circuit_inspect"||record.repairPerformed||record.previousCaseOutcome?.repairPerformed)return null;
+ if(!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||step?.id!=="circuit_inspect"||hasInterveningRepairOrRetest(record))return null;
  const items=collectCaseFaults(record);
  const target=items.find(x=>x.fault.id===record.activeFaultId);
  if(!target||target.verified||!target.fault.id||record.workflowId!==flowKey(target.fault)||!currentStatus(target.fault)||!controllerKey(target.fault))return null;
@@ -151,14 +160,15 @@ export function sharedInspectionReference(record,step){
  const sourceId=flowKey(source),targetId=record.workflowId,flows=record.guidedFaultFlows||{},entries=record.entries||{};
  const a=flows[sourceId],b=flows[targetId],prior=a?.steps?.find(s=>s.id===step.id);
  if(!a?.faultGuidance||!b?.faultGuidance||a.subsystem!=="inlet_nox_sensor"||b.subsystem!==a.subsystem||a.routingVersion!==5||b.routingVersion!==5||!prior||JSON.stringify(prior)!==JSON.stringify(step)||!b.steps.some(s=>JSON.stringify(s)===JSON.stringify(step)))return null;
- if(entries[targetId+"::"+step.id]?.choice)return null;
- if(Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return null;
- if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice))return null;
- const validConfirm=e=>["Applicable circuit and procedure confirmed","Current OEM internal-failure direction confirmed; active or confirmed fault documented"].includes(e?.choice);
- if(!validConfirm(entries[sourceId+"::circuit_confirm"])||!validConfirm(entries[targetId+"::circuit_confirm"]))return null;
- const entry=entries[sourceId+"::"+step.id];
- if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!String(entry.notes||"").trim()||!Number.isFinite(Date.parse(entry.recordedAt)))return null;
- return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.recordedAt};
+ const targetEntry=entries[targetId+"::"+step.id];
+ if(targetEntry?.choice||fuelText(targetEntry?.notes)||Object.values(targetEntry?.measurements||{}).some(v=>typeof v==="string"?v.trim():v!=null)||targetEntry?.evidence?.length)return null;
+ if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice&&!e.skipped))return null;
+ const validConfirm=e=>e&&!e.skipped&&["Applicable circuit and procedure confirmed","Current OEM internal-failure direction confirmed; active or confirmed fault documented"].includes(e.choice);
+ const sourceConfirm=entries[sourceId+"::circuit_confirm"],targetConfirm=entries[targetId+"::circuit_confirm"];
+ if(!validConfirm(sourceConfirm)||!validConfirm(targetConfirm))return null;
+ const entry=entries[sourceId+"::"+step.id],when=liveEvidenceTime(entry),confirmedAt=liveEvidenceTime(sourceConfirm);
+ if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!fuelText(entry.notes)||!Number.isFinite(when)||!Number.isFinite(confirmedAt)||confirmedAt>when)return null;
+ return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.updatedAt||entry.recordedAt};
 }
 
  // Historical timing is advisory, not a dependency or shared-test authorization.
