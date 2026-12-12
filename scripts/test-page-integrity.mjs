@@ -150,6 +150,14 @@ try {
   assert.match(diagnostics, /vehiclePrefillStatus/);
   assert.match(diagnostics, /clearVehiclePrefill/);
   const wiringPage = await readFile(join(root, "wiringhound.html"), "utf8");
+  assert.match(wiringPage, /<section class="hero ik-hound-hero"><div class="ik-hound-copy">/);
+  assert.match(wiringPage, /<span class="ik-flagship-emblem ik-hound-emblem" aria-hidden="true"><img src="\.\/hound\.png" alt=""/);
+  assert.match(wiringPage, /\.ik-hound-hero::before\{[^}]*pointer-events:none[^}]*url\("\.\/hound\.png"\)/);
+  assert.match(wiringPage, /@media\(max-width:920px\)\{[^]*?\.ik-hound-hero::before\{[^}]*opacity:\.48/);
+  assert.match(wiringPage, /\.ik-guided\.case-active \.ik-hound-hero\{display:none\}/);
+  const houndImage=await readFile(join(root,"hound.png"));
+  assert.equal(houndImage.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Hound branding must resolve to the original PNG");
+
   assert.match(wiringPage, /vehiclePrefillStatus/,
     "WiringHound must explain when vehicle details were prefilled");
   assert.match(wiringPage, /clearVehiclePrefill/,
