@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { recommendNextStep } from "../js/wiringhound-decision-engine.js";
-const j1939=[{id:"baseline"},{id:"resistance"},{id:"addon"},{id:"addon_review"},{id:"module_isolation"},{id:"module_branch_review"},{id:"all_isolated"},{id:"segment"},{id:"harness"},{id:"verify"}];
+const j1939=[{id:"baseline"},{id:"resistance"},{id:"addon"},{id:"addon_review"},{id:"module_isolation"},{id:"module_branch_review"},{id:"all_isolated"},{id:"segment"},{id:"harness"},{id:"verify"},{id:"network_supply"},{id:"network_feed"},{id:"network_retest"}];
 const lighting=[{id:"complaint"},{id:"protection"},{id:"upstream_feed"},{id:"protection_review"},{id:"control"},{id:"control_inputs"},{id:"load"},{id:"drop"},{id:"load_review"},{id:"harness"},{id:"verify"}];
 const record=(workflowId,id,choice)=>({workflowId,entries:{[id]:{choice,updatedAt:"2026-11-05T12:00:00.000Z"}}});
-assert.equal(recommendNextStep(record("j1939_network","baseline","Multiple modules offline"),j1939).stepId,"resistance");
+assert.equal(recommendNextStep(record("j1939_network","baseline","Multiple modules offline"),j1939).stepId,"network_supply");
 assert.equal(recommendNextStep(record("j1939_network","resistance","Approximately 60Ω under this test setup"),j1939).stepId,"addon");
 assert.equal(recommendNextStep(record("j1939_network","module_isolation","Voltage returned when a particular module was disconnected"),j1939).stepId,"module_branch_review");
 assert.equal(recommendNextStep(record("j1939_network","harness","Reading changed at a repeatable location"),j1939).stepId,"verify");
@@ -270,4 +270,25 @@ for(const workflowId of ["general_electrical","light_inop"]){
  assert.equal(renderElectricalLocalization("electronic_actuator",{id:"actuator_direct"},e("control")),"");
  assert.equal(renderElectricalLocalization("j1939_network",{id:"resistance"},e("resistance")),"");
  assert.doesNotMatch(renderElectricalLocalization("sensor_circuit",{id:"sensor_signal"},e("signal")),/Protection output|Closed switch/);
+}
+
+// Controller supply vs data-link: no automatic network test or repair conclusion.
+for(const [id,choice,target,state] of [
+ ["baseline","One module offline; others respond","network_supply","next"],
+ ["baseline","Both legs drop out / fall very low","network_supply","next"],
+ ["baseline","Complaint not reproduced","baseline","hold"],
+ ["baseline","Unknown result","baseline","hold"],
+ ["network_supply","All affected controller supplies and grounds meet OEM criteria","resistance","next"],
+ ["network_supply","Supply missing at protection or distribution input","network_feed","next"],
+ ["network_supply","Supply, return or wake-up abnormal at an affected controller","network_feed","next"],
+ ["network_supply","Required architecture or test result uncertain","network_supply","hold"],
+ ["network_feed","Electrical defect localized and repaired","network_retest","next"],
+ ["network_feed","Cause not isolated or repair pending","network_feed","hold"],
+ ["network_retest","Supplies and grounds pass; original communication fault resolved","verify","next"],
+ ["network_retest","Supplies and grounds pass; communication fault remains","resistance","next"],
+ ["network_retest","Supply, return or wake-up remains abnormal","network_feed","next"],
+ ["network_retest","Retest incomplete or conditions not reproduced","network_retest","hold"]
+]){
+ const result=recommendNextStep(record("j1939_network",id,choice),j1939);
+ assert.equal(result.stepId,target,choice);assert.equal(result.state,state,choice);
 }
