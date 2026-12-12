@@ -63,3 +63,5 @@ assert.equal(classifyDiagnosticComplaint("No-crank complaint").route,"wiringhoun
  assert.equal(decide({hard_start_fuel:fuel,hard_start_isolate:correction,hard_start_retest:retest,hard_start_verify:entry("Cause and repair verified",6)}).state,"review");
  assert.equal(decide({hard_start_fuel:fuel,hard_start_isolate:correction,hard_start_retest:entry("Hard start remains or failed test remains",5)}).stepId,"hard_start_crank");
 }
+
+for(const complaint of ["EMS and ACM offline","ECM and TCM not responding","Multiple modules offline"])assert.equal(classifyDiagnosticComplaint(complaint).route,"wiringhound",complaint);
