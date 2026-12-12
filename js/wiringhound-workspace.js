@@ -6,6 +6,7 @@ import { findSimilarDiagnosticCases } from "./diagnostic-similar-cases.js";
 import { supabase as client } from "./supabase-client.js";
 import { mountVehicleArchitecturePanel } from "./vehicle-architecture-panel.js";
 import { analyzeDiagnosticCase } from "./diagnostic-brain.js";
+import {workflows as powertrainWorkflows} from "./diagnostic-engine.js";
 import { classifyComplaint, powerLossSteps, startingSteps, sensorSteps, smartSensorSteps, actuatorSteps, invalidateActuatorObservations } from "./wiringhound-complaint-engine.js";
 import { extractFaultReport, parseFaultReportText, findFaultDuplicates } from "./fault-report-importer.js";
 import { interpretFaultCode, searchFaultSuggestions } from "./fault-interpreter.js";
@@ -62,7 +63,9 @@ const lightInopSteps = [
 ];
 const generalTitles={complaint:"Define the circuit and symptom",protection:"Verify circuit protection and supply",control:"Verify control and enable conditions",load:"Test the load and connections",drop:"Measure voltage drop under load",harness:"Isolate the harness / circuit segment",verify:"Repair and verify"};
 const generalElectricalSteps = lightInopSteps.map(step=>({...step,title:generalTitles[step.id]||step.title,copy:step.copy.replace(/lamp/gi,"load").replace(/lighting/gi,"circuit"),test:step.test.replace(/lamp/gi,"load"),condition:step.condition.replace(/lamp/gi,"load").replace(/lighting/gi,"circuit"),prompt:step.prompt.replace(/lamp/gi,"load").replace(/lighting/gi,"circuit"),choices:step.choices.map(c=>c.replace(/lamp/gi,"load").replace(/lighting/gi,"circuit"))}));
-const workflowSets = { j1939_network:j1939Steps, light_inop:lightInopSteps, general_electrical:generalElectricalSteps, power_loss:powerLossSteps, starting_system:startingSteps, sensor_circuit:sensorSteps, smart_sensor:smartSensorSteps, electronic_actuator:actuatorSteps };
+// Adapt the existing shared intermittent plan to the WiringHound presentation.
+const intermittentSteps=powertrainWorkflows.intermittent.steps.map(step=>({...step,kicker:"INTERMITTENT ELECTRICAL",copy:step.instruction,condition:"Original safe event conditions; applicable OEM procedure",test:step.title,prompt:step.instruction}));
+const workflowSets = { intermittent:intermittentSteps, j1939_network:j1939Steps, light_inop:lightInopSteps, general_electrical:generalElectricalSteps, power_loss:powerLossSteps, starting_system:startingSteps, sensor_circuit:sensorSteps, smart_sensor:smartSensorSteps, electronic_actuator:actuatorSteps };
 let steps = j1939Steps;
 
 let heldCases=[],localStoreUnreadable=false;
