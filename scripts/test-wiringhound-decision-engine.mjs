@@ -226,7 +226,7 @@ for(const workflowId of ["general_electrical","light_inop"]){
  ["j1939_network",j1939,"Repair verified under original conditions","resistance",120,70,"Ω"]]){
   assert.ok(electricalReadingFields(workflow,step("verify")).some(x=>x.id===metric));
   const e=evidence(metric,raw,upper,unit);
-  const record={workflowId:workflow,currentStep:steps.length-1,entries:{verify:{choice,measurements:{electricalEvidence:e}}}};
+  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
   assert.equal(recommendNextStep(record,steps).state,"hold");
   record.entries.verify.measurements.electricalEvidence=evidence(metric,upper,upper,unit);
   assert.equal(recommendNextStep(record,steps).state,"review");
