@@ -544,6 +544,11 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  for(const label of ["Actual low-side fuel pressure","Applicable low-side pressure limit","Engine operating state / test conditions","Documented low-side test point","OEM procedure / specification reference"]){
   const incomplete=structuredClone(record);delete incomplete.entries.hard_start_fuel.measurements.mackTestEvidence.values[label];assert.deepEqual(fuelSupplyReferences(incomplete,target),[],label);
  }
+ const {assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const conflicting=structuredClone(record),m=conflicting.entries.hard_start_fuel.measurements.mackTestEvidence,label="Actual low-side fuel pressure";
+ m.condition="Fixture operating condition";m.specification="Fixture limit only";
+ m.individualAssessment={label,...assessIndividualReading("18 psi","psi",20,30,m.specification,m.condition,true)};
+ assert.deepEqual(fuelSupplyReferences(conflicting,target),[],"A reading contradicting a selected pass must not be offered as reusable evidence");
  const bad=structuredClone(record);bad.entries.hard_start_fuel.measurements.mackTestEvidence.values["Actual low-side fuel pressure"]="18";assert.deepEqual(fuelSupplyReferences(bad,target),[]);
  const zero=structuredClone(record);zero.entries.hard_start_fuel.measurements.mackTestEvidence.values["Actual low-side fuel pressure"]="0 psi";assert.equal(fuelSupplyReferences(zero,target)[0].pressure,"0 psi");
  const faultEntry={...source,choice:"Actual low-side pressure outside specification"};
@@ -856,4 +861,44 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  const lowEntries={p016f_low_side_isolate:observation("Defect confirmed and corrected",1),p016f_low_side_retest:{...observation("Low-side pressure meets OEM specification under the original fault conditions",2),measurements:lowMeasurement},[verify]:observation(verified,3)};
  assert.equal(result(lowEntries).stepId,"p016f_low_side_retest");
  assert.equal(result(lowEntries).state,"hold");
+}
+
+{
+ const {rankFaults,correlateFaults,sharedInspectionReference}=await import("../js/dcc-fault-queue.js");
+ const {getCircuitFaultGuidance}=await import("../js/fault-guidance-routing.js");
+ const vehicle={make:"Mack",year:"2019",model:"Anthem",engine:"MP8",emissions:"US17"};
+ const row=(code,controller="EMS",status="active",verified=false)=>({fault:{code,controller,status},verified});
+ const map=row("P010800"),ect=row("P011700"),unrelated=row("P106063");
+ const related=correlateFaults([map,ect,unrelated],vehicle);
+ assert.equal(related.length,1);
+ assert.equal(related[0].kind,"shared-circuit-review");
+ assert.equal(related[0].status,"current");
+ assert.match(related[0].reason,/not automatically/);
+ assert.equal(rankFaults([unrelated,map,ect],vehicle).find(x=>x.fault===unrelated.fault).priority,20);
+ assert.equal(rankFaults([unrelated,map,ect],vehicle).find(x=>x.fault===map.fault).priority,20);
+ assert.equal(correlateFaults([map,row("P011700","ACM")],vehicle).length,0);
+ assert.equal(correlateFaults([map,row("P011700","")],vehicle)[0].status,"confirm-status");
+ assert.equal(correlateFaults([map,row("P011700","EMS","intermittent")],vehicle)[0].status,"confirm-status");
+ assert.equal(correlateFaults([map,row("P011700","EMS","inactive")],vehicle).length,0);
+ assert.equal(correlateFaults([map,row("P011700","EMS","active",true)],vehicle).length,0);
+ assert.equal(correlateFaults([map,map,ect],vehicle).length,0);
+ assert.equal(correlateFaults([map,ect],{make:"Volvo"}).length,0);
+ const source={id:"nox1",code:"P220013",controller:"EMS",status:"active"},target={id:"nox2",code:"P220513",controller:"EMS",status:"active"};
+ const plans=Object.fromEntries([source,target].map(f=>["fault_guidance_"+f.id,getCircuitFaultGuidance(f,"Mack")]));
+ const step=plans.fault_guidance_nox2.steps.find(s=>s.id==="circuit_inspect");
+ const confirmed={choice:"Applicable circuit and procedure confirmed",recordedAt:"2026-12-12T10:00:00Z"};
+ const inspection={choice:"No visible defect; continue circuit test",notes:"Documented connector and harness checked",recordedAt:"2026-12-12T10:10:00Z"};
+ const record={id:"nox-case",vehicle,workflowId:"fault_guidance_nox2",activeFaultId:"nox2",faultEvidenceVersion:1,guidedFaultFlows:plans,entries:{scan:{faultCodes:[source,target]},"fault_guidance_nox1::circuit_confirm":confirmed,"fault_guidance_nox2::circuit_confirm":confirmed,"fault_guidance_nox1::circuit_inspect":inspection}};
+ assert.equal(sharedInspectionReference(record,step)?.sourceCode,"P220013");
+ assert.equal(record.entries["fault_guidance_nox2::circuit_inspect"],undefined);
+ for(const changes of [
+ {"fault_guidance_nox1::circuit_confirm":{...confirmed,skipped:true}},
+ {"fault_guidance_nox2::circuit_confirm":{...confirmed,skipped:true}},
+ {"fault_guidance_nox1::circuit_confirm":{...confirmed,updatedAt:"2026-12-12T10:20:00Z"}},
+ {"fault_guidance_nox2::circuit_inspect":{measurements:{actual:"Independent reading"}}},
+ {"fault_guidance_nox2::circuit_inspect":{notes:"Independent inspection underway"}},
+ {hard_start_fuel:{choice:"Supply defect corrected"}},
+ {"fault_guidance_nox1::circuit_retest":{choice:"Original failed test now meets OEM criteria"}}
+ ])assert.equal(sharedInspectionReference({...record,entries:{...record.entries,...changes}},step),null,JSON.stringify(changes));
+ assert.equal(sharedInspectionReference({...record,verification:"verified"},step),null);
 }
