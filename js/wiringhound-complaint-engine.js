@@ -118,16 +118,16 @@ export function sensorRecommendation(record,steps=sensorSteps,workflow="sensor_c
   };
   if(target==="sensor_supply_isolate"&&supplyActions[choice])return {stepId:target,state:"next",reason:choice,action:supplyActions[choice]};
   if(target==="sensor_signal_isolate"&&signalActions[choice])return {stepId:target,state:"next",reason:choice,action:signalActions[choice]};
-  if(s.id==="sensor_supply_isolate"&&target==="hold"){
+  if(s.id==="sensor_supply_isolate"&&(target==="hold"||!choice)){
    const action={
     "Reference recovers after approved branch isolation; cause not confirmed":"Localize the recovered branch using its diagram. Separate component loading, connector damage and wiring cross-contact with the authorized isolation tests; a recovered reference alone does not identify the failed part.",
     "Source meets criteria; affected branch remains abnormal":"Divide the affected reference or return path at documented boundaries and repeat comparable measurements. Inspect terminal fit and wiring; do not replace the source controller.",
     "Source abnormal with authorized branches isolated":"Verify source controller feeds, returns, test conditions and all applicable branches. Follow the OEM source-output test before considering controller failure.",
     "Cause not isolated":supplyActions[chosen("sensor_supply")]
-   }[choice];
+   }[choice||"Cause not isolated"];
    if(action)return at(s.id,choice,action);
   }
-  if(s.id==="sensor_signal_isolate"&&choice==="Cause not isolated"&&signalActions[chosen("sensor_signal")])return at(s.id,choice,signalActions[chosen("sensor_signal")]);
+  if(s.id==="sensor_signal_isolate"&&(!choice||choice==="Cause not isolated")&&signalActions[chosen("sensor_signal")])return at(s.id,choice,signalActions[chosen("sensor_signal")]);
   if(target==="review"){
    if(chosen("sensor_supply")!=="Supply and return meet OEM criteria"||newer("sensor_supply_isolate","sensor_supply")||newer("sensor_identity","sensor_supply"))return at("sensor_supply","Current supply and return verification is missing or stale.","Repeat the applicable connected supply and return checks after correction or changed circuit identity.");
    if(chosen("sensor_signal")!=="Signal and data meet OEM criteria"||newer("sensor_signal_isolate","sensor_signal")||newer("sensor_supply","sensor_signal"))return at("sensor_signal","Current signal and receiving-data verification is missing or stale.","Repeat the original signal and scan comparison under the same known input after the supply/return or signal correction.");
