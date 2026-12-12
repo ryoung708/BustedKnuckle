@@ -308,3 +308,16 @@ for(const [id,choice,target,state] of [
  assert.ok(electricalReadingFields("j1939_network",{id:"network_supply"}).some(f=>f.id==="supply"));
  assert.equal(recommendNextStep({workflowId:"j1939_network",currentStep:j1939.findIndex(s=>s.id==="network_supply"),entries:{network_supply:conflict}},j1939).state,"hold");
 }
+
+{
+ const decide=(id,choice,extra={})=>recommendNextStep({...record("intermittent",id,choice),entries:{...extra,[id]:{choice,updatedAt:"2026-12-12T12:03:00Z"}}},intermittent);
+ for(const [choice,stepId,state,action] of [["Upstream and downstream change together","manipulate","hold",/toward the documented source/i],["Upstream stable; downstream changes at documented boundary","isolate","next",/repeat the same loaded comparison/i],["Supply remains stable; command, return or load changes","manipulate","hold",/command, return and load response/i]]){
+  const result=decide("manipulate",choice);assert.equal(result.stepId,stepId);assert.equal(result.state,state);assert.match(result.action,action);
+ }
+ assert.equal(decide("pattern","Unrecognized pattern").state,"hold");
+ assert.equal(decide("verify","Failure no longer occurs").stepId,"isolate");
+ const repaired={choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:02:00Z"};
+ assert.equal(decide("verify","Failure no longer occurs",{isolate:repaired}).state,"review");
+ assert.equal(decide("verify","Failure no longer occurs",{isolate:{...repaired,skipped:true}}).state,"hold");
+ assert.equal(decide("verify","Failure no longer occurs",{isolate:repaired,manipulate:{choice:"Location remains broad",updatedAt:"2026-12-12T12:02:30Z"}}).state,"hold");
+}
