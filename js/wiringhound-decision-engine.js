@@ -36,7 +36,7 @@ export function recommendNextStep(caseRecord,steps){
   const currentChoice=String(currentEntry.choice||"").trim();
   const currentMeasurements=currentEntry.measurements||{};
   const currentDirection=electricalMeasurementDirection(caseRecord?.workflowId,currentStep,currentChoice,currentMeasurements.electricalEvidence);
-  if(!currentChoice&&currentDirection)return result(currentStep.id,currentDirection.reason,currentDirection.action,"hold");
+  if(currentDirection&&!currentEntry.skipped)return result(currentStep.id,currentDirection.reason,currentDirection.action,"hold");
   const hasCurrentDetails=[
     currentEntry.notes,currentMeasurements.condition,currentMeasurements.testPoints,
     currentMeasurements.actual,currentMeasurements.canH,currentMeasurements.canL,
@@ -51,7 +51,7 @@ export function recommendNextStep(caseRecord,steps){
   if(!currentChoice && hasCurrentDetails)
     return result(currentStep.id,"This stage has saved notes, measurements, fault codes or attachments but no selected observation. That evidence cannot be treated as a pass or used to guess the next test.","Select the observation that best matches the test, or record why the check could not be completed. If none of the options fits, leave the stage open and clarify the finding.","hold");
   const recorded=steps.map((step,index)=>({step,index,entry:entries[step.id]}))
-    .filter(x=>x.entry&&String(x.entry.choice||"").trim());
+    .filter(x=>x.entry&&!x.entry.skipped&&String(x.entry.choice||"").trim());
   if(!recorded.length)return result(steps[0].id,"No test result has been recorded yet.","Begin by confirming the complaint and capturing the baseline.");
   recorded.sort((a,b)=>{
     const ta=Date.parse(a.entry.updatedAt||a.entry.recordedAt||"");
