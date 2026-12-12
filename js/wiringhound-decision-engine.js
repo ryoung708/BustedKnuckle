@@ -73,6 +73,24 @@ export function recommendNextStep(caseRecord,steps){
     return hold("An out-of-spec or abnormal result was recorded at "+latest.step.title+". Investigate this test point before advancing; do not treat the finding as a pass.",inspectionAction(id));
   }
 
+  if(id==="verify"&&workflow==="j1939_network"){
+    const supply=entries.network_supply,feed=entries.network_feed,retest=entries.network_retest;
+    const chosen=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";
+    const supplied=chosen(supply),retested=chosen(retest);
+    const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+    const newer=(a,b)=>Number.isFinite(time(a))&&Number.isFinite(time(b))&&time(a)>time(b);
+    if(supply||feed||retest){
+      const supplyOK=supplied==="all affected controller supplies and grounds meet oem criteria";
+      const retestOK=["supplies and grounds pass; original communication fault resolved","supplies and grounds pass; communication fault remains"].includes(retested);
+      for(const [stage,entry] of [["network_supply",supply],["network_retest",retest]]){
+        if(stage==="network_supply"&&retestOK&&!newer(supply,retest))continue;
+        const conflict=entry&&!entry.skipped&&electricalMeasurementDirection(workflow,steps.find(s=>s.id===stage),entry.choice,entry.measurements?.electricalEvidence);
+        if(conflict)return result(stage,conflict.reason,conflict.action,"hold");
+      }
+      if((feed||retest||!supplyOK)&&(!retestOK||newer(feed,retest)||newer(supply,retest)))
+        return result("network_retest","Controller supply integrity or its post-repair retest is still unresolved.","Review the recorded supply finding and repeat the applicable supply, ground, wake-up and communication checks before verification.","hold");
+    }
+  }
   if(id==="verify"){
     if(["repair verified","repair verified under original conditions","failure no longer occurs","repair verified; original dropout no longer occurs"].includes(answer.trim()))return result("verify","The technician recorded a successful verification.","Review original complaint conditions, before/after evidence and related faults before closing.","review");
     return hold("The cause or repair has not been fully verified.","Keep the case open and identify the missing proof or repeat the original failure conditions.");
