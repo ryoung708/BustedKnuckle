@@ -94,6 +94,8 @@ try{
      assert.equal(await emblem.getAttribute("src"),"./hound.png");
      const hero=page.locator(".ik-hound-hero");
      assert.ok(await hero.isVisible(),"WiringHound hero must be visible before starting a case");
+     assert.equal(await hero.locator(".beta").count(),0,"Hero must not contain the retired beta badge");
+     assert.ok(await page.locator("footer .wh-beta-notice").isVisible(),"Beta status belongs in the footer");
      const artwork=await hero.evaluate(el=>{const style=getComputedStyle(el,"::before");return {background:style.backgroundImage,pointerEvents:style.pointerEvents};});
      assert.ok(artwork.background.includes("/hound.png"),"WiringHound hero must reuse the packaged artwork");
      assert.equal(artwork.pointerEvents,"none","Decorative artwork must not intercept controls");
@@ -103,10 +105,12 @@ try{
       await page.waitForFunction(()=>{const img=document.querySelector(".wh-mobile-art");return img?.complete&&img.naturalWidth>0;});
       for(const width of [320,390,430]){
        await page.setViewportSize({width,height:844});
-       const frame=await hero.evaluate(el=>{const img=el.querySelector(".wh-mobile-art"),cta=el.querySelector(".wh-mobile-start"),copy=el.querySelector(".ik-hound-copy"),a=img.getBoundingClientRect(),b=cta.getBoundingClientRect(),c=copy.getBoundingClientRect(),style=getComputedStyle(img);return {natural:[img.naturalWidth,img.naturalHeight],fit:style.objectFit,artLeft:a.left,artRight:a.right,artTop:a.top,artBottom:a.bottom,artHeight:a.height,copyBottom:c.bottom,ctaTop:b.top,ctaHeight:b.height,ctaRight:b.right,overlay:getComputedStyle(el,"::before").content,overflow:document.body.scrollWidth-document.documentElement.clientWidth,navRows:new Set([...document.querySelectorAll(".ik-direct-nav a")].map(x=>Math.round(x.getBoundingClientRect().top))).size};});
+       const frame=await hero.evaluate(el=>{const img=el.querySelector(".wh-mobile-art"),cta=el.querySelector(".wh-mobile-start"),copy=el.querySelector(".ik-hound-copy"),a=img.getBoundingClientRect(),b=cta.getBoundingClientRect(),c=copy.getBoundingClientRect(),style=getComputedStyle(img),heroRect=el.getBoundingClientRect(),heroStyle=getComputedStyle(el);return {insetLeft:c.left-heroRect.left,insetRight:heroRect.right-c.right,ctaLeft:b.left,ctaWidth:b.width,contentWidth:el.clientWidth-parseFloat(heroStyle.paddingLeft)-parseFloat(heroStyle.paddingRight),natural:[img.naturalWidth,img.naturalHeight],fit:style.objectFit,artLeft:a.left,artRight:a.right,artTop:a.top,artBottom:a.bottom,artHeight:a.height,copyBottom:c.bottom,ctaTop:b.top,ctaHeight:b.height,ctaRight:b.right,overlay:getComputedStyle(el,"::before").content,overflow:document.body.scrollWidth-document.documentElement.clientWidth,navRows:new Set([...document.querySelectorAll(".ik-direct-nav a")].map(x=>Math.round(x.getBoundingClientRect().top))).size};});
        assert.deepEqual(frame.natural,[1254,1254]);assert.equal(frame.fit,"contain");assert.equal(frame.overlay,"none");
        assert.ok(frame.artHeight>=180&&frame.artLeft>=0&&frame.artRight<=width+1);
        assert.ok(frame.copyBottom<=frame.artTop+1&&frame.artBottom<=frame.ctaTop&&frame.ctaHeight>=44&&frame.ctaRight<=width+1);
+       assert.ok(frame.insetLeft>=12&&frame.insetRight>=12,"Mobile hero content must remain inset from border");
+       assert.ok(Math.abs(frame.ctaWidth-frame.contentWidth)<=1,"Mobile CTA must span the available hero content width");
        assert.ok(await page.locator(".ik-site-trigger").isVisible(),"Compact global navigator must replace the old mobile navigation row");
        assert.ok(frame.overflow<=2,"WiringHound mobile overflow at "+width);
       }

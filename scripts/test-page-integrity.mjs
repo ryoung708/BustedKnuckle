@@ -201,6 +201,10 @@ try {
   assert.match(wiringPage, /\.ik-guided\.case-active \.ik-hound-hero\{display:none\}/);
   assert.match(wiringPage, /class="wh-mobile-art" src="\.\/hound\.png"/);
   assert.match(wiringPage, /class="wh-mobile-start" href="#whVehicle"/);
+  assert.doesNotMatch(wiringPage,/FIELD WORKFLOW \/\/ BETA/);
+  assert.match(wiringPage,/<footer>[\s\S]*?class="notice wh-beta-notice"[\s\S]*?<\/footer>/);
+  assert.match(wiringPage,/\.ik-forged-header \+ \.ik-hound-hero\{[^}]*padding:14px 12px 14px/);
+  assert.match(wiringPage,/\.wh-mobile-start\{[^}]*justify-self:stretch;width:100%/);
   assert.match(wiringPage, /@media\(max-width:680px\)\{[^]*?\.wh-mobile-art\{[^}]*object-fit:contain/);
   const houndImage=await readFile(join(root,"hound.png"));
   assert.equal(houndImage.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Hound branding must resolve to the original PNG");
