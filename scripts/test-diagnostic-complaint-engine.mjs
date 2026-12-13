@@ -65,3 +65,16 @@ assert.equal(classifyDiagnosticComplaint("No-crank complaint").route,"wiringhoun
 }
 
 for(const complaint of ["EMS and ACM offline","ECM and TCM not responding","Multiple modules offline"])assert.equal(classifyDiagnosticComplaint(complaint).route,"wiringhound",complaint);
+
+// Preserve normal-crank engine routing when communication is not reported lost.
+// Explicit controller availability and actual starter engagement take priority.
+for(const [complaint,route,workflow] of [
+ ["Normal crank but no start; EMS and ACM offline","wiringhound",""],
+ ["Cranks normally but will not start; no communication with ECM","wiringhound",""],
+ ["Hard to start; unable to communicate with the ACM","wiringhound",""],
+ ["Engine does not crank; EMS and ACM offline","wiringhound",""],
+ ["Starter does not engage; no communication with ECM","wiringhound",""],
+ ["Normal crank but no start; battery tested","dcc","crank_no_start"],
+ ["Hard starting when cold","dcc","hard_start"],
+ ["Check engine light is on","dcc","check_engine_light"]
+]){const result=classifyDiagnosticComplaint(complaint);assert.equal(result.route,route,complaint);assert.equal(result.workflowId,workflow,complaint);}

@@ -2,7 +2,13 @@ import {electricalMeasurementDirection} from "./electrical-measurement-evidence.
 // Shared explicit controller availability language; not a causal diagnosis.
 export function hasControllerAvailabilityComplaint(value=""){
  const text=String(value||"").toLowerCase();
- return /\b(?:modules?|controllers?|ems|ecm|ecu|acm|vecu|tcm|abs)\b(?:[\s,\/&+-]+(?:and|is|are|both|go|goes|went|drop|drops|dropped|the|ems|ecm|ecu|acm|vecu|tcm|abs|modules?|controllers?))*\s+(?:offline|not responding|not communicating|no communication)\b/.test(text);
+ return /\b(?:modules?|controllers?|ems|ecm|ecu|acm|vecu|tcm|abs)\b(?:[\s,\/&+-]+(?:and|is|are|both|go|goes|went|drop|drops|dropped|the|ems|ecm|ecu|acm|vecu|tcm|abs|modules?|controllers?))*\s+(?:offline|not responding|not communicating|no communication)\b/.test(text)
+  || /\b(?:no communication|cannot communicate|can't communicate|unable to communicate|lost communication)\s+(?:with|to)\s+(?:the\s+)?(?:ems|ecm|ecu|acm|vecu|tcm|abs|modules?|controllers?)\b/.test(text);
+}
+// Explicit starter engagement/speed failure is distinct from an engine that cranks normally.
+export function hasAbnormalCrankingComplaint(value=""){
+ const text=String(value||"").toLowerCase();
+ return /\b(?:no[ -]?crank|slow crank(?:ing)?|(?:will not|won't|does not|doesn't) crank|cranks? slowly|turns? over slowly|no starter engagement|starter (?:will not|won't|does not|doesn't) engage)\b/.test(text);
 }
 // Complaint-first WiringHound workflow selection.
 // Rules identify a useful starting path; they do not diagnose the vehicle.
@@ -11,13 +17,17 @@ export function classifyComplaint(complaint="") {
   const matches=(pattern)=>pattern.test(text);
   if(matches(/(complete|total|entire|whole|intermittent|momentary|random|sudden).{0,45}(power|electrical|voltage).{0,35}(loss|drop|cut|shut|dead|gone)|((power|electrical).{0,25}(loss|drop|cut.?out|shut.?off|goes? dead|goes? out))|(truck|vehicle|cab).{0,30}(goes? dead|loses? all power|power cuts out|shuts? off completely)/))
     return {id:"power_loss",label:"Complete / intermittent vehicle power loss",reason:"The complaint describes a broad or intermittent loss of vehicle electrical power."};
-  if(matches(/no[ -]?crank|will not crank|won\x27t crank|starter|slow crank|cranks? slowly|turns? over slowly|no[ -]?start|will not start|won\x27t start/)) return {id:"starting_system",label:"Starting system",reason:"Distinguish starter engagement, cranking speed and engine no-start."};
+  if(hasAbnormalCrankingComplaint(text)) return {id:"starting_system",label:"Starting system",reason:"Starter engagement or cranking speed is reported abnormal. Establish the start request and required controller availability before isolating the circuit."};
+  if(hasControllerAvailabilityComplaint(text)) return {id:"j1939_network",label:"J1939 communication / network",reason:"A controller is reported unavailable. Confirm controller power, return, wake-up and the documented network before inferring a component or fuel-system failure."};
+  if(matches(/\bstarter\b|\bno[ -]?start\b|\bwill not start\b|\bwon\x27t start\b/)) return {id:"starting_system",label:"Starting system",reason:"Distinguish starter engagement, cranking speed and engine no-start."};
   if(!hasControllerAvailabilityComplaint(text)&&!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:smart sensor|nox sensor|particulate matter sensor|pm sensor|intelligent sensor).{0,45}(?:communication|offline|data.?link|power supply|electrical|circuit|not responding)|(?:communication|offline|data.?link|power supply|electrical).{0,45}(?:smart sensor|nox sensor|particulate matter sensor|pm sensor)/))return {id:"smart_sensor",label:"Smart sensor / electronics",reason:"Confirm the integrated sensor, documented power/return and actual communication architecture before testing."};
   if(!hasControllerAvailabilityComplaint(text)&&!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:vgt|turbo(?:charger)? actuator|def dos(?:er|ing valve)|reductant dosing valve|electronic actuator).{0,55}(?:circuit|electrical|control|command|response|communication|not responding|open|short)|(?:circuit|electrical|control|command|response|communication|open|short).{0,55}(?:vgt|turbo(?:charger)? actuator|def dos(?:er|ing valve)|reductant dosing valve|electronic actuator)/))return {id:"electronic_actuator",label:"Electronic actuator / dosing control",reason:"Identify the actual actuator and distinguish the documented electrical control from mechanical or fluid response."};
   if(hasControllerAvailabilityComplaint(text)||matches(/j1939|can\s*(bus|high|low|h|l)|data.?link|communication loss|network dropout|controllers? offline/))
     return {id:"j1939_network",label:"J1939 communication / network",reason:"The complaint mentions data-link communication or controller availability."};
   if(matches(/(?:sensor|transducer).{0,45}(?:circuit|reference|signal|voltage|ground|open|short)|(?:reference voltage|sensor ground|sensor signal|sensor circuit)/)) return {id:"sensor_circuit",label:"Sensor circuit",reason:"Identify sensor architecture, then test supply, return and signal without guessing pinouts."};
-  if(matches(/light|lamp|headlamp|headlight|turn signal|marker light|lighting/))
+  // Dashboard warning lamps are not evidence of an exterior lighting circuit fault.
+  const lightingText=text.replace(/\b(?:check engine|engine warning|warning|malfunction indicator|abs|def|dpf|stop engine|dash warning|dashboard warning)\s+(?:lights?|lamps?)\b/g,"");
+  if(/\b(?:head[ -]?(?:lights?|lamps?)|tail[ -]?(?:lights?|lamps?)|brake (?:lights?|lamps?)|stop (?:lights?|lamps?)|marker (?:lights?|lamps?)|clearance (?:lights?|lamps?)|turn signals?|reverse (?:lights?|lamps?)|lighting|lights?|lamps?)\b/.test(lightingText))
     return {id:"light_inop",label:"Lighting circuit",reason:"The complaint identifies an inoperative or intermittent lighting function."};
   if(matches(/\b(?:intermittent|sporadic|random|vibration|wiggle)\b/)&&matches(/\b(?:harness|connector|wiring|circuit|electrical)\b/))return {id:"intermittent",label:"Intermittent electrical circuit fault",reason:"Capture the original event and compare circuit boundaries before disturbing wiring."};
   if(matches(/no.?crank|will not crank|won't crank|no.?start|will not start|won't start|starter|charging|alternator|battery|low voltage|voltage drop|power feed|ground/))
