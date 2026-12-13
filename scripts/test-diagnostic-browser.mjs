@@ -205,9 +205,10 @@ try{
    assert.equal(new Set(componentPositions).size,4,"Each DCC card must display its own artwork");
    if(name!=="mobile"&&viewport.width>=681){
     const desktopArt=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el);return {size:s.backgroundSize,mask:s.maskImage,image:s.backgroundImage,position:s.position};});
-    assert.match(desktopArt.size,/cover/);assert.match(desktopArt.mask,/linear-gradient/);
+    assert.match(desktopArt.size,/contain/);assert.match(desktopArt.mask,/linear-gradient/);
     assert.match(desktopArt.image,/dcc-branded-hero\.webp/);
     assert.equal(desktopArt.position,"absolute");
+    assert.ok(await page.locator(".dcc-hero").evaluate(el=>el.getBoundingClientRect().height>=320),"Desktop hero must allow the full branded truck composition");
     const desktopStart=await page.locator(".dcc-start-link").evaluate(el=>({width:el.getBoundingClientRect().width,copyWidth:el.closest(".dcc-hero-copy").getBoundingClientRect().width}));
     assert.ok(desktopStart.width<desktopStart.copyWidth,"Desktop start button must remain compact");
    }else{

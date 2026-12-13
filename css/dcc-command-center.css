@@ -99,7 +99,7 @@
 .dcc-vin-alternatives[open]>.field{margin:0 0 7px}
 #vehicleIdentityStatus[data-state=pending]{display:none}
 .ik-guided:not(.case-active) .ik-case-tools>summary{color:#c4ccd4}
-@media(min-width:681px){.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,cover;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
+@media(min-width:681px){.dcc-hero{min-height:clamp(320px,32vw,460px)}.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,contain;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
 @media(max-width:680px){
  /* Reserve a complete image area on phones instead of cropping the desktop engine.
     The artwork is decorative; real heading and action remain accessible and uncluttered. */
