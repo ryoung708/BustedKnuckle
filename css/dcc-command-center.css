@@ -23,7 +23,7 @@
 .dcc-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none;flex:1 1 400px;max-width:640px}
 .dcc-stages li{min-width:0}
 .dcc-stages li>a,.dcc-stages li>span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#151d25;color:#c4ced7;font-size:12px;font-weight:750;text-decoration:none;line-height:1.2}
-.dcc-stages li>a{border-color:#a85e16;color:#ffbd69}
+.dcc-stages li>a[aria-current="step"]{border-color:#ffb34d;color:#ffb34d;background:#382613}
 .dcc-stages li>a:hover{background:#332513}
 .dcc-stages li>a>span,.dcc-stages li>span>span{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid currentColor;border-radius:50%;font-size:11px}
 #dccVehicle,#dccFaults{scroll-margin-top:12px}
@@ -33,7 +33,52 @@
 #dccVehicle .ik-intake-optional>summary{min-height:44px}
 #vehicleIdentityStatus{padding:9px 10px;border-left:2px solid var(--amber);background:#ff9f1c0a}
 #dccFaults .ik-intake-optional>summary{min-height:44px}
-.ik-guided.case-active .dcc-hero,.ik-guided.case-active .dcc-systems,.ik-guided.case-active .dcc-stages,.ik-guided.case-active .dcc-continue{display:none}
+.ik-guided.case-active .dcc-hero,.ik-guided.case-active .dcc-systems{display:none}
 @media(min-width:900px){.ik-guided:not(.case-active) .ik-intake-group{padding:20px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-guided:not(.case-active) #dccFaults .ik-symptom-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:680px){.ik-forged-header + .dcc-hero{padding:16px 14px;min-height:205px;margin-top:8px}.dcc-hero-copy{max-width:100%}.dcc-hero-art{opacity:.56;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#101419 0%,#101419e8 20%,#10141978 62%,#10141922 100%),url("../assets/dcc-powertrain-hero.webp")}.dcc-hero p{max-width:250px}.dcc-wordmark{font-size:58px}.dcc-start-link{margin-top:12px;min-height:44px}.dcc-systems{gap:5px}.dcc-system{flex-direction:column;gap:3px;padding:7px 2px;text-align:center;font-size:10px;line-height:1.25}.dcc-system img{width:31px;height:31px}.dcc-intake-head{gap:8px}.dcc-stages{flex-basis:100%;max-width:none}.dcc-stages li>a,.dcc-stages li>span{gap:4px;flex-direction:column;font-size:11px;padding:5px 2px}.dcc-stages li>a>span,.dcc-stages li>span>span{width:18px;height:18px;font-size:10px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ik-guided:not(.case-active) #dccVehicle>.row2>.field{min-width:0;margin:5px 0}.ik-guided:not(.case-active) #dccVehicle>.row2 label{font-size:12px;line-height:1.2}.ik-guided:not(.case-active) #dccVehicle>.row2 input{min-width:0;padding:8px}}
 @media(max-width:350px){.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:minmax(0,1fr)}.dcc-system{font-size:9px}}
+
+/* Mobile-first intake polish; only DCC loads this stylesheet. */
+#dccVehicle[hidden],#dccFaults[hidden]{display:none!important}
+.dcc-intake-hint{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.45}
+.dcc-vin-group{display:grid;gap:6px;padding:12px;margin:0 0 12px;border:1px solid var(--line);border-radius:9px;background:#111921}
+.dcc-vin-title{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:850;color:var(--text)}
+.dcc-vin-title span,.dcc-architecture summary span{color:var(--muted);font-size:11px;font-weight:500}
+.dcc-vin-group .field{margin:0}
+.dcc-vin-group #ikVinLookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.dcc-vin-group #ikVinLookup label,.dcc-vin-group #ikVinStatus{grid-column:1/-1}
+.dcc-vin-group #ikVinStatus{margin:0}
+.dcc-vin-group #ikDecodeVin{min-height:44px;padding:8px 12px}
+.dcc-vin-group .field:has(#vin){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+#dccVehicle .ik-private-vin{margin:0;padding:0 8px;background:#0d141c}
+.dcc-architecture{margin:9px 0;border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.dcc-architecture>summary{min-height:44px;cursor:pointer;font-size:13px;font-weight:700;align-content:center}
+.dcc-architecture>summary span{margin-left:5px}
+.dcc-architecture .ik-architecture-panel{margin:0 0 10px}
+.dcc-emissions>p{margin:2px 0}
+.dcc-back{display:inline-flex;align-items:center;min-height:44px;color:#ffb34d;font-size:13px;font-weight:700;text-decoration:none;margin:-6px 0 8px}
+#dccFaults .ik-symptom-grid .btn{min-height:44px;padding:7px 10px}
+#dccFaults #complaint{min-height:62px}
+#dccFaults #intakeFaultCodes{min-height:64px}
+#dccFaults .ik-intake-actions{margin:12px 0 0}
+#dccFaults .ik-intake-actions #openWiring{min-height:44px}
+#dccVehicle .row2:has(#model){grid-template-columns:minmax(0,1fr)}
+@media(max-width:680px){
+ body[data-ik-workspace="diagnostics"] .ik-forged-header{padding:9px!important;gap:7px!important;flex-direction:row;align-items:center}
+ body[data-ik-workspace="diagnostics"] .ik-forged-header .ik-direct-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px}
+ body[data-ik-workspace="diagnostics"] .ik-forged-header .ik-direct-nav a{padding:5px 3px;font-size:10px;min-width:0;min-height:44px}
+ body[data-ik-workspace="diagnostics"] .ik-forged-header .ik-flagship-emblem{width:36px;height:36px;flex-basis:36px}
+ .ik-forged-header + .dcc-hero{min-height:0;padding:12px 12px 14px}
+ .dcc-wordmark{font-size:clamp(42px,12vw,54px)}
+ .ik-forged-header + .dcc-hero h1{font-size:clamp(22px,6vw,28px);margin:6px 0}
+ .dcc-hero p{font-size:12px}.dcc-start-link{margin-top:9px}
+ .dcc-intake-head{margin-top:2px}
+ .ik-guided .ik-case-tools>summary{padding:7px 2px;min-height:44px}
+ #dccVehicle,#dccFaults{margin:9px 0;padding:10px}
+ #dccVehicle .field label,#dccFaults .field label{font-size:12px}
+ #dccVehicle .ik-intake-optional,#dccFaults .ik-intake-optional{padding:5px 8px}
+ #dccFaults .ik-symptom-grid{gap:6px}
+ #dccFaults .ik-symptom-grid .btn{font-size:13px}
+ #dccVehicle .dcc-vin-group{padding:9px}
+ .dcc-stages li>a,.dcc-stages li>span{min-height:44px}
+}

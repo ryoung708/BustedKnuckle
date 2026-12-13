@@ -123,12 +123,24 @@ try{
    await page.locator(".dcc-start-link").click();
    assert.equal(new URL(page.url()).hash,"#dccVehicle");
    assert.ok(await page.locator("#dccVehicle").isVisible());
+   assert.equal(await page.locator("#dccFaults").isVisible(),false);
+   assert.equal(await page.locator(".dcc-stages [aria-current=step]").count(),1);
+   assert.equal(await page.locator("#dccVinGroup #ikVinLookup").count(),1);
+   assert.equal(await page.locator("#dccVinGroup .ik-private-vin").count(),1);
+   assert.equal(await page.locator(".dcc-architecture").evaluate(el=>el.open),false);
+   await page.locator("#vin").fill("654321");
+   await screen("dcc-premium-intake","#dccVehicle");
    await page.locator("#dccVehicle .dcc-continue").click();
    assert.equal(new URL(page.url()).hash,"#dccFaults");
    assert.ok(await page.locator("#dccFaults").isVisible());
-   await screen("dcc-premium-intake","#dccVehicle");
+   assert.equal(await page.locator("#dccVehicle").isVisible(),false);
+   assert.match(await page.locator(".dcc-stages [aria-current=step]").innerText(),/2\s+Faults/);
    await page.locator("#complaint").fill("No crank; starter does not engage");
-   await page.locator("#vin").fill("654321");
+   await page.locator(".dcc-back").click();
+   assert.equal(await page.locator("#vin").inputValue(),"654321");
+   assert.equal(await page.locator("#dccFaults").isVisible(),false);
+   await page.locator("#dccVehicle .dcc-continue").click();
+   assert.equal(await page.locator("#complaint").inputValue(),"No crank; starter does not engage");
    await page.locator("#intakeFaultCodes").fill("P016F00");
    await page.locator("#start").click();
    // No-crank is intentionally routed to WiringHound, not an active DCC case.
@@ -144,7 +156,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
    await page.locator("body.case-active").waitFor({state:"attached"});
@@ -308,8 +320,9 @@ try{
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
-   await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513, P203F00, P114500, P056200, P117900, SPN789FMI9, SPN790FMI9, SPN792FMI7, U041500, U010087, P114000, P106063, P105594");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");
@@ -435,7 +448,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P256000, P050700, PSID40FMI7, U104407, PPID1592FMI12, SID244FMI12, PSID33FMI12, PSID104, PSID10, PSID4FMI3, PSID14FMI3, P100D62, PSID230FMI9, P008A00, P008700, P205B64, P016F00");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");
@@ -526,7 +539,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill("P040100");
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -570,7 +583,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P208064");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -603,7 +616,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -630,7 +643,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -646,7 +659,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",vin:"314159",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",vin:"314159",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P010800,P040100");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -770,6 +783,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
    await page.locator("#intakeFaultCodes").fill("P20EE-00, P204713\nP056200 P20EE00");
    assert.equal(await page.locator(".ik-plan-row").count(),3);
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P056200/);
