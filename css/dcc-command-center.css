@@ -99,7 +99,7 @@
 .dcc-vin-alternatives[open]>.field{margin:0 0 7px}
 #vehicleIdentityStatus[data-state=pending]{display:none}
 .ik-guided:not(.case-active) .ik-case-tools>summary{color:#c4ccd4}
-@media(min-width:681px){.dcc-hero-copy{max-width:56%}.dcc-hero-art{background-size:auto 100%;background-position:right center}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
+@media(min-width:681px){.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,cover;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
 @media(max-width:680px){
  .ik-forged-header + .dcc-hero{min-height:0;padding:13px 11px 14px}
  .dcc-hero-art{opacity:1;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#090c10f5 0%,#090c10b8 35%,#090c1055 65%,#090c1008 100%),url("../assets/dcc-powertrain-hero.webp")}

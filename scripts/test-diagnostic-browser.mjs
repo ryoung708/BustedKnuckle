@@ -122,11 +122,12 @@ try{
    assert.ok(dccArt>=360,"DCC hero artwork must retain the concept crop");
    const componentArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-system-art.webp";await img.decode();return img.naturalWidth;});
    assert.ok(componentArt>=480);
-   const logo=page.locator(".dcc-wordmark");
+   const dccWordmark=page.locator(".dcc-wordmark");
    await page.waitForFunction(()=>{const image=document.querySelector(".dcc-wordmark");return image?.complete&&image.naturalWidth>0;});
-   assert.ok(await logo.isVisible());
+   assert.ok(await dccWordmark.isVisible());
    const componentPositions=await page.locator(".dcc-system-art").evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundPosition));
    assert.equal(new Set(componentPositions).size,4,"Each DCC card must display its own artwork");
+   if(name!=="mobile"&&viewport.width>=681){const desktopArt=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el);return {size:s.backgroundSize,mask:s.maskImage};});assert.match(desktopArt.size,/cover/);assert.match(desktopArt.mask,/linear-gradient/);}
    await screen("dcc-concept-hero",".dcc-hero");
    await screen("dcc-concept-systems",".dcc-systems");
    await page.locator(".dcc-start-link").click();
