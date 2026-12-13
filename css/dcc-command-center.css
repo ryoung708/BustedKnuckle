@@ -1,7 +1,7 @@
 /* DCC presentation only. Existing diagnostic, evidence, vault and identity controls remain authoritative. */
 .dcc-hero{isolation:isolate;position:relative;overflow:hidden;min-height:230px;margin:12px 0 10px;border:1px solid #46515b;border-bottom:2px solid #a85e16;border-radius:12px;background:radial-gradient(ellipse at 70% 20%,#51331c77,transparent 55%),#101419;box-shadow:0 10px 24px #0005}
 .ik-forged-header + .dcc-hero{padding:clamp(18px,3vw,36px)}
-.dcc-hero-art{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#090c10 0%,#090c10f2 29%,#090c10a0 47%,#090c1005 76%),url("../assets/dcc-powertrain-hero.webp") right center/auto 100% no-repeat;opacity:1}
+.dcc-hero-art{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#090c10 0%,#090c10f2 29%,#090c10a0 47%,#090c1005 76%),url("../assets/dcc-branded-hero.webp") right center/auto 100% no-repeat;opacity:1}
 .dcc-hero-copy{position:relative;max-width:66%}
 .dcc-wordmark{display:block;width:clamp(215px,31vw,440px);max-width:100%;height:auto;filter:drop-shadow(0 3px 4px #000a);margin:6px 0 3px}
 .ik-forged-header + .dcc-hero h1{font-size:clamp(25px,4vw,47px);line-height:1.04;font-weight:950;letter-spacing:-.035em;margin:10px 0}
@@ -37,7 +37,7 @@
 #dccFaults .ik-intake-optional>summary{min-height:44px}
 .ik-guided.case-active .dcc-hero,.ik-guided.case-active .dcc-systems{display:none}
 @media(min-width:900px){.ik-guided:not(.case-active) .ik-intake-group{padding:20px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-guided:not(.case-active) #dccFaults .ik-symptom-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:680px){.ik-forged-header + .dcc-hero{padding:16px 14px;min-height:205px;margin-top:8px}.dcc-hero-copy{max-width:100%}.dcc-hero-art{opacity:.56;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#101419 0%,#101419e8 20%,#10141978 62%,#10141922 100%),url("../assets/dcc-powertrain-hero.webp")}.dcc-hero p{max-width:250px}.dcc-start-link{margin-top:12px;min-height:44px}.dcc-systems{gap:5px}.dcc-system{flex-direction:column;gap:3px;padding:7px 2px;text-align:center;font-size:10px;line-height:1.25}.dcc-intake-head{gap:8px}.dcc-stages{flex-basis:100%;max-width:none}.dcc-stages li>a,.dcc-stages li>span{gap:4px;flex-direction:column;font-size:11px;padding:5px 2px}.dcc-stages li>a>span,.dcc-stages li>span>span{width:18px;height:18px;font-size:10px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ik-guided:not(.case-active) #dccVehicle>.row2>.field{min-width:0;margin:5px 0}.ik-guided:not(.case-active) #dccVehicle>.row2 label{font-size:12px;line-height:1.2}.ik-guided:not(.case-active) #dccVehicle>.row2 input{min-width:0;padding:8px}}
+@media(max-width:680px){.ik-forged-header + .dcc-hero{padding:16px 14px;min-height:205px;margin-top:8px}.dcc-hero-copy{max-width:100%}.dcc-hero-art{opacity:.56;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#101419 0%,#101419e8 20%,#10141978 62%,#10141922 100%),url("../assets/dcc-branded-hero.webp")}.dcc-hero p{max-width:250px}.dcc-start-link{margin-top:12px;min-height:44px}.dcc-systems{gap:5px}.dcc-system{flex-direction:column;gap:3px;padding:7px 2px;text-align:center;font-size:10px;line-height:1.25}.dcc-intake-head{gap:8px}.dcc-stages{flex-basis:100%;max-width:none}.dcc-stages li>a,.dcc-stages li>span{gap:4px;flex-direction:column;font-size:11px;padding:5px 2px}.dcc-stages li>a>span,.dcc-stages li>span>span{width:18px;height:18px;font-size:10px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ik-guided:not(.case-active) #dccVehicle>.row2>.field{min-width:0;margin:5px 0}.ik-guided:not(.case-active) #dccVehicle>.row2 label{font-size:12px;line-height:1.2}.ik-guided:not(.case-active) #dccVehicle>.row2 input{min-width:0;padding:8px}}
 @media(max-width:350px){.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:minmax(0,1fr)}.dcc-system{font-size:9px}}
 
 /* Mobile-first intake polish; only DCC loads this stylesheet. */
@@ -99,7 +99,7 @@
 .dcc-vin-alternatives[open]>.field{margin:0 0 7px}
 #vehicleIdentityStatus[data-state=pending]{display:none}
 .ik-guided:not(.case-active) .ik-case-tools>summary{color:#c4ccd4}
-@media(min-width:681px){.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,cover;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
+@media(min-width:681px){.dcc-hero{min-height:clamp(320px,32vw,460px)}.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,contain;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
 @media(max-width:680px){
  /* Reserve a complete image area on phones instead of cropping the desktop engine.
     The artwork is decorative; real heading and action remain accessible and uncluttered. */
@@ -109,7 +109,7 @@
  .dcc-wordmark{grid-row:2;width:clamp(195px,59vw,280px)}
  .ik-forged-header + .dcc-hero h1{grid-row:3;font-size:clamp(19px,5.6vw,26px);margin:5px 0 7px}
  .dcc-hero p{grid-row:4;max-width:none;margin:0}
- .dcc-hero-art{grid-row:5;position:relative;inset:auto;z-index:0;width:100%;height:auto;aspect-ratio:720/435;max-height:240px;margin:8px 0 0;border-radius:7px;opacity:1;background-color:#090c10;background-image:linear-gradient(180deg,#090c1033,transparent 16%,transparent 88%,#090c1044),url("../assets/dcc-powertrain-hero.webp");background-image:linear-gradient(180deg,#090c1033,transparent 16%,transparent 88%,#090c1044),image-set(url("../assets/dcc-mobile-hero.avif") type("image/avif"),url("../assets/dcc-powertrain-hero.webp") type("image/webp"));background-size:100% 100%,contain;background-position:center;background-repeat:no-repeat}
+ .dcc-hero-art{grid-row:5;position:relative;inset:auto;z-index:0;width:100%;height:auto;aspect-ratio:1200/725;max-height:240px;margin:8px 0 0;border-radius:7px;opacity:1;background-color:#090c10;background-image:linear-gradient(180deg,#090c1033,transparent 16%,transparent 88%,#090c1044),url("../assets/dcc-branded-hero.webp");background-size:100% 100%,contain;background-position:center;background-repeat:no-repeat}
  .dcc-start-link{grid-row:6;justify-self:stretch;width:100%;margin-top:8px;min-height:44px}
  .dcc-systems{gap:5px}
  .dcc-system span{font-size:clamp(9px,2.55vw,12px);padding:6px 1px}

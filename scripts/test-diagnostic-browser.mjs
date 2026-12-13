@@ -194,8 +194,8 @@ try{
    assert.ok(await page.locator(".dcc-hero").isVisible());
    assert.equal(await page.locator(".dcc-systems .dcc-system").count(),4);
    assert.equal(await page.locator(".dcc-stages li").count(),4);
-   const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-powertrain-hero.webp";await img.decode();return img.naturalWidth;});
-   assert.ok(dccArt>=360,"DCC hero artwork must retain the concept crop");
+   const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-branded-hero.webp";await img.decode();return [img.naturalWidth,img.naturalHeight];});
+   assert.deepEqual(dccArt,[1200,725],"Branded hero must use the approved high-resolution composition");
    const componentArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-system-art.webp";await img.decode();return img.naturalWidth;});
    assert.ok(componentArt>=480);
    const dccWordmark=page.locator(".dcc-wordmark");
@@ -205,18 +205,17 @@ try{
    assert.equal(new Set(componentPositions).size,4,"Each DCC card must display its own artwork");
    if(name!=="mobile"&&viewport.width>=681){
     const desktopArt=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el);return {size:s.backgroundSize,mask:s.maskImage,image:s.backgroundImage,position:s.position};});
-    assert.match(desktopArt.size,/cover/);assert.match(desktopArt.mask,/linear-gradient/);
-    assert.match(desktopArt.image,/dcc-powertrain-hero\.webp/);assert.doesNotMatch(desktopArt.image,/dcc-mobile-hero/);
+    assert.match(desktopArt.size,/contain/);assert.match(desktopArt.mask,/linear-gradient/);
+    assert.match(desktopArt.image,/dcc-branded-hero\.webp/);
     assert.equal(desktopArt.position,"absolute");
+    assert.ok(await page.locator(".dcc-hero").evaluate(el=>el.getBoundingClientRect().height>=320),"Desktop hero must allow the full branded truck composition");
     const desktopStart=await page.locator(".dcc-start-link").evaluate(el=>({width:el.getBoundingClientRect().width,copyWidth:el.closest(".dcc-hero-copy").getBoundingClientRect().width}));
     assert.ok(desktopStart.width<desktopStart.copyWidth,"Desktop start button must remain compact");
    }else{
-    const mobileArtSize=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-mobile-hero.avif";await img.decode();return [img.naturalWidth,img.naturalHeight];});
-    assert.deepEqual(mobileArtSize,[720,435]);
     for(const width of [320,390,430]){
      await page.setViewportSize({width,height:844});
      const framing=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el),art=el.getBoundingClientRect(),cta=document.querySelector(".dcc-start-link").getBoundingClientRect(),title=document.querySelector("#dccTitle").getBoundingClientRect();return {image:s.backgroundImage,size:s.backgroundSize,position:s.position,width:art.width,height:art.height,left:art.left,right:art.right,top:art.top,bottom:art.bottom,ctaTop:cta.top,ctaHeight:cta.height,ctaWidth:cta.width,ctaLeft:cta.left,titleBottom:title.bottom,overflow:document.body.scrollWidth-document.documentElement.clientWidth};});
-     assert.match(framing.image,/dcc-mobile-hero\.avif/);
+     assert.match(framing.image,/dcc-branded-hero\.webp/);
      assert.match(framing.size,/contain/);assert.equal(framing.position,"relative");
      assert.ok(framing.width>0&&framing.height>=140&&framing.left>=0&&framing.right<=width+1,"Full mobile truck composition must fit");
      assert.ok(framing.titleBottom<=framing.top&&framing.bottom<=framing.ctaTop+1&&framing.ctaHeight>=44,"Artwork must not obscure the title or action");

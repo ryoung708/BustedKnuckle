@@ -130,12 +130,11 @@ try {
   assert.match(dccPremiumCss,/aria-current="step"/);
   assert.match(dccPremiumCss,/\.ik-guided\.case-active \.dcc-hero[^}]*display:none/);
   assert.match(dccPremiumCss,/\.dcc-hero-art\{[^}]*pointer-events:none/);
-  const dccArt=await readFile(join(root,"assets/dcc-powertrain-hero.webp"));
+  const dccArt=await readFile(join(root,"assets/dcc-branded-hero.webp"));
   assert.equal(dccArt.subarray(0,4).toString(),"RIFF");
   assert.equal(dccArt.subarray(8,12).toString(),"WEBP");
-  const dccMobileArt=await readFile(join(root,"assets/dcc-mobile-hero.avif"));
-  assert.equal(dccMobileArt.subarray(4,12).toString(),"ftypavif");
-  assert.match(dccPremiumCss,/@media\(max-width:680px\)\{[^]*?dcc-mobile-hero\.avif/);
+  assert.ok(dccArt.length<=200000,"Branded hero must stay within its image budget");
+  assert.match(dccPremiumCss,/@media\(max-width:680px\)\{[^]*?dcc-branded-hero\.webp/);
   assert.match(dccPremiumCss,/\.dcc-start-link\{grid-row:6;justify-self:stretch;width:100%;margin-top:8px;min-height:44px\}/);
   assert.match(dccPremiumCss,/background-size:100% 100%,contain/);
   assert.match(diagnosticsHtml,/src="\.\/assets\/dcc-machined-wordmark\.svg"/);
