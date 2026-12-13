@@ -110,7 +110,7 @@
  .ik-forged-header + .dcc-hero h1{grid-row:3;font-size:clamp(19px,5.6vw,26px);margin:5px 0 7px}
  .dcc-hero p{grid-row:4;max-width:none;margin:0}
  .dcc-hero-art{grid-row:5;position:relative;inset:auto;z-index:0;width:100%;height:auto;aspect-ratio:720/435;max-height:240px;margin:8px 0 0;border-radius:7px;opacity:1;background-color:#090c10;background-image:linear-gradient(180deg,#090c1033,transparent 16%,transparent 88%,#090c1044),url("../assets/dcc-powertrain-hero.webp");background-image:linear-gradient(180deg,#090c1033,transparent 16%,transparent 88%,#090c1044),image-set(url("../assets/dcc-mobile-hero.avif") type("image/avif"),url("../assets/dcc-powertrain-hero.webp") type("image/webp"));background-size:100% 100%,contain;background-position:center;background-repeat:no-repeat}
- .dcc-start-link{grid-row:6;justify-self:start;margin-top:8px;min-height:44px}
+ .dcc-start-link{grid-row:6;justify-self:stretch;width:100%;margin-top:8px;min-height:44px}
  .dcc-systems{gap:5px}
  .dcc-system span{font-size:clamp(9px,2.55vw,12px);padding:6px 1px}
  .dcc-system-art{aspect-ratio:2.5}

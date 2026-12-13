@@ -208,16 +208,19 @@ try{
     assert.match(desktopArt.size,/cover/);assert.match(desktopArt.mask,/linear-gradient/);
     assert.match(desktopArt.image,/dcc-powertrain-hero\.webp/);assert.doesNotMatch(desktopArt.image,/dcc-mobile-hero/);
     assert.equal(desktopArt.position,"absolute");
+    const desktopStart=await page.locator(".dcc-start-link").evaluate(el=>({width:el.getBoundingClientRect().width,copyWidth:el.closest(".dcc-hero-copy").getBoundingClientRect().width}));
+    assert.ok(desktopStart.width<desktopStart.copyWidth,"Desktop start button must remain compact");
    }else{
     const mobileArtSize=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-mobile-hero.avif";await img.decode();return [img.naturalWidth,img.naturalHeight];});
     assert.deepEqual(mobileArtSize,[720,435]);
     for(const width of [320,390,430]){
      await page.setViewportSize({width,height:844});
-     const framing=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el),art=el.getBoundingClientRect(),cta=document.querySelector(".dcc-start-link").getBoundingClientRect(),title=document.querySelector("#dccTitle").getBoundingClientRect();return {image:s.backgroundImage,size:s.backgroundSize,position:s.position,width:art.width,height:art.height,left:art.left,right:art.right,top:art.top,bottom:art.bottom,ctaTop:cta.top,ctaHeight:cta.height,titleBottom:title.bottom,overflow:document.body.scrollWidth-document.documentElement.clientWidth};});
+     const framing=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el),art=el.getBoundingClientRect(),cta=document.querySelector(".dcc-start-link").getBoundingClientRect(),title=document.querySelector("#dccTitle").getBoundingClientRect();return {image:s.backgroundImage,size:s.backgroundSize,position:s.position,width:art.width,height:art.height,left:art.left,right:art.right,top:art.top,bottom:art.bottom,ctaTop:cta.top,ctaHeight:cta.height,ctaWidth:cta.width,ctaLeft:cta.left,titleBottom:title.bottom,overflow:document.body.scrollWidth-document.documentElement.clientWidth};});
      assert.match(framing.image,/dcc-mobile-hero\.avif/);
      assert.match(framing.size,/contain/);assert.equal(framing.position,"relative");
      assert.ok(framing.width>0&&framing.height>=140&&framing.left>=0&&framing.right<=width+1,"Full mobile truck composition must fit");
      assert.ok(framing.titleBottom<=framing.top&&framing.bottom<=framing.ctaTop+1&&framing.ctaHeight>=44,"Artwork must not obscure the title or action");
+     assert.ok(Math.abs(framing.ctaWidth-framing.width)<=1&&Math.abs(framing.ctaLeft-framing.left)<=1,"Mobile start button must span the artwork width");
      assert.ok(framing.overflow<=2,"Mobile hero must not overflow at "+width);
     }
     await page.setViewportSize(viewport);

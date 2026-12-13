@@ -136,6 +136,7 @@ try {
   const dccMobileArt=await readFile(join(root,"assets/dcc-mobile-hero.avif"));
   assert.equal(dccMobileArt.subarray(4,12).toString(),"ftypavif");
   assert.match(dccPremiumCss,/@media\(max-width:680px\)\{[^]*?dcc-mobile-hero\.avif/);
+  assert.match(dccPremiumCss,/\.dcc-start-link\{grid-row:6;justify-self:stretch;width:100%;margin-top:8px;min-height:44px\}/);
   assert.match(dccPremiumCss,/background-size:100% 100%,contain/);
   assert.match(diagnosticsHtml,/src="\.\/assets\/dcc-machined-wordmark\.svg"/);
   assert.match(dccPremiumCss,/url\("\.\.\/assets\/dcc-system-art\.webp"\)/);
