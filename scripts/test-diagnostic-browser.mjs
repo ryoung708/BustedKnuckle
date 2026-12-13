@@ -115,10 +115,24 @@ try{
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
+   assert.ok(await page.locator(".dcc-hero").isVisible());
+   assert.equal(await page.locator(".dcc-systems .dcc-system").count(),4);
+   assert.equal(await page.locator(".dcc-stages li").count(),4);
+   const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-powertrain-hero.webp";await img.decode();return img.naturalWidth;});
+   assert.ok(dccArt>0);
+   await page.locator(".dcc-start-link").click();
+   assert.equal(new URL(page.url()).hash,"#dccVehicle");
+   assert.ok(await page.locator("#dccVehicle").isVisible());
+   await page.locator("#dccVehicle .dcc-continue").click();
+   assert.equal(new URL(page.url()).hash,"#dccFaults");
+   assert.ok(await page.locator("#dccFaults").isVisible());
+   await screen("dcc-premium-intake","#dccVehicle");
    await page.locator("#complaint").fill("No crank; starter does not engage");
    await page.locator("#vin").fill("654321");
    await page.locator("#intakeFaultCodes").fill("P016F00");
    await page.locator("#start").click();
+   // No-crank is intentionally routed to WiringHound, not an active DCC case.
+   await page.waitForURL(url=>url.pathname.endsWith("/wiringhound.html")&&url.searchParams.get("handoff")==="1");
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(new URL(page.url()).search,"?handoff=1");
    assert.equal(await page.locator("#vin").inputValue(),"654321");
@@ -133,6 +147,10 @@ try{
    for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"}))await page.locator("#"+id).fill(value);
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
+   await page.locator("body.case-active").waitFor({state:"attached"});
+   assert.equal(await page.locator(".dcc-hero").isVisible(),false);
+   assert.equal(await page.locator(".dcc-systems").isVisible(),false);
+   assert.equal(await page.locator(".dcc-stages").isVisible(),false);
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Scan all relevant/i);
    await dcc("No relevant faults found",/start authorization/i);
    assert.equal(await page.locator("#work .ik-current-test").count(),1);
