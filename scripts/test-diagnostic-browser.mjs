@@ -119,7 +119,16 @@ try{
    assert.equal(await page.locator(".dcc-systems .dcc-system").count(),4);
    assert.equal(await page.locator(".dcc-stages li").count(),4);
    const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-powertrain-hero.webp";await img.decode();return img.naturalWidth;});
-   assert.ok(dccArt>0);
+   assert.ok(dccArt>=360,"DCC hero artwork must retain the concept crop");
+   const componentArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-system-art.webp";await img.decode();return img.naturalWidth;});
+   assert.ok(componentArt>=480);
+   const logo=page.locator(".dcc-wordmark");
+   await page.waitForFunction(()=>{const image=document.querySelector(".dcc-wordmark");return image?.complete&&image.naturalWidth>0;});
+   assert.ok(await logo.isVisible());
+   const componentPositions=await page.locator(".dcc-system-art").evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundPosition));
+   assert.equal(new Set(componentPositions).size,4,"Each DCC card must display its own artwork");
+   await screen("dcc-concept-hero",".dcc-hero");
+   await screen("dcc-concept-systems",".dcc-systems");
    await page.locator(".dcc-start-link").click();
    assert.equal(new URL(page.url()).hash,"#dccVehicle");
    assert.ok(await page.locator("#dccVehicle").isVisible());
@@ -128,6 +137,9 @@ try{
    assert.equal(await page.locator("#dccVinGroup #ikVinLookup").count(),1);
    assert.equal(await page.locator("#dccVinGroup .ik-private-vin").count(),1);
    assert.equal(await page.locator(".dcc-architecture").evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#dccVinAlternatives").evaluate(el=>el.open),false);
+   assert.ok(await page.locator("#ikFullVin").isVisible());
+   await page.locator("#dccVinAlternatives > summary").click();
    await page.locator("#vin").fill("654321");
    await screen("dcc-premium-intake","#dccVehicle");
    await page.locator("#dccVehicle .dcc-continue").click();
@@ -156,7 +168,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
    await page.locator("body.case-active").waitFor({state:"attached"});
@@ -448,7 +460,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P256000, P050700, PSID40FMI7, U104407, PPID1592FMI12, SID244FMI12, PSID33FMI12, PSID104, PSID10, PSID4FMI3, PSID14FMI3, P100D62, PSID230FMI9, P008A00, P008700, P205B64, P016F00");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");
@@ -539,7 +551,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill("P040100");
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -583,7 +595,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P208064");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -616,7 +628,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -643,7 +655,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -659,7 +671,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",vin:"314159",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",vin:"314159",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P010800,P040100");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();

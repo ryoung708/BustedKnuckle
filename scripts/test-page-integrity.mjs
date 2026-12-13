@@ -120,6 +120,13 @@ try {
   const dccArt=await readFile(join(root,"assets/dcc-powertrain-hero.webp"));
   assert.equal(dccArt.subarray(0,4).toString(),"RIFF");
   assert.equal(dccArt.subarray(8,12).toString(),"WEBP");
+  assert.match(diagnosticsHtml,/src="\.\/assets\/dcc-machined-wordmark\.svg"/);
+  assert.match(dccPremiumCss,/url\("\.\.\/assets\/dcc-system-art\.webp"\)/);
+  assert.equal((diagnosticsHtml.match(/class="dcc-system-art"/g)||[]).length,4);
+  assert.match(diagnosticsHtml,/id="dccVinAlternatives"/);
+  const dccComponents=await readFile(join(root,"assets/dcc-system-art.webp"));
+  assert.equal(dccComponents.subarray(0,4).toString(),"RIFF");
+  assert.equal(dccComponents.subarray(8,12).toString(),"WEBP");
   const diagnostics = diagnosticsHtml + "\n" + dccController;
   assert.equal(diagnosticsHtml.split('src="./js/dcc-workspace.js"').length,2);
   assert.match(diagnosticsHtml, /<script type="module" src="\.\/js\/dcc-workspace\.js"><\/script>/);
