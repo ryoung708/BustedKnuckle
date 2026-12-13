@@ -23,7 +23,6 @@
 .ik-site-nav .ik-site-link[aria-current=page]{color:#ffb34d;border-color:#ffb34d;background:#382613}
 .ik-site-nav .ik-site-link:hover{border-color:#ffb34d;color:#ffb34d}
 .ik-site-nav :is(summary,a):focus-visible{outline:2px solid #ffb34d;outline-offset:2px}
-.premium-header>.ik-site-nav{width:100%;flex:0 0 auto;align-self:stretch}
 @media(max-width:680px){
  .ik-site-nav{width:100%;flex:1 1 100%;align-self:stretch}
  .ik-site-links{grid-template-columns:repeat(2,minmax(0,1fr))}

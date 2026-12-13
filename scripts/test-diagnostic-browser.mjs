@@ -127,7 +127,11 @@ try{
     }
     await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
    }
-   for(const path of ["index.html","diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html"]){
+   await page.goto(origin+"/index.html");
+   assert.equal(await page.locator(".ik-site-nav").count(),0,"Homepage must remain the launch hub without a redundant switcher");
+   assert.ok(await page.locator(".command-center-card").isVisible());
+   assert.ok(await page.locator(".wiringhound-launch-card").isVisible());
+   for(const path of ["diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html"]){
     await page.goto(origin+"/"+path);
     const siteNav=page.getByRole("navigation",{name:"IronKnuckle site navigation"});
     const trigger=siteNav.locator(".ik-site-trigger");
@@ -136,6 +140,11 @@ try{
     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
     if(["diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"].includes(path))assert.equal(await page.locator(".ik-direct-nav").isVisible(),false);
     if(path==="chassis-lab.html")assert.ok(await page.getByRole("navigation",{name:"Workspace navigation"}).isVisible());
+    if(path==="learning.html"){
+     assert.equal(await page.locator(".academy-workspace-nav").isVisible(),false,"Academy home must not duplicate Main workspace navigation");
+     assert.equal(await page.locator(".academy-home-back").isVisible(),false);
+     await screen("academy-clean-header","header.ik-forged-header");
+    }
     await trigger.click();
     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),true);
     assert.equal(await siteNav.locator(".ik-site-link").count(),22);
@@ -163,6 +172,12 @@ try{
      assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
     }
    }
+   await page.goto(origin+"/learning.html?view=subjects");
+   await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+   await page.locator(".academy-inner-back").waitFor({state:"visible"});
+   assert.equal(await page.locator(".academy-inner-back").getAttribute("href"),"./learning.html");
+   assert.equal(await page.locator(".academy-home-back").isVisible(),false);
+   await screen("academy-context-back","header.ik-forged-header");
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    assert.ok(await page.locator(".dcc-hero").isVisible());
