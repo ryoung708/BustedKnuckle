@@ -725,7 +725,21 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#whVehicle .wh-continue").click();
+   assert.ok(await page.locator("#whFaults").isVisible());
+   assert.equal(await page.locator("#whVehicle").isVisible(),false);
+   assert.equal(await page.locator(".wh-stages [aria-current=step]").count(),1);
    await page.locator("#complaint").fill("Intermittent harness connection");
+   await page.locator(".wh-back").click();
+   assert.equal(await page.locator("#make").inputValue(),"Mack");
+   assert.equal(await page.locator("#whFaults").isVisible(),false);
+   assert.equal(await page.locator("#whVinGroup #ikVinLookup").count(),1);
+   assert.equal(await page.locator("#whVinAlternatives").evaluate(el=>el.open),false);
+   assert.equal(await page.locator(".wh-architecture").evaluate(el=>el.open),false);
+   await screen("wh-staged-vehicle","#whVehicle");
+   await page.locator("#whVehicle .wh-continue").click();
+   assert.equal(await page.locator("#complaint").inputValue(),"Intermittent harness connection");
+   await screen("wh-staged-complaint","#whFaults");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
    await page.locator("#startCase").click();
@@ -737,6 +751,7 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#whVehicle .wh-continue").click();
    await page.locator("#complaint").fill("EMS and ACM offline");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
@@ -749,6 +764,7 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#whVehicle .wh-continue").click();
    await page.locator("#complaint").fill("NOx sensor circuit fault");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
@@ -774,6 +790,7 @@ try{
     await page.goto(origin+"/wiringhound.html");
     await page.locator('#workflowSelect option[value="electronic_actuator"]').waitFor({state:"attached"});
     await page.locator("#make").fill("Mack");
+    await page.locator("#whVehicle .wh-continue").click();
     await page.locator("#complaint").fill(complaint);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflowSelect").selectOption("auto");
@@ -1791,6 +1808,7 @@ try{
    await recovery.goto(origin+"/wiringhound.html");
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records,"Recovery fixture must exist before evaluating the UI");
    assert.deepEqual(recoveryErrors,[],"Recovery workspace failed to initialize");
+   await recovery.locator(".wh-library > summary").click();
    await recovery.locator("#localCaseWarning").waitFor({state:"visible"});
    assert.match(await recovery.locator("#localCaseWarning").innerText(),/3 stored record/);
    assert.equal(await recovery.locator("#caseList .case-card").count(),1);

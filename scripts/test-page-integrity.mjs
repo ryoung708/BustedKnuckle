@@ -190,6 +190,9 @@ try {
   assert.match(wiringPage, /clearVehiclePrefill/,
     "WiringHound must let technicians clear a prefilled vehicle");
   const wiringWorkspace = await readFile(join(root, "js/wiringhound-workspace.js"), "utf8");
+  assert.match(wiringWorkspace,/mountDccIntake\("wh"\)/);
+  for(const id of ["whVehicle","whFaults","whVinGroup","whVinAlternatives","startCase","complaint","workflowSelect","caseList","cloudLogin"]){assert.equal(wiringPage.split('id="'+id+'"').length,2,"Single WiringHound "+id);}
+  assert.match(wiringPage,/src="\.\/hound\.png"/);
   assert.match(wiringWorkspace,/renderRecommendationEvidence\(d,"wiringhound"\)/);
   assert.match(wiringWorkspace, /applyVehiclePrefill\(\)/,
     "WiringHound must restore shared vehicle details on intake");
