@@ -22,6 +22,12 @@ const files=Object.freeze([
   "assets/case-vault-emblem.svg",
   "assets/chassis-lab-emblem.svg",
   "assets/dcc-emblem.svg",
+  "assets/dcc-powertrain-hero.webp",
+  "assets/dcc-mobile-hero.avif",
+  "assets/dcc-system-art.webp",
+  "assets/dcc-machined-wordmark.svg",
+  "css/dcc-command-center.css",
+  "css/wiringhound-intake.css",
   "assets/learning-emblem.svg",
   "assets/academy-electrical.svg",
   "assets/academy-engine.svg",
@@ -36,6 +42,8 @@ const files=Object.freeze([
   "assets/wiringhound-emblem.svg",
   "css/academy-workspace.css",
   "css/forged-workspace.css",
+  "css/workspace-navigator.css",
+  "js/workspace-navigator.js",
   "css/mobile-workspace.css",
   "css/precision-test-layout.css",
   "data/fault-catalog.json",
@@ -66,6 +74,7 @@ const files=Object.freeze([
   "js/dcc-fault-queue.js",
   "js/dcc-step-bulletins.js",
   "js/dcc-workspace.js",
+  "js/dcc-intake-navigation.js",
   "js/diagnostic-brain.js",
   "js/diagnostic-complaint-engine.js",
   "js/diagnostic-engine.js",
@@ -206,12 +215,12 @@ async function auditPreviewAssets(){
    for(const [,style] of markup.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi))css(style,file);
   }else if(/\.css$/i.test(file))css(source.replace(/\/\*[\s\S]*?\*\//g,""),file);
  }
- const runtimePaths=files.filter(file=>/\.(?:m?js|css|svg|png|jpe?g|webp|gif|woff2?)$/i.test(file));
+ const runtimePaths=files.filter(file=>/\.(?:m?js|css|svg|png|jpe?g|webp|avif|gif|woff2?)$/i.test(file));
  const literalCandidates=runtimePaths.filter(file=>!references.has(file)&&!sources.some(([owner,source])=>owner!==file&&source.includes(file.split("/").pop())));
  const outside=[];
  for(const directory of [".","js","css","assets"]){
   for(const entry of await readdir(resolve(root,directory),{withFileTypes:true})){
-   if(!entry.isFile()||!/\.(?:html|m?js|css|svg|png|jpe?g|webp|gif|woff2?)$/i.test(entry.name))continue;
+   if(!entry.isFile()||!/\.(?:html|m?js|css|svg|png|jpe?g|webp|avif|gif|woff2?)$/i.test(entry.name))continue;
    const path=directory==="."?entry.name:directory+"/"+entry.name;
    if(!included.has(path))outside.push(path);
   }

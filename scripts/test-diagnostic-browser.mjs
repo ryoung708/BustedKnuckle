@@ -5,7 +5,7 @@ import { readFile,mkdir } from "node:fs/promises";
 import { resolve,extname,sep } from "node:path";
 const repositoryRoot=process.cwd();
 const root=resolve(process.env.IRONKNUCKLE_PREVIEW_ROOT||repositoryRoot);
-const mime={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".jpeg":"image/jpeg",".jpg":"image/jpeg"};
+const mime={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".jpeg":"image/jpeg",".jpg":"image/jpeg",".avif":"image/avif",".webp":"image/webp"};
 const server=createServer(async(req,res)=>{
  try{
   const file=resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));
@@ -97,28 +97,157 @@ try{
      const artwork=await hero.evaluate(el=>{const style=getComputedStyle(el,"::before");return {background:style.backgroundImage,pointerEvents:style.pointerEvents};});
      assert.ok(artwork.background.includes("/hound.png"),"WiringHound hero must reuse the packaged artwork");
      assert.equal(artwork.pointerEvents,"none","Decorative artwork must not intercept controls");
+     const mobileHound=page.locator(".wh-mobile-art"),mobileStart=page.locator(".wh-mobile-start");
+     assert.equal(await mobileHound.getAttribute("src"),"./hound.png");
+     if(name==="mobile"){
+      await page.waitForFunction(()=>{const img=document.querySelector(".wh-mobile-art");return img?.complete&&img.naturalWidth>0;});
+      for(const width of [320,390,430]){
+       await page.setViewportSize({width,height:844});
+       const frame=await hero.evaluate(el=>{const img=el.querySelector(".wh-mobile-art"),cta=el.querySelector(".wh-mobile-start"),copy=el.querySelector(".ik-hound-copy"),a=img.getBoundingClientRect(),b=cta.getBoundingClientRect(),c=copy.getBoundingClientRect(),style=getComputedStyle(img);return {natural:[img.naturalWidth,img.naturalHeight],fit:style.objectFit,artLeft:a.left,artRight:a.right,artTop:a.top,artBottom:a.bottom,artHeight:a.height,copyBottom:c.bottom,ctaTop:b.top,ctaHeight:b.height,ctaRight:b.right,overlay:getComputedStyle(el,"::before").content,overflow:document.body.scrollWidth-document.documentElement.clientWidth,navRows:new Set([...document.querySelectorAll(".ik-direct-nav a")].map(x=>Math.round(x.getBoundingClientRect().top))).size};});
+       assert.deepEqual(frame.natural,[1254,1254]);assert.equal(frame.fit,"contain");assert.equal(frame.overlay,"none");
+       assert.ok(frame.artHeight>=180&&frame.artLeft>=0&&frame.artRight<=width+1);
+       assert.ok(frame.copyBottom<=frame.artTop+1&&frame.artBottom<=frame.ctaTop&&frame.ctaHeight>=44&&frame.ctaRight<=width+1);
+       assert.ok(await page.locator(".ik-site-trigger").isVisible(),"Compact global navigator must replace the old mobile navigation row");
+       assert.ok(frame.overflow<=2,"WiringHound mobile overflow at "+width);
+      }
+      await page.setViewportSize(viewport);
+      await screen("wh-mobile-hound-hero",".ik-hound-hero");
+      await page.locator(".ik-case-tools > summary").click();
+      assert.equal(await page.locator(".ik-case-tools").evaluate(el=>el.open),false);
+      await mobileStart.click();
+      assert.equal(new URL(page.url()).hash,"#whVehicle");
+      assert.ok(await page.locator("#whVehicle").isVisible());assert.equal(await page.locator("#whFaults").isVisible(),false);
+      assert.equal(await page.locator(".wh-stages [aria-current=step]").count(),1);
+      assert.ok(await page.locator("#ikFullVin").isVisible());
+     }else{
+      assert.equal(await mobileHound.isVisible(),false);assert.equal(await mobileStart.isVisible(),false);
+      assert.equal(await hero.evaluate(el=>getComputedStyle(el,"::before").position),"absolute");
+      assert.equal(await hero.evaluate(el=>getComputedStyle(el,"::before").opacity),"0.86");
+     }
     }
     await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
    }
-   for(const path of ["diagnostics.html","wiringhound.html"]){
+   await page.goto(origin+"/index.html");
+   assert.equal(await page.locator(".ik-site-nav").count(),0,"Homepage must remain the launch hub without a redundant switcher");
+   assert.ok(await page.locator(".command-center-card").isVisible());
+   assert.ok(await page.locator(".wiringhound-launch-card").isVisible());
+   for(const path of ["diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html"]){
     await page.goto(origin+"/"+path);
-    const nav=page.getByRole("navigation",{name:"Workspace navigation"});
-    assert.equal(await nav.locator("a").count(),3);
-    assert.equal(await nav.locator('a[href="./learning.html?lesson=drop"]').count(),0,"Training belongs at the relevant test, not in workspace navigation");
-    assert.equal(await page.locator("header .ik-nav-menu").count(),0);
-    for(const link of await nav.locator("a").all()){
-     assert.ok(await link.isVisible());
-     const bounds=await link.boundingBox();
-     assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Navigation link outside viewport");
+    const siteNav=page.getByRole("navigation",{name:"IronKnuckle site navigation"});
+    const trigger=siteNav.locator(".ik-site-trigger");
+    await trigger.waitFor({state:"visible"});
+    assert.equal(await siteNav.count(),1);
+    assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
+    if(["diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"].includes(path))assert.equal(await page.locator(".ik-direct-nav").isVisible(),false);
+    if(path==="chassis-lab.html")assert.ok(await page.getByRole("navigation",{name:"Workspace navigation"}).isVisible());
+    if(path==="learning.html"){
+     assert.equal(await page.locator(".academy-workspace-nav").isVisible(),false,"Academy home must not duplicate Main workspace navigation");
+     assert.equal(await page.locator(".academy-home-back").isVisible(),false);
+     await screen("academy-clean-header","header.ik-forged-header");
     }
-    await screen(path.replace(".html","")+"-direct-navigation",".ik-direct-nav");
+    await trigger.click();
+    assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),true);
+    assert.equal(await siteNav.locator(".ik-site-link").count(),22);
+    assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").count(),1);
+    assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").getAttribute("href"),"./"+path);
+    for(const link of await siteNav.locator(".ik-site-primary a").all()){
+     const bounds=await link.boundingBox();
+     assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Site navigation link outside viewport");
+    }
+    if(path==="diagnostics.html"){
+     await screen("dcc-universal-navigation",".ik-site-nav");
+     await siteNav.getByText("Training & practice",{exact:true}).click();
+     assert.ok(await siteNav.getByRole("link",{name:"J1939 trainer",exact:true}).isVisible());
+     await page.keyboard.press("Escape");
+     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
+     await trigger.click();
+     await siteNav.getByRole("link",{name:"WiringHound",exact:true}).click();
+     await page.waitForURL(url=>url.pathname.endsWith("/wiringhound.html"));
+     await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+     await page.locator(".ik-site-trigger").click();
+     await page.getByRole("navigation",{name:"IronKnuckle site navigation"}).getByRole("link",{name:"Diagnostic Command Center",exact:true}).click();
+     await page.waitForURL(url=>url.pathname.endsWith("/diagnostics.html"));
+    }else{
+     await trigger.focus();await page.keyboard.press("Escape");
+     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
+    }
    }
+   // The legacy Subjects URL resolves to the Academy landing page, not a separate view.
+   await page.goto(origin+"/learning.html?view=subjects");
+   await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+   assert.equal(await page.locator("body").getAttribute("data-academy-view"),"home");
+   assert.equal(await page.locator(".academy-workspace-nav").isVisible(),false);
+   // Progress is a genuine nested view and must retain the contextual Academy back link.
+   await page.goto(origin+"/learning.html?view=progress");
+   await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+   assert.equal(await page.locator("body").getAttribute("data-academy-view"),"progress");
+   await page.locator(".academy-inner-back").waitFor({state:"visible"});
+   assert.equal(await page.locator(".academy-inner-back").getAttribute("href"),"./learning.html");
+   assert.equal(await page.locator(".academy-home-back").isVisible(),false);
+   await screen("academy-context-back","header.ik-forged-header");
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
-   await page.locator("#complaint").fill("No crank; starter does not engage");
+   assert.ok(await page.locator(".dcc-hero").isVisible());
+   assert.equal(await page.locator(".dcc-systems .dcc-system").count(),4);
+   assert.equal(await page.locator(".dcc-stages li").count(),4);
+   const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-powertrain-hero.webp";await img.decode();return img.naturalWidth;});
+   assert.ok(dccArt>=360,"DCC hero artwork must retain the concept crop");
+   const componentArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-system-art.webp";await img.decode();return img.naturalWidth;});
+   assert.ok(componentArt>=480);
+   const dccWordmark=page.locator(".dcc-wordmark");
+   await page.waitForFunction(()=>{const image=document.querySelector(".dcc-wordmark");return image?.complete&&image.naturalWidth>0;});
+   assert.ok(await dccWordmark.isVisible());
+   const componentPositions=await page.locator(".dcc-system-art").evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundPosition));
+   assert.equal(new Set(componentPositions).size,4,"Each DCC card must display its own artwork");
+   if(name!=="mobile"&&viewport.width>=681){
+    const desktopArt=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el);return {size:s.backgroundSize,mask:s.maskImage,image:s.backgroundImage,position:s.position};});
+    assert.match(desktopArt.size,/cover/);assert.match(desktopArt.mask,/linear-gradient/);
+    assert.match(desktopArt.image,/dcc-powertrain-hero\.webp/);assert.doesNotMatch(desktopArt.image,/dcc-mobile-hero/);
+    assert.equal(desktopArt.position,"absolute");
+   }else{
+    const mobileArtSize=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-mobile-hero.avif";await img.decode();return [img.naturalWidth,img.naturalHeight];});
+    assert.deepEqual(mobileArtSize,[720,435]);
+    for(const width of [320,390,430]){
+     await page.setViewportSize({width,height:844});
+     const framing=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el),art=el.getBoundingClientRect(),cta=document.querySelector(".dcc-start-link").getBoundingClientRect(),title=document.querySelector("#dccTitle").getBoundingClientRect();return {image:s.backgroundImage,size:s.backgroundSize,position:s.position,width:art.width,height:art.height,left:art.left,right:art.right,top:art.top,bottom:art.bottom,ctaTop:cta.top,ctaHeight:cta.height,titleBottom:title.bottom,overflow:document.body.scrollWidth-document.documentElement.clientWidth};});
+     assert.match(framing.image,/dcc-mobile-hero\.avif/);
+     assert.match(framing.size,/contain/);assert.equal(framing.position,"relative");
+     assert.ok(framing.width>0&&framing.height>=140&&framing.left>=0&&framing.right<=width+1,"Full mobile truck composition must fit");
+     assert.ok(framing.titleBottom<=framing.top&&framing.bottom<=framing.ctaTop+1&&framing.ctaHeight>=44,"Artwork must not obscure the title or action");
+     assert.ok(framing.overflow<=2,"Mobile hero must not overflow at "+width);
+    }
+    await page.setViewportSize(viewport);
+   }
+   await screen("dcc-concept-hero",".dcc-hero");
+   await screen("dcc-concept-systems",".dcc-systems");
+   await page.locator(".dcc-start-link").click();
+   assert.equal(new URL(page.url()).hash,"#dccVehicle");
+   assert.ok(await page.locator("#dccVehicle").isVisible());
+   assert.equal(await page.locator("#dccFaults").isVisible(),false);
+   assert.equal(await page.locator(".dcc-stages [aria-current=step]").count(),1);
+   assert.equal(await page.locator("#dccVinGroup #ikVinLookup").count(),1);
+   assert.equal(await page.locator("#dccVinGroup .ik-private-vin").count(),1);
+   assert.equal(await page.locator(".dcc-architecture").evaluate(el=>el.open),false);
+   assert.equal(await page.locator("#dccVinAlternatives").evaluate(el=>el.open),false);
+   assert.ok(await page.locator("#ikFullVin").isVisible());
+   await page.locator("#dccVinAlternatives > summary").click();
    await page.locator("#vin").fill("654321");
+   await screen("dcc-premium-intake","#dccVehicle");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   assert.equal(new URL(page.url()).hash,"#dccFaults");
+   assert.ok(await page.locator("#dccFaults").isVisible());
+   assert.equal(await page.locator("#dccVehicle").isVisible(),false);
+   assert.match(await page.locator(".dcc-stages [aria-current=step]").innerText(),/2\s+Faults/);
+   await page.locator("#complaint").fill("No crank; starter does not engage");
+   await page.locator(".dcc-back").click();
+   assert.equal(await page.locator("#vin").inputValue(),"654321");
+   assert.equal(await page.locator("#dccFaults").isVisible(),false);
+   await page.locator("#dccVehicle .dcc-continue").click();
+   assert.equal(await page.locator("#complaint").inputValue(),"No crank; starter does not engage");
    await page.locator("#intakeFaultCodes").fill("P016F00");
    await page.locator("#start").click();
+   // No-crank is intentionally routed to WiringHound, not an active DCC case.
+   await page.waitForURL(url=>url.pathname.endsWith("/wiringhound.html")&&url.searchParams.get("handoff")==="1");
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(new URL(page.url()).search,"?handoff=1");
    assert.equal(await page.locator("#vin").inputValue(),"654321");
@@ -130,9 +259,13 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",vin:"123456",complaint:"Cranks but will not start"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("crank_no_start");await page.locator("#start").click();
+   await page.locator("body.case-active").waitFor({state:"attached"});
+   assert.equal(await page.locator(".dcc-hero").isVisible(),false);
+   assert.equal(await page.locator(".dcc-systems").isVisible(),false);
+   assert.equal(await page.locator(".dcc-stages").isVisible(),false);
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Scan all relevant/i);
    await dcc("No relevant faults found",/start authorization/i);
    assert.equal(await page.locator("#work .ik-current-test").count(),1);
@@ -290,8 +423,9 @@ try{
    assert.equal(errors.length,0,errors.join("\n"));
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
-   await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator("#complaint").fill("Check engine light and low boost");
    await page.locator("#intakeFaultCodes").fill("P0299, P004607, P20E8-00, P204713, P245213, P242A15, P220013, P220513, P203F00, P114500, P056200, P117900, SPN789FMI9, SPN790FMI9, SPN792FMI7, U041500, U010087, P114000, P106063, P105594");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");
@@ -417,7 +551,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"GR64F",engine:"MP8",emissions:"US17+OBD16",complaint:"Synthetic multi-fault test"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P256000, P050700, PSID40FMI7, U104407, PPID1592FMI12, SID244FMI12, PSID33FMI12, PSID104, PSID10, PSID4FMI3, PSID14FMI3, P100D62, PSID230FMI9, P008A00, P008700, P205B64, P016F00");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");
@@ -508,7 +642,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill("P040100");
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -552,7 +686,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2020",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Regeneration inhibited"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P208064");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -585,7 +719,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -612,7 +746,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+    for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -628,7 +762,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",vin:"314159",complaint:"Check engine light"}))await page.locator("#"+id).fill(value);
+   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",vin:"314159",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
    await page.locator("#intakeFaultCodes").fill("P010800,P040100");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
@@ -681,7 +815,21 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#whVehicle .wh-continue").click();
+   assert.ok(await page.locator("#whFaults").isVisible());
+   assert.equal(await page.locator("#whVehicle").isVisible(),false);
+   assert.equal(await page.locator(".wh-stages [aria-current=step]").count(),1);
    await page.locator("#complaint").fill("Intermittent harness connection");
+   await page.locator(".wh-back").click();
+   assert.equal(await page.locator("#make").inputValue(),"Mack");
+   assert.equal(await page.locator("#whFaults").isVisible(),false);
+   assert.equal(await page.locator("#whVinGroup #ikVinLookup").count(),1);
+   assert.equal(await page.locator("#whVinAlternatives").evaluate(el=>el.open),false);
+   assert.equal(await page.locator(".wh-architecture").evaluate(el=>el.open),false);
+   await screen("wh-staged-vehicle","#whVehicle");
+   await page.locator("#whVehicle .wh-continue").click();
+   assert.equal(await page.locator("#complaint").inputValue(),"Intermittent harness connection");
+   await screen("wh-staged-complaint","#whFaults");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
    await page.locator("#startCase").click();
@@ -693,6 +841,7 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#whVehicle .wh-continue").click();
    await page.locator("#complaint").fill("EMS and ACM offline");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
@@ -705,6 +854,7 @@ try{
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#whVehicle .wh-continue").click();
    await page.locator("#complaint").fill("NOx sensor circuit fault");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflowSelect").selectOption("auto");
@@ -730,6 +880,7 @@ try{
     await page.goto(origin+"/wiringhound.html");
     await page.locator('#workflowSelect option[value="electronic_actuator"]').waitFor({state:"attached"});
     await page.locator("#make").fill("Mack");
+    await page.locator("#whVehicle .wh-continue").click();
     await page.locator("#complaint").fill(complaint);
     await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflowSelect").selectOption("auto");
@@ -752,6 +903,7 @@ try{
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
    await page.locator("#intakeFaultCodes").fill("P20EE-00, P204713\nP056200 P20EE00");
    assert.equal(await page.locator(".ik-plan-row").count(),3);
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P056200/);
@@ -1746,6 +1898,7 @@ try{
    await recovery.goto(origin+"/wiringhound.html");
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records,"Recovery fixture must exist before evaluating the UI");
    assert.deepEqual(recoveryErrors,[],"Recovery workspace failed to initialize");
+   await recovery.locator(".wh-library > summary").click();
    await recovery.locator("#localCaseWarning").waitFor({state:"visible"});
    assert.match(await recovery.locator("#localCaseWarning").innerText(),/3 stored record/);
    assert.equal(await recovery.locator("#caseList .case-card").count(),1);

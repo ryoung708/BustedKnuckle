@@ -16,6 +16,7 @@ import {classifyFaultGuidanceSystem,getP016F00Guidance,getDefPressureGuidance,ge
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates,parseReportRowEvidence} from "./fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./fault-submissions.js";
 import {bindVehicleIdentity} from "./vehicle-identity-ui.js";
+import {mountDccIntake} from "./dcc-intake-navigation.js";
 import {mountVehicleArchitecturePanel} from "./vehicle-architecture-panel.js";
 import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHandoff} from "./diagnostic-handoff.js";
 import {focusedHandoffMarkup} from "./focused-electrical-handoff.js";
@@ -35,6 +36,7 @@ mountVehicleArchitecturePanel("vehicleArchitecturePanel");
 applyVehiclePrefill();
 bindVehiclePrefillControls();
 const takeDiagnosticHandoff=mountHandoffIntake("dcc");
+const resetDccIntake=mountDccIntake();
 bindHandoffSender("dcc",()=>active,()=>workflows[active?.workflowId]?.steps?.[stepIndex]);
 function normalizeDccSession(row){if(!row||row.product==="IronKnuckle WiringHound")return row;let next=row;if(next.workflowId==="power_loss")next={...next,workflowId:"engine_power_loss"};if(next.workflowId==="crank_no_start"&&Number(next.workflowVersion||0)<2){const currentStep=Number(next.currentStep)||0;next={...next,currentStep:currentStep>=3?currentStep+2:currentStep,workflowVersion:2}}return next}
 function load(){const result=loadCaseRecords(STORE,item=>!dccRecordIssue(item)&&!!savedDccFlow(normalizeDccSession(item)),normalizeDccSession);heldSessions=result.held;localStoreUnreadable=result.unreadable;return result.accepted}
@@ -695,7 +697,7 @@ if($("saveOutcome"))$("saveOutcome").onclick=()=>{
  if(isFaultInvestigation(active)){active.guidedFaultOutcomes||={};active.guidedFaultOutcomes[active.workflowId]=result;active.status="in-progress";}else{Object.assign(active,result);active.status=result.verification==="verified"?"confirmed":result.verification==="unconfirmed"?"needs-more-evidence":"ready-for-review";}
  saveCurrent();alert(isFaultInvestigation(active)?"Fault outcome saved. The overall case remains open.":"Case outcome saved to the Diagnostic Case Library.");};
 $("openVault").onclick=()=>{document.body.classList.remove("case-active");$("cloudVaultPanel").open=true;$("cloudVaultPanel").scrollIntoView({behavior:"smooth",block:"start"})};
-$("new").onclick=()=>{active=null;document.body.classList.remove("case-active");document.querySelector(".ik-case-tools").open=true;$("work").innerHTML='<div class="empty">Start another investigation from the left panel.</div>'};
+$("new").onclick=()=>{active=null;document.body.classList.remove("case-active");resetDccIntake();document.querySelector(".ik-case-tools").open=true;$("work").innerHTML='<div class="empty">Start another investigation from the left panel.</div>'};
 refreshBulletinAttachments();
 }
 
@@ -704,7 +706,7 @@ $("exportAll").onclick=()=>download("ironknuckle-case-library.json",JSON.stringi
 $("importAll").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.sessions||(parsed.session?[parsed.session]:[]);if(!Array.isArray(incoming))throw new Error("No case list found");let added=0,rejected=0;for(const source of incoming){const item=normalizeDccSession(source);if(dccRecordIssue(item)||!savedDccFlow(item)){rejected++;continue;}if(!sessions.some(x=>x.id===item.id)){sessions.push(item);added++}}persist();alert("Imported "+added+" new case(s); "+rejected+" rejected as malformed or unsupported. Existing matching case IDs were left unchanged. Original backup is unchanged.");}catch(err){alert("Could not import this file: "+err.message)}e.target.value=""};
 $("librarySearch").oninput=renderHistory;$("libraryFilter").onchange=renderHistory;
-$("clearAll").onclick=()=>{if(confirm("Permanently delete all saved investigations from this browser profile? Export first if needed.")){sessions=[];heldSessions=[];localStoreUnreadable=false;active=null;document.body.classList.remove("case-active");document.querySelector(".ik-case-tools").open=true;localStorage.removeItem(STORE);renderHistory();$("work").innerHTML='<div class="empty">Local records cleared.</div>'}};
+$("clearAll").onclick=()=>{if(confirm("Permanently delete all saved investigations from this browser profile? Export first if needed.")){sessions=[];heldSessions=[];localStoreUnreadable=false;active=null;document.body.classList.remove("case-active");resetDccIntake();document.querySelector(".ik-case-tools").open=true;localStorage.removeItem(STORE);renderHistory();$("work").innerHTML='<div class="empty">Local records cleared.</div>'}};
 
 window.addEventListener("ironknuckle:open-case", event => {
   const raw = normalizeDccSession(event.detail?.raw);

@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Script } from "node:vm";
+import {WORKSPACE_CATALOG} from "../backend/launch-capability-catalog.js";
+import {WORKSPACE_GROUPS} from "../js/workspace-navigator.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = await mkdtemp(join(tmpdir(), "ironknuckle-page-check-"));
@@ -77,6 +79,17 @@ try {
     }
   }
 
+  // Every current workspace is reachable through one shared route registry.
+  const navigationRoutes=WORKSPACE_GROUPS.flatMap(group=>group.items.map(item=>item[0]));
+  const canonicalRoutes=WORKSPACE_CATALOG.filter(item=>item.kind!=="legacy-redirect").map(item=>item.route);
+  assert.equal(new Set(navigationRoutes).size,navigationRoutes.length,"Duplicate site navigation routes");
+  assert.deepEqual([...navigationRoutes].sort(),[...canonicalRoutes].sort());
+  for(const route of canonicalRoutes){
+    const page=await readFile(join(root,route),"utf8");
+    const expected=route==="index.html"?1:2;
+    assert.equal(page.split('src="./js/workspace-navigator.js"').length,expected,"Site navigator module (homepage excluded): "+route);
+    assert.equal(page.split('href="./css/workspace-navigator.css"').length,expected,"Site navigator stylesheet (homepage excluded): "+route);
+  }
   // Production navigation no longer uses the retired disclosure menu.
   // Archived snapshots are retained but must not become runtime dependencies.
   const runtimeSources = [...htmlFiles];
@@ -100,6 +113,37 @@ try {
   // Keep the Diagnostic Command Center transparent about the evidence behind its recommendations.
   const diagnosticsHtml = await readFile(join(root, "diagnostics.html"), "utf8");
   const dccController = await readFile(join(root,"js","dcc-workspace.js"), "utf8");
+  // Premium DCC is a presentation layer, not a second diagnostic engine.
+  const dccPremiumCss=await readFile(join(root,"css/dcc-command-center.css"),"utf8");
+  assert.match(diagnosticsHtml,/class="hero dcc-hero"/);
+  assert.match(diagnosticsHtml,/href="\.\/css\/dcc-command-center\.css"/);
+  assert.match(diagnosticsHtml,/href="#dccFaults"/);
+  for(const id of ["year","make","engineMake","engine","vin","emissions","workflow","complaint","intakeFaultCodes","start","openWiring","cloudVaultPanel","work"]){
+    assert.equal(diagnosticsHtml.split('id="'+id+'"').length,2,"DCC must retain exactly one "+id);
+  }
+  assert.match(diagnosticsHtml, /id="vin" maxlength="6"/);
+  assert.match(diagnosticsHtml,/id="dccVinGroup"/);
+  assert.match(diagnosticsHtml,/class="dcc-architecture"/);
+  assert.match(dccController,/mountDccIntake\(\)/);
+  const dccIntakeNav=await readFile(join(root,"js/dcc-intake-navigation.js"),"utf8");
+  assert.match(dccIntakeNav,/vehicle\.hidden=isFaults;faults\.hidden=!isFaults/);
+  assert.match(dccPremiumCss,/aria-current="step"/);
+  assert.match(dccPremiumCss,/\.ik-guided\.case-active \.dcc-hero[^}]*display:none/);
+  assert.match(dccPremiumCss,/\.dcc-hero-art\{[^}]*pointer-events:none/);
+  const dccArt=await readFile(join(root,"assets/dcc-powertrain-hero.webp"));
+  assert.equal(dccArt.subarray(0,4).toString(),"RIFF");
+  assert.equal(dccArt.subarray(8,12).toString(),"WEBP");
+  const dccMobileArt=await readFile(join(root,"assets/dcc-mobile-hero.avif"));
+  assert.equal(dccMobileArt.subarray(4,12).toString(),"ftypavif");
+  assert.match(dccPremiumCss,/@media\(max-width:680px\)\{[^]*?dcc-mobile-hero\.avif/);
+  assert.match(dccPremiumCss,/background-size:100% 100%,contain/);
+  assert.match(diagnosticsHtml,/src="\.\/assets\/dcc-machined-wordmark\.svg"/);
+  assert.match(dccPremiumCss,/url\("\.\.\/assets\/dcc-system-art\.webp"\)/);
+  assert.equal((diagnosticsHtml.match(/class="dcc-system-art"/g)||[]).length,4);
+  assert.match(diagnosticsHtml,/id="dccVinAlternatives"/);
+  const dccComponents=await readFile(join(root,"assets/dcc-system-art.webp"));
+  assert.equal(dccComponents.subarray(0,4).toString(),"RIFF");
+  assert.equal(dccComponents.subarray(8,12).toString(),"WEBP");
   const diagnostics = diagnosticsHtml + "\n" + dccController;
   assert.equal(diagnosticsHtml.split('src="./js/dcc-workspace.js"').length,2);
   assert.match(diagnosticsHtml, /<script type="module" src="\.\/js\/dcc-workspace\.js"><\/script>/);
@@ -155,6 +199,9 @@ try {
   assert.match(wiringPage, /\.ik-hound-hero::before\{[^}]*pointer-events:none[^}]*url\("\.\/hound\.png"\)/);
   assert.match(wiringPage, /@media\(max-width:920px\)\{[^]*?\.ik-hound-hero::before\{[^}]*opacity:\.48/);
   assert.match(wiringPage, /\.ik-guided\.case-active \.ik-hound-hero\{display:none\}/);
+  assert.match(wiringPage, /class="wh-mobile-art" src="\.\/hound\.png"/);
+  assert.match(wiringPage, /class="wh-mobile-start" href="#whVehicle"/);
+  assert.match(wiringPage, /@media\(max-width:680px\)\{[^]*?\.wh-mobile-art\{[^}]*object-fit:contain/);
   const houndImage=await readFile(join(root,"hound.png"));
   assert.equal(houndImage.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Hound branding must resolve to the original PNG");
 
@@ -163,6 +210,9 @@ try {
   assert.match(wiringPage, /clearVehiclePrefill/,
     "WiringHound must let technicians clear a prefilled vehicle");
   const wiringWorkspace = await readFile(join(root, "js/wiringhound-workspace.js"), "utf8");
+  assert.match(wiringWorkspace,/mountDccIntake\("wh"\)/);
+  for(const id of ["whVehicle","whFaults","whVinGroup","whVinAlternatives","startCase","complaint","workflowSelect","caseList","cloudLogin"]){assert.equal(wiringPage.split('id="'+id+'"').length,2,"Single WiringHound "+id);}
+  assert.match(wiringPage,/src="\.\/hound\.png"/);
   assert.match(wiringWorkspace,/renderRecommendationEvidence\(d,"wiringhound"\)/);
   assert.match(wiringWorkspace, /applyVehiclePrefill\(\)/,
     "WiringHound must restore shared vehicle details on intake");
