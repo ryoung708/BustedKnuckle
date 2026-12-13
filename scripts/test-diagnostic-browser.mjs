@@ -172,8 +172,15 @@ try{
      assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
     }
    }
+   // The legacy Subjects URL resolves to the Academy landing page, not a separate view.
    await page.goto(origin+"/learning.html?view=subjects");
    await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+   assert.equal(await page.locator("body").getAttribute("data-academy-view"),"home");
+   assert.equal(await page.locator(".academy-workspace-nav").isVisible(),false);
+   // Progress is a genuine nested view and must retain the contextual Academy back link.
+   await page.goto(origin+"/learning.html?view=progress");
+   await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+   assert.equal(await page.locator("body").getAttribute("data-academy-view"),"progress");
    await page.locator(".academy-inner-back").waitFor({state:"visible"});
    assert.equal(await page.locator(".academy-inner-back").getAttribute("href"),"./learning.html");
    assert.equal(await page.locator(".academy-home-back").isVisible(),false);
