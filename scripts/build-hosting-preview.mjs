@@ -42,6 +42,8 @@ const files=Object.freeze([
   "assets/wiringhound-emblem.svg",
   "css/academy-workspace.css",
   "css/forged-workspace.css",
+  "css/workspace-navigator.css",
+  "js/workspace-navigator.js",
   "css/mobile-workspace.css",
   "css/precision-test-layout.css",
   "data/fault-catalog.json",
