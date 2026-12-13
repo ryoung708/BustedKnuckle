@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 110" width="440" height="110">
+<defs>
+<linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fdfdfb"/><stop offset=".16" stop-color="#bbc3c8"/><stop offset=".39" stop-color="#f6f8f7"/><stop offset=".50" stop-color="#87919a"/><stop offset=".52" stop-color="#414951"/><stop offset=".76" stop-color="#aab3ba"/><stop offset="1" stop-color="#e8e9e7"/></linearGradient>
+<linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".36" stop-color="#77838f"/><stop offset=".56" stop-color="#eef0ee"/><stop offset="1" stop-color="#3c4146"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a5adb3"/><stop offset=".5" stop-color="#15191d"/><stop offset="1" stop-color="#756e64"/></linearGradient>
+<linearGradient id="pulse" x1="0" x2="1"><stop stop-color="#6b3405"/><stop offset=".4" stop-color="#ff9f1c"/><stop offset=".63" stop-color="#fff1ae"/><stop offset="1" stop-color="#a75008"/></linearGradient>
+<pattern id="brush" width="9" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5H9M0 2.5H5" stroke="#fff" stroke-opacity=".16" stroke-width=".45"/></pattern>
+<g id="letters" fill-rule="evenodd"><path d="M39 14H105Q139 14 133 43L123 70Q116 91 87 91H8L17 69H27L43 33H30ZM64 33 48 71H84Q95 71 100 58L106 42Q109 33 97 33Z"/><path d="M166 14H235L225 34H181Q168 34 163 46L156 60Q151 71 164 71H210L200 91H141Q114 91 127 61L138 34Q147 14 166 14Z"/><path d="M268 14H337L327 34H283Q270 34 265 46L258 60Q253 71 266 71H312L302 91H243Q216 91 229 61L240 34Q249 14 268 14Z"/></g>
+</defs>
+<use href="#letters" transform="translate(3 8)" fill="#06080a" stroke="#07090b" stroke-width="7" stroke-linejoin="round"/>
+<use href="#letters" transform="translate(2 5)" fill="url(#edge)" stroke="#26292c" stroke-width="3" stroke-linejoin="round"/>
+<use href="#letters" fill="url(#face)" stroke="url(#bevel)" stroke-width="2.2" stroke-linejoin="round"/>
+<use href="#letters" fill="url(#brush)"/>
+<path d="M7 97H307" stroke="#e99a37" stroke-opacity=".55" stroke-width="1.6"/>
+<path d="M321 54h21l7-15 10 26 13-42 9 31h55" fill="none" stroke="#d8790a" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M321 54h21l7-15 10 26 13-42 9 31h55" fill="none" stroke="url(#pulse)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

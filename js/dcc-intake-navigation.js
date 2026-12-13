@@ -7,7 +7,10 @@ export function mountDccIntake(){
  const recap=document.getElementById("dccVehicleRecap"),vinGroup=document.getElementById("dccVinGroup");
  const full=document.getElementById("ikVinLookup"),local=vinGroup?.querySelector(".ik-private-vin");
  if(full&&vinGroup){vinGroup.prepend(full);vinGroup.prepend(vinGroup.querySelector(".dcc-vin-title"));full.querySelector("label").textContent="Full VIN lookup";}
- if(local&&vinGroup)vinGroup.append(local);
+ if(local&&vinGroup){const alternatives=document.getElementById("dccVinAlternatives");(alternatives||vinGroup).append(local);}
+ const alternativeLabel=document.getElementById("dccVinAlternativeLabel"),lastSix=document.getElementById("vin");
+ function updateVinLabel(){if(alternativeLabel)alternativeLabel.textContent=lastSix?.value.trim()?"Other VIN options · "+lastSix.value.trim():"Other VIN options";}
+ lastSix?.addEventListener("input",updateVinLabel);document.addEventListener("ironknuckle:vehicle-prefilled",updateVinLabel);updateVinLabel();
  function updateRecap(){
   const description=["year","make","model","engine"].map(id=>document.getElementById(id)?.value.trim()).filter(Boolean).join(" ");
   recap.textContent=description||"No vehicle details entered — you can still diagnose.";
@@ -20,6 +23,7 @@ export function mountDccIntake(){
   if(isFaults){
    updateRecap();
    if(local){local.open=false;const input=local.querySelector("#ikVinYearInput");if(input)input.value="";}
+   const alternatives=document.getElementById("dccVinAlternatives");if(alternatives)alternatives.open=false;
    const fullInput=document.getElementById("ikFullVin");if(fullInput)fullInput.value="";
   }
   if(updateHash){const url=new URL(location.href);url.hash=isFaults?"dccFaults":"dccVehicle";history.replaceState(history.state,"",url);}

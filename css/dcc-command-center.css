@@ -1,11 +1,9 @@
 /* DCC presentation only. Existing diagnostic, evidence, vault and identity controls remain authoritative. */
 .dcc-hero{isolation:isolate;position:relative;overflow:hidden;min-height:230px;margin:12px 0 10px;border:1px solid #46515b;border-bottom:2px solid #a85e16;border-radius:12px;background:radial-gradient(ellipse at 70% 20%,#51331c77,transparent 55%),#101419;box-shadow:0 10px 24px #0005}
 .ik-forged-header + .dcc-hero{padding:clamp(18px,3vw,36px)}
-.dcc-hero-art{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#101419 2%,#101419ed 34%,#10141960 61%,#1014190d 100%),url("../assets/dcc-powertrain-hero.webp") right center/auto 100% no-repeat;opacity:.95}
+.dcc-hero-art{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#090c10 0%,#090c10f2 29%,#090c10a0 47%,#090c1005 76%),url("../assets/dcc-powertrain-hero.webp") right center/auto 100% no-repeat;opacity:1}
 .dcc-hero-copy{position:relative;max-width:66%}
-.dcc-wordmark{display:flex;align-items:center;gap:14px;width:max-content;font-weight:1000;font-style:italic;font-size:clamp(48px,8vw,92px);line-height:.96;letter-spacing:-.085em;color:#dbe1e7;text-shadow:0 2px #080b0e,0 4px 12px #000}
-@supports (background-clip:text){.dcc-wordmark{background:linear-gradient(#f2f4f6 10%,#a9b4be 46%,#576674 50%,#e1e5e8 95%);background-clip:text;color:transparent;text-shadow:none}}
-.dcc-wordmark svg{width:clamp(45px,7vw,105px);color:#ffb34d;flex:none;filter:drop-shadow(0 0 4px #ff9f1c55)}
+.dcc-wordmark{display:block;width:clamp(215px,31vw,440px);max-width:100%;height:auto;filter:drop-shadow(0 3px 4px #000a);margin:6px 0 3px}
 .ik-forged-header + .dcc-hero h1{font-size:clamp(25px,4vw,47px);line-height:1.04;font-weight:950;letter-spacing:-.035em;margin:10px 0}
 .dcc-hero h1 span{color:#ffb34d}
 .dcc-hero p{color:#e0e5ea;font-size:clamp(13px,1.35vw,16px);line-height:1.45}
@@ -15,7 +13,10 @@
 .dcc-start-link:hover,.dcc-continue:hover{background:#ffc36c}
 .dcc-systems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
 .dcc-system{min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid #46515b;border-bottom-color:#a85e16;border-radius:8px;background:linear-gradient(145deg,#20262d,#101419);font-weight:750;font-size:clamp(11px,1.2vw,14px);overflow-wrap:anywhere}
-.dcc-system img{flex:none;width:42px;height:42px;object-fit:contain}
+.dcc-system-art{width:100%;aspect-ratio:2.5;min-width:0;background-image:url("../assets/dcc-system-art.webp");background-size:400% 100%;background-repeat:no-repeat;background-position:0 50%;background-color:#15191d;border-radius:6px 6px 0 0}
+.dcc-system:nth-child(2) .dcc-system-art{background-position:33.3333% 50%}
+.dcc-system:nth-child(3) .dcc-system-art{background-position:66.6667% 50%}
+.dcc-system:nth-child(4) .dcc-system-art{background-position:100% 50%}
 .ik-guided:not(.case-active) .layout{grid-template-columns:minmax(0,1fr)}
 .ik-guided:not(.case-active) #work:has(>.dcc-initial-empty:only-child){display:none}
 .dcc-intake-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
@@ -27,7 +28,8 @@
 .dcc-stages li>a:hover{background:#332513}
 .dcc-stages li>a>span,.dcc-stages li>span>span{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid currentColor;border-radius:50%;font-size:11px}
 #dccVehicle,#dccFaults{scroll-margin-top:12px}
-#dccVehicle:target,#dccFaults:target{border-color:#ffb34d}
+#dccVehicle:target,#dccFaults:target{border-color:#53616c}
+#dccVehicle:focus-visible,#dccFaults:focus-visible{outline:2px solid #c58a40;outline-offset:1px}
 #dccVehicle .ik-private-vin{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 #dccVehicle .ik-private-vin summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px;font-weight:700}
 #dccVehicle .ik-intake-optional>summary{min-height:44px}
@@ -35,7 +37,7 @@
 #dccFaults .ik-intake-optional>summary{min-height:44px}
 .ik-guided.case-active .dcc-hero,.ik-guided.case-active .dcc-systems{display:none}
 @media(min-width:900px){.ik-guided:not(.case-active) .ik-intake-group{padding:20px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-guided:not(.case-active) #dccFaults .ik-symptom-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:680px){.ik-forged-header + .dcc-hero{padding:16px 14px;min-height:205px;margin-top:8px}.dcc-hero-copy{max-width:100%}.dcc-hero-art{opacity:.56;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#101419 0%,#101419e8 20%,#10141978 62%,#10141922 100%),url("../assets/dcc-powertrain-hero.webp")}.dcc-hero p{max-width:250px}.dcc-wordmark{font-size:58px}.dcc-start-link{margin-top:12px;min-height:44px}.dcc-systems{gap:5px}.dcc-system{flex-direction:column;gap:3px;padding:7px 2px;text-align:center;font-size:10px;line-height:1.25}.dcc-system img{width:31px;height:31px}.dcc-intake-head{gap:8px}.dcc-stages{flex-basis:100%;max-width:none}.dcc-stages li>a,.dcc-stages li>span{gap:4px;flex-direction:column;font-size:11px;padding:5px 2px}.dcc-stages li>a>span,.dcc-stages li>span>span{width:18px;height:18px;font-size:10px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ik-guided:not(.case-active) #dccVehicle>.row2>.field{min-width:0;margin:5px 0}.ik-guided:not(.case-active) #dccVehicle>.row2 label{font-size:12px;line-height:1.2}.ik-guided:not(.case-active) #dccVehicle>.row2 input{min-width:0;padding:8px}}
+@media(max-width:680px){.ik-forged-header + .dcc-hero{padding:16px 14px;min-height:205px;margin-top:8px}.dcc-hero-copy{max-width:100%}.dcc-hero-art{opacity:.56;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#101419 0%,#101419e8 20%,#10141978 62%,#10141922 100%),url("../assets/dcc-powertrain-hero.webp")}.dcc-hero p{max-width:250px}.dcc-start-link{margin-top:12px;min-height:44px}.dcc-systems{gap:5px}.dcc-system{flex-direction:column;gap:3px;padding:7px 2px;text-align:center;font-size:10px;line-height:1.25}.dcc-intake-head{gap:8px}.dcc-stages{flex-basis:100%;max-width:none}.dcc-stages li>a,.dcc-stages li>span{gap:4px;flex-direction:column;font-size:11px;padding:5px 2px}.dcc-stages li>a>span,.dcc-stages li>span>span{width:18px;height:18px;font-size:10px}.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ik-guided:not(.case-active) #dccVehicle>.row2>.field{min-width:0;margin:5px 0}.ik-guided:not(.case-active) #dccVehicle>.row2 label{font-size:12px;line-height:1.2}.ik-guided:not(.case-active) #dccVehicle>.row2 input{min-width:0;padding:8px}}
 @media(max-width:350px){.ik-guided:not(.case-active) #dccVehicle>.row2{grid-template-columns:minmax(0,1fr)}.dcc-system{font-size:9px}}
 
 /* Mobile-first intake polish; only DCC loads this stylesheet. */
@@ -69,7 +71,7 @@
  body[data-ik-workspace="diagnostics"] .ik-forged-header .ik-direct-nav a{padding:5px 3px;font-size:10px;min-width:0;min-height:44px}
  body[data-ik-workspace="diagnostics"] .ik-forged-header .ik-flagship-emblem{width:36px;height:36px;flex-basis:36px}
  .ik-forged-header + .dcc-hero{min-height:0;padding:12px 12px 14px}
- .dcc-wordmark{font-size:clamp(42px,12vw,54px)}
+
  .ik-forged-header + .dcc-hero h1{font-size:clamp(22px,6vw,28px);margin:6px 0}
  .dcc-hero p{font-size:12px}.dcc-start-link{margin-top:9px}
  .dcc-intake-head{margin-top:2px}
@@ -81,4 +83,30 @@
  #dccFaults .ik-symptom-grid .btn{font-size:13px}
  #dccVehicle .dcc-vin-group{padding:9px}
  .dcc-stages li>a,.dcc-stages li>span{min-height:44px}
+}
+
+/* Concept artwork is presentation-only, never a second diagnostic entry route. */
+.dcc-hero{border-color:#69717a;border-bottom-color:#d18c36;background:#090c10;box-shadow:inset 0 1px #ffffff28,0 8px 24px #0008}
+.ik-forged-header + .dcc-hero h1{font-style:italic;font-weight:950;line-height:1.02;text-transform:uppercase;text-shadow:0 2px 5px #000;letter-spacing:-.025em}
+.dcc-hero-copy .eyebrow{letter-spacing:.13em;text-shadow:0 1px 3px #000}
+.dcc-hero-copy p{text-shadow:0 1px 5px #000}
+.dcc-start-link,.dcc-continue{background:linear-gradient(175deg,#ffc66e 0%,#f5a332 47%,#de7c0d 53%,#f7a42e 100%);border-color:#ffd08a;box-shadow:inset 0 1px #fff5,0 2px 10px #e88f1822}
+.dcc-systems{gap:8px}
+.dcc-system{display:flex;flex-direction:column;gap:0;overflow:hidden;padding:0;text-align:center;background:linear-gradient(180deg,#20252c,#0e1319);border-color:#606872;border-bottom-color:#bd7a2a;box-shadow:inset 0 1px #ffffff15}
+.dcc-system span{display:block;width:100%;padding:6px 2px;line-height:1.2;font-weight:850;white-space:normal;overflow-wrap:normal}
+.dcc-vin-alternatives{border:0;border-top:1px solid var(--line);padding:0;margin-top:4px}
+.dcc-vin-alternatives>summary{min-height:44px;align-content:center;cursor:pointer;color:var(--muted);font-size:13px;font-weight:750}
+.dcc-vin-alternatives[open]>.field{margin:0 0 7px}
+#vehicleIdentityStatus[data-state=pending]{display:none}
+.ik-guided:not(.case-active) .ik-case-tools>summary{color:#c4ccd4}
+@media(min-width:681px){.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,cover;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
+@media(max-width:680px){
+ .ik-forged-header + .dcc-hero{min-height:0;padding:13px 11px 14px}
+ .dcc-hero-art{opacity:1;background-size:auto 100%;background-position:right center;background-image:linear-gradient(90deg,#090c10f5 0%,#090c10b8 35%,#090c1055 65%,#090c1008 100%),url("../assets/dcc-powertrain-hero.webp")}
+ .dcc-hero-copy{max-width:100%}.dcc-wordmark{width:clamp(195px,59vw,280px)}
+ .ik-forged-header + .dcc-hero h1{font-size:clamp(19px,5.6vw,26px);margin:5px 0 7px}
+ .dcc-hero p{max-width:215px}
+ .dcc-systems{gap:5px}
+ .dcc-system span{font-size:clamp(9px,2.55vw,12px);padding:6px 1px}
+ .dcc-system-art{aspect-ratio:2.5}
 }
