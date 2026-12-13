@@ -109,6 +109,12 @@ try {
     assert.equal(diagnosticsHtml.split('id="'+id+'"').length,2,"DCC must retain exactly one "+id);
   }
   assert.match(diagnosticsHtml, /id="vin" maxlength="6"/);
+  assert.match(diagnosticsHtml,/id="dccVinGroup"/);
+  assert.match(diagnosticsHtml,/class="dcc-architecture"/);
+  assert.match(dccController,/mountDccIntake\(\)/);
+  const dccIntakeNav=await readFile(join(root,"js/dcc-intake-navigation.js"),"utf8");
+  assert.match(dccIntakeNav,/vehicle\.hidden=isFaults;faults\.hidden=!isFaults/);
+  assert.match(dccPremiumCss,/aria-current="step"/);
   assert.match(dccPremiumCss,/\.ik-guided\.case-active \.dcc-hero[^}]*display:none/);
   assert.match(dccPremiumCss,/\.dcc-hero-art\{[^}]*pointer-events:none/);
   const dccArt=await readFile(join(root,"assets/dcc-powertrain-hero.webp"));

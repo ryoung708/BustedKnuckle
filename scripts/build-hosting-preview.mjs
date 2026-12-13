@@ -68,6 +68,7 @@ const files=Object.freeze([
   "js/dcc-fault-queue.js",
   "js/dcc-step-bulletins.js",
   "js/dcc-workspace.js",
+  "js/dcc-intake-navigation.js",
   "js/diagnostic-brain.js",
   "js/diagnostic-complaint-engine.js",
   "js/diagnostic-engine.js",
