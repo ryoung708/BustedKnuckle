@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Script } from "node:vm";
+import {WORKSPACE_CATALOG} from "../backend/launch-capability-catalog.js";
+import {WORKSPACE_GROUPS} from "../js/workspace-navigator.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = await mkdtemp(join(tmpdir(), "ironknuckle-page-check-"));
@@ -77,6 +79,16 @@ try {
     }
   }
 
+  // Every current workspace is reachable through one shared route registry.
+  const navigationRoutes=WORKSPACE_GROUPS.flatMap(group=>group.items.map(item=>item[0]));
+  const canonicalRoutes=WORKSPACE_CATALOG.filter(item=>item.kind!=="legacy-redirect").map(item=>item.route);
+  assert.equal(new Set(navigationRoutes).size,navigationRoutes.length,"Duplicate site navigation routes");
+  assert.deepEqual([...navigationRoutes].sort(),[...canonicalRoutes].sort());
+  for(const route of canonicalRoutes){
+    const page=await readFile(join(root,route),"utf8");
+    assert.equal(page.split('src="./js/workspace-navigator.js"').length,2,"One site navigator module: "+route);
+    assert.equal(page.split('href="./css/workspace-navigator.css"').length,2,"One site navigator stylesheet: "+route);
+  }
   // Production navigation no longer uses the retired disclosure menu.
   // Archived snapshots are retained but must not become runtime dependencies.
   const runtimeSources = [...htmlFiles];

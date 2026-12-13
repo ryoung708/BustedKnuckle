@@ -107,7 +107,7 @@ try{
        assert.deepEqual(frame.natural,[1254,1254]);assert.equal(frame.fit,"contain");assert.equal(frame.overlay,"none");
        assert.ok(frame.artHeight>=180&&frame.artLeft>=0&&frame.artRight<=width+1);
        assert.ok(frame.copyBottom<=frame.artTop+1&&frame.artBottom<=frame.ctaTop&&frame.ctaHeight>=44&&frame.ctaRight<=width+1);
-       assert.equal(frame.navRows,1,"Three mobile navigation links must share one row");
+       assert.ok(await page.locator(".ik-site-trigger").isVisible(),"Compact global navigator must replace the old mobile navigation row");
        assert.ok(frame.overflow<=2,"WiringHound mobile overflow at "+width);
       }
       await page.setViewportSize(viewport);
@@ -127,18 +127,41 @@ try{
     }
     await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
    }
-   for(const path of ["diagnostics.html","wiringhound.html"]){
+   for(const path of ["index.html","diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html"]){
     await page.goto(origin+"/"+path);
-    const nav=page.getByRole("navigation",{name:"Workspace navigation"});
-    assert.equal(await nav.locator("a").count(),3);
-    assert.equal(await nav.locator('a[href="./learning.html?lesson=drop"]').count(),0,"Training belongs at the relevant test, not in workspace navigation");
-    assert.equal(await page.locator("header .ik-nav-menu").count(),0);
-    for(const link of await nav.locator("a").all()){
-     assert.ok(await link.isVisible());
+    const siteNav=page.getByRole("navigation",{name:"IronKnuckle site navigation"});
+    const trigger=siteNav.locator(".ik-site-trigger");
+    await trigger.waitFor({state:"visible"});
+    assert.equal(await siteNav.count(),1);
+    assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
+    if(["diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"].includes(path))assert.equal(await page.locator(".ik-direct-nav").isVisible(),false);
+    if(path==="chassis-lab.html")assert.ok(await page.getByRole("navigation",{name:"Workspace navigation"}).isVisible());
+    await trigger.click();
+    assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),true);
+    assert.equal(await siteNav.locator(".ik-site-link").count(),22);
+    assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").count(),1);
+    assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").getAttribute("href"),"./"+path);
+    for(const link of await siteNav.locator(".ik-site-primary a").all()){
      const bounds=await link.boundingBox();
-     assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Navigation link outside viewport");
+     assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Site navigation link outside viewport");
     }
-    await screen(path.replace(".html","")+"-direct-navigation",".ik-direct-nav");
+    if(path==="diagnostics.html"){
+     await screen("dcc-universal-navigation",".ik-site-nav");
+     await siteNav.getByText("Training & practice",{exact:true}).click();
+     assert.ok(await siteNav.getByRole("link",{name:"J1939 trainer",exact:true}).isVisible());
+     await page.keyboard.press("Escape");
+     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
+     await trigger.click();
+     await siteNav.getByRole("link",{name:"WiringHound",exact:true}).click();
+     await page.waitForURL(url=>url.pathname.endsWith("/wiringhound.html"));
+     await page.locator(".ik-site-trigger").waitFor({state:"visible"});
+     await page.locator(".ik-site-trigger").click();
+     await page.getByRole("navigation",{name:"IronKnuckle site navigation"}).getByRole("link",{name:"Diagnostic Command Center",exact:true}).click();
+     await page.waitForURL(url=>url.pathname.endsWith("/diagnostics.html"));
+    }else{
+     await trigger.focus();await page.keyboard.press("Escape");
+     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
+    }
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
