@@ -158,6 +158,11 @@ export function mountWorkspaceNavigator(){
  header.append(nav);
  header.classList.add("ik-site-ready");
  if(replaceLegacy.has(current))header.querySelector(".ik-direct-nav")?.setAttribute("hidden","");
+ // Limit the overlay to the available viewport, never expand the header.
+ const fitPanel=()=>{if(disclosure.open){const bottom=summary.getBoundingClientRect().bottom;const room=Math.max(100,Math.floor(window.innerHeight-Math.max(0,bottom)-20));panel.style.setProperty("--ik-site-available",room+"px");}};
+ disclosure.addEventListener("toggle",()=>{if(disclosure.open){panel.scrollTop=0;fitPanel();}});
+ window.addEventListener("resize",fitPanel);
+ window.addEventListener("scroll",fitPanel,{passive:true});
  document.addEventListener("click",event=>{if(disclosure.open&&!nav.contains(event.target))disclosure.open=false;});
  nav.addEventListener("keydown",event=>{if(event.key==="Escape"&&disclosure.open){event.preventDefault();event.stopPropagation();disclosure.open=false;summary.focus();}});
  nav.addEventListener("click",event=>{
