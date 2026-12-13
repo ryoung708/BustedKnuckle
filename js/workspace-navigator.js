@@ -131,7 +131,7 @@ function make(tag,className,text){
  const node=document.createElement(tag);if(className)node.className=className;if(text)node.textContent=text;return node;
 }
 export function mountWorkspaceNavigator(){
- const header=document.querySelector("header.ik-forged-header,header.premium-header");
+ const header=document.querySelector("header.ik-forged-header");
  if(!header||header.querySelector(".ik-site-nav"))return;
  const current=location.pathname.split("/").pop()||"index.html";
  const currentItem=WORKSPACE_GROUPS.flatMap(group=>group.items).find(item=>item[0]===current);
@@ -155,7 +155,8 @@ export function mountWorkspaceNavigator(){
  }
  disclosure.append(panel);nav.append(disclosure);
  // Keep fallback links available without JS. Replace only redundant global links after mounting.
- if(current==="index.html")header.prepend(nav);else header.append(nav);
+ header.append(nav);
+ header.classList.add("ik-site-ready");
  if(replaceLegacy.has(current))header.querySelector(".ik-direct-nav")?.setAttribute("hidden","");
  document.addEventListener("click",event=>{if(disclosure.open&&!nav.contains(event.target))disclosure.open=false;});
  nav.addEventListener("keydown",event=>{if(event.key==="Escape"&&disclosure.open){event.preventDefault();event.stopPropagation();disclosure.open=false;summary.focus();}});

@@ -86,8 +86,9 @@ try {
   assert.deepEqual([...navigationRoutes].sort(),[...canonicalRoutes].sort());
   for(const route of canonicalRoutes){
     const page=await readFile(join(root,route),"utf8");
-    assert.equal(page.split('src="./js/workspace-navigator.js"').length,2,"One site navigator module: "+route);
-    assert.equal(page.split('href="./css/workspace-navigator.css"').length,2,"One site navigator stylesheet: "+route);
+    const expected=route==="index.html"?1:2;
+    assert.equal(page.split('src="./js/workspace-navigator.js"').length,expected,"Site navigator module (homepage excluded): "+route);
+    assert.equal(page.split('href="./css/workspace-navigator.css"').length,expected,"Site navigator stylesheet (homepage excluded): "+route);
   }
   // Production navigation no longer uses the retired disclosure menu.
   // Archived snapshots are retained but must not become runtime dependencies.
