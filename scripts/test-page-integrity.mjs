@@ -138,12 +138,14 @@ try {
   assert.match(dccPremiumCss,/\.dcc-start-link\{grid-row:6;justify-self:stretch;width:100%;margin-top:8px;min-height:44px\}/);
   assert.match(dccPremiumCss,/background-size:100% 100%,contain/);
   assert.match(diagnosticsHtml,/src="\.\/assets\/dcc-machined-wordmark\.svg"/);
-  assert.match(dccPremiumCss,/url\("\.\.\/assets\/dcc-system-art\.webp"\)/);
+  assert.match(dccPremiumCss,/url\("\.\.\/assets\/dcc-system-art-hd\.webp"\)/);
   assert.equal((diagnosticsHtml.match(/class="dcc-system-art"/g)||[]).length,4);
   assert.match(diagnosticsHtml,/id="dccVinAlternatives"/);
-  const dccComponents=await readFile(join(root,"assets/dcc-system-art.webp"));
+  const dccComponents=await readFile(join(root,"assets/dcc-system-art-hd.webp"));
   assert.equal(dccComponents.subarray(0,4).toString(),"RIFF");
   assert.equal(dccComponents.subarray(8,12).toString(),"WEBP");
+  assert.ok(dccComponents.length<=120000,"System artwork must stay within its image budget");
+  assert.match(dccPremiumCss,/\.dcc-system-art\{[^}]*aspect-ratio:336\/160/);
   const diagnostics = diagnosticsHtml + "\n" + dccController;
   assert.equal(diagnosticsHtml.split('src="./js/dcc-workspace.js"').length,2);
   assert.match(diagnosticsHtml, /<script type="module" src="\.\/js\/dcc-workspace\.js"><\/script>/);

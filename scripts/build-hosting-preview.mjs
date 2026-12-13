@@ -23,7 +23,7 @@ const files=Object.freeze([
   "assets/chassis-lab-emblem.svg",
   "assets/dcc-emblem.svg",
   "assets/dcc-branded-hero.webp",
-  "assets/dcc-system-art.webp",
+  "assets/dcc-system-art-hd.webp",
   "assets/dcc-machined-wordmark.svg",
   "css/dcc-command-center.css",
   "css/wiringhound-intake.css",

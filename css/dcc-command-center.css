@@ -13,7 +13,7 @@
 .dcc-start-link:hover,.dcc-continue:hover{background:#ffc36c}
 .dcc-systems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
 .dcc-system{min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid #46515b;border-bottom-color:#a85e16;border-radius:8px;background:linear-gradient(145deg,#20262d,#101419);font-weight:750;font-size:clamp(11px,1.2vw,14px);overflow-wrap:anywhere}
-.dcc-system-art{width:100%;aspect-ratio:2.5;min-width:0;background-image:url("../assets/dcc-system-art.webp");background-size:400% 100%;background-repeat:no-repeat;background-position:0 50%;background-color:#15191d;border-radius:6px 6px 0 0}
+.dcc-system-art{width:100%;aspect-ratio:336/160;min-width:0;background-image:url("../assets/dcc-system-art-hd.webp");background-size:400% 100%;background-repeat:no-repeat;background-position:0 50%;background-color:#15191d;border-radius:6px 6px 0 0}
 .dcc-system:nth-child(2) .dcc-system-art{background-position:33.3333% 50%}
 .dcc-system:nth-child(3) .dcc-system-art{background-position:66.6667% 50%}
 .dcc-system:nth-child(4) .dcc-system-art{background-position:100% 50%}
@@ -99,7 +99,7 @@
 .dcc-vin-alternatives[open]>.field{margin:0 0 7px}
 #vehicleIdentityStatus[data-state=pending]{display:none}
 .ik-guided:not(.case-active) .ik-case-tools>summary{color:#c4ccd4}
-@media(min-width:681px){.dcc-hero{min-height:clamp(320px,32vw,460px)}.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,contain;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:2.5}.dcc-system span{font-size:14px}}
+@media(min-width:681px){.dcc-hero{min-height:clamp(320px,32vw,460px)}.dcc-hero-copy{max-width:56%}.dcc-hero-art{inset:0 0 0 auto;width:68%;background-size:100% 100%,contain;background-position:center,right center;mask-image:linear-gradient(to right,transparent 0%,#000 36%);-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 36%)}.dcc-system-art{aspect-ratio:336/160}.dcc-system span{font-size:14px}}
 @media(max-width:680px){
  /* Reserve a complete image area on phones instead of cropping the desktop engine.
     The artwork is decorative; real heading and action remain accessible and uncluttered. */
@@ -113,5 +113,5 @@
  .dcc-start-link{grid-row:6;justify-self:stretch;width:100%;margin-top:8px;min-height:44px}
  .dcc-systems{gap:5px}
  .dcc-system span{font-size:clamp(9px,2.55vw,12px);padding:6px 1px}
- .dcc-system-art{aspect-ratio:2.5}
+ .dcc-system-art{aspect-ratio:336/160}
 }
