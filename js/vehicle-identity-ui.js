@@ -41,7 +41,7 @@ export function bindVehicleIdentity(){
       engineField.placeholder=engineMakeField?.value
         ? (models.length?"Select or enter engine model":"No mapped models yet — enter engine model")
         : "Select engine manufacturer first";
-      if(document.getElementById("dccVehicle"))engineField.placeholder=engineMakeField?.value?"Engine model":"Choose engine make";
+      if(document.getElementById("dccVehicle")||document.getElementById("whVehicle"))engineField.placeholder=engineMakeField?.value?"Engine model":"Choose engine make";
       if(clearInvalid&&engineField.value&&!models.some(model=>normalize(model)===normalize(engineField.value))){
         engineField.value="";
       }
