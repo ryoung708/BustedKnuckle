@@ -97,6 +97,33 @@ try{
      const artwork=await hero.evaluate(el=>{const style=getComputedStyle(el,"::before");return {background:style.backgroundImage,pointerEvents:style.pointerEvents};});
      assert.ok(artwork.background.includes("/hound.png"),"WiringHound hero must reuse the packaged artwork");
      assert.equal(artwork.pointerEvents,"none","Decorative artwork must not intercept controls");
+     const mobileHound=page.locator(".wh-mobile-art"),mobileStart=page.locator(".wh-mobile-start");
+     assert.equal(await mobileHound.getAttribute("src"),"./hound.png");
+     if(name==="mobile"){
+      await page.waitForFunction(()=>{const img=document.querySelector(".wh-mobile-art");return img?.complete&&img.naturalWidth>0;});
+      for(const width of [320,390,430]){
+       await page.setViewportSize({width,height:844});
+       const frame=await hero.evaluate(el=>{const img=el.querySelector(".wh-mobile-art"),cta=el.querySelector(".wh-mobile-start"),copy=el.querySelector(".ik-hound-copy"),a=img.getBoundingClientRect(),b=cta.getBoundingClientRect(),c=copy.getBoundingClientRect(),style=getComputedStyle(img);return {natural:[img.naturalWidth,img.naturalHeight],fit:style.objectFit,artLeft:a.left,artRight:a.right,artTop:a.top,artBottom:a.bottom,artHeight:a.height,copyBottom:c.bottom,ctaTop:b.top,ctaHeight:b.height,ctaRight:b.right,overlay:getComputedStyle(el,"::before").content,overflow:document.body.scrollWidth-document.documentElement.clientWidth,navRows:new Set([...document.querySelectorAll(".ik-direct-nav a")].map(x=>Math.round(x.getBoundingClientRect().top))).size};});
+       assert.deepEqual(frame.natural,[1254,1254]);assert.equal(frame.fit,"contain");assert.equal(frame.overlay,"none");
+       assert.ok(frame.artHeight>=180&&frame.artLeft>=0&&frame.artRight<=width+1);
+       assert.ok(frame.copyBottom<=frame.artTop+1&&frame.artBottom<=frame.ctaTop&&frame.ctaHeight>=44&&frame.ctaRight<=width+1);
+       assert.equal(frame.navRows,1,"Three mobile navigation links must share one row");
+       assert.ok(frame.overflow<=2,"WiringHound mobile overflow at "+width);
+      }
+      await page.setViewportSize(viewport);
+      await screen("wh-mobile-hound-hero",".ik-hound-hero");
+      await page.locator(".ik-case-tools > summary").click();
+      assert.equal(await page.locator(".ik-case-tools").evaluate(el=>el.open),false);
+      await mobileStart.click();
+      assert.equal(new URL(page.url()).hash,"#whVehicle");
+      assert.ok(await page.locator("#whVehicle").isVisible());assert.equal(await page.locator("#whFaults").isVisible(),false);
+      assert.equal(await page.locator(".wh-stages [aria-current=step]").count(),1);
+      assert.ok(await page.locator("#ikFullVin").isVisible());
+     }else{
+      assert.equal(await mobileHound.isVisible(),false);assert.equal(await mobileStart.isVisible(),false);
+      assert.equal(await hero.evaluate(el=>getComputedStyle(el,"::before").position),"absolute");
+      assert.equal(await hero.evaluate(el=>getComputedStyle(el,"::before").opacity),"0.86");
+     }
     }
     await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
    }
