@@ -149,8 +149,15 @@ try{
      assert.equal(await page.locator(".academy-home-back").isVisible(),false);
      await screen("academy-clean-header","header.ik-forged-header");
     }
+    const navBefore=await siteNav.evaluate(el=>{const h=el.closest("header").getBoundingClientRect(),n=el.getBoundingClientRect();return {height:h.height,navWidth:n.width,navRight:n.right,headerRight:h.right};});
     await trigger.click();
     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),true);
+    const navAfter=await siteNav.evaluate(el=>{const h=el.closest("header").getBoundingClientRect(),n=el.getBoundingClientRect(),p=el.querySelector(".ik-site-panel"),r=p.getBoundingClientRect();return {height:h.height,navWidth:n.width,right:r.right,left:r.left,top:r.top,navBottom:n.bottom,navRight:n.right,panelWidth:r.width,panelHeight:r.height,position:getComputedStyle(p).position,overflow:getComputedStyle(p).overflowY};});
+    assert.ok(Math.abs(navBefore.height-navAfter.height)<=1&&Math.abs(navBefore.navWidth-navAfter.navWidth)<=1,"Dropdown must not expand the header");
+    assert.equal(navAfter.position,"absolute");assert.equal(navAfter.overflow,"auto");
+    assert.ok(Math.abs(navAfter.right-navAfter.navRight)<=1&&navAfter.top>=navAfter.navBottom,"Dropdown must align beneath the right edge of its trigger");
+    assert.ok(navAfter.left>=-1&&navAfter.right<=viewport.width+1&&navAfter.panelWidth<=351&&navAfter.panelHeight<=451,"Dropdown must remain compact and inside viewport");
+    if(viewport.width>680)assert.ok(navAfter.navWidth<=225,"Desktop trigger must remain compact");
     assert.equal(await siteNav.locator(".ik-site-link").count(),22);
     assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").count(),1);
     assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").getAttribute("href"),"./"+path);
@@ -159,7 +166,7 @@ try{
      assert.ok(bounds&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1,"Site navigation link outside viewport");
     }
     if(path==="diagnostics.html"){
-     await screen("dcc-universal-navigation",".ik-site-nav");
+     await screen("dcc-universal-navigation",".ik-site-panel");
      await siteNav.getByText("Training & practice",{exact:true}).click();
      assert.ok(await siteNav.getByRole("link",{name:"J1939 trainer",exact:true}).isVisible());
      await page.keyboard.press("Escape");
