@@ -13,7 +13,8 @@ assert.equal(classifyComplaint("Fuel pressure sensor circuit short").id,"sensor_
 for(const [index,step] of sensorSteps.entries()){
  assert.equal(sensorRecommendation({currentStep:index,entries:{}},sensorSteps).state,"hold");
  for(const [i,choice] of step.choices.entries()){
-  const result=sensorRecommendation({currentStep:index,entries:{[step.id]:{choice}}},sensorSteps);
+  const prerequisites=step.id==="sensor_review"?{sensor_supply:{choice:"Supply and return meet OEM criteria"},sensor_signal:{choice:"Signal and data meet OEM criteria"}}:{};
+  const result=sensorRecommendation({currentStep:index,entries:{...prerequisites,[step.id]:{choice}}},sensorSteps);
   const target=step.targets[i];
   assert.equal(result.state,target==="review"?"review":target==="hold"?"hold":"next");
   assert.equal(result.stepId,["hold","review"].includes(target)?step.id:target);
@@ -150,3 +151,55 @@ assert.equal(classifyComplaint("Random wiring fault").id,"intermittent");
 assert.equal(classifyComplaint("Intermittent complete power loss").id,"power_loss");
 assert.equal(classifyComplaint("Intermittent headlight circuit").id,"light_inop");
 assert.equal(classifyComplaint("Intermittent sensor circuit").id,"sensor_circuit");
+
+{
+ const stage=id=>sensorSteps.findIndex(s=>s.id===id);
+ const entry=(choice,minute=0)=>({choice,updatedAt:"2026-12-12T12:"+String(minute).padStart(2,"0")+":00Z"});
+ const decide=(id,choice,prior={},extra={})=>sensorRecommendation({currentStep:stage(id),entries:{...prior,[id]:{...entry(choice,9),...extra}}},sensorSteps);
+ for(const [id,choice,target,action] of [
+  ["sensor_supply","Supply abnormal; return meets criteria","sensor_supply_isolate",/documented source output/i],
+  ["sensor_supply","Return abnormal; supply source not yet established","sensor_supply_isolate",/shifted return/i],
+  ["sensor_supply","Multiple affected sensors; documented shared reference or return abnormal","sensor_supply_isolate",/only the documented common reference or return/i],
+  ["sensor_signal","Sensor-end signal abnormal with supply and return verified","sensor_signal_isolate",/physical input/i],
+  ["sensor_signal","Sensor-end signal meets criteria; controller-end signal differs","sensor_signal_isolate",/signal wire, terminals and connectors/i],
+  ["sensor_signal","Both signal points meet criteria; scan value disagrees","sensor_signal_isolate",/parameter identity, units, scaling/i]
+ ]){
+  const d=decide(id,choice);
+  assert.equal(d.state,"next");assert.equal(d.stepId,target);assert.match(d.action,action);
+  assert.match(decide(target,"",{[id]:entry(choice,1)}).action,action);
+ }
+ const recover=decide("sensor_supply_isolate","Reference recovers after approved branch isolation; cause not confirmed");
+ assert.equal(recover.state,"hold");assert.match(recover.action,/alone does not identify the failed part/i);
+ assert.match(decide("sensor_supply_isolate","Source meets criteria; affected branch remains abnormal").action,/documented boundaries/i);
+ assert.match(decide("sensor_supply_isolate","Source abnormal with authorized branches isolated").action,/source controller feeds, returns/i);
+ const ready={sensor_supply:entry("Supply and return meet OEM criteria",2),sensor_signal:entry("Signal and data meet OEM criteria",4)};
+ const verify="Repair verified under original conditions";
+ assert.equal(decide("sensor_review",verify,ready).state,"review");
+ assert.equal(decide("sensor_review",verify).stepId,"sensor_supply");
+ assert.equal(decide("sensor_review",verify,{sensor_supply:ready.sensor_supply}).stepId,"sensor_signal");
+ assert.equal(decide("sensor_review",verify,{...ready,sensor_supply_isolate:entry("Defect corrected",3)}).stepId,"sensor_supply");
+ assert.equal(decide("sensor_review",verify,{...ready,sensor_supply:entry(ready.sensor_supply.choice,5)}).stepId,"sensor_signal");
+ assert.equal(decide("sensor_review",verify,{...ready,sensor_signal_isolate:entry("Defect corrected",5)}).stepId,"sensor_signal");
+ assert.equal(decide("sensor_review",verify,{...ready,sensor_signal:{...ready.sensor_signal,skipped:true}}).stepId,"sensor_signal");
+ assert.equal(decide("sensor_supply","Supply and return meet OEM criteria",{}, {skipped:true}).state,"hold");
+ const independent={...ready,sensor_supply:entry("Multiple affected sensors; documented shared reference or return abnormal",2)};
+ assert.equal(decide("sensor_review",verify,independent).state,"hold");
+}
+
+{
+ const {electricalMeasurementDirection,electricalReadingFields}=await import("../js/electrical-measurement-evidence.js");
+ const evidence=metric=>({values:{[metric]:0},limit:{metric,unit:"V",lower:1,upper:2,confirmed:true,source:"Synthetic test only; not OEM",condition:"Documented test points and conditions",origin:"technician-entered"}});
+ for(const [id,choice,metric] of [
+  ["sensor_supply","Supply abnormal; return meets criteria","return"],
+  ["sensor_supply_isolate","Source meets criteria; affected branch remains abnormal","source"],
+  ["sensor_signal","Sensor-end signal meets criteria; controller-end signal differs","signal"],
+  ["sensor_signal","Both signal points meet criteria; scan value disagrees","controller"]
+ ]){
+  const step=sensorSteps.find(s=>s.id===id);
+  assert.ok(electricalReadingFields("sensor_circuit",step).some(f=>f.id===metric));
+  const measurement=evidence(metric);
+  assert.ok(electricalMeasurementDirection("sensor_circuit",step,choice,measurement));
+  assert.equal(electricalMeasurementDirection("sensor_circuit",step,choice,{...measurement,limit:{...measurement.limit,confirmed:false}}),null);
+  assert.equal(sensorRecommendation({currentStep:sensorSteps.indexOf(step),entries:{[id]:{choice,measurements:{electricalEvidence:measurement}}}}).state,"hold");
+ }
+}
