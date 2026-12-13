@@ -196,13 +196,15 @@ try{
    assert.equal(await page.locator(".dcc-stages li").count(),4);
    const dccArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-branded-hero.webp";await img.decode();return [img.naturalWidth,img.naturalHeight];});
    assert.deepEqual(dccArt,[1200,725],"Branded hero must use the approved high-resolution composition");
-   const componentArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-system-art.webp";await img.decode();return img.naturalWidth;});
-   assert.ok(componentArt>=480);
+   const componentArt=await page.evaluate(async()=>{const img=new Image();img.src="./assets/dcc-system-art-hd.webp";await img.decode();return [img.naturalWidth,img.naturalHeight];});
+   assert.deepEqual(componentArt,[1344,160],"Four high-resolution component frames must decode");
    const dccWordmark=page.locator(".dcc-wordmark");
    await page.waitForFunction(()=>{const image=document.querySelector(".dcc-wordmark");return image?.complete&&image.naturalWidth>0;});
    assert.ok(await dccWordmark.isVisible());
    const componentPositions=await page.locator(".dcc-system-art").evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundPosition));
    assert.equal(new Set(componentPositions).size,4,"Each DCC card must display its own artwork");
+   const componentFrames=await page.locator(".dcc-system-art").evaluateAll(nodes=>nodes.map(node=>{const s=getComputedStyle(node),r=node.getBoundingClientRect();return {image:s.backgroundImage,ratio:r.width/r.height,size:s.backgroundSize};}));
+   for(const frame of componentFrames){assert.match(frame.image,/dcc-system-art-hd\.webp/);assert.ok(Math.abs(frame.ratio-336/160)<.06,"Component artwork must preserve its native aspect ratio");assert.equal(frame.size,"400% 100%");}
    if(name!=="mobile"&&viewport.width>=681){
     const desktopArt=await page.locator(".dcc-hero-art").evaluate(el=>{const s=getComputedStyle(el);return {size:s.backgroundSize,mask:s.maskImage,image:s.backgroundImage,position:s.position};});
     assert.match(desktopArt.size,/contain/);assert.match(desktopArt.mask,/linear-gradient/);
