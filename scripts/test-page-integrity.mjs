@@ -300,8 +300,10 @@ try {
   assert.match(faultRouting, /Never loosen a high-pressure line/);
   assert.match(diagnostics, /secondChoices=\["Supply pressure below OEM specification"/, "Fuel supply fault intake must retain its own first-step choices");
   assert.match(diagnostics, /choices:secondChoices\|\|\[/, "Fuel supply follow-up choices must not overwrite the first step");
-  assert.match(diagnostics, /getP016F00Guidance\(fault,active\)/,
-    "Mack P016F00 must launch its staged fuel-pressure workflow");
+  const procedureSelection=await readFile(join(root,"js/fault-procedure-selection.js"),"utf8");
+  assert.match(diagnostics,/resolveExistingFaultGuidance\(fault,active\)/,"New fault launches use the shared selector");
+  assert.match(diagnostics,/resolveExistingFaultGuidance\(fault,session\)/,"Restored fault paths use the same selector");
+  assert.match(procedureSelection,/getP016F00Guidance\(fault,record\)/,"Mack P016F00 retains its staged fuel-pressure workflow");
   const diagnosticBrain = await readFile(join(root, "js/diagnostic-brain.js"), "utf8");
   assert.match(diagnosticBrain, /step\.id==="p016f_low_side"/);
   assert.match(diagnosticBrain, /low-side pressure meets oem specification under the fault conditions/i,

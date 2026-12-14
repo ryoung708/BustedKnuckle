@@ -89,6 +89,7 @@ const files=Object.freeze([
   "js/expanded-training-view.js",
   "js/fault-evidence-scope.js",
   "js/fault-guidance-routing.js",
+  "js/fault-procedure-selection.js",
   "js/fault-interpreter.js",
   "js/fault-report-importer.js",
   "js/fault-studio.js",
