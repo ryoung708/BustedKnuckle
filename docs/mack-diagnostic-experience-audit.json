@@ -897,7 +897,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 76,
@@ -1017,7 +1018,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 86,
@@ -1029,7 +1031,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 87,
@@ -1041,7 +1044,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 88,
@@ -1077,7 +1081,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 91,
@@ -1089,7 +1094,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 92,
@@ -1101,7 +1107,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 93,
@@ -1113,7 +1120,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 94,
@@ -1125,7 +1133,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 95,
@@ -1137,7 +1146,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     },
     {
       "row": 96,
@@ -1149,7 +1159,8 @@
       "implementation": "definition-review-only-pending-technical-procedure",
       "visualReview": "Existing definition-review visual; no component-specific procedure represented",
       "technicalReview": "outstanding",
-      "fieldReview": "outstanding"
+      "fieldReview": "outstanding",
+      "preliminaryEvidenceReview": "Fault-specific observation and measurement prompts implemented; existing definition review route retained. No verified OEM procedure or repair authorization; technical and field review outstanding."
     }
   ],
   "legacy": [
