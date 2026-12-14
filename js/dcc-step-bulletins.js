@@ -18,6 +18,16 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ // PM sensor regeneration and DPF service regeneration are different.
+ if(flow.steps?.[0]?.id==="functional_pmRegen_confirm"&&flow.subsystem==="pm_sensor_regeneration"){
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P24D100"||!flow.title?.startsWith("Diagnose P24D100 ·")||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(["functional_pmRegen_confirm","functional_pmRegen_compare","functional_pmRegen_first","functional_pmRegen_second"].includes(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))
+   rows.push({id:"PM sensor troubleshooting guide",title:flow.sourceTitle,scope:flow.applicability,action:"Verify the applicable PM sensor diagnostic category, current fault status and external circuit evidence. Do not infer a required DPF service regeneration.",url:flow.sourceUrl});
+  const source=flow.relatedSources?.find(s=>s.title?.startsWith("Mack M-284-069 ·"));
+  if(["functional_pmRegen_compare","functional_pmRegen_contamination"].includes(step.id)&&source&&/^https:\/\//i.test(source.url||""))
+   rows.push({id:"M-284-069",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  return rows;
+ }
  // Park-brake comparison owns its exact dual-input source.
  if(flow.steps?.[0]?.id==="functional_parkBrakeDual_confirm"&&flow.subsystem==="park_brake_dual_input"){
   if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P05E662"||!flow.title?.startsWith("Diagnose P05E662 ·")||!flow.steps.some(s=>s.id===step.id))return rows;
