@@ -1,5 +1,5 @@
 import {interpretFaultCode} from "./fault-interpreter.js";
-import {lowSideMeasurementConflict} from "./mack-measurement-profiles.js";
+import {lowSideMeasurementConflict,mackMeasurementFields} from "./mack-measurement-profiles.js";
 import {archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey as flowKey} from "./fault-evidence-scope.js";
 export const faultKey=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 // Accept compact codes or scan-style code lists; report unmatched text, never
@@ -184,6 +184,58 @@ export function fuelSupplyReferences(record,step){
   candidates.push({source:source.label,key:source.key,recordedAt,observation:entry.choice,pressure,limit,condition,point,specification,extraCondition:fuelText(e.condition),extraSpecification:fuelText(e.specification),soak:fuelText(v["Time parked / temperature"]),attempt:fuelText(v["First crank / subsequent attempt"]),buildTime:fuelText(v["Time to build supply pressure"])});
  }
  return candidates.sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)).slice(0,3);
+}
+
+// Prior readings from the identical dual-offline stages are contextual
+// references only. Never copy observations, advance stages or grant a pass.
+const dualOfflineControllers={U010087:"VECU",U114600:"ACM",U010000:"ACM"};
+const sharedPowerStages={
+ functional_network_shared_first:{choices:["Shared supply or ground defect proven","No power at supply fuse inputs / external fuse box","Engine ECU supply or ground abnormal; ACM passes","ACM supply or ground abnormal; engine ECU passes","Both modules have verified supplies, grounds and wake-up"],required:["Battery-post voltage (V)","Documented shared connection (if any)"],voltage:["EMS fuse input voltage (V)","EMS fuse output voltage (V)","EMS feed / wake-up reading (V)","EMS loaded ground voltage drop (V)","ACM fuse input voltage (V)","ACM fuse output voltage (V)","ACM feed / wake-up reading (V)","ACM loaded ground voltage drop (V)"]},
+ functional_network_distribution_first:{choices:["Main incoming battery feed missing","Incoming battery feed present; switched circuits dead","Incoming feed and switched supply present"],required:["Battery-post voltage (V)","Documented fuse-box supply terminal"],voltage:["Main incoming fuse-box voltage (V)"]},
+ functional_network_feed_first:{choices:["Broken cable / open connection found at firewall pass-through","Other upstream feed defect proven"],required:["Battery-post voltage (V)","Upstream connection / test point","Voltage before connection (V)","Voltage after connection (V)"],voltage:["Voltage before connection (V)","Voltage after connection (V)"]},
+ functional_network_switch_first:{choices:["Switching or enable circuit defect proven"],required:["Switching device / circuit ID","Input voltage (V)","Command / enable state","Return test result"],voltage:["Switched output voltage (V)"]}
+};
+const dualOfflineChoice="Engine ECU and aftertreatment ECU both offline; other controllers respond";
+function powerStageContext(entries,id,stepId){
+ const get=s=>entries[id+"::functional_network_"+s];
+ const valid=e=>e&&!e.skipped&&fuelText(e.choice)&&Number.isFinite(liveEvidenceTime(e));
+ const initial=[get("confirm"),get("compare")].filter(e=>e?.choice||e?.skipped);
+ if(!initial.length||initial.some(e=>!valid(e)))return null;
+ const latest=initial.sort((a,b)=>liveEvidenceTime(b)-liveEvidenceTime(a));
+ // At equal timestamps conflicting observations are ambiguous.
+ if(latest.some(e=>liveEvidenceTime(e)===liveEvidenceTime(latest[0])&&e.choice!==dualOfflineChoice)||latest[0].choice!==dualOfflineChoice)return null;
+ let time=liveEvidenceTime(latest[0]);
+ const chain=stepId==="functional_network_shared_first"?[]:stepId==="functional_network_distribution_first"?[["shared_first","No power at supply fuse inputs / external fuse box"]]:[["shared_first","No power at supply fuse inputs / external fuse box"],["distribution_first",stepId==="functional_network_feed_first"?"Main incoming battery feed missing":"Incoming battery feed present; switched circuits dead"]];
+ for(const [name,choice] of chain){
+  const e=get(name);
+  if(!valid(e)||e.choice!==choice||liveEvidenceTime(e)<time)return null;
+  time=liveEvidenceTime(e);
+ }
+ return time;
+}
+export function sharedPowerReferences(record,step){
+ const config=Object.hasOwn(sharedPowerStages,step?.id)?sharedPowerStages[step.id]:null;
+ if(!config||!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||hasInterveningRepairOrRetest(record))return [];
+ if(!["year","model","engine","emissions"].every(k=>fuelText(String(record.vehicle[k]??""))))return [];
+ const entries=record.entries||{},rows=collectCaseFaults(record),flows=record.guidedFaultFlows||{};
+ if(Object.entries(entries).some(([k,e])=>isDirectFaultEntry(k)&&!e?.skipped&&/\brestored\b/i.test(e?.choice||"")))return [];
+ const eligible=rows.filter(row=>{
+  const f=row.fault,code=faultKey(f.code),id=flowKey(f),plan=flows[id];
+  return Object.hasOwn(dualOfflineControllers,code)&&f.id&&!row.verified&&currentStatus(f)&&controllerKey(f)===dualOfflineControllers[code]&&rows.filter(other=>faultKey(other.fault.code)===code).length===1&&rows.filter(other=>flowKey(other.fault)===id).length===1&&plan?.faultGuidance&&plan.subsystem==="source_message_integrity"&&plan.routingVersion===7&&plan.title?.startsWith("Diagnose "+code+" ·")&&plan.steps?.some(s=>JSON.stringify(s)===JSON.stringify(step))&&powerStageContext(entries,id,step.id)!==null;
+ });
+ const target=eligible.find(row=>row.fault.id===record.activeFaultId&&flowKey(row.fault)===record.workflowId);
+ if(!target||hasTargetFinding(entries[record.workflowId+"::"+step.id]))return [];
+ const refs=[];
+ for(const {fault} of eligible){
+  const id=flowKey(fault);
+  if(id===record.workflowId)continue;
+  const key=id+"::"+step.id,entry=entries[key],e=entry?.measurements?.mackTestEvidence,v=e?.values||{},time=liveEvidenceTime(entry);
+  if(!entry||entry.skipped||!config.choices.includes(entry.choice)||!Number.isFinite(time)||time<powerStageContext(entries,id,step.id)||!fuelText(e?.condition)||!fuelText(e?.specification))continue;
+  if(!config.required.every(label=>fuelText(v[label]))||!config.voltage.some(label=>/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*(?:v|volts?)?$/i.test(fuelText(v[label]))))continue;
+  const readings=mackMeasurementFields(fault,record.vehicle,step).map(label=>[label,fuelText(v[label])]).filter(([,value])=>value);
+  refs.push({sourceCode:fault.code,controller:fault.controller,key,recordedAt:entry.updatedAt||entry.recordedAt,readings,condition:e.condition,specification:e.specification});
+ }
+ return refs.sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)).slice(0,2);
 }
 
 export function sharedInspectionReference(record,step){
