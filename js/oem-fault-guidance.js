@@ -31,7 +31,7 @@ export function mackProcedureController(fault={}){
   "TCM":"TCM","TECU":"TCM","TRANSMISSION ECU":"TCM","TRANSMISSION ECU (TECU)":"TCM",
   "ABS":"ABS","BRAKE CONTROLLER":"ABS","BRAKE CONTROLLER (SA 11)":"ABS","SA 11":"ABS",
   "LCM":"LCM","TGW":"TGW","MID 216":"LCM","LIGHT CONTROL MODULE":"LCM","LIGHT CONTROL MODULE (MID 216)":"LCM",
-  "MID 140":"IC","INFORMATION DISPLAY (MID 140)":"IC","MID 223":"GSECU","GEAR SELECTOR ECU (MID 223)":"GSECU",
+  "MID 140":"IC","INFORMATION DISPLAY (MID 140)":"IC","MID 234":"IC234","SECONDARY INSTRUMENT CLUSTER (MID 234)":"IC234","MID 223":"GSECU","GEAR SELECTOR ECU (MID 223)":"GSECU",
   "BRAKE CONTROLLER, SA 11":"ABS","TRANSMISSION #1 (SA 3)":"TCM","SA 3":"TCM"
  };
  const controller=Object.hasOwn(aliases,label)?aliases[label]:"";
@@ -48,6 +48,10 @@ export function mackProcedureController(fault={}){
  };
  const rows=(oemCatalog.records||[]).filter(r=>r.manufacturer==="Mack"&&String(r.code).toUpperCase().replace(/[^A-Z0-9]/g,"")===key);
  const rowScopes=rows.map(r=>{
+  if(Array.isArray(r.reporting_controllers)&&r.reporting_controllers.length){
+   const identities=r.reporting_controllers.map(value=>String(value||"").trim().toUpperCase().replace(/\s+/g," ")).map(name=>Object.hasOwn(aliases,name)?aliases[name]:"");
+   return identities.every(Boolean)?[...new Set(identities)]:[];
+  }
   const name=String(r.controller||"").trim().toUpperCase().replace(/\s+/g," ");
   return Object.hasOwn(catalogLabels,name)?catalogLabels[name]:Object.hasOwn(aliases,name)?[aliases[name]]:[];
  });
