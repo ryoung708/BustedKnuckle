@@ -373,7 +373,7 @@ for(const [id,choice,target,state] of [
  const {vecuSupplyContext}=await import("../js/wiringhound-decision-engine.js");
  const lr={vehicle:{make:"Mack",model:"LR"},complaint:"Stuck in neutral; VECU missing from product data"};
  const notes=vecuSupplyContext(lr,"network_supply").join(" ");
- assert.match(notes,/F16.*A11/);assert.match(notes,/C28.*switch supply/);assert.match(notes,/do not establish primary module supply/);assert.match(notes,/DL1.*C31.*C32.*DL2.*A15.*A16.*DL4.*C37.*C38.*DL5.*C33.*C34/);
+ assert.match(notes,/F16.*A11/);assert.match(notes,/C28.*12 V pedal switch supply/);assert.match(notes,/not an incoming VECU power feed/);assert.match(notes,/isolate the pedal-switch supply/);assert.match(notes,/do not establish primary module supply/);assert.match(notes,/DL1.*C31.*C32.*DL2.*A15.*A16.*DL4.*C37.*C38.*DL5.*C33.*C34/);
  assert.match(vecuSupplyContext(lr,"network_retest").join(" "),/brake-pedal input \(A5 label\)/);
  for(const r of [{...lr,vehicle:{make:"Volvo",model:"LR"}},{...lr,vehicle:{make:"Mack",model:"Anthem"}},{...lr,complaint:"NOx sensor circuit open"},{...lr,vehicle:{make:"Mack"}}])assert.deepEqual(vecuSupplyContext(r,"network_supply"),[]);
  assert.deepEqual(vecuSupplyContext(lr,"resistance"),[]);
