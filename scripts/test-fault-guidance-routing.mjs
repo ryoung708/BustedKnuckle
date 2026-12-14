@@ -928,3 +928,17 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(correlateFaults([row("U010087","EMS"),row("U010087","ACM"),row("U010000","TCM")],v).length,0);
  assert.equal(correlateFaults([low,other,{...rail,verified:true}],v).length,0);
 }
+
+// Generic code guidance must not turn a stale, skipped or undated correction into verification.
+{
+ const e=(choice,n,extra={})=>({choice,recordedAt:"2026-12-13T12:"+String(n).padStart(2,"0")+":00Z",...extra});
+ const decide=entries=>analyzeDiagnosticCase({workflowId:"fault_guidance_test",entries},genericSteps).recommendation;
+ const fixed=e("Defect confirmed and corrected",2),verified=e("Cause and repair verified",5);
+ assert.equal(decide({fault_isolate:fixed,fault_verify:verified}).state,"review");
+ for(const correction of [{choice:fixed.choice},{...fixed,skipped:true},e(fixed.choice,6)])assert.notEqual(decide({fault_isolate:correction,fault_verify:verified}).state,"review");
+ assert.notEqual(decide({fault_isolate:fixed,fault_verify:{choice:verified.choice}}).state,"review");
+ assert.notEqual(decide({fault_isolate:fixed,fault_verify:{...verified,skipped:true}}).state,"review");
+ for(const [id,choice] of [["fault_confirm","Definition or applicability uncertain"],["fault_test","Abnormal result / discrepancy found"]]){
+  const result=decide({fault_isolate:fixed,[id]:e(choice,3),fault_verify:verified});assert.equal(result.state,"hold");assert.equal(result.stepId,id);
+ }
+}

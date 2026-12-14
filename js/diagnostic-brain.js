@@ -407,7 +407,15 @@ function powertrainRecommendation(record, steps) {
       if(choice==="fault isolated with repeatable evidence")return hold("The fault is localized, but a correction has not been recorded.","Document the defect and perform the applicable repair, then record the corrected result.");
       return hold("The fault remains unresolved or points elsewhere.","Continue the applicable OEM isolation procedure or choose the supported subsystem.");
     }
-    if(choice==="cause and repair verified"&&lower(entries.fault_isolate?.choice)==="defect confirmed and corrected")return {stepId:step.id,state:"review",reason:"Repair and verification observations recorded.",action:"Document the actual physical cause, repair and before/after evidence."};
+    if(choice==="cause and repair verified"){
+      const correction=entries.fault_isolate||{},correctedAt=recordedEvidenceTime(correction),verifiedAt=recordedEvidenceTime(entry);
+      if(entry.skipped||correction.skipped||lower(correction.choice)!=="defect confirmed and corrected"||!Number.isFinite(correctedAt)||!Number.isFinite(verifiedAt)||verifiedAt<correctedAt)return hold("A current correction and subsequent verification are not documented.","Record the supported physical defect and correction, then repeat the original failed test and fault conditions. Keep the case open.");
+      for(const id of ["fault_confirm","fault_test"]){
+        const finding=entries[id]||{},when=recordedEvidenceTime(finding);
+        if(!finding.skipped&&populated(finding.choice)&&Number.isFinite(when)&&when>correctedAt)return {stepId:id,state:"hold",reason:"The baseline or test evidence changed after the recorded correction.",action:"Review the new finding and confirm the applicable correction before repeating verification."};
+      }
+      return {stepId:step.id,state:"review",reason:"Dated correction and subsequent verification observations recorded.",action:"Document the actual physical cause, repair and before/after evidence."};
+    }
     return hold("Repair verification is not established.","Repeat the original test after a confirmed correction; do not close an unresolved case.");
   }
   // Check Engine Light requires an attached scan and a reviewed primary fault before testing.
