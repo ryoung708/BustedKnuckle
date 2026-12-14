@@ -143,3 +143,44 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
  }
  assert.deepEqual(catalog.records.find(r=>r.code==="PID158FMI4"&&r.manufacturer==="Mack").reporting_controllers,["Information display (MID 140)","Secondary instrument cluster (MID 234)"]);
 }
+
+ // The remaining definition-only faults collect useful evidence, never
+ // authorize a component repair or promote source/technical confidence.
+{
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {MACK_PRELIMINARY_REVIEW,mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {mackProcedureController}=await import("../js/oem-fault-guidance.js");
+ const vehicle={make:"Mack"};
+ const codes=catalog.records.filter(r=>r.manufacturer==="Mack"&&r.guidance_state==="definition-review").map(r=>r.code);
+ assert.deepEqual(Object.keys(MACK_PRELIMINARY_REVIEW).sort(),codes.sort());
+ for(const code of codes){
+  const fault={code},review=MACK_PRELIMINARY_REVIEW[code],selection=resolveExistingFaultGuidance(fault,{vehicle});
+  assert.equal(selection.route,"definition-review",code);
+  assert.equal(selection.procedureConfidence,"unverified",code);
+  assert.equal(selection.sourceEvidence.status,"no-procedure-reference",code);
+  const step=selection.plan.steps[0];
+  assert.equal(step.id,"functional_legacy_definition",code);
+  assert.equal(step.title,review.title,code);
+  assert.ok(step.instruction.includes(review.instruction),code);
+  const readings=mackMeasurementFields(fault,vehicle,step);
+  assert.ok(readings.includes("Applicable OEM definition / procedure reference"),code);
+  for(const field of review.fields)assert.ok(readings.includes(field),code);
+  assert.deepEqual(mackMeasurementFields(fault,{make:"Volvo"},step),[]);
+  assert.deepEqual(mackMeasurementFields(fault,vehicle,{id:"unrelated_test"}),[]);
+  for(const choice of [...step.choices,"Repair and original test verified"]){
+   const result=functionalFaultRecommendation({},selection.plan.steps,step,choice);
+   assert.equal(result.state,"hold",code);
+   assert.notEqual(result.verificationEligible,true,code);
+  }
+ }
+ const code="PID158FMI4";
+ for(const controller of ["MID 140","Information display (MID 140)","MID 234","Secondary instrument cluster (MID 234)"]){
+  assert.equal(mackProcedureController({code,controller}).status,"candidate-match",controller);
+  assert.equal(resolveExistingFaultGuidance({code,controller},{vehicle}).route,"definition-review");
+ }
+ assert.notEqual(mackProcedureController({code,controller:"MID 140"}).controller,mackProcedureController({code,controller:"MID 234"}).controller);
+ assert.equal(mackProcedureController({code,controller:"EMS"}).status,"conflict");
+ assert.equal(mackProcedureController({code,controller:""}).status,"unconfirmed");
+}
