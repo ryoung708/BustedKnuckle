@@ -82,3 +82,31 @@ console.log("Bulletin intelligence parser tests passed.");
  assert.ok(parsed.exclusions.some(x=>x.text.includes("US20+OBD20")));
  assert.equal(parsed.reviewStatus,"candidate");
 }
+
+// Step-specific reference links use the actual existing procedure metadata.
+// No added source may become an automatic applicability or repair decision.
+import {stepBulletins,renderStepBulletins} from "../js/dcc-step-bulletins.js";
+import {getP016F00Guidance} from "../js/fault-guidance-routing.js";
+import {getMackP205B64Guidance} from "../js/oem-fault-guidance.js";
+{
+ const vehicle={make:"Mack"},fault={code:"P016F-00"},flow=getP016F00Guidance(fault,{vehicle});
+ const ids=id=>stepBulletins(fault,vehicle,flow.steps.find(s=>s.id===id),flow).map(r=>r.id);
+ assert.deepEqual(ids("p016f_confirm"),["K40914241"]);
+ assert.deepEqual(ids("p016f_cbr_filter"),["K01029637"]);
+ assert.deepEqual(ids("p016f_high_side"),["K40914241"]);
+ assert.deepEqual(ids("p016f_verify"),[]);
+ assert.deepEqual(ids("p016f_eprv_scope"),["K94743326","Mack FSB 237-021 rev 2","Mack S7567"]);
+ assert.deepEqual(ids("p016f_eprv_repair"),["Mack FSB 237-021 rev 2"]);
+ assert.deepEqual(ids("p016f_eprv_alternate"),["K94743326"]);
+ assert.deepEqual(stepBulletins(fault,vehicle,{id:"p016f_cbr_filter"},{...flow,relatedSources:[]}),[]);
+ const campaign=stepBulletins(fault,vehicle,flow.steps.find(s=>s.id==="p016f_eprv_scope"),flow).find(r=>r.id==="Mack S7567");
+ assert.match(campaign.scope,/2024 expiration/);assert.match(campaign.action,/Do not infer an open campaign/);
+ assert.match(renderStepBulletins(fault,vehicle,flow.steps[0],flow),/applicability not confirmed/);
+ assert.deepEqual(stepBulletins({code:"P016F64"},vehicle,flow.steps[1],flow),[]);
+ const uqls={code:"P205B-64"},u=getMackP205B64Guidance(uqls,vehicle);
+ for(const id of ["p205b_applicability","p205b_cycle","p205b_result","p205b_postrepair"]){
+  const result=stepBulletins(uqls,vehicle,u.steps.find(s=>s.id===id),u);
+  assert.equal(result.length,1);assert.equal(result[0].url,u.sourceUrl);
+ }
+ assert.deepEqual(stepBulletins(uqls,vehicle,u.steps.find(s=>s.id==="p205b_connector"),u),[]);
+}
