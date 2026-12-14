@@ -1,6 +1,11 @@
 // IronKnuckle branching diagnostic decision engine v1.
 // Deterministic, evidence-led routing. Recommendations are not diagnoses.
 import {electricalMeasurementDirection} from "./electrical-measurement-evidence.js";
+import {POWER_LOSS_CORRECTED} from "./wiringhound-complaint-engine.js";
+const powerLossRepairStages=new Set(["battery_baseline","battery_connections","main_disconnect","main_distribution","grounds","ignition_feed","intermittent_localization"]);
+const powerLossStable={scope:["all vehicle electrical power is lost","cab and dash go dark or reboot; some chassis power remains"],battery_baseline:["battery-post voltage stays stable during the event"],battery_connections:["connection checks are within applicable limits","all battery connections pass"],main_disconnect:["switch path remains stable during event","vehicle has no separate master disconnect / not applicable"],main_distribution:["main distribution feed remains stable","distribution remains stable"],grounds:["ground paths remain within applicable limits","all primary grounds pass"],ignition_feed:["switched feeds remain stable during event","ignition and run feeds stable"]};
+const recordedTime=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+const documentedPowerCorrection=e=>e&&!e.skipped&&e.choice===POWER_LOSS_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
 const has=(value,...terms)=>terms.some(term=>value.includes(term));
 const result=(stepId,reason,action,state="next")=>({stepId,reason,action,state});
 function explicitlyAbnormal(value=""){
@@ -66,6 +71,12 @@ export function recommendNextStep(caseRecord,steps){
   const go=(target,why,action)=>result(target,why,action);
   const direction=electricalMeasurementDirection(workflow,latest.step,answer,latest.entry.measurements?.electricalEvidence);
   if(direction)return hold(direction.reason,direction.action);
+  // A correction can retain the original failed readings as historical evidence.
+  // The separate verification stage must establish the post-repair result.
+  if(workflow==="power_loss"&&powerLossRepairStages.has(id)&&latest.entry.choice===POWER_LOSS_CORRECTED){
+    if(!documentedPowerCorrection(latest.entry))return hold("The correction has not been documented.","Record the exact failed connection or circuit boundary and the repair in test notes before proceeding.");
+    return go("verify","A documented correction is recorded at "+latest.step.title+".","Repeat the original operating conditions and measure the same affected points. Confirm the dropout no longer occurs; do not treat the earlier failed reading as a post-repair pass.");
+  }
   if(workflow==="power_loss" && explicitlyAbnormal([
     latest.entry.measurements?.actual,latest.entry.measurements?.condition,
     latest.entry.measurements?.testPoints,latest.entry.notes,answer
@@ -73,6 +84,20 @@ export function recommendNextStep(caseRecord,steps){
     return hold("An out-of-spec or abnormal result was recorded at "+latest.step.title+". Investigate this test point before advancing; do not treat the finding as a pass.",inspectionAction(id));
   }
 
+  if(id==="verify"&&workflow==="power_loss"&&["repair verified","repair verified under original conditions","failure no longer occurs","repair verified; original dropout no longer occurs"].includes(answer.trim())){
+    const repairs=steps.filter(s=>powerLossRepairStages.has(s.id)&&documentedPowerCorrection(entries[s.id])).sort((a,b)=>recordedTime(entries[b.id])-recordedTime(entries[a.id]));
+    if(!repairs.length)return hold("No documented power-distribution correction is recorded.","Return to the actual failed boundary in test history, record the confirmed defect and repair in notes, and select the correction observation. Then repeat the original conditions.");
+    const repairedAt=recordedTime(entries[repairs[0].id]),verifiedAt=recordedTime(latest.entry);
+    if(!Number.isFinite(verifiedAt)||verifiedAt<repairedAt)return hold("Verification must follow the recorded repair.","Repeat the original operating conditions after the correction and record a fresh verification observation.");
+    for(const stage of steps){
+      if(stage.id==="verify")continue;
+      const e=entries[stage.id];
+      if(!e||e.skipped||!String(e.choice||"").trim()||!Number.isFinite(recordedTime(e))||recordedTime(e)<=repairedAt)continue;
+      const conflict=electricalMeasurementDirection(workflow,stage,e.choice,e.measurements?.electricalEvidence);
+      if(conflict)return result(stage.id,conflict.reason,conflict.action,"hold");
+      if(!powerLossStable[stage.id]?.includes(String(e.choice).trim().toLowerCase()))return result(stage.id,"A later power-distribution finding remains unresolved.","Resolve this finding before repeating the original conditions and verifying the repair.","hold");
+    }
+  }
   if(id==="verify"&&workflow==="j1939_network"){
     const supply=entries.network_supply,feed=entries.network_feed,retest=entries.network_retest;
     const chosen=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";

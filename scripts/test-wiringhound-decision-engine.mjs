@@ -226,7 +226,7 @@ for(const workflowId of ["general_electrical","light_inop"]){
  ["j1939_network",j1939,"Repair verified under original conditions","resistance",120,70,"Ω"]]){
   assert.ok(electricalReadingFields(workflow,step("verify")).some(x=>x.id===metric));
   const e=evidence(metric,raw,upper,unit);
-  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
+  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="power_loss"?{main_disconnect:{choice:"Confirmed defect repaired; ready for repeat test",notes:"Fixture: localized terminal defect repaired",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
   assert.equal(recommendNextStep(record,steps).state,"hold");
   record.entries.verify.measurements.electricalEvidence=evidence(metric,upper,upper,unit);
   assert.equal(recommendNextStep(record,steps).state,"review");
@@ -320,4 +320,30 @@ for(const [id,choice,target,state] of [
  assert.equal(decide("verify","Failure no longer occurs",{isolate:repaired}).state,"review");
  assert.equal(decide("verify","Failure no longer occurs",{isolate:{...repaired,skipped:true}}).state,"hold");
  assert.equal(decide("verify","Failure no longer occurs",{isolate:repaired,manipulate:{choice:"Location remains broad",updatedAt:"2026-12-12T12:02:30Z"}}).state,"hold");
+}
+
+// Verified power-loss outcomes require a documented correction, not merely a
+// localized failure or the final success selection. Earlier failed readings
+// remain historical and do not require unrelated downstream checks.
+{
+ const {powerLossSteps,POWER_LOSS_CORRECTED}=await import("../js/wiringhound-complaint-engine.js");
+ const entry=(choice,n,extra={})=>({choice,updatedAt:"2026-12-13T12:"+String(n).padStart(2,"0")+":00Z",...extra});
+ const decide=(entries,currentStep=powerLossSteps.length-1)=>recommendNextStep({workflowId:"power_loss",currentStep,entries},powerLossSteps);
+ const verify=entry("Repair verified; original dropout no longer occurs",10);
+ assert.equal(decide({verify}).state,"hold");
+ assert.equal(decide({intermittent_localization:entry("Dropout localized to a repeatable connection or segment",5),verify}).state,"hold");
+ for(const step of powerLossSteps.slice(1,-1)){
+  assert.ok(step.choices.includes(POWER_LOSS_CORRECTED),step.id);
+  const fixed=entry(POWER_LOSS_CORRECTED,5,{notes:"Fixture: exact failed boundary isolated and repaired; prior reading was abnormal"});
+  assert.equal(decide({[step.id]:fixed},powerLossSteps.indexOf(step)).stepId,"verify",step.id);
+  assert.equal(decide({[step.id]:fixed,verify}).state,"review",step.id);
+  for(const correction of [{...fixed,notes:""},{...fixed,skipped:true},{...fixed,updatedAt:""},{...fixed,updatedAt:"2026-12-13T12:11:00Z"}])assert.notEqual(decide({[step.id]:correction,verify}).state,"review",step.id);
+ }
+ const fixed=entry(POWER_LOSS_CORRECTED,5,{notes:"Fixture: confirmed feed connection repaired"});
+ assert.equal(decide({main_distribution:fixed,grounds:entry("Engine ground path abnormal",7),verify}).stepId,"grounds");
+ assert.equal(decide({main_distribution:fixed,grounds:entry("Ground paths remain within applicable limits",7),verify}).state,"review");
+ assert.equal(decide({main_distribution:fixed,verify:{choice:verify.choice}}).state,"hold");
+ assert.equal(decide({main_distribution:entry(POWER_LOSS_CORRECTED,5),verify}).state,"hold");
+ assert.equal(decide({main_distribution:fixed,verify:entry("Could not reproduce original complaint",10)}).state,"hold");
+ assert.ok(!powerLossSteps[0].choices.includes(POWER_LOSS_CORRECTED));assert.ok(!powerLossSteps.at(-1).choices.includes(POWER_LOSS_CORRECTED));
 }
