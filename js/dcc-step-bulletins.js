@@ -9,7 +9,9 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  const rows=[];
  if(/\bmack\b/i.test(vehicle?.make||"")&&key==="P20EE00"){
   if(["functional_scrEfficiency_confirm","functional_scrEfficiency_compare"].includes(step.id)){
-   rows.push({id:"K65527708",title:"Check campaign eligibility first",scope:"MY 2018–2019, US17+OBD16/18, listed configurations.",action:"Check current VIN campaign status for EC0020a, EC0022a/b/c. If applicable, follow current recall direction before continuing SCR diagnosis.",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10174647-0001.pdf#page=1"});
+   const year=String(vehicle?.year??"").trim();
+   const outsideYear=/^\d{4}$/.test(year)&&Number(year)>1900&&(Number(year)<2018||Number(year)>2019);
+   rows.push({id:"K65527708",title:outsideYear?"Historical campaign reference · recorded year outside listed range":"Check campaign eligibility first",scope:"MY 2018–2019, US17+OBD16/18, listed configurations.",action:outsideYear?"Recorded model year "+year+" is outside the listed range. Confirm build identity and current VIN-specific OEM direction; do not treat this historical campaign as a prerequisite.":"Check current VIN campaign status for EC0020a, EC0022a/b/c. If applicable, follow current recall direction before continuing SCR diagnosis.",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10174647-0001.pdf#page=1"});
    rows.push({id:"M-258-041A",title:"One-box DEF crystallization",scope:"Mack build Nov 2018–Dec 2020, one-box SCR, substantial deposits; active or inactive P20EE.",action:"Inspect the relevant dosing area under approved safe conditions; if matching, review current cleaning and installation procedure before catalyst diagnosis.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   }
   if(["functional_scrEfficiency_compare","functional_scrEfficiency_first","functional_scrEfficiency_second"].includes(step.id))rows.push({id:"SCR troubleshooting guide",title:"DEF, NOx and SCR test order",scope:"Published US10+OBD13 and newer guide; confirm emissions and turbo architecture.",action:"Address upstream concerns first. DEF quality and dosing quantity: PTT 2589-08-03-05, subsections 1–3 if applicable. Then evaluate NOx condition and select the applicable SCR assessment from the guide.",url:SCR+"#page=2"});
@@ -39,6 +41,21 @@ export function stepBulletins(fault,vehicle,step,flow={}){
    p205b_postrepair:"Consult current authorized OEM post-repair verification; the bulletin is not proof of a completed repair."
   }[step.id];
   if(action&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:"CBR 2107-22",title:flow.sourceTitle,scope:flow.applicability||"Confirm current vehicle-specific applicability.",action,url:flow.sourceUrl});
+  return rows;
+ }
+ // Extend already-curated procedure references to the relevant test, not
+ // every stage. The exact code, manufacturer and owning plan must all match.
+ // Do not convert a historical source into a required repair or a new test.
+ const scopedStages={
+  P040100:{first:"functional_egr_confirm",stages:{functional_egr_compare:"Review the applicable EGR analysis, engine architecture and software reference before interpreting commanded/actual flow."}},
+  P208064:{first:"functional_egt_confirm",stages:{functional_egt_compare:"Review historical EGT/software direction only for matching emissions and sensor location; use the current applicable comparison procedure."}},
+  P228F00:{first:"functional_regulator_confirm",stages:{functional_regulator_compare:"Check current common-rail procedure and applicable code combination before using historical filter/vent guidance or interpreting pressure and learning data."}},
+  P24A400:{first:"functional_soot_confirm",stages:{functional_soot_compare:"Review the current soot-load procedure and documented historical software scope before interpreting restriction. This source does not authorize regeneration.",functional_soot_second:"Check applicable software and pressure/temperature input guidance; do not apply a historical software fix to another configuration."}},
+  P103100:{first:"functional_pmTip_confirm",stages:{functional_pmTip_compare:"Review the existing PM sensor/software reference for the confirmed emissions and SCR architecture before judging sensor condition.",functional_pmTip_second:"Review the applicable smart-sensor and water-ingress guidance only where the current OEM procedure supports it."}}
+ };
+ const mapping=Object.hasOwn(scopedStages,key)?scopedStages[key]:null;
+ if(/\bmack\b/i.test(vehicle?.make||"")&&mapping&&flow.steps?.[0]?.id===mapping.first&&flow.steps.some(s=>s.id===step.id)&&Object.hasOwn(mapping.stages,step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
+  rows.push({id:"Linked OEM reference",title:flow.sourceTitle,scope:flow.applicability||"Verify current vehicle-specific applicability.",action:mapping.stages[step.id],url:flow.sourceUrl});
   return rows;
  }
  // Other already curated fault-specific references are surfaced on the initial

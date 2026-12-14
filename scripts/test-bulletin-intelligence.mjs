@@ -110,3 +110,40 @@ import {getMackP205B64Guidance} from "../js/oem-fault-guidance.js";
  }
  assert.deepEqual(stepBulletins(uqls,vehicle,u.steps.find(s=>s.id==="p205b_connector"),u),[]);
 }
+
+
+import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
+{
+ const vehicle={make:"Mack"};
+ for(const [code,stages] of [
+  ["P040100",["functional_egr_compare"]],
+  ["P208064",["functional_egt_compare"]],
+  ["P228F00",["functional_regulator_compare"]],
+  ["P24A400",["functional_soot_compare","functional_soot_second"]],
+  ["P103100",["functional_pmTip_compare","functional_pmTip_second"]]
+ ]){
+  const fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  assert.ok(flow?.sourceUrl,code);
+  for(const id of stages){
+   const step=flow.steps.find(s=>s.id===id);assert.ok(step,id);
+   const refs=stepBulletins(fault,vehicle,step,flow);
+   assert.equal(refs.length,1,id);assert.equal(refs[0].url,flow.sourceUrl);
+   assert.equal(refs[0].scope,flow.applicability);
+   assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
+   assert.deepEqual(stepBulletins({code:code.slice(0,5)},vehicle,step,flow),[]);
+   assert.deepEqual(stepBulletins(fault,vehicle,step,{...flow,sourceUrl:""}),[]);
+   assert.deepEqual(stepBulletins(fault,vehicle,step,{...flow,steps:[flow.steps[0]]}),[]);
+  }
+  assert.deepEqual(stepBulletins(fault,vehicle,{id:"unrelated_test"},flow),[]);
+ }
+ const fault={code:"P20EE00"},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+ const step=flow.steps[0];
+ const campaign=year=>stepBulletins(fault,{...vehicle,year},step,flow).find(r=>r.id==="K65527708");
+ for(const year of ["",2018,"2019","unknown"])assert.match(campaign(year).action,/Check current VIN campaign status/);
+ for(const year of [2016,2024]){
+  assert.match(campaign(year).action,/outside the listed range/);
+  assert.match(campaign(year).action,/do not treat this historical campaign as a prerequisite/);
+  assert.ok(stepBulletins(fault,{...vehicle,year},step,flow).some(r=>r.id==="M-258-041A"),"Other references remain independent");
+ }
+ assert.match(renderStepBulletins(fault,{...vehicle,year:2024},step,flow),/applicability not confirmed/);
+}
