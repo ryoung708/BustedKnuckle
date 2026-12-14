@@ -18,6 +18,21 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ // Exact turbo and DPF workflows claim their own reference scope before
+ // generic initial-step fallback, including when the provided identity differs.
+ if(flow.steps?.[0]?.id==="functional_turbo_confirm"&&flow.subsystem==="turbo_actuator_control"){
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P004607"||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(["functional_turbo_confirm","functional_turbo_first"].includes(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))
+   rows.push({id:"K21293000",title:flow.sourceTitle,scope:flow.applicability,action:"On the applicable cooled assembly, inspect for coolant leakage and actuator electrical concerns. Confirm current OEM repair direction before choosing a complete turbo or actuator-only repair.",url:flow.sourceUrl});
+  return rows;
+ }
+ if(flow.steps?.[0]?.id==="circuit_confirm"&&flow.subsystem==="dpf_pressure_sensor_circuit"){
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P245213"||!flow.steps.some(s=>s.id===step.id))return rows;
+  const source=flow.relatedSources?.find(s=>s.title?.startsWith("Mack Group 28 · P2452-13"));
+  if(["circuit_confirm","circuit_test"].includes(step.id)&&source&&/^https:\/\//i.test(source.url||""))
+   rows.push({id:"Group 28 monitor reference",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  return rows;
+ }
  // Fuel references are advisory and tied to the owning existing test.
  // Claim the owning fuel workflow before generic fallback can expose its
  // source metadata to a different code or manufacturer.
