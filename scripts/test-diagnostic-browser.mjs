@@ -475,6 +475,7 @@ try{
    assert.equal(errors.length,0,errors.join("\\n"));
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"related-reference-only");
    await dcc("Applicable circuit confirmed; related DEF sensor / communication pattern present",/Check related DEF sensor circuit/i);
    await dcc("Related circuit tested; no defect found",/Inspect DEF dosing valve connector and harness/i);
    await dcc("No visible defect; continue circuit test",/Test DEF dosing valve circuit/i);
@@ -686,6 +687,7 @@ try{
     assert.ok(await page.locator(".ik-step-reference").isVisible());
     await page.locator(".ik-source-details > summary").click();
     if(make==="Mack"){
+     assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"primary-reference");
      // Exercise an actual late source response while unsaved results are on screen.
      let finishSearch,notifyStarted;
      const pending=new Promise(resolve=>{finishSearch=resolve;});
