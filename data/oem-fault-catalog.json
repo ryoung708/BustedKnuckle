@@ -1359,8 +1359,7 @@
       "source_title": "Technician-supplied Mack LR diagnostic readout, 2026-12-14 (anonymized factual definition)",
       "source_url": "",
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
-      "report_status": "active",
-      "guidance_state": "definition-review"
+      "report_status": "active"
     },
     {
       "code": "P229E13",
@@ -1373,8 +1372,7 @@
       "source_title": "Technician-supplied Mack LR diagnostic readout, 2026-12-14 (anonymized factual definition)",
       "source_url": "",
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
-      "report_status": "active",
-      "guidance_state": "definition-review"
+      "report_status": "active"
     },
     {
       "code": "P220F93",
@@ -1387,8 +1385,7 @@
       "source_title": "Technician-supplied Mack LR diagnostic readout, 2026-12-14 (anonymized factual definition)",
       "source_url": "",
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
-      "report_status": "inactive",
-      "guidance_state": "definition-review"
+      "report_status": "inactive"
     },
     {
       "code": "P225E00",
@@ -1401,8 +1398,7 @@
       "source_title": "Technician-supplied Mack LR diagnostic readout, 2026-12-14 (anonymized factual definition)",
       "source_url": "",
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
-      "report_status": "inactive",
-      "guidance_state": "definition-review"
+      "report_status": "inactive"
     },
     {
       "code": "P22A600",
@@ -1415,8 +1411,7 @@
       "source_title": "Technician-supplied Mack LR diagnostic readout, 2026-12-14 (anonymized factual definition)",
       "source_url": "",
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
-      "report_status": "inactive",
-      "guidance_state": "definition-review"
+      "report_status": "inactive"
     },
     {
       "code": "P22A313",
@@ -1429,8 +1424,7 @@
       "source_title": "Technician-supplied Mack LR diagnostic readout, 2026-12-14 (anonymized factual definition)",
       "source_url": "",
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
-      "report_status": "active",
-      "guidance_state": "definition-review"
+      "report_status": "active"
     },
     {
       "code": "P226C00",

@@ -18,6 +18,15 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ // Exact outlet NOx paths: preserve the source category at the relevant test.
+ if(flow.steps?.[0]?.id==="functional_outletNox_confirm"&&flow.subsystem==="outlet_nox_sensor"){
+  const supported=["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"];
+  if(!/\bmack\b/i.test(vehicle?.make||"")||!supported.includes(key)||!flow.title?.startsWith("Diagnose "+key+" ·")||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(["functional_outletNox_confirm","functional_outletNox_compare","functional_outletNox_first"].includes(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
+   rows.push({id:"KC-2116",title:flow.sourceTitle,scope:flow.applicability,action:key==="P225E00"?"Potential sensor failure: verify the applicable outlet evaluation and current service direction; an inlet-only failure does not justify replacing the outlet.":"Internal-failure category: confirm current OEM applicability and active or Confirmed status; historical inactive codes alone do not justify replacement.",url:flow.sourceUrl});
+  }
+  return rows;
+ }
  // The network stage IDs are shared. Bind these references to their owning
  // exact plan identity, not merely a matching network test name.
  const qualityFlow=flow.steps?.[0]?.id==="functional_network_confirm"&&flow.subsystem==="source_message_integrity"&&flow.sourceTitle==="Mack GDC21-008 · reductant quality module communication";
