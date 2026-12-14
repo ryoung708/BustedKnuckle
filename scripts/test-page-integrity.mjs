@@ -198,8 +198,9 @@ try {
   const wiringPage = await readFile(join(root, "wiringhound.html"), "utf8");
   assert.match(wiringPage, /<section class="hero ik-hound-hero"><div class="ik-hound-copy">/);
   assert.match(wiringPage, /<span class="ik-flagship-emblem ik-hound-emblem" aria-hidden="true"><img src="\.\/hound\.png" alt=""/);
-  assert.match(wiringPage, /\.ik-hound-hero::before\{[^}]*pointer-events:none[^}]*url\("\.\/hound\.png"\)/);
-  assert.match(wiringPage, /@media\(max-width:920px\)\{[^]*?\.ik-hound-hero::before\{[^}]*opacity:\.48/);
+  assert.match(wiringPage, /\.ik-forged-header \+ \.ik-hound-hero\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,clamp\(190px,24vw,290px\)\)/);
+  assert.match(wiringPage, /\.ik-hound-hero::before\{content:none\}/);
+  assert.match(wiringPage, /\.wh-mobile-art\{[^}]*aspect-ratio:1[^}]*object-fit:contain[^}]*pointer-events:none/);
   assert.match(wiringPage, /\.ik-guided\.case-active \.ik-hound-hero\{display:none\}/);
   assert.match(wiringPage, /class="wh-mobile-art" src="\.\/hound\.png"/);
   assert.match(wiringPage, /class="wh-mobile-start" href="#whVehicle"/);

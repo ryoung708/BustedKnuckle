@@ -96,9 +96,6 @@ try{
      assert.ok(await hero.isVisible(),"WiringHound hero must be visible before starting a case");
      assert.equal(await hero.locator(".beta").count(),0,"Hero must not contain the retired beta badge");
      assert.ok(await page.locator("footer .wh-beta-notice").isVisible(),"Beta status belongs in the footer");
-     const artwork=await hero.evaluate(el=>{const style=getComputedStyle(el,"::before");return {background:style.backgroundImage,pointerEvents:style.pointerEvents};});
-     assert.ok(artwork.background.includes("/hound.png"),"WiringHound hero must reuse the packaged artwork");
-     assert.equal(artwork.pointerEvents,"none","Decorative artwork must not intercept controls");
      const mobileHound=page.locator(".wh-mobile-art"),mobileStart=page.locator(".wh-mobile-start");
      assert.equal(await mobileHound.getAttribute("src"),"./hound.png");
      if(name==="mobile"){
@@ -124,9 +121,18 @@ try{
       assert.equal(await page.locator(".wh-stages [aria-current=step]").count(),1);
       assert.ok(await page.locator("#ikFullVin").isVisible());
      }else{
-      assert.equal(await mobileHound.isVisible(),false);assert.equal(await mobileStart.isVisible(),false);
-      assert.equal(await hero.evaluate(el=>getComputedStyle(el,"::before").position),"absolute");
-      assert.equal(await hero.evaluate(el=>getComputedStyle(el,"::before").opacity),"0.86");
+      await page.waitForFunction(()=>{const img=document.querySelector(".wh-mobile-art");return img?.complete&&img.naturalWidth>0;});
+      assert.equal(await mobileStart.isVisible(),false);
+      for(const width of [...new Set([768,1024,viewport.width])]){
+       await page.setViewportSize({width,height:viewport.height});
+       const frame=await hero.evaluate(el=>{const img=el.querySelector(".wh-mobile-art"),a=img.getBoundingClientRect(),c=el.querySelector(".ik-hound-copy").getBoundingClientRect(),h=el.getBoundingClientRect(),style=getComputedStyle(img);return {natural:[img.naturalWidth,img.naturalHeight],fit:style.objectFit,pointerEvents:style.pointerEvents,overlay:getComputedStyle(el,"::before").content,artWidth:a.width,artHeight:a.height,artLeft:a.left,artRight:a.right,artTop:a.top,artBottom:a.bottom,copyRight:c.right,heroLeft:h.left,heroRight:h.right,heroTop:h.top,heroBottom:h.bottom,heroHeight:h.height,overflow:document.body.scrollWidth-document.documentElement.clientWidth};});
+       assert.deepEqual(frame.natural,[1254,1254]);assert.equal(frame.fit,"contain");assert.equal(frame.pointerEvents,"none");assert.equal(frame.overlay,"none");
+       assert.ok(frame.artWidth>=180&&frame.artHeight>=180&&Math.abs(frame.artWidth-frame.artHeight)<=1,"Desktop Hound must retain its complete square composition at "+width);
+       assert.ok(frame.copyRight<=frame.artLeft+1&&frame.artLeft>=frame.heroLeft-1&&frame.artRight<=frame.heroRight+1&&frame.artTop>=frame.heroTop-1&&frame.artBottom<=frame.heroBottom+1,"Hound must fit beside copy without clipping at "+width);
+       assert.ok(frame.heroHeight<=340&&frame.overflow<=2,"Compact desktop hero without overflow at "+width);
+      }
+      await page.setViewportSize(viewport);
+      await screen("wh-desktop-hound-hero",".ik-hound-hero");
      }
     }
     await screen(path.replace(".html","")+"-forged-header","header.ik-forged-header");
