@@ -25,7 +25,7 @@ import {smartSensorSteps,smartSensorRecommendation} from "../js/wiringhound-comp
 assert.equal(classifyComplaint("NOx sensor circuit fault").id,"smart_sensor");
 assert.equal(classifyComplaint("PM sensor clogged tip").id,"general_electrical");
 for(const [index,step] of smartSensorSteps.entries()){assert.equal(smartSensorRecommendation({currentStep:index,entries:{}},smartSensorSteps).state,"hold");for(const [i,choice] of step.choices.entries()){const target=step.targets[i];const result=smartSensorRecommendation({currentStep:index,entries:{[step.id]:{choice}}},smartSensorSteps);assert.equal(result.state,["hold","review"].includes(target)?"hold":"next");}}
-const ready={smart_identity:{choice:smartSensorSteps[0].choices[0]},smart_supply:{choice:smartSensorSteps[1].choices[0]},smart_communication:{choice:smartSensorSteps[3].choices[2]},smart_verify:{choice:smartSensorSteps.at(-1).choices[0]}};
+const ready={smart_identity:{choice:smartSensorSteps[0].choices[0],updatedAt:"2026-12-13T12:00:00Z"},smart_supply_isolate:{choice:"External supply or return defect corrected",updatedAt:"2026-12-13T12:01:00Z"},smart_supply:{choice:smartSensorSteps[1].choices[0],updatedAt:"2026-12-13T12:02:00Z"},smart_communication:{choice:smartSensorSteps[3].choices[2],updatedAt:"2026-12-13T12:03:00Z"},smart_verify:{choice:smartSensorSteps.at(-1).choices[0],updatedAt:"2026-12-13T12:04:00Z"}};
 assert.equal(smartSensorRecommendation({currentStep:6,entries:ready}).state,"review");
 assert.equal(smartSensorRecommendation({currentStep:6,entries:{...ready,smart_supply:{choice:"Test incomplete"}}}).state,"hold");
 
@@ -241,4 +241,22 @@ for(const [complaint,expected] of [
  assert.equal(decide({start_control:correction,start_request:entry("Required controller offline / scan communication unavailable",2),start_verify:verified}).state,"review");
  assert.equal(decide({start_control:correction,start_verify:entry("Symptom remains",10)}).stepId,"start_symptom");
  assert.equal(decide({start_motor:entry("Cause not confirmed",5),start_verify:verified}).state,"hold");
+}
+
+// Smart-sensor verification: no stale, skipped or uncorrected evidence may authorize review.
+{
+ const decide=entries=>smartSensorRecommendation({currentStep:smartSensorSteps.length-1,entries},smartSensorSteps);
+ const {smart_supply_isolate,...uncorrected}=ready;
+ assert.equal(decide(uncorrected).state,"hold");
+ for(const [id,choice] of [["smart_supply_isolate","External supply or return defect corrected"],["smart_link_isolate","External interface defect corrected"],["smart_internal","Supported defect corrected using current OEM procedure"]]){
+  const entries={...uncorrected,[id]:{choice,updatedAt:"2026-12-13T12:01:00Z"}};
+  assert.equal(decide(entries).state,"review",id);
+  assert.equal(decide({...entries,[id]:{...entries[id],skipped:true}}).state,"hold",id);
+  assert.equal(decide({...entries,[id]:{...entries[id],updatedAt:"2026-12-13T12:02:30Z"}}).stepId,"smart_supply",id);
+ }
+ for(const id of ["smart_identity","smart_supply","smart_communication","smart_verify"])assert.equal(decide({...ready,[id]:{...ready[id],skipped:true}}).state,"hold",id);
+ assert.equal(decide({...ready,smart_identity:{...ready.smart_identity,updatedAt:"2026-12-13T12:02:30Z"}}).state,"hold");
+ assert.equal(decide({...ready,smart_supply:{...ready.smart_supply,updatedAt:"2026-12-13T12:03:30Z"}}).stepId,"smart_communication");
+ assert.equal(decide({...ready,smart_verify:{...ready.smart_verify,updatedAt:"2026-12-13T12:02:30Z"}}).state,"hold");
+ assert.equal(decide({...ready,smart_link_isolate:{choice:"Cause not isolated",updatedAt:"2026-12-13T12:03:30Z"}}).stepId,"smart_link_isolate");
 }
