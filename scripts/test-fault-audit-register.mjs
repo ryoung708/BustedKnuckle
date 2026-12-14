@@ -38,7 +38,7 @@ for(const [key,source] of [["engineManifests",faultCodeDatabase.engines],["sympt
 }
 console.log("LEGACY AUDIT REGISTER:",legacy.entries.length,"prototype records;",legacy.engineManifests.length,"engine manifests;",legacy.symptomTrees.length,"symptom trees.");
 
-import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
+import {resolveExistingFaultGuidance,procedureSourceEvidence} from "../js/fault-procedure-selection.js";
 import {renderTestVisual} from "../js/guided-test-library.js";
 import {renderEgtMeasurementPanel} from "../js/diagnostic-presentation.js";
 import {MACK_MEASUREMENT_PROFILES,mackMeasurementFields,renderMackMeasurements} from "../js/mack-measurement-profiles.js";
@@ -46,13 +46,21 @@ const premium=read("docs/mack-diagnostic-experience-audit.json");
 const mackRows=read("data/oem-fault-catalog.json").records.map((row,i)=>({...row,row:i+1})).filter(r=>r.manufacturer==="Mack");
 assert.equal(premium.structured.length,mackRows.length);
 assert.equal(premium.legacy.length,legacy.entries.length);
-const actualRoutes={},procedureConfidence={};
+const actualRoutes={},procedureConfidence={},sourceEvidenceCounts={},sourceReviewQueue=[];
 for(const [index,row] of mackRows.entries()){
  const audit=premium.structured[index];assert.equal(audit.row,row.row);assert.equal(audit.code,row.code);assert.equal(audit.controller,row.controller);assert.equal(audit.description,row.description);assert.equal(audit.definitionConfidence,row.confidence);
  assert.equal(audit.measurementProfile,MACK_MEASUREMENT_PROFILES[row.code]);
  const fault={code:row.code},vehicle={make:"Mack"},match=resolveExistingFaultGuidance(fault,{vehicle}),plan=match.plan;
  actualRoutes[match.route]=(actualRoutes[match.route]||0)+1;
  procedureConfidence[match.procedureConfidence]=(procedureConfidence[match.procedureConfidence]||0)+1;
+ const evidence=match.sourceEvidence;
+ assert.deepEqual(evidence,procedureSourceEvidence(plan),row.code);
+ assert.equal(evidence.procedureConfidence,match.procedureConfidence,row.code);
+ assert.equal(evidence.applicability,"unconfirmed",row.code);
+ assert.ok(["primary-reference","related-reference-only","recorded-reference-only","no-procedure-reference"].includes(evidence.status),row.code);
+ sourceEvidenceCounts[evidence.status]=(sourceEvidenceCounts[evidence.status]||0)+1;
+ if(evidence.status!=="primary-reference")sourceReviewQueue.push({code:row.code,controller:row.controller,status:evidence.status});
+
  assert.equal(match.applicability,"unconfirmed",row.code);
  assert.ok(["source-referenced","unverified"].includes(match.procedureConfidence),row.code);
  if(match.procedureConfidence==="source-referenced"){assert.ok(plan.sourceTitle);assert.match(plan.sourceUrl,/^https:\/\//i);}
@@ -71,6 +79,35 @@ for(const row of legacy.entries){const item=premium.legacy.find(x=>x.key===row.k
 console.log("MACK EXPERIENCE AUDIT:",mackRows.length,"source rows;",new Set(mackRows.map(r=>r.code)).size,"distinct codes;",legacy.entries.length,"legacy rows separately tracked.");
 console.log("DCC runtime procedure candidates:",actualRoutes,"procedure confidence:",procedureConfidence,"vehicle applicability unconfirmed for all.");
 assert.equal(Object.values(actualRoutes).reduce((a,b)=>a+b,0),mackRows.length);
+assert.equal(Object.values(sourceEvidenceCounts).reduce((a,b)=>a+b,0),mackRows.length);
+assert.equal(sourceReviewQueue.length,procedureConfidence.unverified||0);
+console.log("Mack procedure reference evidence:",sourceEvidenceCounts);
+console.log("Mack procedure source review queue:",JSON.stringify(sourceReviewQueue));
+{
+ const primary=procedureSourceEvidence({sourceTitle:"Example source",sourceUrl:"https://example.com/reference"});
+ assert.equal(primary.status,"primary-reference");
+ assert.equal(primary.procedureConfidence,"source-referenced");
+ assert.equal(primary.applicability,"unconfirmed");
+ const related=procedureSourceEvidence({sourceTitle:"Related context",relatedSources:[{title:"Example",url:"https://example.com/context"}]});
+ assert.equal(related.status,"related-reference-only");
+ assert.equal(related.procedureConfidence,"unverified");
+ assert.equal(procedureSourceEvidence({sourceTitle:"Case evidence"}).status,"recorded-reference-only");
+ assert.equal(procedureSourceEvidence(null).status,"no-procedure-reference");
+ for(const url of ["javascript:alert(1)","http://example.com","https://","https://user:pass@example.com"]){
+  const evidence=procedureSourceEvidence({sourceTitle:"Unusable source",sourceUrl:url,relatedSources:[{url}]});
+  assert.equal(evidence.status,"recorded-reference-only",url);
+  assert.equal(evidence.procedureConfidence,"unverified",url);
+  assert.equal(evidence.related.length,0,url);
+ }
+ for(const id of ["functional_legacy_definition","functional_procedure_controller_review"]){
+  const evidence=procedureSourceEvidence({steps:[{id}],sourceTitle:"Old reference",sourceUrl:"https://example.com/reference"});
+  assert.equal(evidence.status,"no-procedure-reference");
+ }
+ const dosing=resolveExistingFaultGuidance({code:"P204713"},{vehicle:{make:"Mack"}});
+ assert.equal(dosing.sourceEvidence.status,"related-reference-only");
+ assert.equal(dosing.procedureConfidence,"unverified");
+}
+
 const match=(code,make="Mack")=>resolveExistingFaultGuidance({code},{vehicle:{make}});
 assert.equal(match("P016F-00").route,"mack-common-rail");
 assert.equal(match("P205B-64").route,"uqls-bulletin");
