@@ -188,8 +188,25 @@ export function smartSensorRecommendation(record,steps=smartSensorSteps){
  const result=sensorRecommendation(record,steps,"smart_sensor");
  if(result.state==="review"){
   const entries=record.entries||{};
-  const valid=entries.smart_identity?.choice==="Smart sensor and applicable test procedure confirmed"&&entries.smart_supply?.choice==="Supply and return meet OEM criteria"&&entries.smart_communication?.choice==="Communication and readiness meet criteria; original symptom resolved";
-  if(!valid)return {stepId:"smart_verify",state:"hold",reason:"Required smart-sensor prerequisite evidence is incomplete.",action:"Reconfirm the documented architecture, power/return, communication and original symptom before verification."};
+  const chosen=id=>entries[id]&&!entries[id].skipped?entries[id].choice:"";
+  const time=id=>Date.parse(entries[id]?.updatedAt||entries[id]?.recordedAt||"");
+  const dated=id=>Number.isFinite(time(id));
+  const at=(id,reason,action)=>({stepId:id,state:"hold",reason,action});
+  if(chosen("smart_identity")!=="Smart sensor and applicable test procedure confirmed"||!dated("smart_identity"))return at("smart_identity","Current smart-sensor identity and procedure are not established.","Confirm the actual installed sensor, interface and applicable service procedure.");
+  const corrections={
+   smart_supply_isolate:"External supply or return defect corrected",
+   smart_link_isolate:"External interface defect corrected",
+   smart_internal:"Supported defect corrected using current OEM procedure"
+  };
+  const corrected=Object.entries(corrections).filter(([id,choice])=>chosen(id)===choice&&dated(id)&&time(id)>=time("smart_identity")).map(([id])=>id);
+  if(!corrected.length)return at("smart_verify","No supported correction is recorded for this sensor investigation.","Return to the actual failed test, document the confirmed defect and correction, then repeat the applicable tests. A cleared fault or passing snapshot is not a repair.");
+  const latestCorrection=Math.max(...corrected.map(time));
+  if(chosen("smart_supply")!=="Supply and return meet OEM criteria"||!dated("smart_supply")||time("smart_supply")<latestCorrection)return at("smart_supply","Current power and return evidence is missing or predates the correction.","Repeat the documented connected power and return tests after the correction.");
+  if(chosen("smart_communication")!=="Communication and readiness meet criteria; original symptom resolved"||!dated("smart_communication")||time("smart_communication")<time("smart_supply"))return at("smart_communication","Current communication and readiness evidence is missing or stale.","Repeat the applicable interface, readiness and original symptom checks after establishing power and return.");
+  if(!dated("smart_verify")||time("smart_verify")<time("smart_communication"))return at("smart_verify","Verification must follow the current test evidence.","Repeat the original conditions and record fresh verification with completed applicable monitors.");
+  for(const id of Object.keys(corrections)){
+   if(entries[id]&&!entries[id].skipped&&dated(id)&&time(id)>latestCorrection&&chosen(id)!==corrections[id])return at(id,"A later isolation finding remains unresolved.","Resolve the documented finding before verifying the original complaint.");
+  }
  }
  return result;
 }
