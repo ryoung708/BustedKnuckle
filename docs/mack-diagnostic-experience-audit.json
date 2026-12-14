@@ -1061,9 +1061,9 @@
       "controller": "EMS",
       "description": "Particulate matter sensor regeneration incomplete; no additional information",
       "definitionConfidence": "case-derived-unverified",
-      "measurementProfile": "caseDefinitionReview",
-      "implementation": "definition-review-only-pending-technical-procedure",
-      "visualReview": "Existing definition-review visual; no component-specific procedure represented",
+      "measurementProfile": "pmRegen",
+      "implementation": "source-referenced-guidance-pending-technical-review",
+      "visualReview": "Existing conceptual PM sensor visual; verify actual aftertreatment configuration",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
