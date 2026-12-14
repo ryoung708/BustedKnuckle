@@ -1028,3 +1028,61 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(correlateFaults(outlet,{make:"Volvo"}).length,0);
  assert.equal(correlateFaults([outlet[0],outlet[0],outlet[1]],vehicle).length,0);
 }
+
+{
+ const {sharedPowerReferences}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack",year:"2019",model:"Anthem",engine:"MP8",emissions:"US17+OBD18"};
+ const faults=[{id:"v",code:"U010087",controller:"VECU",status:"active"},{id:"a",code:"U114600",controller:"ACM",status:"active"},{id:"b",code:"U010000",controller:"ACM",status:"confirmed"}];
+ const flows=Object.fromEntries(faults.map(f=>["fault_guidance_"+f.id,getMackFunctionalFaultGuidance(f,"Mack")]));
+ const id=f=>"fault_guidance_"+f;
+ const entry=(choice,minute,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,14,12,minute)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:"Synthetic fixture: key on, same load",specification:"Fixture wiring procedure A"}}}:{})});
+ const dual="Engine ECU and aftertreatment ECU both offline; other controllers respond";
+ const stages=[
+ ["shared_first","No power at supply fuse inputs / external fuse box",{"Battery-post voltage (V)":"12.5 V","Documented shared connection (if any)":"Fixture junction","EMS fuse input voltage (V)":"0 V","ACM fuse input voltage (V)":"0 V"}],
+ ["distribution_first","Main incoming battery feed missing",{"Battery-post voltage (V)":"12.5 V","Documented fuse-box supply terminal":"Fixture terminal","Main incoming fuse-box voltage (V)":"0 V"}],
+ ["feed_first","Broken cable / open connection found at firewall pass-through",{"Battery-post voltage (V)":"12.5 V","Upstream connection / test point":"Fixture pass-through","Voltage before connection (V)":"12.5 V","Voltage after connection (V)":"0 V"}],
+ ["switch_first","Switching or enable circuit defect proven",{"Switching device / circuit ID":"Fixture switch","Input voltage (V)":"12.5 V","Command / enable state":"Enabled","Return test result":"Fixture return checked","Switched output voltage (V)":"0 V"}]
+ ];
+ const key=(f,n)=>id(f)+"::functional_network_"+n;
+ for(const [index,[name,choice,values]] of stages.entries()){
+  const entries={scan:{faultCodes:faults},[key("v","confirm")]:entry(dual,0),[key("a","confirm")]:entry(dual,0)};
+  for(const f of ["v","a"]){
+   if(index>0)entries[key(f,"shared_first")]=entry(stages[0][1],1);
+   if(index>1)entries[key(f,"distribution_first")]=entry(index===3?"Incoming battery feed present; switched circuits dead":stages[1][1],2);
+  }
+  entries[key("v",name)]=entry(choice,3,values);
+  const record={id:"power-case",vehicle,workflowId:id("a"),activeFaultId:"a",faultEvidenceVersion:1,guidedFaultFlows:flows,entries};
+  const step=flows[id("a")].steps.find(s=>s.id==="functional_network_"+name);
+  assert.ok(step,name);
+  const snapshot=JSON.stringify(record);
+  const refs=sharedPowerReferences(record,step);
+  assert.equal(refs.length,1,name);
+  assert.equal(refs[0].sourceCode,"U010087");
+  assert.ok(refs[0].readings.some(([,v])=>v==="0 V"),name);
+  assert.equal(Object.hasOwn(refs[0],"observation"),false);
+  assert.equal(JSON.stringify(record),snapshot,"References never modify evidence");
+  const mutate=fn=>{const copy=structuredClone(record);fn(copy);return sharedPowerReferences(copy,step);};
+  for(const existing of [{notes:"Independent notes"},{evidence:[{id:"photo"}]},{skipped:true},{measurements:{actual:0}},{choice:"Own observation"}]){
+   assert.deepEqual(mutate(c=>c.entries[key("a",name)]=existing),[]);
+  }
+  assert.deepEqual(mutate(c=>c.vehicle.make="Volvo"),[]);
+  assert.deepEqual(mutate(c=>c.vehicle.engine=""),[]);
+  assert.deepEqual(mutate(c=>c.faultEvidenceReviewRequired=true),[]);
+  assert.deepEqual(mutate(c=>c.repairPerformed="Repair recorded"),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("v","retest")]=entry("Retest incomplete",4)),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("v","confirm")]=entry("Engine ECU responds",0)),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("a","compare")]=entry("Source online or event historical",4)),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("v","confirm")].recordedAt="invalid"),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("v",name)].recordedAt="invalid"),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("v",name)].measurements.mackTestEvidence.condition=""),[]);
+  assert.deepEqual(mutate(c=>c.entries[key("v",name)].measurements.mackTestEvidence.specification=""),[]);
+  assert.deepEqual(mutate(c=>c.entries.scan.faultCodes[0].controller="ACM"),[]);
+  assert.deepEqual(mutate(c=>c.entries.scan.faultCodes[0].status="inactive"),[]);
+  assert.deepEqual(mutate(c=>c.entries.scan.faultCodes.push({...faults[0],id:"duplicate"})),[]);
+  assert.deepEqual(mutate(c=>c.guidedFaultFlows[id("v")].routingVersion=99),[]);
+  assert.deepEqual(mutate(c=>{c.entries["superseded::7::"+key("v",name)]=c.entries[key("v",name)];delete c.entries[key("v",name)];}),[]);
+  assert.deepEqual(sharedPowerReferences(record,{...step,instruction:"different procedure"}),[]);
+  if(index>0)assert.deepEqual(mutate(c=>delete c.entries[key("a","shared_first")]),[]);
+  if(index>1)assert.deepEqual(mutate(c=>delete c.entries[key("v","distribution_first")]),[]);
+ }
+}
