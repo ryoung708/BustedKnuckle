@@ -113,8 +113,18 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
   const result=interpretFaultCode("Mack "+code);assert.equal(result.status,"case-derived-unverified",code);assert.equal(result.description,row.description);
   assert.notEqual(interpretFaultCode("Volvo "+code).status,"case-derived-unverified",code);
   const guidance=resolveExistingFaultGuidance({code},{vehicle:{make:"Mack"}});
-  assert.equal(guidance.route,"definition-review",code);assert.equal(guidance.procedureConfidence,"unverified");assert.equal(guidance.applicability,"unconfirmed");
-  const step=guidance.plan.steps[0]; for(const choice of step.choices)assert.equal(functionalFaultRecommendation({},guidance.plan.steps,step,choice).state,"hold",code);
+  const outletCodes=["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"];
+  if(outletCodes.includes(code)){
+   assert.equal(guidance.route,"functional",code);
+   assert.equal(guidance.procedureConfidence,"source-referenced",code);
+   assert.equal(guidance.plan.subsystem,"outlet_nox_sensor",code);
+   assert.equal(guidance.plan.steps[0].id,"functional_outletNox_confirm");
+   assert.match(guidance.plan.applicability,/Case-derived catalog definition retained/);
+  }else{
+   assert.equal(guidance.route,"definition-review",code);assert.equal(guidance.procedureConfidence,"unverified");
+   const step=guidance.plan.steps[0];for(const choice of step.choices)assert.equal(functionalFaultRecommendation({},guidance.plan.steps,step,choice).state,"hold",code);
+  }
+  assert.equal(guidance.applicability,"unconfirmed",code);
  }
  assert.deepEqual(catalog.records.find(r=>r.code==="PID158FMI4"&&r.manufacturer==="Mack").reporting_controllers,["Information display (MID 140)","Secondary instrument cluster (MID 234)"]);
 }
