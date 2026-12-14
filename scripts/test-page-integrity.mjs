@@ -318,8 +318,12 @@ try {
   assert.match(diagnosticBrain, /step\.id==="p016f_low_side_retest"/);
   assert.match(diagnosticBrain, /return go\(steps\.find\(item=>item\.id==="p016f_high_side"\)/,
     "A proven low-side pass must route directly to high-side rail-pressure testing");
-  assert.match(diagnostics, /flow\.relatedSources\)\?flow\.relatedSources\.map/,
-    "All known related OEM references must be visible in the fault research panel");
+  assert.match(diagnostics, /const evidence=procedureSourceEvidence\(flow\)/,
+    "Fault research must use the shared procedure evidence classifier");
+  assert.match(procedureSelection, /Array\.isArray\(flow\.relatedSources\)\?flow\.relatedSources:\[\]/,
+    "The evidence classifier must collect related procedure references from the selected flow");
+  assert.match(diagnostics, /evidence\.related\.map\(source=>/,
+    "All valid related OEM references must be rendered in the fault research panel");
   assert.match(diagnostics, /Open broader web search/,
     "A zero-result public index search must provide a broader search fallback");
 
