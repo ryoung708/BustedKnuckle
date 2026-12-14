@@ -1028,3 +1028,70 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(correlateFaults(outlet,{make:"Volvo"}).length,0);
  assert.equal(correlateFaults([outlet[0],outlet[0],outlet[1]],vehicle).length,0);
 }
+
+{
+ const {correlateFaults,rankFaults,aftertreatmentReferences}=await import("../js/dcc-fault-queue.js");
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",year:"2019",model:"Anthem",engine:"MP8",emissions:"US17+OBD18"};
+ const outletCodes=["P22FE00","P229E13","P220F93","P225E00","P22A600","P22A313"];
+ const row=(code,controller="EMS",status="active",verified=false)=>({fault:{code,controller,status},verified});
+ for(const code of outletCodes){
+  const a=row(code),b=row("P20EE00");
+  assert.equal(correlateFaults([b,a],vehicle)[0].status,"current",code);
+  assert.equal(rankFaults([b,a],vehicle)[0].fault,a.fault,code);
+  assert.equal(correlateFaults([row(code,"ACM"),row("P20EE00","ACM")],vehicle)[0].status,"confirm-status");
+  assert.equal(correlateFaults([a,row("P20EE00","ACM")],vehicle)[0].status,"confirm-status");
+  assert.equal(correlateFaults([a,row("P20EE00","")],vehicle)[0].status,"confirm-status");
+  assert.equal(correlateFaults([a,row("P20EE00","EMS","intermittent")],vehicle)[0].status,"confirm-status");
+  assert.equal(correlateFaults([a,row("P20EE00","EMS","inactive")],vehicle).length,0);
+  assert.equal(correlateFaults([a,row("P20EE00","EMS","active",true)],vehicle).length,0);
+  assert.equal(correlateFaults([a,b],{make:"Volvo"}).length,0);
+  assert.equal(correlateFaults([a,a,b],vehicle).length,0);
+ }
+ const faults=[["scr","P20EE00"],["induce","P103C00"],["def","P20E800"],["nox","P225E00"]].map(([id,code])=>({id,code,controller:"EMS",status:"active"}));
+ const flowId=id=>"fault_guidance_"+id;
+ const plans=Object.fromEntries(faults.map(f=>[flowId(f.id),f.code==="P20E800"?getDefPressureGuidance(f,"Mack"):getMackFunctionalFaultGuidance(f,"Mack")]));
+ const e=(choice,minute,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,14,12,minute)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:"Synthetic fixture conditions",specification:"Synthetic procedure reference"}}}:{})});
+ const stage=(id,s)=>plans[flowId(id)].steps.find(step=>step.id===s);
+ const key=(id,s)=>flowId(id)+"::"+s;
+ const confirms={scr:"functional_scrEfficiency_confirm",induce:"functional_scrInducement_confirm",def:"def_pressure_confirm",nox:"functional_outletNox_confirm"};
+ const entries={scan:{faultCodes:faults}};
+ for(const [id,s] of Object.entries(confirms))entries[key(id,s)]=e(id==="def"?"Definition and applicable test confirmed":"Applicable definition and test procedure confirmed",0);
+ const scrStep=stage("scr","functional_scrEfficiency_compare"),induceStep=stage("induce","functional_scrInducement_compare");
+ const defKey=key("def","def_pressure_test"),noxKey=key("nox","functional_outletNox_compare"),scrKey=key("scr",scrStep.id);
+ entries[defKey]=e("Pressure builds but cannot be maintained",1,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"0 kPa","Build / hold duration":"Fixture duration","Fluid temperature":"Fixture temperature","Applicable pressure / duration limits":"Fixture criteria"});
+ entries[noxKey]=e("Outlet evaluation passes or only inlet fails",2,{"Applicable operation / service direction":"Fixture evaluation","NOx2 readiness / test conditions":"Ready in fixture","Outlet evaluation verdict":"Outlet passes; inlet concern remains"});
+ const record={id:"scr-case",vehicle,workflowId:flowId("scr"),activeFaultId:"scr",faultEvidenceVersion:1,guidedFaultFlows:plans,entries};
+ const snapshot=JSON.stringify(record),refs=aftertreatmentReferences(record,scrStep);
+ assert.deepEqual(refs.map(ref=>ref.sourceCode),["P225E00","P20E800"]);
+ assert.ok(refs[1].readings.some(([k,v])=>k==="Actual DEF pressure"&&v==="0 kPa"));
+ assert.ok(refs.every(ref=>!Object.hasOwn(ref,"observation")));
+ assert.equal(JSON.stringify(record),snapshot);
+ assert.ok(mackMeasurementFields(faults[0],vehicle,scrStep).includes("SCR monitor status / verdict"));
+ const mutate=fn=>{const copy=structuredClone(record);fn(copy);return aftertreatmentReferences(copy,scrStep);};
+ for(const existing of [{notes:"Independent note"},{evidence:[{id:"photo"}]},{choice:"Own observation"},{skipped:true},{measurements:{actual:0}}])assert.deepEqual(mutate(c=>c.entries[scrKey]=existing),[]);
+ assert.deepEqual(mutate(c=>c.vehicle.make="Volvo"),[]);
+ assert.deepEqual(mutate(c=>c.vehicle.engine=""),[]);
+ assert.deepEqual(mutate(c=>c.faultEvidenceReviewRequired=true),[]);
+ assert.deepEqual(mutate(c=>c.repairPerformed="Repair recorded"),[]);
+ assert.deepEqual(mutate(c=>c.entries[key("scr",confirms.scr)].choice="Definition, configuration or safe setup uncertain"),[]);
+ assert.equal(mutate(c=>c.entries[defKey].measurements.mackTestEvidence.specification="").length,1);
+ assert.equal(mutate(c=>c.entries[defKey].measurements.mackTestEvidence.values["Actual DEF pressure"]="").length,1);
+ assert.equal(mutate(c=>c.entries[noxKey].recordedAt="invalid").length,1);
+ assert.equal(mutate(c=>c.entries[key("def",confirms.def)].recordedAt="2026-12-14T12:05:00Z").length,1);
+ assert.equal(mutate(c=>c.entries.scan.faultCodes[2].controller="ACM").length,1);
+ assert.equal(mutate(c=>c.entries.scan.faultCodes[2].status="inactive").length,1);
+ assert.equal(mutate(c=>c.entries.scan.faultCodes.push({...faults[2],id:"duplicate"})).length,1);
+ assert.equal(mutate(c=>c.guidedFaultFlows[flowId("def")].routingVersion=99).length,1);
+ assert.equal(mutate(c=>{c.entries["superseded::2::"+defKey]=c.entries[defKey];delete c.entries[defKey];}).length,1);
+ assert.deepEqual(aftertreatmentReferences(record,{...scrStep,instruction:"different test"}),[]);
+ const next={...record,activeFaultId:"induce",workflowId:flowId("induce"),entries:{...entries,[scrKey]:e("DEF supply meets criteria; NOx or conversion evidence abnormal",3,{"SCR monitor status / verdict":"Fixture assessment failed","Inlet NOx (ppm)":"Fixture reading","Outlet NOx (ppm)":"Fixture reading"})}};
+ const prior=aftertreatmentReferences(next,induceStep);
+ assert.deepEqual(prior.map(ref=>ref.sourceCode),["P20EE00"]);
+ assert.ok(prior[0].readings.some(([k,v])=>k==="SCR monitor status / verdict"&&v==="Fixture assessment failed"));
+ const incomplete=structuredClone(next);delete incomplete.entries[scrKey].measurements.mackTestEvidence.values["SCR monitor status / verdict"];
+ assert.deepEqual(aftertreatmentReferences(incomplete,induceStep),[]);
+ const invalid=structuredClone(next);invalid.entries[scrKey].choice="Applicable SCR monitor incomplete or test conditions invalid";
+ assert.deepEqual(aftertreatmentReferences(invalid,induceStep),[]);
+}
