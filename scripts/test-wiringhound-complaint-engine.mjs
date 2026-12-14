@@ -203,3 +203,22 @@ assert.equal(classifyComplaint("Intermittent sensor circuit").id,"sensor_circuit
   assert.equal(sensorRecommendation({currentStep:sensorSteps.indexOf(step),entries:{[id]:{choice,measurements:{electricalEvidence:measurement}}}}).state,"hold");
  }
 }
+
+// Intake boundary regressions: an unavailable controller is not a starter failure;
+// explicit no-crank still owns the starting path and its controller-availability checks.
+for(const [complaint,expected] of [
+ ["Normal crank but no start; EMS and ACM offline","j1939_network"],
+ ["Cranks normally but will not start; no communication with ECM","j1939_network"],
+ ["Hard to start; unable to communicate with the ACM","j1939_network"],
+ ["Engine does not crank; EMS and ACM offline","starting_system"],
+ ["Starter does not engage; no communication with ECM","starting_system"],
+ ["No crank; EMS and ACM offline","starting_system"],
+ ["Normal crank but no start","starting_system"],
+ ["Check engine light is on","general_electrical"],
+ ["Slight vibration in electrical harness","intermittent"],
+ ["Intermittent harness fault; ABS warning lamp illuminated","intermittent"],
+ ["Check engine light and right headlight inoperative","light_inop"],
+ ["Left tail lamp inoperative","light_inop"],
+ ["Lamp inop","light_inop"],
+ ["Right headlight inoperative","light_inop"]
+])assert.equal(classifyComplaint(complaint).id,expected,complaint);
