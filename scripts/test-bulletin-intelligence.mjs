@@ -238,3 +238,19 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   }
  }
 }
+
+{
+ const vehicle={make:"Mack"};
+ const cases=[["P021700","functional_overtemp_compare","GDC18-058"],["P02D100","functional_offset3_compare","K05491041"],["P226C00","functional_turbo_compare","KC-937"]];
+ for(const [code,stage,id] of cases){
+  const fault={code},selection=resolveExistingFaultGuidance(fault,{vehicle}),flow=selection.plan;
+  assert.equal(selection.procedureConfidence,"source-referenced",code);
+  assert.equal(selection.applicability,"unconfirmed",code);
+  const step=flow.steps.find(s=>s.id===stage);
+  assert.ok(step,code);
+  assert.deepEqual(stepBulletins(fault,vehicle,step,flow).map(r=>r.id),[id]);
+  assert.deepEqual(stepBulletins({code:"P004607"},vehicle,step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+ }
+}
