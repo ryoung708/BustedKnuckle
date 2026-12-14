@@ -18,6 +18,21 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ // The network stage IDs are shared. Bind these references to their owning
+ // exact plan identity, not merely a matching network test name.
+ const qualityFlow=flow.steps?.[0]?.id==="functional_network_confirm"&&flow.subsystem==="source_message_integrity"&&flow.sourceTitle==="Mack GDC21-008 · reductant quality module communication";
+ if(qualityFlow){
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="U02A200"||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(["functional_network_confirm","functional_network_second"].includes(step.id)&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:"GDC21-008",title:flow.sourceTitle,scope:flow.applicability,action:"Inspect the applicable harness and connectors; use current guided diagnostics if the cause remains unresolved.",url:flow.sourceUrl});
+  const source=flow.relatedSources?.find(s=>s.title?.startsWith("Mack GDC21-001 ·"));
+  if(step.id==="functional_network_first"&&source&&/^https:\/\//i.test(source.url||""))rows.push({id:"GDC21-001",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  return rows;
+ }
+ if(/\bmack\b/i.test(vehicle?.make||"")&&["U114600","U010000"].includes(key)&&flow.title?.startsWith("Diagnose "+key+" ·")&&step.id==="functional_network_shared_first"&&flow.steps?.some(s=>s.id===step.id)){
+  const source=flow.relatedSources?.find(s=>s.title?.startsWith("Mack K43056254 ·"));
+  if(source&&/^https:\/\//i.test(source.url||""))rows.push({id:"K43056254",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  return rows;
+ }
  // Exact turbo and DPF workflows claim their own reference scope before
  // generic initial-step fallback, including when the provided identity differs.
  if(flow.steps?.[0]?.id==="functional_turbo_confirm"&&flow.subsystem==="turbo_actuator_control"){
