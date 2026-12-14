@@ -12,7 +12,7 @@ import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,ac
 import { buildVehicleContext } from "./vehicle-context.js";
 import { recommendNextStep } from "./wiringhound-decision-engine.js";
 import { workflows as powertrainWorkflows } from "./diagnostic-engine.js";
-import { MACK_UQLS_YELLOW_CODES } from "./oem-fault-guidance.js";
+import { MACK_UQLS_YELLOW_CODES,mackProcedureController } from "./oem-fault-guidance.js";
 
 const clean = value => String(value ?? "").trim();
 const lower = value => clean(value).toLowerCase();
@@ -32,11 +32,11 @@ function mackUqlsScope(vehicle = {}) {
   return {valid:make.includes("mack")&&populated(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
 }
 const mackUqlsCodes = new Set(Object.keys(MACK_UQLS_YELLOW_CODES));
-function hasActiveMackUqlsFault(record = {}) {
+function hasActiveMackUqlsFault(record = {}, requireController=false) {
   return currentScanFaults(record).some(fault => {
     const code=clean(fault?.code).toUpperCase().replace(/[^A-Z0-9]/g,"");
     const status=lower(fault?.status);
-    return mackUqlsCodes.has(code) && ["active","confirmed"].includes(status);
+    return mackUqlsCodes.has(code) && ["active","confirmed"].includes(status) && (!requireController||mackProcedureController(fault).status==="candidate-match");
   });
 }
 const electricalWorkflowIds = new Set([
@@ -362,6 +362,18 @@ function powertrainRecommendation(record, steps) {
   const hold=(reason,action)=>({stepId:step.id,reason,action,state:"hold"});
   const next=steps[index+1];
   const go=(target,reason,action)=>({stepId:target.id,reason,action,state:"next"});
+  // Recheck applicability at every UQLS stage, including resumed/manual navigation.
+  // An excluded or incomplete vehicle and a wrong/unknown reporting ECU cannot
+  // authorize the repeat cycle or replacement. Keep the original scan intact.
+  if(step.id.startsWith("p205b_")&&step.id!=="p205b_applicability"){
+    const scope=mackUqlsScope(record.vehicle||{}),app=entries.p205b_applicability;
+    if(!scope.valid||!hasActiveMackUqlsFault(record,true)||app?.skipped||lower(app?.choice)!=="at least one listed yellow uqls fault active/confirmed and applicability verified")return {stepId:"p205b_applicability",state:"hold",reason:"Current vehicle scope, reporting controller or applicability evidence is not established.",action:"Confirm VIN/build, model year, emissions, chassis exclusions and an active/confirmed listed fault reported by the applicable EMS or ACM. Reconfirm applicability before continuing any CBR test."};
+  }
+  if(step.id.startsWith("p016f_")){
+    const scans=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")==="P016F00");
+    const selected=record.activeFaultId?scans.find(f=>f.id===record.activeFaultId):scans.length===1?scans[0]:null;
+    if(selected&&mackProcedureController(selected).status==="conflict")return {stepId:"p016f_confirm",state:"hold",reason:"The reporting controller does not match the current Mack common-rail procedure candidate.",action:"Reconcile the actual reporting ECU and exact code in the scan and current OEM source before continuing; do not use another controller's fault to authorize fuel-system testing."};
+  }
   const fuelConflict=lowSideMeasurementConflict(record.vehicle,step.id,choice,entry.measurements);
   if(fuelConflict)return hold("Recorded pressure conflicts with the selected observation.",fuelConflict);
   const fuelDirection=fuelIsolationRecommendation(record,step,choice);
@@ -1163,7 +1175,7 @@ function powertrainRecommendation(record, steps) {
     );
     if(/at least one listed yellow UQLS fault active\/confirmed and applicability verified/i.test(choice)) {
       const scope=mackUqlsScope(record.vehicle||{});
-      if(!hasActiveMackUqlsFault(record)) return hold(
+      if(!hasActiveMackUqlsFault(record,true)) return hold(
         "No attached listed yellow UQLS fault is marked Active or Confirmed in the scan evidence.",
         "Attach the complete scan and select at least one of the nine CBR-listed UQLS faults with its reporting controller and Active/Confirmed status. A manually selected applicability answer without matching scan evidence is not sufficient."
       );
@@ -1200,14 +1212,14 @@ function powertrainRecommendation(record, steps) {
     ];
     for(const requiredStage of required){
       const prior=entries[requiredStage.id]||{};
-      if(!requiredStage.pattern.test(clean(prior.choice))) return {
+      if(prior.skipped||!requiredStage.pattern.test(clean(prior.choice))) return {
         stepId:requiredStage.id,reason:requiredStage.reason,action:requiredStage.action,state:"hold"
       };
     }
     const cycleChoice=clean(entries.p205b_cycle?.choice);
     const returned=/repeat sequence completed; one or more listed yellow UQLS faults returned active\/confirmed/i.test(cycleChoice);
     const noneReturned=/repeat sequence completed; none of the nine listed yellow UQLS faults returned active/i.test(cycleChoice);
-    if(!returned&&!noneReturned) return {
+    if(entries.p205b_cycle?.skipped||(!returned&&!noneReturned)) return {
       stepId:"p205b_cycle",reason:"The prescribed two-cycle repeat-fault check has not been completed and documented.",
       action:"Complete both Mack-prescribed high-idle runs, the 15-second key-off interval and a fresh scan. Record the final status of all nine listed yellow UQLS faults before making a replacement decision.",state:"hold"
     };

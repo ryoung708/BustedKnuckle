@@ -1,12 +1,18 @@
 // One selection chain shared by DCC launch, saved-path restoration and coverage audit.
 // Existing specialist builders remain the owners of their procedures. This does not
 // certify a procedure or infer applicability from a code match.
-import {getMackP205B64Guidance} from "./oem-fault-guidance.js";
+import {getMackP205B64Guidance,mackProcedureController} from "./oem-fault-guidance.js";
 import {getMackFunctionalFaultGuidance} from "./mack-functional-fault-guidance.js";
 import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance} from "./fault-guidance-routing.js";
 
 export function resolveExistingFaultGuidance(fault={},record={}){
  const vehicle=record.vehicle||{},make=vehicle.make||"";
+ const controller= /\bmack\b/i.test(make)?mackProcedureController(fault):{status:"not-assessed"};
+ if(controller.status==="conflict"){
+  const reason="The reported controller does not match the reporting-controller scope of this existing Mack procedure candidate. Confirm the exact reporting ECU (not a controller named in the fault description), code suffix and VIN/build in the current OEM source. Continue independent symptom diagnosis if needed.";
+  const plan={title:"Review "+String(fault.code||"")+" · reporting controller",category:"Fault identity review",faultGuidance:true,routingVersion:1001,caution:reason,steps:[{id:"functional_procedure_controller_review",title:"Reconcile reporting controller",instruction:reason,choices:["Controller or OEM applicability still unconfirmed","Reporting identity confirmed; correct case fault or review current OEM procedure"],transitions:{"Controller or OEM applicability still unconfirmed":{hold:reason},"Reporting identity confirmed; correct case fault or review current OEM procedure":{hold:reason}}}]};
+  return {plan,route:"controller-review",procedureConfidence:"unverified",applicability:"controller-conflict"};
+ }
  const candidates=[
   ["uqls-bulletin",()=>getMackP205B64Guidance(fault,vehicle)],
   ["mack-common-rail",()=>getP016F00Guidance(fault,record)],

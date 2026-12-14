@@ -602,6 +602,12 @@ try{
    }
    await openFault("P205B64");
    await page.locator("[data-guided-fault-status]").selectOption("active");
+   // Code-only intake has no reporting ECU. The new applicability gate must
+   // hold until the technician explicitly supplies it from the scan.
+   await dcc("At least one listed yellow UQLS fault active/confirmed and applicability verified",/Confirm the bulletin applies/i);
+   await page.locator("[data-guided-controller-input]").fill("ACM");
+   await page.locator("[data-save-guided-controller]").click();
+   await title(".step-focus:not(#fault-research) h2",/Confirm the bulletin applies/i);
    await dcc("At least one listed yellow UQLS fault active/confirmed and applicability verified",/Inspect the UQLS harness connectors/i);
    await screen("dcc-uqls-connector",".ik-test-visual");
    await dcc("No pin, wire, corrosion or moisture damage found",/Verify DEF quality/i);

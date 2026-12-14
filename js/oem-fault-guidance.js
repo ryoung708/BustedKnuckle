@@ -18,6 +18,23 @@ export const MACK_UQLS_YELLOW_CODES={
   "P204364": "Aftertreatment Reagent Tank Temperature Sensor Stuck, Signal plausibility failure"
 };
 const codes=Object.keys(MACK_UQLS_YELLOW_CODES);
+// Only explicit reporting-controller identities are classified. An unfamiliar
+// label is not an incompatible ECU and is not evidence of a positive match.
+export function mackProcedureController(fault={}){
+ const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const label=String(fault.controller||"").trim().toUpperCase().replace(/\s+/g," ");
+ const aliases={
+  "EMS":"EMS","ECM":"EMS","ENGINE CONTROL MODULE":"EMS","ENGINE MANAGEMENT SYSTEM":"EMS","ENGINE CONTROL MODULE (EMS)":"EMS","MID 128":"EMS",
+  "ACM":"ACM","AFTERTREATMENT CONTROL MODULE":"ACM","AFTER-TREATMENT CONTROL MODULE":"ACM",
+  "VECU":"VECU","VEHICLE ECU":"VECU","VEHICLE ECU (MID 144)":"VECU","MID 144":"VECU",
+  "TCM":"TCM","TECU":"TCM","TRANSMISSION ECU":"TCM","TRANSMISSION ECU (TECU)":"TCM",
+  "ABS":"ABS","BRAKE CONTROLLER":"ABS","BRAKE CONTROLLER (SA 11)":"ABS","SA 11":"ABS",
+  "LCM":"LCM","TGW":"TGW","MID 216":"LCM"
+ };
+ const controller=aliases[label]||"";
+ const allowed=codes.includes(key)?["EMS","ACM"]:key==="P016F00"?["EMS"]:[];
+ return {controller,allowed,status:!allowed.length?"not-assessed":!controller?"unconfirmed":allowed.includes(controller)?"candidate-match":"conflict"};
+}
 const steps=[
  {id:"p205b_applicability",title:"Confirm the bulletin applies",instruction:"Before testing, verify this is a Mack in the bulletin's emissions range (US17+OBD16 through US22+OBD2023) and is NOT an AN(4) or PR(4). Confirm at least one listed yellow UQLS fault is Active or Confirmed in the reporting controller. Review the full scan for the other listed yellow codes too. If none is active/confirmed, do not run this procedure. If the truck variant/emissions are unknown or excluded, stop and use its applicable Mack procedure.",choices:["At least one listed yellow UQLS fault active/confirmed and applicability verified","None of the listed yellow UQLS faults active/confirmed — no troubleshooting required","AN(4), PR(4), or emissions applicability unknown — stop"],test:"Vehicle variant, emissions generation and all listed yellow UQLS fault statuses",prompt:"Check VIN/build information and a full DTC readout. Yellow codes: "+codes.join(", ")},
  {id:"p205b_connector",title:"Inspect the UQLS harness connectors",instruction:"At the DEF tank's Urea Quality Level Sensor (UQLS), follow the approved key-off/disconnect procedure and separate the harness connector. Inspect BOTH connector halves and visible harness wiring for pushed-back/bent pins, damaged wires, corrosion, moisture or water intrusion. Photograph anything found. Do not guess pin numbers or perform resistance tests from these fault codes alone.",choices:["No pin, wire, corrosion or moisture damage found","Damage, corrosion or water intrusion found","Unable to inspect / connector not safely accessible"],test:"UQLS connector and harness condition",prompt:"Look closely at terminal faces, seals and the electrical box/connector area."},
