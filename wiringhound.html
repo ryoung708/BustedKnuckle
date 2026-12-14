@@ -31,24 +31,18 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 <style>.ik-observations{display:grid;gap:8px}.ik-observation{text-align:left;white-space:normal;min-height:48px}.ik-observation[aria-pressed="true"]{border-color:#ff9f1c;background:#382a19}</style><link rel="stylesheet" href="./diagnostic-intake.css"><link rel="stylesheet" href="./css/forged-workspace.css"><link rel="stylesheet" href="./css/precision-test-layout.css">
 <link rel="stylesheet" href="./css/mobile-workspace.css"><link rel="stylesheet" href="./css/wiringhound-intake.css">
 <style>
-/* WiringHound only. Reuse the original square brand art; crop away its
-   embedded wordmark so the live heading stays readable and accessible. */
+/* WiringHound only. The original square Hound asset is shared by the
+   header emblem and the single responsive hero image; no desktop crop. */
 body[data-ik-workspace] .ik-forged-header .ik-hound-emblem{position:relative;overflow:hidden;padding:0;border-color:#ff9f1c;background:#090b0e}
 .ik-hound-emblem img{position:absolute;display:block;width:170%;max-width:none;height:auto;left:-35%;top:-8%}
-.ik-hound-hero{position:relative;isolation:isolate;overflow:hidden;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;min-height:240px;padding:24px 0 20px}
-.ik-hound-hero::before{content:"";position:absolute;z-index:-1;pointer-events:none;right:0;top:50%;transform:translateY(-50%);width:min(55%,520px);aspect-ratio:1.66;background-image:linear-gradient(90deg,#090b0e 0%,#090b0e10 35%,transparent 70%),linear-gradient(0deg,#090b0e 0%,transparent 24%),url("./hound.png");background-size:100% 100%,100% 100%,100% auto;background-position:center,center,center top;background-repeat:no-repeat;opacity:.86}
-.ik-hound-copy{max-width:55%;min-width:0}
+.ik-forged-header + .ik-hound-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,clamp(190px,24vw,290px));align-items:center;gap:24px;min-height:0;padding:12px 0 14px}
+.ik-hound-hero::before{content:none}
+.ik-hound-copy{max-width:720px;min-width:0}
 .ik-hound-hero .eyebrow,.ik-hound-hero h1,.ik-hound-hero p{text-shadow:0 1px 5px #090b0e,0 2px 12px #090b0e}
 .ik-hound-hero p{color:#c2ccd5}
-@media(max-width:920px){
- .ik-hound-hero{min-height:0;gap:12px;padding:20px 0 16px}
- .ik-hound-copy{max-width:100%}
- .ik-hound-hero::before{top:0;transform:none;width:min(78%,360px);opacity:.48;background-image:linear-gradient(90deg,#090b0e 0%,#090b0e55 40%,transparent 90%),linear-gradient(0deg,#090b0e 0%,transparent 32%),url("./hound.png")}
-}
-@media(max-width:380px){.ik-hound-hero::before{opacity:.34}}
-/* Dedicated phone presentation, using the same unmodified Hound asset.
-   Desktop retains its existing background and hero layout. */
-.wh-mobile-art,.wh-mobile-start{display:none}
+.wh-mobile-art{display:block;width:100%;height:auto;aspect-ratio:1;min-width:0;object-fit:contain;object-position:center;pointer-events:none;border-radius:7px}
+.wh-mobile-start{display:none}
+/* Preserve the existing dedicated phone presentation and its start link. */
 @media(max-width:680px){
  body.ik-guided:not(.case-active) .ik-forged-header{padding:9px!important;gap:7px!important;flex-direction:row;align-items:center}
  body.ik-guided:not(.case-active) .ik-forged-header .ik-direct-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px}
