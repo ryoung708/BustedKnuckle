@@ -165,6 +165,9 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.match(pair.scope,/B2/);assert.match(pair.scope,/active together/);
   const confirm=flow.steps[0];
   assert.deepEqual(stepBulletins({code:code.slice(0,5)},vehicle,confirm,flow),[]);
+  assert.deepEqual(stepBulletins({code:code==="P008A00"?"P008700":"P008A00"},vehicle,confirm,flow),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},confirm,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,confirm,{...flow,subsystem:code==="P008A00"?"rail_pressure":"low_side_pressure"}),[]);
   assert.deepEqual(stepBulletins(fault,vehicle,{id:"unrelated_test"},flow),[]);
   assert.equal(stepBulletins(fault,{make:"Volvo"},flow.steps.find(s=>s.id==="functional_fuel_compare"),flow).length,0);
  }
