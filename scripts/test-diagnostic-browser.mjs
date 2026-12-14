@@ -475,6 +475,19 @@ try{
    assert.equal(errors.length,0,errors.join("\\n"));
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"related-reference-only");
+   await page.locator(".ik-source-details > summary").click();
+   const doserReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
+   for(const [title,url] of [
+    ["K25735323","https://static.nhtsa.gov/odi/tsbs/2021/MC-10200965-0001.pdf"],
+    ["Volvo RD17-040","https://static.nhtsa.gov/odi/tsbs/2020/MC-10173492-0001.pdf"]
+   ]){
+    const link=doserReferences.locator("a").filter({hasText:title});
+    assert.ok(await link.isVisible(),title);
+    assert.equal(await link.getAttribute("href"),url);
+   }
+   assert.equal(await doserReferences.locator("a").count(),2);
+   await page.locator(".ik-source-details > summary").click();
    await dcc("Applicable circuit confirmed; related DEF sensor / communication pattern present",/Check related DEF sensor circuit/i);
    await dcc("Related circuit tested; no defect found",/Inspect DEF dosing valve connector and harness/i);
    await dcc("No visible defect; continue circuit test",/Test DEF dosing valve circuit/i);
@@ -634,6 +647,13 @@ try{
    await openFault("P016F00");
    await title(".step-focus:not(#fault-research) h2",/Confirm vehicle applicability/i);
    await screen("dcc-p016f",".ik-test-visual");
+   await page.locator(".ik-source-details > summary").click();
+   const railReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
+   assert.equal(await railReferences.locator("a").count(),5,"Every curated common-rail reference must appear once");
+   for(const title of ["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567"]){
+    assert.ok(await railReferences.locator("a").filter({hasText:title}).isVisible(),title);
+   }
+   await page.locator(".ik-source-details > summary").click();
 
    // Reopen a generated fault workflow from a fresh document, not the in-memory catalog.
    const savedFaultCase=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.complaint==="Synthetic multi-fault test"));
@@ -686,6 +706,7 @@ try{
     assert.ok(await page.locator(".ik-step-reference").isVisible());
     await page.locator(".ik-source-details > summary").click();
     if(make==="Mack"){
+     assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"primary-reference");
      // Exercise an actual late source response while unsaved results are on screen.
      let finishSearch,notifyStarted;
      const pending=new Promise(resolve=>{finishSearch=resolve;});
