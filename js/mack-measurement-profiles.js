@@ -31,6 +31,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "PSID204FMI9": "network",
   "P004607": "turbo",
   "P220013": "nox",
+  "P021700":"overtemp","P02D100":"offset3","P226C00":"turbo",
   "P22FE00":"outletNox","P229E13":"outletNox","P220F93":"outletNox","P22A600":"outletNox","P22A313":"outletNox","P225E00":"outletNox",
   "P220513": "nox",
   "P203F00": "level",
@@ -94,6 +95,8 @@ const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU
 const aftertreatmentContext=fields("OEM procedure / specification reference","Operating conditions / monitor readiness");
 const profiles={
  outletNox:{functional_outletNox_confirm:fields("Current reporting controller / exact code","Active / OEM Confirmed status","Outlet sensor identity / installed location","Current OEM procedure / applicability"),functional_outletNox_compare:fields("Applicable operation / service direction","NOx2 readiness / test conditions","Outlet evaluation verdict","Related supply / communication evidence",...aftertreatmentContext),functional_outletNox_first:fields("Current OEM repair direction","Applicable fault status / outlet evaluation evidence"),functional_outletNox_second:fields("Documented supply / return reading","Outlet sensor communication","Applicable network check"),functional_outletNox_retest:fields("Outlet readiness","Repeat outlet evaluation / fault status","Fresh scan",...aftertreatmentContext)},
+ overtemp:{functional_overtemp_compare:fields("Event temperature / conditions","Approved temperature reference","Actual cold coolant level","Cooling fan command / response","Current applicable limit"),functional_overtemp_retest:fields("Stable temperature / applicable criteria","Fan response","Cold coolant level / loss","Fresh scan")},
+ offset3:{functional_offset3_compare:fields("Cylinder 3 learning offset","Comparison cylinder readings","Engine speed / temperature","Injection architecture / software","Applicable monitor status"),functional_offset3_retest:fields("Cylinder 3 learning offset","Comparison cylinder readings","Monitor completion / conditions","Fresh scan")},
  caseDefinitionReview:{functional_legacy_definition:fields("Current reporting controller / exact code","Current status / observed scan data","Applicable OEM definition / procedure reference","Observed test result if authorized")},
  oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)","Test temperature","Confirmed connector view / reference"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Comparable connector / key / command state","Commanded operation / fresh fault status")},
  scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement status / fresh scan")},

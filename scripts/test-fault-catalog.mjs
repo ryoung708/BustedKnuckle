@@ -120,6 +120,11 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
    assert.equal(guidance.plan.subsystem,"outlet_nox_sensor",code);
    assert.equal(guidance.plan.steps[0].id,"functional_outletNox_confirm");
    assert.match(guidance.plan.applicability,/Case-derived catalog definition retained/);
+  }else if(["P021700","P02D100","P226C00"].includes(code)){
+   assert.equal(guidance.route,"functional",code);
+   assert.equal(guidance.procedureConfidence,"source-referenced",code);
+   assert.equal(guidance.plan.subsystem,({P021700:"coolant_overtemperature",P02D100:"injector_offset",P226C00:"turbo_actuator_control"})[code]);
+   assert.match(guidance.plan.applicability,/Case-derived catalog definition retained/);
   }else{
    assert.equal(guidance.route,"definition-review",code);assert.equal(guidance.procedureConfidence,"unverified");
    const step=guidance.plan.steps[0];for(const choice of step.choices)assert.equal(functionalFaultRecommendation({},guidance.plan.steps,step,choice).state,"hold",code);
