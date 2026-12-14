@@ -254,3 +254,25 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
  }
 }
+
+{
+ const fault={code:"P05E662"},vehicle={make:"Mack"},selection=resolveExistingFaultGuidance(fault,{vehicle}),flow=selection.plan;
+ assert.equal(selection.procedureConfidence,"source-referenced");
+ assert.equal(selection.applicability,"unconfirmed");
+ assert.equal(flow.subsystem,"park_brake_dual_input");
+ assert.match(flow.steps[0].instruction,/VECU-generated/);
+ assert.equal(typeof flow.steps[0].transitions["Vehicle cannot be secured"],"object");
+ assert.equal(typeof flow.steps[0].transitions["Different or uncertain configuration"],"object");
+ const compare=flow.steps.find(s=>s.id==="functional_parkBrakeDual_compare");
+ assert.equal(compare.transitions["Switch or diode path abnormal"],"parkBrakeDual_first");
+ assert.equal(compare.transitions["Pressure sensor supply, return or signal abnormal"],"parkBrakeDual_second");
+ assert.equal(typeof compare.transitions["Both inputs agree locally but EMS state or fault remains abnormal"],"object");
+ for(const id of ["functional_parkBrakeDual_confirm","functional_parkBrakeDual_compare","functional_parkBrakeDual_first","functional_parkBrakeDual_second"]){
+  const step=flow.steps.find(s=>s.id===id);
+  assert.deepEqual(stepBulletins(fault,vehicle,step,flow).map(r=>r.id),["CBR-2140"]);
+  assert.deepEqual(stepBulletins({code:"P05E512"},vehicle,step,flow),[]);
+  assert.deepEqual(stepBulletins({code:"SPN597FMI2"},vehicle,step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
+ }
+ assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+}
