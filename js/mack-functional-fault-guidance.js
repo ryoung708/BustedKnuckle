@@ -1,7 +1,7 @@
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE} from "./fault-guidance-routing.js";
-import {guMeasurementConflict} from "./mack-measurement-profiles.js";
+import {guMeasurementConflict,MACK_PRELIMINARY_REVIEW} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
 const stage=(id,title,instruction,visualType,transitions,extra={})=>({id:"functional_"+id,title,instruction,visualType,choices:Object.keys(transitions),transitions,...extra});
 const stop=reason=>({hold:reason});
@@ -684,7 +684,8 @@ export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const caseDefinition=oemCatalog.records.find(row=>row.manufacturer==="Mack"&&row.code===code&&row.guidance_state==="definition-review");
  if(caseDefinition&&/\bmack\b/i.test(manufacturer)){
   const reason="Exact vehicle-specific procedure is not yet verified. Preserve the current scan and use the appropriate complaint workflow for independent diagnosis. No repair authorization from this definition.";
-  return {title:"Review "+code+" · "+caseDefinition.description,category:"Fault definition review",faultGuidance:true,routingVersion:1,caution:reason,steps:[stage("legacy_definition","Confirm report-derived fault identity","Confirm the reporting controller, exact code and suffix, current status, VIN/build configuration and applicable authorized OEM definition and procedure. Record observed data and source. Do not infer wiring, specifications or a failed component from the report.","legacy_definition_review",{"Definition or applicable procedure not confirmed":stop(reason),"Definition and source recorded for technical review":stop(reason)})]};
+  const review=Object.hasOwn(MACK_PRELIMINARY_REVIEW,code)?MACK_PRELIMINARY_REVIEW[code]:null;
+  return {title:"Review "+code+" · "+caseDefinition.description,category:"Fault definition review",faultGuidance:true,routingVersion:1,caution:reason,steps:[stage("legacy_definition",review?.title||"Confirm report-derived fault identity","Confirm the reporting controller, exact code and suffix, current status, VIN/build configuration and applicable authorized OEM definition and procedure. "+(review?review.instruction+" ":"")+"Record observed data and source. Do not infer wiring, specifications or a failed component from the report.","legacy_definition_review",{"Definition or applicable procedure not confirmed":stop(reason),"Definition and source recorded for technical review":stop(reason)})]};
  }
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  const p=profiles[code]||nextProfiles[code];
