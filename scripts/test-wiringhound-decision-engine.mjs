@@ -226,7 +226,7 @@ for(const workflowId of ["general_electrical","light_inop"]){
  ["j1939_network",j1939,"Repair verified under original conditions","resistance",120,70,"Ω"]]){
   assert.ok(electricalReadingFields(workflow,step("verify")).some(x=>x.id===metric));
   const e=evidence(metric,raw,upper,unit);
-  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="power_loss"?{main_disconnect:{choice:"Confirmed defect repaired; ready for repeat test",notes:"Fixture: localized terminal defect repaired",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
+  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="power_loss"?{main_disconnect:{choice:"Confirmed defect repaired; ready for repeat test",notes:"Fixture: localized terminal defect repaired",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="j1939_network"?{network_supply:{choice:"All affected controller supplies and grounds meet OEM criteria",updatedAt:"2026-12-12T12:00:00Z"},harness:{choice:"Reading changed at a repeatable location",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
   assert.equal(recommendNextStep(record,steps).state,"hold");
   record.entries.verify.measurements.electricalEvidence=evidence(metric,upper,upper,unit);
   assert.equal(recommendNextStep(record,steps).state,"review");
@@ -346,4 +346,24 @@ for(const [id,choice,target,state] of [
  assert.equal(decide({main_distribution:entry(POWER_LOSS_CORRECTED,5),verify}).state,"hold");
  assert.equal(decide({main_distribution:fixed,verify:entry("Could not reproduce original complaint",10)}).state,"hold");
  assert.ok(!powerLossSteps[0].choices.includes(POWER_LOSS_CORRECTED));assert.ok(!powerLossSteps.at(-1).choices.includes(POWER_LOSS_CORRECTED));
+}
+
+// J1939 verification must preserve the distinction between supply restoration
+// and an unresolved physical communication problem.
+{
+ const entry=(choice,n,extra={})=>({choice,updatedAt:"2026-12-13T12:"+String(n).padStart(2,"0")+":00Z",...extra});
+ const review=entries=>recommendNextStep({workflowId:"j1939_network",currentStep:j1939.findIndex(s=>s.id==="verify"),entries},j1939);
+ const verify=entry("Repair verified under original conditions",9),supply=entry("Supply missing at protection or distribution input",1),feed=entry("Electrical defect localized and repaired",2),resolved=entry("Supplies and grounds pass; original communication fault resolved",3),remains=entry("Supplies and grounds pass; communication fault remains",3),pass=entry("All affected controller supplies and grounds meet OEM criteria",1);
+ assert.equal(review({verify}).stepId,"network_supply");
+ assert.equal(review({network_supply:supply,network_retest:resolved,verify}).stepId,"network_feed");
+ assert.equal(review({network_supply:supply,network_feed:{...feed,skipped:true},network_retest:resolved,verify}).stepId,"network_feed");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:resolved,verify}).state,"review");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,verify}).stepId,"resistance");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,harness:entry("Reading changed at a repeatable location",2),verify}).state,"hold");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,harness:entry("Reading changed at a repeatable location",5),verify}).state,"review");
+ assert.equal(review({network_supply:pass,verify}).stepId,"resistance");
+ assert.equal(review({network_supply:pass,module_branch_review:entry("Connector or harness defect found",5),verify}).state,"review");
+ assert.equal(review({network_supply:pass,module_branch_review:entry("No branch defect found",5),verify}).state,"hold");
+ assert.equal(review({network_supply:pass,harness:entry("Reading changed at a repeatable location",5,{skipped:true}),verify}).state,"hold");
+ for(const [id,choice,target] of [["addon_review","Connector or harness branch defect found","verify"],["module_branch_review","Branch power / ground defect found","verify"],["module_branch_review","Connector or harness defect found","verify"],["module_branch_review","No branch defect found","all_isolated"]])assert.equal(recommendNextStep(record("j1939_network",id,choice),j1939).stepId,target,choice);
 }

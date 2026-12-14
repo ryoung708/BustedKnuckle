@@ -98,22 +98,38 @@ export function recommendNextStep(caseRecord,steps){
       if(!powerLossStable[stage.id]?.includes(String(e.choice).trim().toLowerCase()))return result(stage.id,"A later power-distribution finding remains unresolved.","Resolve this finding before repeating the original conditions and verifying the repair.","hold");
     }
   }
-  if(id==="verify"&&workflow==="j1939_network"){
+  if(id==="verify"&&workflow==="j1939_network"&&["repair verified","repair verified under original conditions","failure no longer occurs"].includes(answer.trim())){
     const supply=entries.network_supply,feed=entries.network_feed,retest=entries.network_retest;
     const chosen=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";
-    const supplied=chosen(supply),retested=chosen(retest);
-    const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
-    const newer=(a,b)=>Number.isFinite(time(a))&&Number.isFinite(time(b))&&time(a)>time(b);
-    if(supply||feed||retest){
-      const supplyOK=supplied==="all affected controller supplies and grounds meet oem criteria";
-      const retestOK=["supplies and grounds pass; original communication fault resolved","supplies and grounds pass; communication fault remains"].includes(retested);
-      for(const [stage,entry] of [["network_supply",supply],["network_retest",retest]]){
-        if(stage==="network_supply"&&retestOK&&!newer(supply,retest))continue;
-        const conflict=entry&&!entry.skipped&&electricalMeasurementDirection(workflow,steps.find(s=>s.id===stage),entry.choice,entry.measurements?.electricalEvidence);
-        if(conflict)return result(stage,conflict.reason,conflict.action,"hold");
-      }
-      if((feed||retest||!supplyOK)&&(!retestOK||newer(feed,retest)||newer(supply,retest)))
+    const supplied=chosen(supply),retested=chosen(retest),verifiedAt=recordedTime(latest.entry);
+    const dated=e=>e&&!e.skipped&&Number.isFinite(recordedTime(e));
+    const supplyOK=supplied==="all affected controller supplies and grounds meet oem criteria";
+    const retestOK=["supplies and grounds pass; original communication fault resolved","supplies and grounds pass; communication fault remains"].includes(retested);
+    const needsRetest=Boolean(feed||retest||(!supplyOK&&supplied));
+    let establishedAt=recordedTime(supply);
+    if(needsRetest){
+      if(chosen(feed)!=="electrical defect localized and repaired"||!dated(feed))
+        return result("network_feed","A localized supply or return correction is not documented.","Record the actual failed boundary and repair before accepting a post-repair supply retest.","hold");
+      if(!retestOK||!dated(retest)||recordedTime(retest)<recordedTime(feed)||!dated(supply)||recordedTime(feed)<recordedTime(supply))
         return result("network_retest","Controller supply integrity or its post-repair retest is still unresolved.","Review the recorded supply finding and repeat the applicable supply, ground, wake-up and communication checks before verification.","hold");
+      establishedAt=recordedTime(retest);
+    }else if(!supplyOK||!dated(supply)){
+      return result("network_supply","Affected controller supply integrity has not been established.","Confirm documented power, return and wake-up under the fault condition before judging the data link.","hold");
+    }
+    const supplyStage=needsRetest?"network_retest":"network_supply",supplyEvidence=entries[supplyStage];
+    const conflict=electricalMeasurementDirection(workflow,steps.find(s=>s.id===supplyStage),supplyEvidence.choice,supplyEvidence.measurements?.electricalEvidence);
+    if(conflict)return result(supplyStage,conflict.reason,conflict.action,"hold");
+    if(!Number.isFinite(verifiedAt)||verifiedAt<establishedAt)return hold("Verification must follow the current controller supply evidence.","Repeat the original conditions and record a fresh verification observation.");
+    const physicalFindings={
+      addon_review:["device wiring / installation fault found","connector or harness branch defect found"],
+      module_branch_review:["branch power / ground defect found","connector or harness defect found"],
+      harness:["reading changed at a repeatable location"]
+    };
+    // Restored supply alone is sufficient only when the original communication
+    // complaint actually resolved. Otherwise require subsequent localization.
+    if(!needsRetest||retested==="supplies and grounds pass; communication fault remains"){
+      const localized=Object.entries(physicalFindings).filter(([stage,choices])=>dated(entries[stage])&&choices.includes(chosen(entries[stage]))&&recordedTime(entries[stage])>=establishedAt&&recordedTime(entries[stage])<=verifiedAt);
+      if(!localized.length)return result("resistance","The physical communication fault has not been localized after controller power was established.","Continue the documented data-link investigation, identify the actual failed branch or connection, then record the correction and repeat the original communication test.","hold");
     }
   }
   if(id==="verify"&&workflow==="intermittent"&&["repair verified","repair verified under original conditions","failure no longer occurs"].includes(answer.trim())){
@@ -202,15 +218,15 @@ export function recommendNextStep(caseRecord,steps){
         return hold("The add-on isolation result is inconclusive.","Repeat the same test and record exactly what was disconnected and the before/after readings.");
       case "addon_review":
         if(has(answer,"no issue","no fault","no damage","no defect"))return go("module_isolation","The add-on branch did not reveal a confirmed defect.","Continue with controlled module/branch isolation.");
-        if(has(answer,"fault found","damage found","defect confirmed"))return go("verify","A physical issue has been identified in the add-on branch.","Document the actual defect and repair, then repeat the original network tests.");
+        if(has(answer,"fault found","damage found","defect confirmed","connector or harness branch defect found"))return go("verify","A physical issue has been identified in the add-on branch.","Document the actual defect and repair, then repeat the original network tests.");
         return hold("The add-on branch has not been conclusively evaluated.","Record connector, wiring, power/ground and installation findings.");
       case "module_isolation":
         if(has(answer,"returned when a particular module"))return go("module_branch_review","Communication recovered after one module was disconnected. The module itself is not yet proven faulty.","Inspect that module's branch, connector, power and ground; repeat isolation to confirm.");
         if(has(answer,"dropout remained","no clear change"))return go("all_isolated","No single module isolation restored communication.","Establish a fully isolated network baseline using the vehicle-specific procedure.");
         return hold("Module isolation was not completed safely or the result is unclear.","Confirm topology and the approved isolation procedure before disconnecting more modules.");
       case "module_branch_review":
-        if(has(answer,"no branch fault","no defect","no fault","no damage"))return go("all_isolated","The module branch did not reveal a confirmed wiring, connector, power or ground defect.","Continue network isolation; do not condemn the module without its required checks.");
-        if(has(answer,"fault found","damage found","abnormal power","ground fault","connector fault"))return go("verify","A branch-level defect has been identified for confirmation.","Document physical evidence and repair, then repeat the original communication tests.");
+        if(has(answer,"no branch fault","no branch defect found","no defect","no fault","no damage"))return go("all_isolated","The module branch did not reveal a confirmed wiring, connector, power or ground defect.","Continue network isolation; do not condemn the module without its required checks.");
+        if(has(answer,"fault found","damage found","abnormal power","ground fault","connector fault","branch power / ground defect found","connector or harness defect found"))return go("verify","A branch-level defect has been identified for confirmation.","Document physical evidence and repair, then repeat the original communication tests.");
         return hold("The isolated module branch still needs evidence.","Capture connector, power/ground checks and symptom repeatability.");
       case "all_isolated":
         if(has(answer,"unable"))return hold("Complete network isolation has not been confirmed.","Verify OEM network layout, terminator locations and safe disconnect procedure.");
