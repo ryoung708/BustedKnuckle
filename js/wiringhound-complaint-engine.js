@@ -93,7 +93,32 @@ export function startingRecommendation(record,steps=startingSteps){
   start_verify:{"Verification pending":"Repeat the original start conditions and record actual cranking behavior, the proven repair and applicable before/after measurements."}
  };
  if(target==="hold"&&focusedHolds[s.id]?.[choice])return {stepId:s.id,state:"hold",reason:choice,action:focusedHolds[s.id][choice]};
- if(target==="review")return {stepId:s.id,state:"review",reason:"Verification observation recorded.",action:"Document cause and repair; review evidence."};
+ if(target==="review"){
+  // A success selection is not proof of correction. Require a current, explicit
+  // repair finding from this starting-system investigation before review.
+  const entries=record.entries||{};
+  const repairStages={
+   start_request:"Request or enable defect confirmed and repaired; starting restored",
+   start_battery_isolate:"Battery defect confirmed and repaired",
+   start_control:"Control circuit defect confirmed and repaired; starting restored",
+   start_drop:"Excessive drop isolated and repaired",
+   start_motor:"Defect confirmed and repaired"
+  };
+  const time=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+  const repairs=Object.entries(repairStages).filter(([id,expected])=>{
+   const finding=entries[id];return finding&&!finding.skipped&&finding.choice===expected&&Number.isFinite(time(finding));
+  }).sort((a,b)=>time(entries[b[0]])-time(entries[a[0]]));
+  if(!repairs.length)return {stepId:s.id,state:"hold",reason:"A confirmed starting-system defect and correction have not been documented.",action:"Return to the actual failed test using test history. Record the supported defect and correction in its corresponding stage, then repeat the original starting conditions. Do not select a repair path merely to close the case."};
+  const [repairId]=repairs[0],correctedAt=time(entries[repairId]),verifiedAt=time(entry);
+  if(!Number.isFinite(verifiedAt)||verifiedAt<correctedAt)return {stepId:s.id,state:"hold",reason:"Verification must follow the recorded correction.",action:"Repeat the original starting conditions after the repair and record a fresh verification observation."};
+  // A subsequent non-success observation means the repair may not have resolved
+  // the original concern. Earlier failed tests remain historical evidence.
+  const subsequent=steps.filter(x=>x.id!==s.id).filter(x=>{
+   const finding=entries[x.id];return finding&&!finding.skipped&&finding.choice&&Number.isFinite(time(finding))&&time(finding)>correctedAt&&x.targets?.[x.choices?.indexOf(finding.choice)]==="hold";
+  }).sort((a,b)=>time(entries[b.id])-time(entries[a.id]))[0];
+  if(subsequent)return {stepId:subsequent.id,state:"hold",reason:"A later starting-system finding remains unresolved after the recorded correction.",action:"Review the later finding using the applicable OEM procedure. Resolve it and repeat the original starting conditions before verification."};
+  return {stepId:s.id,state:"review",reason:"A recorded correction and subsequent verification observation are present.",action:"Document the physical cause, repair and before/after evidence; confirm the original starting conditions were repeated."};
+ }
  const next=steps.find(x=>x.id===target);
  return next?{stepId:next.id,state:"next",reason:choice,action:next.copy}:{stepId:s.id,state:"hold",reason:choice||"Select the actual observation.",action:actions[target]||"Record what happened."};
 }
