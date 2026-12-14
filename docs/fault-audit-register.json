@@ -2142,10 +2142,10 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 88,
       "code": "P05E662",
-      "definitionFingerprint": "5a270f68",
+      "definitionFingerprint": "38e81854",
       "status": "queued",
       "componentCandidate": "Parking brake input plausibility",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "workflowTarget": "DCC exact source-referenced dual park-brake input comparison",
       "priority": "P1"
     },
     {
