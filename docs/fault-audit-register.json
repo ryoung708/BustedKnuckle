@@ -2082,30 +2082,30 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 82,
       "code": "P226C00",
-      "definitionFingerprint": "70625f1c",
+      "definitionFingerprint": "2dfbde00",
       "status": "queued",
       "componentCandidate": "Turbo response",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "workflowTarget": "DCC exact source-referenced engine diagnostic candidate",
       "priority": "P1"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 83,
       "code": "P02D100",
-      "definitionFingerprint": "a8f557ef",
+      "definitionFingerprint": "8299c3b1",
       "status": "queued",
       "componentCandidate": "Cylinder 3 injector learning",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "workflowTarget": "DCC exact source-referenced engine diagnostic candidate",
       "priority": "P1"
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 84,
       "code": "P021700",
-      "definitionFingerprint": "d537ca85",
+      "definitionFingerprint": "0cf7f5a7",
       "status": "queued",
       "componentCandidate": "Cooling system",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "workflowTarget": "DCC exact source-referenced engine diagnostic candidate",
       "priority": "P1"
     },
     {
