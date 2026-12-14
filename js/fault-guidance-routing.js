@@ -135,6 +135,24 @@ export function circuitFaultRecommendation(record,steps,step,choice){
 // Mack P016F00: CBR-aware common-rail fuel pressure guidance.
 // The public CBRs below are case-history / repair-information references;
 // current PTT Guided Diagnostics and exact vehicle applicability remain authoritative.
+// One conservative candidate screen for the existing historical common-rail
+// references. This is not VIN eligibility or confirmation of fuel architecture.
+export function mackCommonRailReferenceScope(vehicle={}){
+ const clean=value=>String(value??"").trim();
+ const yearText=clean(vehicle.year||vehicle.modelYear);
+ const year=/^\d{4}$/.test(yearText)?Number(yearText):NaN;
+ const model=clean(vehicle.model||vehicle.chassis).toUpperCase();
+ const engine=[vehicle.engine,vehicle.engineModel,vehicle.engineMake].filter(Boolean).join(" ").toUpperCase();
+ const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
+ const make=/\bmack\b/i.test(clean(vehicle.make));
+ const modelMatch=/\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(model);
+ const engineMatch=/\b(?:MP7|MP8|11L|13L)\b/i.test(engine);
+ const obd=emissions.match(/^US17\+OBD(?:20)?(16|18|19)$/);
+ return {
+  k010Candidate:make&&year>=2018&&modelMatch&&engineMatch&&Boolean(obd),
+  k947Candidate:make&&year>=2018&&year<=2019&&engineMatch&&Boolean(obd&&["16","18"].includes(obd[1]))
+ };
+}
 export function getP016F00Guidance(fault = {}, caseRecord = {}) {
   const code = String(fault.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const vehicle = caseRecord.vehicle || {};
@@ -147,14 +165,7 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
   const has = value => codes.has(value);
   const hasEprvPrecursor = has("P009B13");
   const hasK010Combination = has("P016F00") && (has("P008700") || has("P228F00"));
-  const year = Number(vehicle.year || 0);
-  const modelText = String(vehicle.model || vehicle.chassis || "").toUpperCase();
-  const engineText = [vehicle.engine, vehicle.engineModel, vehicle.engineMake].filter(Boolean).join(" ").toUpperCase();
-  const emissions = String(vehicle.emissions || vehicle.emissionsFamily || "").toUpperCase().replace(/\s/g, "");
-  const supportedModels = /\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(modelText);
-  const supportedEngines = /\b(?:MP7|MP8|11L|13L)\b/i.test(engineText);
-  const supportedEmissions = /US17\+OBD(16|18|19)/.test(emissions);
-  const k010Candidate = year >= 2018 && supportedModels && supportedEngines && supportedEmissions;
+  const {k010Candidate}=mackCommonRailReferenceScope(vehicle);
   return {
     title: "Mack P016F00 · Common-rail fuel pressure diagnosis",
     category: "Fuel system · common rail",
