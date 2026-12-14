@@ -78,3 +78,8 @@ for(const [complaint,route,workflow] of [
  ["Hard starting when cold","dcc","hard_start"],
  ["Check engine light is on","dcc","check_engine_light"]
 ]){const result=classifyDiagnosticComplaint(complaint);assert.equal(result.route,route,complaint);assert.equal(result.workflowId,workflow,complaint);}
+
+// Neutral-lock report: preserve the complaint; missing controller data takes priority.
+for(const complaint of ["Unit is stuck in neutral","Locked in neutral; active NOx sensor circuit open","Truck won’t shift out of neutral".replace("’","\x27"),"Cannot engage drive"])assert.equal(classifyDiagnosticComplaint(complaint).workflowId,"drivetrain_fault",complaint);
+for(const complaint of ["Stuck in neutral; VECU missing from product data","TCM missing from controller scan"])assert.equal(classifyDiagnosticComplaint(complaint).route,"wiringhound",complaint);
+assert.equal(classifyDiagnosticComplaint("VECU is not missing from product data").workflowId,"complaint_triage");

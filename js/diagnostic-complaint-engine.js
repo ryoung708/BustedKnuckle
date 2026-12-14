@@ -8,10 +8,14 @@ export function classifyDiagnosticComplaint(complaint = "") {
   // A reported unavailable controller is a prerequisite concern, not proof of a failed module.
   // Keep explicit starter engagement/speed complaints on the starting-system handoff.
   if(hasControllerAvailabilityComplaint(text)&&!hasAbnormalCrankingComplaint(text)) {
-    return {route:"wiringhound",workflowId:"",label:"WiringHound — controller availability",reason:"A controller is reported offline or unresponsive. Establish its power, ground, wake-up and communication before treating the complaint as an engine-only start or performance fault."};
+    return {route:"wiringhound",workflowId:"",label:"WiringHound — controller availability",reason:"A controller is reported unavailable or missing from a readout. Confirm expected configuration and live communication; if offline, establish power, ground, wake-up and network before further subsystem tests."};
   }
   if(hasAbnormalCrankingComplaint(text)) {
     return {route:"wiringhound",workflowId:"",label:"WiringHound — starting system",reason:"Starter engagement or cranking speed is reported abnormal; establish the start request, controller availability and starting circuit before engine-start delivery."};
+  }
+  // Explicit neutral-lock complaints retain the drivetrain path even with unrelated fault text.
+  if(match(/\b(?:stuck|locked|trapped) in neutral\b|\b(?:will not|won\x27t|cannot|can\x27t|does not|doesn\x27t) (?:shift|come|get|go) out of neutral\b|\b(?:will not|won\x27t|cannot|can\x27t) (?:engage|select|go into) (?:a )?(?:drive|reverse|gear)\b/)) {
+    return {route:"dcc",workflowId:"drivetrain_fault",label:"Transmission / neutral shift inhibit",reason:"Distinguish selector request, shift authorization, actual gear and brake/interlock inputs. Confirm required controller availability and relevant active faults before transmission component tests."};
   }
   // Explicit normal cranking distinguishes engine no-start from starter engagement.
   if (match(/\b(?:cranks? (?:over )?(?:normally|fine|strongly)|normal crank(?:ing)?|starter (?:engages|cranks) normally)(?: but)?\s*(?:,\s*)?(?:no[ -]start|(?:will not|won't|does not|doesn't) start)\b/) && !match(/\b(?:no[ -]crank|slow crank|will not crank|won't crank|total (?:vehicle )?power loss|complete (?:vehicle )?power loss)\b/)) {

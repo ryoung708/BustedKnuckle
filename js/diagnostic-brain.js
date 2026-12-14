@@ -645,13 +645,18 @@ function powertrainRecommendation(record, steps) {
       return go(steps.find(item=>item.id==="codes"),"The operating complaint is defined and ready for fault review.","Scan the transmission and related controllers. Record active/inactive status, event data and any torque or shift inhibits before choosing a component test.");
     }
     if(step.id==="codes"){
+      const neutralLock=/\b(?:stuck|locked|trapped) in neutral\b|\bout of neutral\b|\b(?:engage|select|go into) (?:a )?(?:drive|reverse|gear)\b/i.test(record.complaint||"")||record.entries?.complaint?.choice==="No shift / gear unavailable";
+      if(neutralLock&&/relevant active fault\(s\) found; not yet diagnosed/i.test(choice)) return hold(
+        "Shift authorization and relevant active faults need evaluation before transmission component tests.",
+        "Confirm expected VECU/TCM and other required controllers are communicating. For an active transmission brake-switch fault (such as SPN 597 FMI 2), compare service-brake input at its documented source and receiving controller, parking-brake status, selector request and shift-inhibit reason. Follow the exact code-specific OEM diagnostic path. Keep unrelated faults in the queue; review any safety or confirmed inhibit fault independently. Never bypass an interlock or infer a failed switch/module."
+      );
       if(/relevant active fault\(s\) found; not yet diagnosed/i.test(choice)) return hold(
         "Relevant active transmission/drivetrain faults have not yet been evaluated.",
         "Attach the complete codes with reporting controller, status and event data. Follow the applicable code-specific OEM diagnostic path first; do not treat an active fault as a routine pass."
       );
       if(/related controller data unavailable/i.test(choice)) return hold(
         "The controller data needed to understand the event is unavailable.",
-        "Restore communication with the missing controller, verify the diagnostic-tool connection and repeat the scan. Confirm whether a torque/shift inhibit or related controller fault is present before continuing."
+        "Verify diagnostic-tool connection, expected vehicle configuration and live controller availability; a product/central data mismatch alone is not proof of an offline module. If unavailable, use WiringHound to check documented controller power, ground, wake-up and network before replacement or programming. Repeat the scan, then verify brake/selector inputs and torque/shift-inhibit reason before continuing."
       );
       if(/active faults reviewed; no primary cause established|only inactive \/ historic faults|no relevant faults retrieved after complete scan/i.test(choice))
         return go(steps.find(item=>item.id==="data"),"The complete scan has been reviewed and no uninvestigated primary active fault remains.","Compare commanded and actual gear, input/output speed, clutch state, torque request/inhibit and applicable pressure/temperature data under the original event conditions.");
@@ -659,7 +664,7 @@ function powertrainRecommendation(record, steps) {
     if(step.id==="data"){
       if(/command and actual state disagree/i.test(choice)) return hold(
         "The transmission is not achieving the commanded operating state.",
-        "Record the requested gear, actual gear, shift state and torque/shift inhibit source. Follow the exact transmission OEM pinpoint procedure to verify the relevant input signals, enable conditions and control outputs; do not condemn the TCM from a command/actual mismatch alone."
+        "Record the requested gear, actual gear, shift state and torque/shift inhibit source. For no engagement, compare selector request and service/parking brake status at the documented source and receiving controller; distinguish an unauthorized shift from failure to execute an authorized shift. Follow the exact transmission OEM pinpoint procedure to verify the relevant input signals, enable conditions and control outputs; do not condemn the TCM from a command/actual mismatch alone."
       );
       if(/speed \/ ratio evidence abnormal/i.test(choice)) return hold(
         "Input/output speed or gear-ratio evidence is abnormal.",
