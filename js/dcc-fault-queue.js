@@ -74,11 +74,13 @@ export function correlateFaults(items,vehicle={}){
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(!first.length||!second.length)return [];
   let a,b;
-  if(first.length===1&&second.length===1){
+  const repeatedCode=first.length!==1||second.length!==1;
+  if(!repeatedCode){
    a=first[0].fault;b=second[0].fault;
   }else{
    // Duplicate code strings from different known controllers need not hide
-   // a unique, documented controller-scoped hypothesis. Unknown identities,
+   // a unique controller-scoped advisory. Do not promote its ranking or reuse evidence.
+   // Unknown identities,
    // repeated rows on the same controller, and network pairs remain ambiguous.
    if(!["prerequisite","shared-inspection","shared-circuit-review","inducement-review"].includes(rule.kind))return [];
    if([...first,...second].some(row=>!controllerKey(row.fault)))return [];
@@ -104,7 +106,7 @@ export function correlateFaults(items,vehicle={}){
     :rule.kind==="prerequisite"||rule.kind==="shared-inspection"
       ?Boolean(ca&&ca===cb)
       :Boolean(ca&&cb);
-  return [{...rule,faults:[a,b],status:identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
+  return [{...rule,faults:[a,b],reason:rule.reason+(repeatedCode?" The same code appears on another controller. Confirm the reporting identity and actual circuit before changing diagnostic order; no shared test result is authorized.":""),status:!repeatedCode&&identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
 }
 // Reference only: no result copying, stage skipping or automatic verification.
