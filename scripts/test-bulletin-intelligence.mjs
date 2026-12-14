@@ -276,3 +276,22 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
  }
  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
 }
+
+{
+ const fault={code:"P24D100"},vehicle={make:"Mack"},selection=resolveExistingFaultGuidance(fault,{vehicle}),flow=selection.plan;
+ assert.equal(selection.procedureConfidence,"source-referenced");
+ assert.equal(selection.applicability,"unconfirmed");
+ assert.equal(flow.subsystem,"pm_sensor_regeneration");
+ const compare=flow.steps.find(s=>s.id==="functional_pmRegen_compare"),contamination=flow.steps.find(s=>s.id==="functional_pmRegen_contamination");
+ assert.match(flow.steps[0].instruction,/does not establish that the DPF needs a forced regeneration/);
+ assert.equal(typeof compare.transitions["Inactive only; current repair conditions not established"],"object");
+ assert.equal(compare.transitions["Repeat failures or applicable exhaust contamination concern"],"pmRegen_contamination");
+ assert.equal(contamination.transitions["No contamination defect established or article not applicable"],"pmRegen_compare");
+ const refs=stepBulletins(fault,vehicle,compare,flow);
+ assert.deepEqual(refs.map(r=>r.id),["PM sensor troubleshooting guide","M-284-069"]);
+ assert.match(refs[1].scope,/excludes underslung exhausts/);
+ assert.deepEqual(stepBulletins(fault,vehicle,contamination,flow).map(r=>r.id),["M-284-069"]);
+ for(const code of ["P24D1","P24D113","P103100","P24DA00"])assert.deepEqual(stepBulletins({code},vehicle,compare,flow),[]);
+ assert.deepEqual(stepBulletins(fault,{make:"Volvo"},compare,flow),[]);
+ assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+}
