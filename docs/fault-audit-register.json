@@ -2152,10 +2152,10 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 89,
       "code": "P24D100",
-      "definitionFingerprint": "f96082e3",
+      "definitionFingerprint": "d1a34d5d",
       "status": "queued",
       "componentCandidate": "PM sensor regeneration",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "workflowTarget": "DCC exact source-referenced PM sensor regeneration investigation",
       "priority": "P1"
     },
     {
