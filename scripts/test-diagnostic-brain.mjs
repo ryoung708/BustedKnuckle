@@ -873,3 +873,28 @@ for(const archivedKey of ["superseded::fault-identity::old","scan_reference::sup
  assert.equal(decision({fuel:conflict,verify:e("Cause and repair verified",2)}).stepId,"fuel");
  assert.equal(decision({...failedFuel,fuel_retest:{...retest,measurements:evidence},verify:e("Cause and repair verified",4)}).stepId,"fuel_retest");
 }
+
+
+ // Historical common-rail reference scope is shared by the plan and runtime.
+ // A suffix/prefix fragment or non-EMS fault cannot authorize its branch.
+ for(const emissions of ["US17+OBD160","XUS17+OBD16","US17+OBD16 unknown","US17+OBD",""]){
+  const record={...k010EligibleCase,vehicle:{...k010EligibleCase.vehicle,emissions}};
+  const plan=getP016F00Guidance({code:"P016F00"},record);
+  assert.equal(plan.caseFlags.k010Candidate,false,emissions);
+  assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.stepId,"p016f_confirm",emissions);
+ }
+ for(const emissions of ["US17+OBD16","US17+OBD2016","US17+OBD18","US17+OBD2019"]){
+  const record={...k010EligibleCase,vehicle:{...k010EligibleCase.vehicle,emissions}};
+  const plan=getP016F00Guidance({code:"P016F00"},record);
+  assert.equal(plan.caseFlags.k010Candidate,true,emissions);
+  assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.stepId,"p016f_cbr_filter",emissions);
+ }
+ {
+  const wrongReporter={...k010EligibleCase,entries:{...k010EligibleCase.entries,scan:{faultCodes:k010Codes.map(f=>({...f,controller:f.code==="P228F-00"?"ABS":"EMS"}))}}};
+  assert.equal(analyzeDiagnosticCase(wrongReporter,k010Plan.steps).recommendation.stepId,"p016f_confirm");
+  const unrelatedEprv={...p009bActiveCase,entries:{...p009bActiveCase.entries,scan:{faultCodes:[{code:"P016F00",status:"active",controller:"EMS"},{code:"P009B13",status:"active",controller:"ABS"}]}}};
+  assert.equal(analyzeDiagnosticCase(unrelatedEprv,p016fPlan.steps).recommendation.stepId,"p016f_low_side");
+  const staleScope={...k010EligibleCase,vehicle:{...k010EligibleCase.vehicle,emissions:""},entries:{...k010EligibleCase.entries,p016f_cbr_filter:{choice:"Both CBR inspection areas checked; no defect found"}}};
+  assert.equal(analyzeDiagnosticCase(staleScope,k010Plan.steps).recommendation.stepId,"p016f_confirm");
+  assert.equal(analyzeDiagnosticCase(staleScope,k010Plan.steps).recommendation.state,"hold");
+ }
