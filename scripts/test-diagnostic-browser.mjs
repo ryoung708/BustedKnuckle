@@ -649,8 +649,8 @@ try{
    await screen("dcc-p016f",".ik-test-visual");
    await page.locator(".ik-source-details > summary").click();
    const railReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
-   assert.equal(await railReferences.locator("a").count(),5,"Every curated common-rail reference must appear once");
-   for(const title of ["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567"]){
+   assert.equal(await railReferences.locator("a").count(),6,"Every curated common-rail reference must appear once");
+   for(const title of ["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567","CBR-2606-1"]){
     assert.ok(await railReferences.locator("a").filter({hasText:title}).isVisible(),title);
    }
    await page.locator(".ik-source-details > summary").click();
