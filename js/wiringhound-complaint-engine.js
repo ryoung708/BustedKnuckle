@@ -203,9 +203,15 @@ export const actuatorSteps=[
  stage("actuator_component","Separate actuator failure from mechanical or fluid-path fault","Follow the applicable OEM component and mechanical or delivery test. For VGT distinguish actuator, linkage, vane mechanism and air-path feedback without forcing vanes or adjusting stops. For dosing use approved depressurization, fluid delivery and valve tests; never open a hot or pressurized system. Correct only the demonstrated cause, including required installation or calibration.",["Supported defect corrected using current OEM procedure","Cause remains unresolved","Required procedure unavailable"],["repeat_electrical","hold","hold"]),
  stage("actuator_verify","Repeat original actuator checks and verify","Repeat the original electrical and authorized functional checks at comparable approved conditions. Save actual command and response, completed monitor and fresh scan. Confirm original complaint; do not infer a repair from a cleared code or incomplete monitor.",["Repair verified under original conditions","Symptom remains or fault returns","Verification incomplete"],["review","actuator_identity","hold"])
 ].map(s=>({...s,kicker:"ELECTRONIC ACTUATOR"}));
+const actuatorCorrections={
+ actuator_external_isolate:"External defect corrected",
+ actuator_component:"Supported defect corrected using current OEM procedure"
+};
 export function actuatorRecommendation(record,steps=actuatorSteps){
- const s=steps[record.currentStep||0]||steps[0],entries=record.entries||{},choice=entries[s.id]?.choice;
- const integrated=entries.actuator_identity?.choice===actuatorSteps[0].choices[0],direct=entries.actuator_identity?.choice===actuatorSteps[0].choices[1];
+ const s=steps[record.currentStep||0]||steps[0],entries=record.entries||{};
+ const chosen=id=>entries[id]&&!entries[id].skipped?entries[id].choice:"";
+ const choice=chosen(s.id);
+ const integrated=chosen("actuator_identity")===actuatorSteps[0].choices[0],direct=chosen("actuator_identity")===actuatorSteps[0].choices[1];
  let target=s.targets[s.choices.indexOf(choice)];
  const hold=(reason)=>({stepId:s.id,state:"hold",reason,action:"Complete the documented applicable test and record the observed result."});
  if(s.id!=="actuator_identity"&&!integrated&&!direct)return hold("Actuator architecture is not established.");
@@ -213,12 +219,24 @@ export function actuatorRecommendation(record,steps=actuatorSteps){
  const boundary=integrated?"actuator_integrated":"actuator_direct";
  const conflict=specialistConflict(record,"electronic_actuator",steps,[s.id,...(s.id==="actuator_response"||target==="review"?[boundary]:[])]);
  if(conflict)return conflict;
- const electricalPass=integrated?entries.actuator_integrated?.choice===actuatorSteps[1].choices[0]:entries.actuator_direct?.choice===actuatorSteps[2].choices[0];
+ const electricalPass=integrated?chosen("actuator_integrated")===actuatorSteps[1].choices[0]:chosen("actuator_direct")===actuatorSteps[2].choices[0];
  if(s.id==="actuator_response"&&!electricalPass)return hold("Applicable electrical checks are incomplete.");
  if(target==="repeat_electrical")target=integrated?"actuator_integrated":"actuator_direct";
  if(target==="review"){
-  if(!electricalPass||entries.actuator_response?.choice!==actuatorSteps[4].choices[0])return hold("Electrical and functional verification prerequisites are incomplete.");
-  return {stepId:s.id,state:"review",reason:"Original actuator checks verified.",action:"Document cause, repair and evidence."};
+  const time=id=>Date.parse(entries[id]?.updatedAt||entries[id]?.recordedAt||"");
+  const dated=id=>Number.isFinite(time(id));
+  const at=(id,reason,action)=>({stepId:id,state:"hold",reason,action});
+  if(!dated("actuator_identity"))return at("actuator_identity","Current actuator architecture and procedure are not documented.","Confirm the actual actuator and applicable service procedure.");
+  const repairs=Object.entries(actuatorCorrections).filter(([id,expected])=>chosen(id)===expected&&dated(id)&&time(id)>=time("actuator_identity")).map(([id])=>id);
+  if(!repairs.length)return at(s.id,"A supported actuator or external-circuit correction is not documented.","Record the actual defect and supported correction at its existing isolation stage, then repeat the original electrical and functional tests. A passing command alone is not a repair.");
+  const repairedAt=Math.max(...repairs.map(time));
+  if(!electricalPass||!dated(boundary)||time(boundary)<repairedAt)return at(boundary,"Applicable electrical evidence is missing or predates the correction.","Repeat the electrical checks for the confirmed actuator architecture after correction.");
+  if(chosen("actuator_response")!==actuatorSteps[4].choices[0]||!dated("actuator_response")||time("actuator_response")<time(boundary))return at("actuator_response","Current command and actual-response evidence is missing or stale.","Repeat the applicable OEM functional test and confirm the actual response, not command alone.");
+  if(!dated(s.id)||time(s.id)<time("actuator_response"))return at(s.id,"Verification must follow the current electrical and functional evidence.","Repeat the original conditions and record fresh verification with the applicable monitor completed.");
+  for(const id of Object.keys(actuatorCorrections)){
+   if(chosen(id)&&dated(id)&&time(id)>repairedAt&&chosen(id)!==actuatorCorrections[id])return at(id,"A later actuator isolation finding remains unresolved.","Resolve the actual finding before verifying the original complaint.");
+  }
+  return {stepId:s.id,state:"review",reason:"Recorded correction and current actuator checks verified.",action:"Document cause, repair and before/after evidence."};
  }
  const next=steps.find(x=>x.id===target);
  return next?{stepId:next.id,state:"next",reason:choice,action:next.copy}:hold(choice||"Select the actual observation.");
@@ -233,5 +251,15 @@ export function invalidateActuatorObservations(record,stageId,choice){
  if(["actuator_integrated","actuator_direct"].includes(stageId))clear=["actuator_external_isolate","actuator_response","actuator_component","actuator_verify"];
  if(stageId==="actuator_response")clear=["actuator_component","actuator_verify"];
  if(["actuator_component","actuator_external_isolate"].includes(stageId)&&/corrected/i.test(choice))clear=["actuator_integrated","actuator_direct","actuator_response","actuator_verify"];
- for(const id of clear){const e=entries[id];if(!e)continue;if(e.choice||Object.keys(e.measurements||{}).length){e.priorObservations=Array.isArray(e.priorObservations)?e.priorObservations:[];e.priorObservations.push({choice:e.choice||"",measurements:JSON.parse(JSON.stringify(e.measurements||{})),recordedAt:e.updatedAt||""});}e.choice="";e.completed=false;e.measurements={};}
+ // Successful post-correction repeats must retain the correction that justified
+ // them. A changed architecture or fresh failed result still invalidates it.
+ const successfulRepeat=(stageId==="actuator_integrated"&&choice===actuatorSteps[1].choices[0])||
+  (stageId==="actuator_direct"&&choice===actuatorSteps[2].choices[0])||
+  (stageId==="actuator_response"&&choice===actuatorSteps[4].choices[0]);
+ for(const id of clear){
+  const e=entries[id];if(!e)continue;
+  if(successfulRepeat&&!e.skipped&&actuatorCorrections[id]&&e.choice===actuatorCorrections[id])continue;
+  if(e.choice||Object.keys(e.measurements||{}).length){e.priorObservations=Array.isArray(e.priorObservations)?e.priorObservations:[];e.priorObservations.push({choice:e.choice||"",measurements:JSON.parse(JSON.stringify(e.measurements||{})),recordedAt:e.updatedAt||""});}
+  e.choice="";e.completed=false;e.measurements={};
+ }
 }

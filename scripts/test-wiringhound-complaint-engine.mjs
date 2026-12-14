@@ -38,7 +38,7 @@ assert.equal(classifyComplaint("DEF dosing valve circuit open").id,"electronic_a
 assert.equal(classifyComplaint("Multiple controllers offline with turbo actuator communication").id,"j1939_network");
 assert.equal(classifyComplaint("Low boost").id,"general_electrical");
 const ai={actuator_identity:{choice:actuatorSteps[0].choices[0]}},ad={actuator_identity:{choice:actuatorSteps[0].choices[1]}};
-const route=(index,choice,entries={})=>actuatorRecommendation({currentStep:index,entries:{...entries,[actuatorSteps[index].id]:{choice}}},actuatorSteps);
+const route=(index,choice,entries={})=>actuatorRecommendation({currentStep:index,entries:{...entries,[actuatorSteps[index].id]:{choice,updatedAt:"2026-12-13T12:05:00Z"}}},actuatorSteps);
 assert.equal(route(0,actuatorSteps[0].choices[0]).stepId,"actuator_integrated");
 assert.equal(route(0,actuatorSteps[0].choices[1]).stepId,"actuator_direct");
 assert.equal(route(2,actuatorSteps[2].choices[0],ai).state,"hold");
@@ -47,7 +47,7 @@ assert.equal(route(3,actuatorSteps[3].choices[0],ai).stepId,"actuator_integrated
 assert.equal(route(3,actuatorSteps[3].choices[0],ad).stepId,"actuator_direct");
 assert.equal(route(4,actuatorSteps[4].choices[0],ai).state,"hold");
 assert.equal(route(6,actuatorSteps[6].choices[0],ai).state,"hold");
-const ar={...ai,actuator_integrated:{choice:actuatorSteps[1].choices[0]},actuator_response:{choice:actuatorSteps[4].choices[0]}};
+const ar={actuator_identity:{choice:actuatorSteps[0].choices[0],updatedAt:"2026-12-13T12:00:00Z"},actuator_component:{choice:actuatorSteps[5].choices[0],updatedAt:"2026-12-13T12:01:00Z"},actuator_integrated:{choice:actuatorSteps[1].choices[0],updatedAt:"2026-12-13T12:02:00Z"},actuator_response:{choice:actuatorSteps[4].choices[0],updatedAt:"2026-12-13T12:03:00Z"}};
 assert.equal(route(6,actuatorSteps[6].choices[0],ar).state,"review");
 assert.equal(route(6,actuatorSteps[6].choices[1],ar).stepId,"actuator_identity");
 
@@ -55,6 +55,46 @@ import {invalidateActuatorObservations} from "../js/wiringhound-complaint-engine
 const stale={entries:{actuator_integrated:{choice:"Power, return and interface meet applicable criteria",measurements:{actual:"12 V"}},actuator_response:{choice:"Command and applicable actual response meet criteria; original concern resolved"},actuator_verify:{choice:"Repair verified under original conditions",completed:true}}};invalidateActuatorObservations(stale,"actuator_component","Supported defect corrected using current OEM procedure");assert.equal(stale.entries.actuator_integrated.choice,"");assert.equal(stale.entries.actuator_verify.completed,false);assert.equal(stale.entries.actuator_integrated.priorObservations[0].measurements.actual,"12 V");
 
 assert.deepEqual(stale.entries.actuator_integrated.measurements,{});
+
+// Follow the real workspace invalidation sequence: recording a correction,
+// repeating the electrical test, repeating functional response, then verifying.
+{
+ const entry=(choice,n,extra={})=>({choice,updatedAt:"2026-12-13T12:"+String(n).padStart(2,"0")+":00Z",...extra});
+ const decide=record=>actuatorRecommendation({...record,currentStep:actuatorSteps.length-1},actuatorSteps);
+ const verify=entry(actuatorSteps[6].choices[0],8);
+ for(const [arch,boundary,index] of [[0,"actuator_integrated",1],[1,"actuator_direct",2]]){
+  for(const [repairId,repairIndex] of [["actuator_external_isolate",3],["actuator_component",5]]){
+   const r={entries:{actuator_identity:entry(actuatorSteps[0].choices[arch],0),[boundary]:entry(actuatorSteps[index].choices[1],1)}};
+   const save=(id,choice,n)=>{invalidateActuatorObservations(r,id,choice);r.entries[id]={...r.entries[id],...entry(choice,n)};};
+   save(repairId,actuatorSteps[repairIndex].choices[0],2);
+   save(boundary,actuatorSteps[index].choices[0],3);
+   assert.equal(r.entries[repairId].choice,actuatorSteps[repairIndex].choices[0]);
+   save("actuator_response",actuatorSteps[4].choices[0],4);
+   assert.equal(r.entries[repairId].choice,actuatorSteps[repairIndex].choices[0]);
+   r.entries.actuator_verify=verify;
+   assert.equal(decide(r).state,"review",boundary+" "+repairId);
+   const check=(id,patch)=>decide({entries:{...r.entries,[id]:{...r.entries[id],...patch}}});
+   assert.equal(check(repairId,{skipped:true}).state,"hold");
+   assert.equal(check(repairId,{updatedAt:"2026-12-13T12:03:30Z"}).stepId,boundary);
+   assert.equal(check(boundary,{skipped:true}).stepId,boundary);
+   assert.equal(check(boundary,{updatedAt:"2026-12-13T12:05:00Z"}).stepId,"actuator_response");
+   assert.equal(check("actuator_response",{skipped:true}).stepId,"actuator_response");
+   assert.equal(check("actuator_verify",{updatedAt:"2026-12-13T12:03:30Z"}).state,"hold");
+   assert.equal(check("actuator_identity",{updatedAt:"2026-12-13T12:02:30Z"}).state,"hold");
+   invalidateActuatorObservations(r,boundary,actuatorSteps[index].choices[1]);
+   assert.equal(r.entries[repairId].choice,"");
+   assert.equal(r.entries[repairId].priorObservations[0].choice,actuatorSteps[repairIndex].choices[0]);
+   assert.equal(r.entries.actuator_verify.choice,"");
+  }
+ }
+ const {actuator_component,...uncorrected}=ar;
+ assert.equal(decide({entries:{...uncorrected,actuator_verify:verify}}).state,"hold");
+ const changed={entries:{...ar,actuator_verify:verify}};
+ invalidateActuatorObservations(changed,"actuator_identity",actuatorSteps[0].choices[1]);
+ assert.equal(changed.entries.actuator_component.choice,"");
+ assert.equal(changed.entries.actuator_verify.choice,"");
+}
+
 
 {
  const {startingSteps,startingRecommendation}=await import("../js/wiringhound-complaint-engine.js");
