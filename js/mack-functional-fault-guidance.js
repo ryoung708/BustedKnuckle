@@ -573,6 +573,33 @@ const slowBoost={...turbo,
  second:"When position tracks but boost response is abnormal, use approved air-path, charge-air leak, exhaust restriction and pressure-feedback checks. Do not infer a failed turbo from this result alone."
 };
 addProfile(["P226C00"],slowBoost,"turbo","Turbo boost control slow response");
+// Published Mack dual-input park-brake monitor. This is not the service
+// brake pedal circuit or a universal VECU terminal assignment.
+const parkBrakeDual={...brakeSource,
+ subsystem:"park_brake_dual_input",visual:"park_brake_dual_input",repairLabel:"park-brake input",verifyLabel:"park-brake input agreement",
+ sourceTitle:"Mack CBR-2140 · P05E6-62 park-brake comparison",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10227186-0001.pdf",
+ sourceReference:"November 2022 public copy, pp. 1–2; exact P05E662. VECU generates the comparison fault; EMS broadcasts it. Historical US21+OBD21 dual-input configuration.",
+ applicability:"Case-derived catalog definition retained. Verify US21+OBD21 dual-input configuration, installed VECU and current VIN-specific schematic and procedure before using the historical circuit information. Other architectures require their own authorized procedure.",
+ confirmTitle:"Confirm dual park-brake inputs and secure vehicle",
+ confirm:"Chock wheels and secure the vehicle against movement before releasing the parking brake. Confirm current EMS scan, actual VECU, emissions, pneumatic configuration and both documented park-brake inputs. The historical CBR identifies a VECU-generated comparison event reported by EMS; do not assume the EMS is the failed controller. Do not use service-brake pedal state as a substitute.",
+ initialFindings:{"Applicable dual-input architecture and safe setup confirmed":"parkBrakeDual_compare","Different or uncertain configuration":stop("Obtain the current VIN-specific park-brake procedure; do not apply the historical dual-input circuit to a different architecture."),"Vehicle cannot be secured":stop("Do not release the park brake or proceed with testing until the vehicle is secured.")},
+ checkTitle:"Compare both park-brake inputs at VECU",
+ check:"Under authorized stationary conditions, record actual parking-brake state, the switch input, pressure-sensor voltage and actual air pressure with brakes applied and released. Observe whether both VECU inputs change and agree within the applicable monitor conditions; compare the EMS-reported state. Use the current OEM limits, not a guessed delay or voltage threshold.",
+ firstResult:"Switch or diode path abnormal",
+ firstTitle:"Isolate park-brake switch and diode path",
+ first:"Use the confirmed schematic to identify the switch and diode circuit. With circuit power isolated and absence of voltage verified, check the documented continuity in both brake states and diode function in both polarities. The historical article identifies a grounded switch path when applied and open when released; verify the current configuration. Do not jumper interlocks.",
+ secondResult:"Pressure sensor supply, return or signal abnormal",
+ secondTitle:"Isolate pressure-sensor circuit and actual pressure",
+ second:"Identify the documented sensor feed, return and signal. Compare measured supply and return and sensor output with actual pneumatic pressure using the applicable OEM pressure/voltage relationship. Distinguish a wiring fault, sensor response fault and pneumatic pressure fault. Do not open a pressurized circuit or apply external power.",
+ extraCompareFindings:{"Both inputs agree locally but EMS state or fault remains abnormal":stop("Record VECU and EMS state and event timing. Review the applicable current monitor, software and message path; do not condemn either input or clear the fault based on this observation."),"Both inputs agree and original fault not reproduced":stop("Preserve the event evidence and review intermittent conditions with current OEM guidance; no component defect established.")},
+ repair:"Repair the proven switch/diode, pressure-sensor circuit, pneumatic or receiving-side defect only under the applicable procedure. Never bypass parking-brake or transmission interlocks.",
+ retestTitle:"Repeat both park-brake state transitions",
+ retest:"With the vehicle still secured, repeat authorized applied/released checks of both VECU inputs and the EMS-reported state. Record actual pressure, signal values, agreement and fresh fault status. Confirm relevant interlock operation safely.",
+ verify:"Verify the original comparison event and all applicable parking-brake indications and interlocks. Do not release a vehicle with unresolved brake safety concerns."
+};
+addProfile(["P05E662"],parkBrakeDual,"parkBrakeDual","Parking brake dual-input comparison failure");
+nextProfiles.P05E662.category="Electrical · park-brake input comparison";
 const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00","P208000","SPN4364FMI18"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},

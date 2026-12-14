@@ -1049,9 +1049,9 @@
       "controller": "EMS",
       "description": "Parking brake sensor/switch circuit range or performance; signal comparison failure",
       "definitionConfidence": "case-derived-unverified",
-      "measurementProfile": "caseDefinitionReview",
-      "implementation": "definition-review-only-pending-technical-procedure",
-      "visualReview": "Existing definition-review visual; no component-specific procedure represented",
+      "measurementProfile": "parkBrakeDual",
+      "implementation": "source-referenced-guidance-pending-technical-review",
+      "visualReview": "Conceptual dual park-brake input visual; verify actual schematic",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
