@@ -19,7 +19,11 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   return rows;
  }
  // Fuel references are advisory and tied to the owning existing test.
- if(/\bmack\b/i.test(vehicle?.make||"")&&["P008A00","P008700"].includes(key)&&flow.steps?.[0]?.id==="functional_fuel_confirm"&&flow.subsystem===(key==="P008A00"?"low_side_pressure":"rail_pressure")&&flow.steps.some(s=>s.id===step.id)){
+ // Claim the owning fuel workflow before generic fallback can expose its
+ // source metadata to a different code or manufacturer.
+ if(flow.steps?.[0]?.id==="functional_fuel_confirm"&&["low_side_pressure","rail_pressure"].includes(flow.subsystem)){
+  const expectedCode=flow.subsystem==="low_side_pressure"?"P008A00":"P008700";
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!==expectedCode||!flow.steps.some(s=>s.id===step.id))return rows;
   const addRelated=(id,action)=>{
    const source=flow.relatedSources?.find(s=>s.title?.startsWith(id+" ·"));
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope:source.scope,action:action||source.note,url:source.url});
