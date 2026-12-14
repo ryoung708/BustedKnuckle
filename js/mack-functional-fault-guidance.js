@@ -517,6 +517,62 @@ addProfile(["P225E00"],{...outletNox,
  extraCompareFindings:{"Outlet evaluation passes or only inlet fails":stop("Preserve the outlet result and review the current fault conditions. Investigate inlet concerns independently; do not replace the outlet sensor from this result."),"Applicable evaluation unavailable":stop("Confirm the current VIN-specific OEM or eService direction. Do not infer sensor failure from an unavailable test.")}
 },"outletNox","Outlet NOx · potential sensor failure");
 for(const code of ["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"])nextProfiles[code].category="Aftertreatment · outlet NOx";
+// Exact LR engine-protection and performance candidates. Historical service
+// publications remain advisory until the current VIN-specific procedure is confirmed.
+const overtemp=candidate("cooling","coolant_overtemperature","ect_reference_test","cooling system","coolant temperature",{
+ sourceTitle:"Mack GDC18-058 · engine coolant overtemperature",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173143-0001.pdf",
+ sourceReference:"May 10, 2018; exact P0217-00. Multiple cooling-system causes are listed; the included thermostat repair instructions do not establish the failed component.",
+ applicability:"Case-derived catalog definition retained. Historical US10–US20 emissions; confirm actual engine and current procedure.",
+ confirmTitle:"Protect engine and confirm overtemperature event",
+ confirm:"If temperature is unsafe or an active shutdown warning is present, stop safely and shut down as directed. Never open a hot pressurized system. Save the scan and event temperature. Confirm exact EMS code and applicable limits before running any test.",
+ checkTitle:"Distinguish actual overheating from incorrect temperature feedback",
+ check:"With engine safely cooled, compare indicated temperature against an approved reference and check actual cold coolant level. Review event load and cooling fan command. Use the applicable cooling-system procedure; never deliberately reproduce an unsafe overheating condition.",
+ firstResult:"Actual overtemperature or cooling-system defect indicated",
+ firstTitle:"Isolate the cooling-system cause",
+ first:"When safe, inspect coolant loss, airflow and radiator condition; use current applicable tests for fan operation, thermostat, circulation and other cooling-system boundaries. Consider internal loss or combustion leakage only if evidence supports it. Do not replace a thermostat from this code alone.",
+ secondResult:"Temperature feedback inconsistent with approved reference",
+ secondTitle:"Isolate coolant temperature feedback",
+ second:"Confirm installed sensor and diagram. Compare the documented signal and reference measurement using approved tests. Isolate and de-energize before an authorized resistance check; do not bridge terminals.",
+ repair:"Correct only the established cooling or feedback defect. Follow applicable cooling-system filling, bleeding and leak checks.",
+ retestTitle:"Verify cooling-system operation safely",
+ retest:"Confirm stable temperature within current OEM criteria under authorized safe conditions, fan operation as applicable, no unexplained coolant loss and fresh scan. Stop if temperature becomes unsafe.",
+ verify:"Verify original event and repair with current monitor criteria. Do not release an overheating vehicle."
+});
+addProfile(["P021700"],overtemp,"overtemp","Engine coolant overtemperature");
+nextProfiles.P021700.category="Engine · cooling protection";
+const offset3=candidate("fuel_supply","injector_offset","injector_balance_cylinder3","cylinder contribution","cylinder 3 injector learning",{
+ sourceTitle:"Mack/Volvo K05491041 · injector offset learning",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2018/MC-10134786-9999.pdf",
+ sourceReference:"2018 public copy, exact P02D1-00; historical software and cylinder-balance guidance.",
+ applicability:"Case-derived catalog definition retained. Historical OBD16 non-common-rail MP7/MP8/MP10; confirm current injection architecture, software and OEM procedure. Do not apply its historical software direction to common rail.",
+ confirmTitle:"Confirm cylinder 3 injector learning and architecture",
+ confirm:"Save EMS scan, status, event data, injector-related codes and symptoms. Confirm exact cylinder numbering, fuel architecture and software. An offset at its learning limit is not proof of injector failure.",
+ checkTitle:"Compare cylinder 3 learning and contribution",
+ check:"Use applicable approved cylinder balancing and contribution tests. Record cylinder 3 and comparison cylinders, operating conditions, software and monitor status. For matching OBD16 non-common-rail configurations, review current software guidance before condemning an injector; historical K05491041 references PTT operation 2387-08-03-01.",
+ firstResult:"Shared delivery, operating condition or applicable software concern established",
+ firstTitle:"Resolve the supported prerequisite",
+ first:"Check applicable fuel supply and operating conditions. If current OEM service direction confirms a software concern, use authorized programming and prescribed balance reset/test. Do not reset learning or program solely because a historical article exists.",
+ secondResult:"Conditions valid; cylinder 3 contribution remains abnormal",
+ secondTitle:"Isolate cylinder 3 contribution fault",
+ second:"Follow current applicable contribution and mechanical/electrical pinpoint tests. Distinguish wiring, injector and cylinder mechanical causes. Never open pressurized lines or energize unknown injector circuits.",
+ repair:"Correct the documented cause using approved repair and coding procedures.",
+ retestTitle:"Repeat cylinder 3 learning and contribution evaluation",
+ retest:"Repeat the applicable monitor and contribution test at valid conditions; record fresh cylinder 3 and comparison-cylinder results, software status and fresh scan.",
+ verify:"Verify the original complaint and completed monitor; retain independent faults."
+});
+addProfile(["P02D100"],offset3,"offset3","Cylinder 3 injector offset learning maximum");
+nextProfiles.P02D100.category="Engine · injector contribution";
+const slowBoost={...turbo,
+ sourceTitle:"Mack KC-937 · intermittent P226C slow response",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10210074-0001.pdf",
+ sourceReference:"Public copy March 31, 2022; exact P226C-00 tag and historical software improvements. Not a full pinpoint procedure.",
+ applicability:"Case-derived catalog definition retained. Historical US14+OBD13/15/16, commonly MY2015–2017; verify current VIN, engine, installed turbo architecture and software.",
+ confirmTitle:"Identify slow boost response and applicable architecture",
+ confirm:"Save exact P226C-00 scan, event conditions and related boost, EGR or sensor faults. Confirm installed turbo architecture and software. Review the historical KC-937 only if applicable. Do not infer actuator failure from slow boost response.",
+ checkTitle:"Compare commanded and actual boost response",
+ check:"Use current approved boost and actuator response tests under safe specified conditions. Record commanded and actual position where available, boost and operating conditions. Distinguish slow actuator motion from an air-path or feedback problem.",
+ first:"If actuator position does not follow command, verify documented power, return, interface and approved mechanical response checks. Never force vanes or apply external power. Review applicable software direction before component replacement.",
+ second:"When position tracks but boost response is abnormal, use approved air-path, charge-air leak, exhaust restriction and pressure-feedback checks. Do not infer a failed turbo from this result alone."
+};
+addProfile(["P226C00"],slowBoost,"turbo","Turbo boost control slow response");
 const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00","P208000","SPN4364FMI18"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
