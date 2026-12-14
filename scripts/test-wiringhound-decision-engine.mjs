@@ -367,3 +367,14 @@ for(const [id,choice,target,state] of [
  assert.equal(review({network_supply:pass,harness:entry("Reading changed at a repeatable location",5,{skipped:true}),verify}).state,"hold");
  for(const [id,choice,target] of [["addon_review","Connector or harness branch defect found","verify"],["module_branch_review","Branch power / ground defect found","verify"],["module_branch_review","Connector or harness defect found","verify"],["module_branch_review","No branch defect found","all_isolated"]])assert.equal(recommendNextStep(record("j1939_network",id,choice),j1939).stepId,target,choice);
 }
+
+// VECU supply hints are scoped reference notes, never an automatic test or result.
+{
+ const {vecuSupplyContext}=await import("../js/wiringhound-decision-engine.js");
+ const lr={vehicle:{make:"Mack",model:"LR"},complaint:"Stuck in neutral; VECU missing from product data"};
+ const notes=vecuSupplyContext(lr,"network_supply").join(" ");
+ assert.match(notes,/F16.*A11/);assert.match(notes,/C28.*switch supply/);assert.match(notes,/do not establish primary module supply/);assert.match(notes,/DL1.*C31.*C32.*DL2.*A15.*A16.*DL4.*C37.*C38.*DL5.*C33.*C34/);
+ assert.match(vecuSupplyContext(lr,"network_retest").join(" "),/brake-pedal input \(A5 label\)/);
+ for(const r of [{...lr,vehicle:{make:"Volvo",model:"LR"}},{...lr,vehicle:{make:"Mack",model:"Anthem"}},{...lr,complaint:"NOx sensor circuit open"},{...lr,vehicle:{make:"Mack"}}])assert.deepEqual(vecuSupplyContext(r,"network_supply"),[]);
+ assert.deepEqual(vecuSupplyContext(lr,"resistance"),[]);
+}

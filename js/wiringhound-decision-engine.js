@@ -33,6 +33,23 @@ function inspectionAction(stepId){
   return actions[stepId]||"Pause progression and investigate the exact test point and circuit boundary that produced the abnormal result. Verify the vehicle-specific specification, inspect the connection/component and repeat the same test before moving on.";
 }
 
+// Technician-observed circuit labels from a single LR configuration; not a released
+// pinout or applicable OEM specification. Never use this note to authorize a test.
+export function vecuSupplyContext(record={},stepId=""){
+ const v=record.vehicle||{},make=String(v.make||"").trim().toLowerCase(),model=String(v.model||"").trim().toUpperCase();
+ if(make!=="mack"||model!=="LR"||!["network_supply","network_feed","network_retest"].includes(stepId))return [];
+ const complaint=String(record.complaint||"");
+ if(!/\b(?:vecu|vehicle ecu|vehicle electronic unit)\b/i.test(complaint))return [];
+ const context=[
+  "Confirm the actual LR build and complete A17 VECU schematic before probing; observed circuit labels from one truck are not a universal pinout.",
+  "Trace the documented VECU incoming feed(s), ignition/wake-up and module ground(s). One observed circuit is F16 (10 A, VECU/EMS power) to A17 A11 (EMS power); confirm circuit function and connector view. Compare fuse input/output and module voltage under the prescribed load.",
+  "A17 C28 is labeled 12 V switch supply; C26 is labeled 5 V accelerator-pedal supply and C35 accelerator-pedal ground. These labels do not establish primary module supply or ground. Confirm direction and function before measuring; never inject voltage or bridge terminals.",
+  "A17 has separately labeled DL1 (C31 H / C32 L), DL2 (A15 H / A16 L), DL4 (C37 H / C38 L) and DL5 (C33 H / C34 L). Identify the implicated link and its actual topology before any network test; do not combine pairs or assume a common termination value."
+ ];
+ if(stepId==="network_retest")context.push("After the documented feed/return repair, recheck VECU live communication, and if the original complaint involves gear engagement, compare brake-pedal input (A5 label), receiving-controller status and shift permission. Do not bypass interlocks; verify stationary operation only under approved safe conditions.");
+ return context;
+}
+
 export function recommendNextStep(caseRecord,steps){
   if(!Array.isArray(steps)||!steps.length)return null;
   const entries=caseRecord?.entries||{};
