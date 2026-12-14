@@ -942,3 +942,47 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   const result=decide({fault_isolate:fixed,[id]:e(choice,3),fault_verify:verified});assert.equal(result.state,"hold");assert.equal(result.stepId,id);
  }
 }
+
+{
+ const {correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack"};
+ const row=(code,controller,status="active")=>({fault:{code,controller,status}});
+ const pair=(a,b,v=vehicle)=>correlateFaults([a,b],v);
+ assert.equal(pair(row("P056200","ACM"),row("U02A200","ACM"))[0].status,"current");
+ assert.equal(pair(row("P056200","EMS"),row("U02A200","ACM"))[0].status,"confirm-status");
+ assert.equal(pair(row("P056200","ACM"),row("U02A200","ACM","inactive")).length,0);
+ assert.equal(pair(row("P056200","ACM"),row("U02A200","ACM"),{make:"Volvo"}).length,0);
+ for(const code of ["U114600","U010000"]){
+  const plan=getMackFunctionalFaultGuidance({code},"Mack");
+  const original=getMackFunctionalFaultGuidance({code:"U010087"},"Mack");
+  for(const id of ["network_shared_first","network_distribution_first","network_feed_first","network_switch_first"]){
+   assert.deepEqual(plan.steps.find(s=>s.id==="functional_"+id),original.steps.find(s=>s.id==="functional_"+id));
+   assert.deepEqual(mackMeasurementFields({code},vehicle,{id:"functional_"+id}),mackMeasurementFields({code:"U010087"},vehicle,{id:"functional_"+id}));
+  }
+  assert.equal(outcome(code,[["network_confirm","Engine ECU and aftertreatment ECU both offline; other controllers respond"]]).stepId,"functional_network_shared_first");
+  assert.equal(outcome(code,[["network_shared_first","No power at supply fuse inputs / external fuse box"]]).stepId,"functional_network_distribution_first");
+  assert.equal(outcome(code,[["network_distribution_first","Main incoming battery feed missing"]]).stepId,"functional_network_feed_first");
+  assert.equal(outcome(code,[["network_compare","All relevant controllers respond; no crank remains"]]).state,"hold");
+  assert.equal(outcome(code,[["network_verify","Repair and original test verified"]]).state,"hold");
+  const selection=resolveExistingFaultGuidance({code},{vehicle});
+  assert.equal(selection.procedureConfidence,"unverified");
+  const step=plan.steps.find(s=>s.id==="functional_network_shared_first");
+  assert.deepEqual(stepBulletins({code},vehicle,step,plan).map(r=>r.id),["K43056254"]);
+  assert.deepEqual(stepBulletins({code:"U010087"},vehicle,step,plan),[]);
+ }
+ const code="U02A200",selection=resolveExistingFaultGuidance({code},{vehicle}),plan=selection.plan;
+ assert.equal(selection.procedureConfidence,"source-referenced");
+ assert.equal(selection.applicability,"unconfirmed");
+ assert.ok(!plan.steps.some(s=>s.id==="functional_network_shared_first"));
+ assert.equal(outcome(code,[["network_confirm","Several ACM smart sensors missing or ACM supply faults present"]]).stepId,"functional_network_first");
+ const first=plan.steps.find(s=>s.id==="functional_network_first");
+ assert.match(first.instruction,/ACM loaded|loaded ground drops/);
+ assert.ok(mackMeasurementFields({code},vehicle,first).includes("Reductant quality module feed voltage (V)"));
+ assert.deepEqual(stepBulletins({code},vehicle,first,plan).map(r=>r.id),["GDC21-001"]);
+ assert.deepEqual(stepBulletins({code},vehicle,plan.steps[0],plan).map(r=>r.id),["GDC21-008"]);
+ assert.deepEqual(stepBulletins({code:"U02A2"},vehicle,plan.steps[0],plan),[]);
+ assert.deepEqual(stepBulletins({code},{make:"Volvo"},plan.steps[0],plan),[]);
+}
