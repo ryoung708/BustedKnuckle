@@ -50,6 +50,7 @@ const correlationRules=[
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
  {codes:["P008A00","P228F00"],kind:"prerequisite",title:"Fuel supply before regulator learning assessment",reason:"Check applicable low-side delivery and documented operating conditions before interpreting regulator learning or rail feedback. Confirm installed injection architecture; a learning-limit code alone does not identify a failed regulator."},
+ {codes:["P056200","U02A200"],kind:"network-review",title:"Review ACM supply before reductant quality communication",reason:"Mack GDC21-001 identifies a historical US13–US20 ACM supply/ground and smart-sensor fault pattern. Confirm both reporting controllers, actual configuration and event conditions. Prove the ACM loaded feeds and returns before isolating an individual sensor; do not transfer a pass or assume a failed part."},
  {codes:["U114600","U010000"],kind:"network-review",title:"Engine controller availability review",reason:"Compare reporting controllers and event conditions. Check documented engine controller supply and return, then applicable network availability. Do not assume both codes use the same physical bus."},
  {codes:["SPN639FMI2","U000188"],kind:"network-review",title:"Review network disturbances",reason:"Identify each actual network and reporting controller before testing. Compare event conditions; backbone and brake data link may be independent."},
  {codes:["SPN791FMI9","SPN792FMI9"],kind:"network-review",title:"Compare axle wheel-speed data availability",reason:"Compare left and right wheel-speed data and reporting controller status. Verify actual sensor and controller architecture before checking shared supply or wiring."},
@@ -102,6 +103,7 @@ export function correlateFaults(items,vehicle={}){
   const ca=controllerKey(a),cb=controllerKey(b);
   const identityConfirmed=rule.kind==="prerequisite"&&rule.codes[0]==="P008A00"
     ?ca==="EMS"&&cb==="EMS"
+    :rule.codes[0]==="P056200"&&rule.codes[1]==="U02A200"?ca==="ACM"&&cb==="ACM"
     :rule.kind==="shared-circuit-review"?ca==="EMS"&&cb==="EMS"
     :rule.kind==="prerequisite"||rule.kind==="shared-inspection"
       ?Boolean(ca&&ca===cb)
