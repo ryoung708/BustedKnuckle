@@ -602,11 +602,16 @@ try{
    }
    // Reconcile a conflicting catalog controller through the actual guided UI.
    await openFault("P050700");
+   const controllerDetails=page.locator(".ik-controller-details");
+   assert.equal(await controllerDetails.evaluate(el=>el.open),false,"Ordinary fault identity editor stays compact");
+   await controllerDetails.locator(":scope > summary").click();
    await page.locator("[data-guided-controller-input]").fill("ABS");
    await page.locator("[data-save-guided-controller]").click();
    await title(".step-focus:not(#fault-research) h2",/Reconcile reporting controller/i);
+   assert.equal(await controllerDetails.evaluate(el=>el.open),true,"Controller conflict exposes the correction control");
    await page.locator("[data-guided-controller-input]").fill("EMS");
    await page.locator("[data-save-guided-controller]").click();
+   assert.equal(await controllerDetails.evaluate(el=>el.open),false,"Resolved controller returns to compact view");
    await dcc("Applicable definition and test procedure confirmed",/Compare requested and actual engine speed/i);
    await openFault("P205B64");
    await page.locator("[data-guided-fault-status]").selectOption("active");
