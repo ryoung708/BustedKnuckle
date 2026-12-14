@@ -63,6 +63,9 @@ const correlationRules=[
  {codes:["P204713","P20EE00"],kind:"prerequisite",title:"DEF dosing circuit before SCR assessment",reason:"Confirm applicability and DEF delivery before judging SCR. An independent SCR failure remains possible."},
  {codes:["P220013","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
  {codes:["P220513","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
+ // These exact outlet NOx procedures are EMS candidates. Keep the sensor
+ // and catalyst diagnoses independent; ranking is not a mandatory gate.
+ ...["P22FE00","P229E13","P220F93","P225E00","P22A600","P22A313"].map(code=>({codes:[code,"P20EE00"],kind:"prerequisite",emsOnly:true,title:"Outlet NOx evidence before SCR assessment",reason:"Confirm installed NOx2 identity, readiness and the applicable internal-failure or potential-failure evaluation before interpreting SCR conversion. A sensor fault does not establish a failed catalyst; an independent catalyst defect remains possible."})),
  {codes:["P20E800","P20EE00"],kind:"prerequisite",title:"DEF pressure evidence before SCR assessment",reason:"Check the applicable DEF delivery pressure fault and commanded versus actual evidence before interpreting SCR efficiency. Confirm system configuration and fault relevance; independent catalyst or sensor faults remain possible."},
  {codes:["P245213","P20EE00"],kind:"prerequisite",title:"DPF pressure feedback before SCR assessment",reason:"Establish the differential-pressure circuit evidence and applicable aftertreatment operating conditions before assessing conversion. A pressure-sensor circuit fault does not prove DPF restriction or SCR failure."},
  {codes:["P242A15","P20EE00"],kind:"prerequisite",title:"Exhaust temperature feedback before SCR assessment",reason:"Validate the applicable exhaust temperature circuit and monitor conditions before judging SCR conversion. Confirm installed sensor identity and independent fault outcomes."}
@@ -88,7 +91,7 @@ export function correlateFaults(items,vehicle={}){
    // repeated rows on the same controller, and network pairs remain ambiguous.
    if(!["prerequisite","shared-inspection","shared-circuit-review","inducement-review"].includes(rule.kind))return [];
    if([...first,...second].some(row=>!controllerKey(row.fault)))return [];
-   const emsOnly=rule.codes[0]==="P008A00"||rule.kind==="shared-circuit-review"||rule.kind==="inducement-review";
+   const emsOnly=rule.emsOnly||rule.codes[0]==="P008A00"||rule.kind==="shared-circuit-review"||rule.kind==="inducement-review";
    const matches=first.flatMap(left=>second.filter(right=>{
     const ca=controllerKey(left.fault),cb=controllerKey(right.fault);
     return ca===cb&&(!emsOnly||ca==="EMS");
@@ -104,7 +107,7 @@ export function correlateFaults(items,vehicle={}){
   // require matching known controller identities; cross-controller cases
   // remain advisory until applicability is established.
   const ca=controllerKey(a),cb=controllerKey(b);
-  const identityConfirmed=rule.kind==="prerequisite"&&rule.codes[0]==="P008A00"
+  const identityConfirmed=rule.emsOnly||(rule.kind==="prerequisite"&&rule.codes[0]==="P008A00")
     ?ca==="EMS"&&cb==="EMS"
     :rule.codes[0]==="P056200"&&rule.codes[1]==="U02A200"?ca==="ACM"&&cb==="ACM"
     :rule.kind==="shared-circuit-review"?ca==="EMS"&&cb==="EMS"
@@ -259,6 +262,44 @@ export function sharedInspectionReference(record,step){
  const entry=entries[sourceId+"::"+step.id],when=liveEvidenceTime(entry),confirmedAt=liveEvidenceTime(sourceConfirm);
  if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!fuelText(entry.notes)||!Number.isFinite(when)||!Number.isFinite(confirmedAt)||confirmedAt>when)return null;
  return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.updatedAt||entry.recordedAt};
+}
+
+// Read-only aftertreatment evidence. Each source remains a distinct test,
+// not an equivalent measurement, completed prerequisite or verified repair.
+const outletScrCodes=["P22FE00","P229E13","P220F93","P225E00","P22A600","P22A313"];
+const scrEvidenceStages={
+ P20E800:{subsystem:"def_pressure",version:2,confirm:"def_pressure_confirm",confirmChoice:"Definition and applicable test confirmed",step:"def_pressure_test",choices:["Pressure meets OEM criteria","Pressure builds slowly or fails to build","Pressure builds but cannot be maintained","Pressure reading implausible"],required:["Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits"],fields:["Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits"]},
+ P20EE00:{subsystem:"scr_efficiency",version:13,confirm:"functional_scrEfficiency_confirm",confirmChoice:"Applicable definition and test procedure confirmed",step:"functional_scrEfficiency_compare",choices:["DEF quality, delivery or deposit evidence abnormal","DEF supply meets criteria; NOx or conversion evidence abnormal","No abnormality established"],required:["SCR monitor status / verdict"],fields:["SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness / stability","SCR temperature","DEF quality / concentration","Commanded dosing / actual approved delivery result"]},
+ P103C00:{subsystem:"scr_efficiency",version:8,confirm:"functional_scrInducement_confirm",confirmChoice:"Applicable definition and test procedure confirmed",step:"functional_scrInducement_compare"},
+ ...Object.fromEntries(outletScrCodes.map(code=>[code,{subsystem:"outlet_nox_sensor",version:7,confirm:"functional_outletNox_confirm",confirmChoice:"Applicable definition and test procedure confirmed",step:"functional_outletNox_compare",choices:code==="P225E00"?["Outlet NOx fails applicable evaluation; current repair direction confirmed","Outlet evaluation passes or only inlet fails","External supply or communication defect indicated"]:["Applicable OEM internal-failure direction and active or confirmed status documented","External supply or communication defect indicated"],required:["Applicable operation / service direction","NOx2 readiness / test conditions","Outlet evaluation verdict"],fields:["Applicable operation / service direction","NOx2 readiness / test conditions","Outlet evaluation verdict","Related supply / communication evidence"]}]))
+};
+export function aftertreatmentReferences(record,step){
+ if(!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||hasInterveningRepairOrRetest(record))return [];
+ if(!["year","model","engine","emissions"].every(k=>fuelText(String(record.vehicle[k]??""))))return [];
+ const entries=record.entries||{},rows=collectCaseFaults(record),flows=record.guidedFaultFlows||{};
+ if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&!e?.skipped&&/\brestored\b/i.test(e?.choice||"")))return [];
+ const eligible=rows.flatMap(row=>{
+  const fault=row.fault,code=faultKey(fault.code),id=flowKey(fault),plan=flows[id],config=scrEvidenceStages[code];
+  if(!Object.hasOwn(scrEvidenceStages,code)||!fault.id||row.verified||!currentStatus(fault)||controllerKey(fault)!=="EMS"||rows.filter(r=>faultKey(r.fault.code)===code).length!==1||rows.filter(r=>flowKey(r.fault)===id).length!==1)return [];
+  if(!plan?.faultGuidance||plan.subsystem!==config.subsystem||plan.routingVersion!==config.version||faultKey(String(plan.title||"").split(" · ")[0].replace(/^Diagnose /,""))!==code)return [];
+  const test=plan.steps?.find(s=>s.id===config.step),confirm=plan.steps?.find(s=>s.id===config.confirm),confirmation=entries[id+"::"+config.confirm];
+  if(!test||!confirm?.choices?.includes(config.confirmChoice)||confirmation?.skipped||confirmation?.choice!==config.confirmChoice||!Number.isFinite(liveEvidenceTime(confirmation)))return [];
+  return [{fault,code,id,config,test,confirmation}];
+ });
+ const target=eligible.find(x=>x.fault.id===record.activeFaultId&&x.id===record.workflowId&&["P20EE00","P103C00"].includes(x.code)&&JSON.stringify(x.test)===JSON.stringify(step));
+ if(!target||hasTargetFinding(entries[target.id+"::"+target.config.step]))return [];
+ const refs=[];
+ for(const source of eligible){
+  const {fault,code,id,config,test,confirmation}=source;
+  if(target.code==="P103C00"?code!=="P20EE00":!["P20E800",...outletScrCodes].includes(code))continue;
+  const key=id+"::"+config.step,entry=entries[key],e=entry?.measurements?.mackTestEvidence,v=e?.values||{},time=liveEvidenceTime(entry);
+  if(!entry||entry.skipped||!config.choices?.includes(entry.choice)||!test.choices?.includes(entry.choice)||!Number.isFinite(time)||time<liveEvidenceTime(confirmation))continue;
+  const specification=fuelText(v["OEM procedure / specification reference"])||fuelText(e?.specification),condition=fuelText(v["Operating conditions / monitor readiness"])||fuelText(e?.condition);
+  if(!specification||!condition||!config.required.every(label=>fuelText(v[label])))continue;
+  if(code==="P20EE00"&&!["Inlet NOx (ppm)","Outlet NOx (ppm)","SCR temperature","Commanded dosing / actual approved delivery result"].some(label=>fuelText(v[label])))continue;
+  refs.push({sourceCode:fault.code,controller:fault.controller,key,stage:test.title,recordedAt:entry.updatedAt||entry.recordedAt,readings:config.fields.map(label=>[label,fuelText(v[label])]).filter(([,value])=>value),condition,specification});
+ }
+ return refs.sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)).slice(0,3);
 }
 
  // Historical timing is advisory, not a dependency or shared-test authorization.

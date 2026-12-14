@@ -20,6 +20,7 @@ import {mountDccIntake} from "./dcc-intake-navigation.js";
 import {mountVehicleArchitecturePanel} from "./vehicle-architecture-panel.js";
 import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHandoff} from "./diagnostic-handoff.js";
 import {focusedHandoffMarkup} from "./focused-electrical-handoff.js";
+import {aftertreatmentReferences} from "./dcc-fault-queue.js";
 import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} from "./vehicle-intake-prefill.js";
 import {fuelIsolationChoices} from "./fuel-isolation-guidance.js";
 import {renderTestVisual,renderFuelDiagnosticVisual} from "./guided-test-library.js";
@@ -100,9 +101,14 @@ function correlationMarkup(items,vehicle){
  if(!pairs.length&&!events.length)return "";
  return '<details class="review-fields ik-fault-correlation"><summary>Possible fault relationships · '+(pairs.length+events.length)+'</summary><p class="small">Advisory only. All faults remain separate; other faults may be independent.</p>'+pairs.map(pair=>'<article class="case-card"><b>'+safe(pair.faults.map(f=>f.code).join(" + "))+'</b><p>'+safe(pair.title)+'</p><small>'+safe(pair.reason)+(pair.status==="confirm-status"?" Confirm reporting controllers, current fault status and applicability before prioritizing.":"")+'</small></article>').join("")+events.map(event=>'<article class="case-card"><b>'+safe(event.faults.map(f=>f.code).join(" ↔ "))+'</b><p>'+safe(event.title)+'</p><small>'+safe(event.matches.map(m=>(m.field==="firstOccurrence"?"First":"Last")+" occurrence: "+m.seconds+" s apart").join(" · "))+'</small>'+eventTimingVisual(event)+'<p>'+safe(event.reason)+'</p></article>').join("")+'</details>';
 }
+function aftertreatmentReferenceMarkup(step){
+ const refs=aftertreatmentReferences(active,step);
+ if(!refs.length)return "";
+ return '<details class="details-card ik-shared-inspection"><summary>Earlier aftertreatment evidence · '+refs.length+'</summary><div class="details-inner"><p class="small">Context only. Confirm the installed system, applicable procedure and monitor conditions. DEF pressure is not dosing quantity; a NOx sensor evaluation is not an SCR conversion verdict. Repeat the required assessment if conditions differ. No prerequisite or fault is automatically passed.</p>'+refs.map(ref=>'<article class="case-card"><b>'+safe(ref.sourceCode)+' · '+safe(ref.controller)+'</b><small>'+safe(ref.stage)+' · '+safe(ref.recordedAt)+'</small><dl>'+ref.readings.map(([label,value])=>'<dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd>').join("")+'</dl><p class="small">'+safe(ref.condition)+' · '+safe(ref.specification)+'</p></article>').join("")+'</div></details>';
+}
 function sharedInspectionMarkup(step){
  const ref=sharedInspectionReference(active,step);
- if(!ref)return "";
+ if(!ref)return aftertreatmentReferenceMarkup(step);
  return '<section class="case-card ik-shared-inspection"><b>Previous inspection available · '+safe(ref.sourceCode)+'</b><p>'+safe(ref.observation)+'</p><p>'+safe(ref.notes)+'</p><small>'+safe(ref.controller)+' · '+safe(ref.recordedAt)+'</small><p class="small">Confirm the same installed component, OEM procedure, conditions and no intervening changes. If still applicable, record your own observation with the source code and date in the notes. Otherwise repeat the inspection. No fault or test is automatically passed.</p></section>';
 }
 function sharedPowerReferenceMarkup(step){
