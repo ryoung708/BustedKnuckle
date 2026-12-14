@@ -2,7 +2,7 @@ import {lowSideMeasurementConflict,guMeasurementConflict} from "./mack-measureme
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
-import {circuitFaultRecommendation} from "./fault-guidance-routing.js";
+import {circuitFaultRecommendation,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {collectCaseFaults,correlateFaults,rankFaults} from "./dcc-fault-queue.js";
 import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation} from "./wiringhound-complaint-engine.js";
@@ -964,7 +964,10 @@ function powertrainRecommendation(record, steps) {
     return hold("The repeat scan is incomplete.","Capture current fault statuses and original operating conditions.");
   }
   if(step.id==="p016f_confirm"){
-    const attachedFaults=currentScanFaults(record);
+    // A known non-EMS reporter is independent evidence, not authorization for
+    // a common-rail/EPRV branch. Unspecified legacy scan identities remain
+    // candidates requiring technician confirmation; do not rewrite their status.
+    const attachedFaults=currentScanFaults(record).filter(f=>mackProcedureController({...f,code:"P016F00"}).status!=="conflict");
     const normalizeCode=value=>clean(value).toUpperCase().replace(/[^A-Z0-9]/g,"");
     const statusesFor=code=>attachedFaults.filter(item=>normalizeCode(item.code)===code).map(item=>clean(item.status).toLowerCase());
     const statusKnown=statuses=>statuses.length>0&&statuses.every(status=>["active","inactive","intermittent"].includes(status));
@@ -992,10 +995,7 @@ function powertrainRecommendation(record, steps) {
     // Only take the P009B precedence branch when the technician confirms it is active/intermittent.
     const p009bActive=statusActive(p009bStatuses);
     const vehicle=record.vehicle||{};
-    const p009bYear=Number(vehicle.year||0);
-    const p009bEngine=[vehicle.engine,vehicle.engineModel,vehicle.engineMake].filter(Boolean).join(" ").toUpperCase();
-    const p009bEmissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
-    const k947Eligible=clean(vehicle.make).toLowerCase().includes("mack")&&p009bYear>=2018&&p009bYear<=2019&&/\b(?:MP7|MP8|11L|13L)\b/i.test(p009bEngine)&&/US17\+OBD(16|18)/.test(p009bEmissions);
+    const {k947Candidate:k947Eligible,k010Candidate}=mackCommonRailReferenceScope(vehicle);
     const p009bHoldReason="P009B-13 is active/intermittent and must be diagnosed before continuing the related P016F pressure path.";
     const p009bHoldAction="Review Mack FSB 237-021 revision 2 and service campaign S7567 for the OEM EPRV conversion (hardware 85156544, software 85156014). FSB candidate production range: 2016-11-14 through 2020-05-04, MP7/MP8, applicable US17–US19 configurations. The public S7567 campaign copy dated March 29, 2021 has a narrower build range ending 2018-12-20 and listed expiration 2024-12-31; verify current coverage separately. Confirm exact build date, emissions, current campaign/bulletin applicability and whether the conversion was already performed. Use the current authorized procedure for P009B-13; do not assume valve replacement or conversion eligibility from a fault alone. Inspect rail-pressure sensor/harness applicability per OEM instructions. Do not program the conversion before completing its required hardware work. After the repair, rescan and reassess P016F-00."+(k947Eligible?" Historical K94743326 scope may be relevant only if still applicable to the original hardware and current OEM instructions.":" Do not apply K94743326 pinouts or replacement instructions outside its verified scope.");
     if(p009bActive&&!/P009B-13 is also active/i.test(choice)) return go(steps.find(item=>item.id==="p016f_eprv_scope"),p009bHoldReason,p009bHoldAction);
@@ -1014,14 +1014,7 @@ function powertrainRecommendation(record, steps) {
       const triggerStatuses=triggerCodes.map(statusesFor);
       const triggerSetAttached=triggerStatuses.every(statuses=>statuses.length>0);
       const triggerSetNotInactive=triggerStatuses.every(statuses=>!statuses.some(status=>status==="inactive"));
-      const modelText=clean(vehicle.model||vehicle.chassis).toUpperCase();
-      const engineText=[vehicle.engine,vehicle.engineModel,vehicle.engineMake].filter(Boolean).join(" ").toUpperCase();
-      const year=Number(vehicle.year||0);
-      const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
-      const modelEligible=/\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(modelText);
-      const engineEligible=/\b(?:MP7|MP8|11L|13L)\b/i.test(engineText);
-      const emissionsEligible=/US17\+OBD(16|18|19)/.test(emissions);
-      if(triggerSetAttached&&triggerSetNotInactive&&year>=2018&&modelEligible&&engineEligible&&emissionsEligible)
+      if(triggerSetAttached&&triggerSetNotInactive&&k010Candidate)
         return go(steps.find(item=>item.id==="p016f_cbr_filter"),
           "PTT is unavailable, but the three K01029637 trigger codes are attached and the entered Mack model/year/engine/emissions meet its candidate scope.",
           "Continue with the K01029637 physical inspection and required photo documentation. Confirm common-rail configuration and exact VIN/build applicability before using the bulletin. After the inspection, use an authorized current engine/serial-specific OEM service procedure for pressure testing; do not invent a substitute for PTT.");
@@ -1045,15 +1038,7 @@ function powertrainRecommendation(record, steps) {
         "At least one K01029637 trigger code is marked inactive/historic.",
         "The selected CBR option says all three codes are present, but one is marked inactive. Recheck the current scan and select the correct branch; unknown related-code status does not need to be changed to active."
       );
-      const vehicle = record.vehicle || {};
-      const modelText = clean(vehicle.model || vehicle.chassis).toUpperCase();
-      const engineText = [vehicle.engine,vehicle.engineModel,vehicle.engineMake].filter(Boolean).join(" ").toUpperCase();
-      const year = Number(vehicle.year || 0);
-      const emissions = clean(vehicle.emissions || vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
-      const modelEligible = /\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(modelText);
-      const engineEligible = /\b(?:MP7|MP8|11L|13L)\b/i.test(engineText);
-      const emissionsEligible = /US17\+OBD(16|18|19)/.test(emissions);
-      if(!clean(vehicle.make).toLowerCase().includes("mack") || year < 2018 || !modelEligible || !engineEligible || !emissionsEligible)
+      if(!k010Candidate)
         return hold(
           "The vehicle details entered in the case do not establish K01029637 applicability.",
           "Before using the CBR filter inspection, verify the Mack model code, model year (2018 or newer), MP7/MP8 or 11L/13L engine family, and US17+OBD16/18/19 emissions from VIN/build data. If any item is outside scope or unknown, do not apply K01029637; use current PTT Guided Diagnostics and the correct vehicle-specific procedure."
@@ -1072,6 +1057,7 @@ function powertrainRecommendation(record, steps) {
     }
   }
   if(step.id==="p016f_cbr_filter"){
+    if(!mackCommonRailReferenceScope(record.vehicle||{}).k010Candidate)return {stepId:"p016f_confirm",state:"hold",reason:"Current vehicle details do not establish the historical filter reference candidate scope.",action:"Reconfirm the vehicle and current OEM procedure before continuing. Do not apply the CBR inspection to an unsupported or uncertain configuration."};
     if(/inspection or required photos|incomplete/i.test(choice))
       return hold("The CBR inspection and documentation are incomplete.",
         "Complete the vent-filter and connection inspection, inspect the secondary-filter lip seal, photograph both vent connections, filter top and date code, and attach findings to the eService case before proceeding.");
