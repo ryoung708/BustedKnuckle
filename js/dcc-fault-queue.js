@@ -72,8 +72,25 @@ export function correlateFaults(items,vehicle={}){
  return correlationRules.flatMap(rule=>{
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
-  if(first.length!==1||second.length!==1)return [];
-  const a=first[0].fault,b=second[0].fault;
+  if(!first.length||!second.length)return [];
+  let a,b;
+  if(first.length===1&&second.length===1){
+   a=first[0].fault;b=second[0].fault;
+  }else{
+   // Duplicate code strings from different known controllers need not hide
+   // a unique, documented controller-scoped hypothesis. Unknown identities,
+   // repeated rows on the same controller, and network pairs remain ambiguous.
+   if(!["prerequisite","shared-inspection","shared-circuit-review","inducement-review"].includes(rule.kind))return [];
+   if([...first,...second].some(row=>!controllerKey(row.fault)))return [];
+   const emsOnly=rule.codes[0]==="P008A00"||rule.kind==="shared-circuit-review"||rule.kind==="inducement-review";
+   const matches=first.flatMap(left=>second.filter(right=>{
+    const ca=controllerKey(left.fault),cb=controllerKey(right.fault);
+    return ca===cb&&(!emsOnly||ca==="EMS");
+   }).map(right=>[left.fault,right.fault]));
+   if(matches.length!==1)return [];
+   [a,b]=matches[0];
+   if(!currentStatus(a)||!currentStatus(b))return [];
+  }
   if(["shared-inspection","shared-circuit-review"].includes(rule.kind)&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
   if(rule.kind==="inducement-review"&&(controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
   // A current pair is an investigation-order hypothesis, not proof of a common cause.

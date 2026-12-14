@@ -902,3 +902,26 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  ])assert.equal(sharedInspectionReference({...record,entries:{...record.entries,...changes}},step),null,JSON.stringify(changes));
  assert.equal(sharedInspectionReference({...record,verification:"verified"},step),null);
 }
+
+// Controller-scoped correlation with repeated code strings: one unambiguous
+// current pair is advisory; every other fault remains independently ranked.
+{
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const v={make:"Mack"},row=(code,controller,status="active",verified=false)=>({fault:{code,controller,status},verified});
+ const low=row("P008A00","EMS"),other=row("P008A00","ACM"),rail=row("P008700","EMS"),unrelated=row("P106063","TCM");
+ const rows=[rail,other,unrelated,low];
+ const pair=correlateFaults(rows,v);
+ assert.equal(pair.length,1);assert.equal(pair[0].status,"current");assert.deepEqual(pair[0].faults,[low.fault,rail.fault]);
+ const ranked=rankFaults(rows,v);assert.equal(ranked.length,4);assert.equal(ranked[0].fault,low.fault);assert.equal(ranked.find(r=>r.fault===other.fault).priority,20);assert.equal(ranked.find(r=>r.fault===unrelated.fault).priority,20);
+ for(const candidate of [row("P008A00",""),row("P008A00","ems"),row("P008A00","EMS","intermittent")])assert.equal(correlateFaults([low,candidate,rail],v).length,0);
+ assert.equal(correlateFaults([low,other,row("P008700","EMS","unknown")],v).length,0);
+ assert.equal(correlateFaults(rows,{make:"Volvo"}).length,0);
+ const nox=row("P220013","EMS"),scr=row("P20EE00","EMS"),acm=row("P220013","ACM");
+ assert.deepEqual(correlateFaults([nox,scr,acm],v)[0].faults,[nox.fault,scr.fault]);
+ assert.equal(correlateFaults([nox,scr,acm,row("P20EE00","ACM")],v).length,0);
+ const map=row("P010800","EMS"),temp=row("P011700","EMS");
+ assert.deepEqual(correlateFaults([map,temp,row("P010800","ACM")],v)[0].faults,[map.fault,temp.fault]);
+ assert.equal(correlateFaults([map,temp,row("P010800","EMS")],v).length,0);
+ assert.equal(correlateFaults([row("U010087","EMS"),row("U010087","ACM"),row("U010000","TCM")],v).length,0);
+ assert.equal(correlateFaults([low,other,{...rail,verified:true}],v).length,0);
+}
