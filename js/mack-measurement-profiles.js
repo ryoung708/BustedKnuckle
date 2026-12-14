@@ -1,8 +1,10 @@
+import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
 import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
 // Exact Mack catalog profiles only. Measurements support technician observations, never infer a pass/fail.
 
 export const MACK_MEASUREMENT_PROFILES=Object.freeze({
+  ...Object.fromEntries(oemCatalog.records.filter(r=>r.manufacturer==="Mack"&&r.guidance_state==="definition-review").map(r=>[r.code,"caseDefinitionReview"])),
   "P204364": "uqls",
   "P205C00": "uqls",
   "P205A13": "uqls",
@@ -90,6 +92,7 @@ const railContext=fields(...pressure,...rail,...fuelConditions,lowSidePoint);
 const voltage=fields("Battery-post voltage (V)","Effective ECU voltage (V)","ECU reported voltage (V)");
 const aftertreatmentContext=fields("OEM procedure / specification reference","Operating conditions / monitor readiness");
 const profiles={
+ caseDefinitionReview:{functional_legacy_definition:fields("Current reporting controller / exact code","Current status / observed scan data","Applicable OEM definition / procedure reference","Observed test result if authorized")},
  oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)","Test temperature","Confirmed connector view / reference"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Comparable connector / key / command state","Commanded operation / fresh fault status")},
  scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement status / fresh scan")},
  ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit","Test prerequisites / command issued"),functional_ahiPurge_retest:fields("Repeat purge command and response","Documented air supply pressure / applicable limit","Fresh EMS status")},

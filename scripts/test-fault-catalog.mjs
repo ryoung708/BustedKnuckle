@@ -99,3 +99,22 @@ assert.equal(parseFaultInput("Mack B1002-13").pSuffix,"13");
 assert.equal(interpretFaultCode("Mack B1002-13").status,"case-derived-unverified");
 assert.equal(interpretFaultCode("B1002-13").status,"manufacturer-required");
 assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverified");
+
+// Anonymized LR report: exact code coverage without inventing a verified repair path.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const expected=[["SPN791FMI1","Brake controller, SA 11","inactive"],["P22FE00","EMS","active"],["P229E13","EMS","active"],["P220F93","EMS","inactive"],["P225E00","EMS","inactive"],["P22A600","EMS","inactive"],["P22A313","EMS","active"],["P226C00","EMS","inactive"],["P02D100","EMS","inactive"],["P021700","EMS","inactive"],["P111E00","EMS","inactive"],["P108600","EMS","inactive"],["P05E512","EMS","inactive"],["P05E662","EMS","inactive"],["P24D100","EMS","inactive"],["PID158FMI4","Information display (MID 140) / Secondary instrument cluster (MID 234)","inactive"],["PID171FMI6","Information display (MID 140)","inactive"],["PID96FMI6","Information display (MID 140)","inactive"],["B100092","TGW","inactive"],["B100192","TGW","inactive"],["U300316","TGW","inactive"],["SPN597FMI2","Transmission #1 (SA 3)","active"]];
+ for(const [code,controller,status] of expected){
+  const matches=catalog.records.filter(r=>r.manufacturer==="Mack"&&r.code===code);
+  assert.equal(matches.length,1,code); const row=matches[0];
+  assert.equal(row.controller,controller);assert.equal(row.report_status,status);
+  const result=interpretFaultCode("Mack "+code);assert.equal(result.status,"case-derived-unverified",code);assert.equal(result.description,row.description);
+  assert.notEqual(interpretFaultCode("Volvo "+code).status,"case-derived-unverified",code);
+  const guidance=resolveExistingFaultGuidance({code},{vehicle:{make:"Mack"}});
+  assert.equal(guidance.route,"definition-review",code);assert.equal(guidance.procedureConfidence,"unverified");assert.equal(guidance.applicability,"unconfirmed");
+  const step=guidance.plan.steps[0]; for(const choice of step.choices)assert.equal(functionalFaultRecommendation({},guidance.plan.steps,step,choice).state,"hold",code);
+ }
+ assert.deepEqual(catalog.records.find(r=>r.code==="PID158FMI4"&&r.manufacturer==="Mack").reporting_controllers,["Information display (MID 140)","Secondary instrument cluster (MID 234)"]);
+}
