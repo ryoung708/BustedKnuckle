@@ -38,8 +38,11 @@ export function mackProcedureController(fault={}){
  // Exact catalog labels are evidence of a candidate scope, not universal OEM
  // exclusions. Never infer controller from the component named in a fault.
  const catalogLabels={
-  "EMS / AFTER-TREATMENT":["EMS"],"EMS / VEHICLE CONTROLS":["EMS"],
-  "VECU / VEHICLE CONTROLS":["VECU"],"EMS / VERIFY REPORTING CONTROLLER":["EMS"],"EMS (VERIFY REPORTING CONTROLLER)":["EMS"],
+  // A system label or a source explicitly requiring reporting-ECU verification
+  // is not a restrictive controller scope. Preserve the actual scan identity;
+  // the specialist's applicability stage must resolve the uncertainty.
+  "EMS / VEHICLE CONTROLS":["EMS"],
+  "VECU / VEHICLE CONTROLS":["VECU"],
   "AFTERTREATMENT CONTROL MODULE / ENGINE CONTROL MODULE (VERIFY REPORTING CONTROLLER)":["ACM","EMS"],
   "VEHICLE ECU (MID 144) OR INFORMATION DISPLAY (MID 140), AS REPORTED":["VECU","IC"]
  };
