@@ -42,6 +42,15 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(source&&/^https:\/\//i.test(source.url||""))rows.push({id:"K43056254",title:source.title,scope:source.scope,action:source.note,url:source.url});
   return rows;
  }
+ // Distinct engine-protection and performance paths own their source scope.
+ const enginePaths={P021700:["functional_overtemp_confirm","coolant_overtemperature","GDC18-058","Confirm actual overheating before selecting a repair."],P02D100:["functional_offset3_confirm","injector_offset","K05491041","Historical non-common-rail scope only; verify current software and cylinder-balance evidence."],P226C00:["functional_turbo_confirm","turbo_actuator_control","KC-937","Confirm installed turbo and software scope; slow response does not establish actuator failure."]};
+ const engineOwner=Object.entries(enginePaths).find(([code,[id,subsystem]])=>flow.steps?.[0]?.id===id&&flow.subsystem===subsystem&&flow.title?.startsWith("Diagnose "+code+" ·"));
+ if(engineOwner){
+  const [code,[, ,id,action]]=engineOwner;
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!==code||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(/_(confirm|compare|first)$/.test(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id,title:flow.sourceTitle,scope:flow.applicability,action,url:flow.sourceUrl});
+  return rows;
+ }
  // Exact turbo and DPF workflows claim their own reference scope before
  // generic initial-step fallback, including when the provided identity differs.
  if(flow.steps?.[0]?.id==="functional_turbo_confirm"&&flow.subsystem==="turbo_actuator_control"){
