@@ -103,3 +103,18 @@ assert.equal(correlateFaults([...scrRows,scrRows[1]],{make:"Mack"}).length,0);
   const conflict=resolve(code,bad);assert.equal(conflict.applicability,"controller-conflict");assert.equal(conflict.route,"controller-review");assert.equal(conflict.procedureConfidence,"unverified");assert.equal(conflict.plan.steps.length,1);
  }
 }
+
+// Catalog-backed controller candidates use the existing source rows; duplicate
+// definitions are retained, and a vague/unrecognized source must stay unassessed.
+{
+ const resolve=(code,controller,make="Mack")=>resolveExistingFaultGuidance({code,controller},{vehicle:{make}});
+ for(const [code,good,bad] of [["P040100","EMS","ABS"],["P106063","TECU","EMS"],["SPN792FMI9","SA 11","ACM"],["PSID14FMI3","MID 216","EMS"],["U114600","ACM","VECU"],["PSID201FMI9","MID 223","LCM"],["P114000","EMS","TCM"],["P117900","ECM","TCM"]]){
+  const valid=resolve(code,good);assert.equal(valid.applicability,"unconfirmed",code);
+  const mismatch=resolve(code,bad);assert.equal(mismatch.route,"controller-review",code);assert.equal(mismatch.procedureConfidence,"unverified");assert.match(mismatch.plan.steps[0].instruction,/source-coverage gap/);
+  assert.equal(resolve(code,"unknown").applicability,"unconfirmed",code);
+ }
+ for(const controller of ["MID 140","VECU"])assert.equal(resolve("PSID200FMI9",controller).applicability,"unconfirmed");
+ assert.equal(resolve("SPN639FMI2","ABS").applicability,"unconfirmed");
+ assert.equal(resolve("P040100","ABS","Volvo").applicability,"unconfirmed");
+ assert.equal(resolve("P016F","ABS").route==="controller-review",false);
+}

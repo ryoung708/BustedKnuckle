@@ -18,6 +18,7 @@ export const MACK_UQLS_YELLOW_CODES={
   "P204364": "Aftertreatment Reagent Tank Temperature Sensor Stuck, Signal plausibility failure"
 };
 const codes=Object.keys(MACK_UQLS_YELLOW_CODES);
+import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 // Only explicit reporting-controller identities are classified. An unfamiliar
 // label is not an incompatible ECU and is not evidence of a positive match.
 export function mackProcedureController(fault={}){
@@ -29,11 +30,29 @@ export function mackProcedureController(fault={}){
   "VECU":"VECU","VEHICLE ECU":"VECU","VEHICLE ECU (MID 144)":"VECU","MID 144":"VECU",
   "TCM":"TCM","TECU":"TCM","TRANSMISSION ECU":"TCM","TRANSMISSION ECU (TECU)":"TCM",
   "ABS":"ABS","BRAKE CONTROLLER":"ABS","BRAKE CONTROLLER (SA 11)":"ABS","SA 11":"ABS",
-  "LCM":"LCM","TGW":"TGW","MID 216":"LCM"
+  "LCM":"LCM","TGW":"TGW","MID 216":"LCM","LIGHT CONTROL MODULE":"LCM","LIGHT CONTROL MODULE (MID 216)":"LCM",
+  "MID 140":"IC","INFORMATION DISPLAY (MID 140)":"IC","MID 223":"GSECU","GEAR SELECTOR ECU (MID 223)":"GSECU",
+  "BRAKE CONTROLLER, SA 11":"ABS","TRANSMISSION #1 (SA 3)":"TCM","SA 3":"TCM"
  };
- const controller=aliases[label]||"";
- const allowed=codes.includes(key)?["EMS","ACM"]:key==="P016F00"?["EMS"]:[];
- return {controller,allowed,status:!allowed.length?"not-assessed":!controller?"unconfirmed":allowed.includes(controller)?"candidate-match":"conflict"};
+ const controller=Object.hasOwn(aliases,label)?aliases[label]:"";
+ // Exact catalog labels are evidence of a candidate scope, not universal OEM
+ // exclusions. Never infer controller from the component named in a fault.
+ const catalogLabels={
+  "EMS / AFTER-TREATMENT":["EMS"],"EMS / VEHICLE CONTROLS":["EMS"],
+  "VECU / VEHICLE CONTROLS":["VECU"],"EMS / VERIFY REPORTING CONTROLLER":["EMS"],"EMS (VERIFY REPORTING CONTROLLER)":["EMS"],
+  "AFTERTREATMENT CONTROL MODULE / ENGINE CONTROL MODULE (VERIFY REPORTING CONTROLLER)":["ACM","EMS"],
+  "VEHICLE ECU (MID 144) OR INFORMATION DISPLAY (MID 140), AS REPORTED":["VECU","IC"]
+ };
+ const rows=(oemCatalog.records||[]).filter(r=>r.manufacturer==="Mack"&&String(r.code).toUpperCase().replace(/[^A-Z0-9]/g,"")===key);
+ const rowScopes=rows.map(r=>{
+  const name=String(r.controller||"").trim().toUpperCase().replace(/\s+/g," ");
+  return Object.hasOwn(catalogLabels,name)?catalogLabels[name]:Object.hasOwn(aliases,name)?[aliases[name]]:[];
+ });
+ const explicit=codes.includes(key)?["EMS","ACM"]:key==="P016F00"?["EMS"]:null;
+ // Any unresolved source row prevents a restrictive interpretation.
+ const allowed=explicit||(rowScopes.length&&rowScopes.every(x=>x.length)?[...new Set(rowScopes.flat())]:[]);
+ const basis=explicit?"existing-procedure":allowed.length?"catalog-candidate":"unresolved";
+ return {controller,allowed,basis,status:!allowed.length?"not-assessed":!controller?"unconfirmed":allowed.includes(controller)?"candidate-match":"conflict"};
 }
 const steps=[
  {id:"p205b_applicability",title:"Confirm the bulletin applies",instruction:"Before testing, verify this is a Mack in the bulletin's emissions range (US17+OBD16 through US22+OBD2023) and is NOT an AN(4) or PR(4). Confirm at least one listed yellow UQLS fault is Active or Confirmed in the reporting controller. Review the full scan for the other listed yellow codes too. If none is active/confirmed, do not run this procedure. If the truck variant/emissions are unknown or excluded, stop and use its applicable Mack procedure.",choices:["At least one listed yellow UQLS fault active/confirmed and applicability verified","None of the listed yellow UQLS faults active/confirmed — no troubleshooting required","AN(4), PR(4), or emissions applicability unknown — stop"],test:"Vehicle variant, emissions generation and all listed yellow UQLS fault statuses",prompt:"Check VIN/build information and a full DTC readout. Yellow codes: "+codes.join(", ")},
