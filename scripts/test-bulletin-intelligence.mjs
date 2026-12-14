@@ -176,3 +176,36 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.equal(stepBulletins(fault,{make:"Volvo"},flow.steps.find(s=>s.id==="functional_fuel_compare"),flow).length,0);
  }
 }
+
+// A failure-mode article and a historical monitor reference have different confidence.
+{
+ const vehicle={make:"Mack"};
+ for(const [code,confidence,status,ids,referenceId] of [
+  ["P004607","source-referenced","primary-reference",["functional_turbo_confirm","functional_turbo_first"],"K21293000"],
+  ["P245213","unverified","related-reference-only",["circuit_confirm","circuit_test"],"Group 28 monitor reference"]
+ ]){
+  const fault={code},selection=resolveExistingFaultGuidance(fault,{vehicle}),flow=selection.plan;
+  assert.equal(selection.procedureConfidence,confidence,code);
+  assert.equal(selection.sourceEvidence.status,status,code);
+  assert.equal(selection.applicability,"unconfirmed",code);
+  for(const id of ids){
+   const step=flow.steps.find(s=>s.id===id);assert.ok(step,id);
+   const refs=stepBulletins(fault,vehicle,step,flow);
+   assert.deepEqual(refs.map(r=>r.id),[referenceId]);
+   assert.ok(refs[0].scope);assert.match(refs[0].action,/applicable|historical/i);
+   assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
+   assert.deepEqual(stepBulletins({code:code.slice(0,5)},vehicle,step,flow),[]);
+   assert.deepEqual(stepBulletins({code:code.slice(0,5)+"00"},vehicle,step,flow),[]);
+   assert.deepEqual(stepBulletins(fault,vehicle,{id:"unrelated_test"},flow),[]);
+  }
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps[0],{...flow,sourceUrl:"",relatedSources:[]}),[]);
+  if(code==="P245213"){
+   assert.match(flow.steps[0].instruction,/electrical circuit check/);
+   assert.match(flow.steps.find(s=>s.id==="circuit_isolate").instruction,/Resolve the circuit defect before relying on differential-pressure data/);
+  }else{
+   assert.match(flow.steps[0].instruction,/coolant residue/);
+   assert.match(flow.steps.find(s=>s.id==="functional_turbo_first").instruction,/complete turbo/);
+  }
+ }
+}
