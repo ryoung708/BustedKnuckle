@@ -120,6 +120,11 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
    assert.equal(guidance.plan.subsystem,"outlet_nox_sensor",code);
    assert.equal(guidance.plan.steps[0].id,"functional_outletNox_confirm");
    assert.match(guidance.plan.applicability,/Case-derived catalog definition retained/);
+  }else if(code==="P24D100"){
+   assert.equal(guidance.route,"functional",code);
+   assert.equal(guidance.procedureConfidence,"source-referenced");
+   assert.equal(guidance.plan.subsystem,"pm_sensor_regeneration");
+   assert.match(guidance.plan.applicability,/Case-derived catalog definition retained/);
   }else if(code==="P05E662"){
    assert.equal(guidance.route,"functional",code);
    assert.equal(guidance.procedureConfidence,"source-referenced");
