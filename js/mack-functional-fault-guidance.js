@@ -481,6 +481,42 @@ addProfile(["B100213"],{...network,...chuSource,confirmTitle:"Inspect TGW2 GPS a
 addProfile(["SPN1043FMI2"],{...network,...chuSource,confirmTitle:"Review ABS internal sensor supply and related faults",confirm:"Save ABS scan and inspect accessible ABS power and return connections. Identify controller and internal sensor supply definition; do not assume an external 5 V circuit.",checkTitle:"Compare ABS supply status and documented feeds",check:"Review controller internal supply status and related sensor faults. Verify documented external feeds and returns under approved conditions.",firstResult:"External feed or return abnormal",secondResult:"External supplies pass but internal supply fault recurs",secondTitle:"Check controller-specific internal supply procedure",second:"Use the ABS manufacturer pinpoint procedure to distinguish internal supply and any documented external load. Do not probe unidentified internal circuits.",initialFindings:{"Power or ground concern":"network_first","No visible concern or historical event":"network_compare","Unsafe to inspect":stop("Secure vehicle before testing.")}},"network","ABS internal sensor voltage supply");
 addProfile(["PSID230FMI5"],{...shutdown,...chuSource,confirmTitle:"Inspect VECU supply and shutdown history",confirm:"Save MID144 PSID230 FMI5 event and review battery isolation, key-off timing and related resets. Inspect accessible documented feeds and returns. FMI5 is not FMI9; confirm exact controller procedure.",initialFindings:{"Supply interruption or connector concern":"shutdown_first","No visible concern or historical event":"shutdown_compare","Unsafe to inspect":stop("Secure vehicle before testing.")}},"shutdown","VECU critical MSW or improper shutdown FMI5");
 
+// KC-2116 rev 8, 5 July 2023, pages 3–4. Preserve the existing focused
+// investigation and verification engine; outlet NOx is not interchangeable with inlet.
+const outletNox={
+ system:"aftertreatment",subsystem:"outlet_nox_sensor",visual:"outlet_nox_sensor",repairLabel:"outlet NOx",verifyLabel:"outlet NOx operation",
+ sourceTitle:"Mack KC-2116 rev 8 · NOx sensor troubleshooting",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238787-0001.pdf#page=3",
+ sourceReference:"July 5, 2023 public guide, pp. 3–4; distinguish internal sensor faults from potential sensor failure.",
+ applicability:"Case-derived catalog definition retained. Historical guide covers US10+OBD13 and newer at publication; confirm current VIN, emissions, installed outlet sensor, software and OEM service direction.",
+ confirmTitle:"Confirm outlet NOx sensor identity and current fault status",
+ confirm:"Save the EMS scan, exact code, active status and OEM Confirmed flag. Identify the downstream NOx sensor (NOx2), emissions and current OEM procedure. Do not interchange inlet and outlet sensors or cut the integral harness. Do not interpret sensor readings before readiness.",
+ checkTitle:"Review current OEM outlet NOx evaluation",
+ check:"Review the current applicable KC-2116 category and status. Verify readiness and related supply or communication evidence. Use the documented test or service direction; do not infer a failed sensor from a historical code.",
+ firstResult:"Applicable OEM internal-failure direction and active or confirmed status documented",
+ firstTitle:"Confirm authorized outlet sensor correction",
+ first:"Confirm the exact current outlet-sensor service instruction and applicable fault status. Only proceed with the authorized repair if those conditions are established. Do not replace the inlet sensor based on this fault.",
+ secondResult:"External supply or communication defect indicated",
+ secondTitle:"Isolate the documented external circuit",
+ second:"Use the applicable smart-sensor power, return and data-link procedure. Do not ohm-test internal sensing or heater elements, apply external power, or assume a generic bus termination value.",
+ repair:"Correct the supported external circuit defect or carry out the current authorized outlet sensor repair. Preserve the evidence and required configuration or installation information.",
+ retestTitle:"Repeat applicable outlet NOx evaluation",
+ retest:"Record outlet NOx readiness and current fault status, repeat the applicable OEM check under the prescribed conditions, and save the fresh scan. A cleared or unready sensor is not a pass.",
+ verify:"Confirm the original outlet fault is resolved with the prescribed completed verification. Keep other sensor, catalyst and communication faults independent."
+};
+addProfile(["P22FE00","P229E13","P220F93","P22A600","P22A313"],outletNox,"outletNox","Outlet NOx · internal-failure category");
+addProfile(["P225E00"],{...outletNox,
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238787-0001.pdf#page=4",
+ confirmTitle:"Confirm outlet NOx signal performance concern",
+ checkTitle:"Run the applicable OEM outlet NOx evaluation",
+ check:"This is a potential sensor failure, not the internal-failure category. For the historical guide, OBD13–16 uses operation 2549-08-03-03; later systems require the currently applicable NOx conversion or exhaust aftertreatment system analysis operation 2589-08-03-18. Confirm available subtests, emissions, architecture, software and current OEM direction. Record actual outlet test verdict and sensor readiness. If the operation is unavailable or the historical no-test alternative appears applicable, obtain current OEM/eService direction; no automatic replacement from test unavailability.",
+ firstResult:"Outlet NOx fails applicable evaluation; current repair direction confirmed",
+ firstTitle:"Confirm outlet NOx evaluation failure",
+ first:"Review the completed applicable test and current OEM repair direction. Only an applicable outlet-sensor failure supports outlet replacement. An inlet-only failure does not establish this fault's cause.",
+ secondResult:"External supply or communication defect indicated",
+ extraCompareFindings:{"Outlet evaluation passes or only inlet fails":stop("Preserve the outlet result and review the current fault conditions. Investigate inlet concerns independently; do not replace the outlet sensor from this result."),"Applicable evaluation unavailable":stop("Confirm the current VIN-specific OEM or eService direction. Do not infer sensor failure from an unavailable test.")}
+},"outletNox","Outlet NOx · potential sensor failure");
+for(const code of ["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"])nextProfiles[code].category="Aftertreatment · outlet NOx";
 const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00","P208000","SPN4364FMI18"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},
