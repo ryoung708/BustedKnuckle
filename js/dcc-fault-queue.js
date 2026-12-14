@@ -57,6 +57,9 @@ const correlationRules=[
 
  {codes:["P010800","P011700"],kind:"shared-circuit-review",title:"Compare pressure and temperature circuit boundaries",reason:"Both exact Mack workflows involve engine sensor circuit evidence. Confirm actual sensor technologies and whether the applicable wiring diagram shows a shared reference, return or connector. A passive temperature sensor is not automatically on the MAP reference supply. Check each signal independently; do not transfer a pass or assume one sensor caused both codes."},
  {codes:["P220013","P220513"],kind:"shared-inspection",title:"Possible shared inlet NOx inspection",reason:"Both exact Mack workflows identify inlet NOx sensor 1. Confirm sensor identity and procedure; verify each fault separately."},
+ {codes:["P22FE00","P229E13"],kind:"shared-circuit-review",title:"Compare outlet NOx sensing and circuit evidence",reason:"These exact Mack procedures identify NOx2. Confirm the installed sensor and current OEM repair direction. Review applicable external circuit and sensor status evidence without treating sensing-element and circuit-open faults as equivalent. Verify each independently."},
+ {codes:["P229E13","P22A313"],kind:"shared-circuit-review",title:"Compare outlet NOx circuit and heater-control evidence",reason:"Both report outlet NOx electrical or internal-sensor concerns. Confirm sensor identity, fault status and applicable OEM diagnostic category. Only test documented external circuits; do not probe internal heater or sensing elements, copy a pass or assume one failed part."},
+ {codes:["P22FE00","P22A313"],kind:"shared-circuit-review",title:"Compare outlet NOx sensing and heater-control evidence",reason:"Review whether the same installed NOx2 assembly and event conditions apply. Keep the sensing and heater monitor outcomes separate; no automatic sensor replacement or shared pass."},
  {codes:["P204713","P20EE00"],kind:"prerequisite",title:"DEF dosing circuit before SCR assessment",reason:"Confirm applicability and DEF delivery before judging SCR. An independent SCR failure remains possible."},
  {codes:["P220013","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
  {codes:["P220513","P20EE00"],kind:"prerequisite",title:"Inlet NOx evidence before SCR assessment",reason:"Confirm sensor readiness and applicable NOx evidence. An independent SCR failure remains possible."},
@@ -133,6 +136,17 @@ function hasInterveningRepairOrRetest(record){
  return Object.entries(record.entries||{}).some(([key,e])=>isDirectFaultEntry(key)&&!e?.skipped&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice)));
 }
 function liveEvidenceTime(entry){return Date.parse(entry?.updatedAt||entry?.recordedAt||"");}
+// Any independently recorded finding must take precedence over a reference.
+// Empty nested UI containers do not count as readings; zero and false do.
+function meaningfulFinding(value){
+ if(value==null)return false;
+ if(typeof value==="string")return Boolean(value.trim());
+ if(typeof value==="object")return Object.values(value).some(meaningfulFinding);
+ return true;
+}
+function hasTargetFinding(entry){
+ return Boolean(entry&&(entry.skipped||meaningfulFinding(entry.choice)||meaningfulFinding(entry.notes)||meaningfulFinding(entry.measurements)||meaningfulFinding(entry.evidence)));
+}
 function fuelFaultStage(record,row){
  const f=row?.fault,code=faultKey(f?.code),config=fuelFaultStages[code];
  if(!config||!f?.id||row.verified||!currentStatus(f)||controllerKey(f)!=="EMS")return null;
@@ -153,7 +167,7 @@ export function fuelSupplyReferences(record,step){
  const targetComplaint=base===record.workflowId&&baseStep===step?.id;
  if(!targetFault&&!targetComplaint)return [];
  const targetKey=targetFault?targetFault.id+"::"+targetFault.step:baseStep;
- if(entries[targetKey]?.choice||Object.keys(entries[targetKey]?.measurements||{}).length)return [];
+ if(hasTargetFinding(entries[targetKey]))return [];
  const sources=faultStages.map(f=>({...f,key:f.id+"::"+f.step}));
  if(baseStep&&complaintFuelChoices[base])sources.push({key:baseStep,label:base==="hard_start"?"Hard start": "Crank / no start",choices:complaintFuelChoices[base]});
  const candidates=[];
@@ -185,11 +199,11 @@ export function sharedInspectionReference(record,step){
  const a=flows[sourceId],b=flows[targetId],prior=a?.steps?.find(s=>s.id===step.id);
  if(!a?.faultGuidance||!b?.faultGuidance||a.subsystem!=="inlet_nox_sensor"||b.subsystem!==a.subsystem||a.routingVersion!==5||b.routingVersion!==5||!prior||JSON.stringify(prior)!==JSON.stringify(step)||!b.steps.some(s=>JSON.stringify(s)===JSON.stringify(step)))return null;
  const targetEntry=entries[targetId+"::"+step.id];
- if(targetEntry?.choice||fuelText(targetEntry?.notes)||Object.values(targetEntry?.measurements||{}).some(v=>typeof v==="string"?v.trim():v!=null)||targetEntry?.evidence?.length)return null;
+ if(hasTargetFinding(targetEntry))return null;
  if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice&&!e.skipped))return null;
  const validConfirm=e=>e&&!e.skipped&&["Applicable circuit and procedure confirmed","Current OEM internal-failure direction confirmed; active or confirmed fault documented"].includes(e.choice);
  const sourceConfirm=entries[sourceId+"::circuit_confirm"],targetConfirm=entries[targetId+"::circuit_confirm"];
- if(!validConfirm(sourceConfirm)||!validConfirm(targetConfirm))return null;
+ if(!validConfirm(sourceConfirm)||!validConfirm(targetConfirm)||!Number.isFinite(liveEvidenceTime(targetConfirm)))return null;
  const entry=entries[sourceId+"::"+step.id],when=liveEvidenceTime(entry),confirmedAt=liveEvidenceTime(sourceConfirm);
  if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!fuelText(entry.notes)||!Number.isFinite(when)||!Number.isFinite(confirmedAt)||confirmedAt>when)return null;
  return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.updatedAt||entry.recordedAt};
