@@ -115,6 +115,21 @@ assert.equal(correlateFaults([...scrRows,scrRows[1]],{make:"Mack"}).length,0);
  }
  for(const controller of ["MID 140","VECU"])assert.equal(resolve("PSID200FMI9",controller).applicability,"unconfirmed");
  assert.equal(resolve("SPN639FMI2","ABS").applicability,"unconfirmed");
+ // System labels and explicit "verify reporting controller" qualifiers are
+ // not evidence of an exclusive ECU. Preserve the established SCR/DEF
+ // investigation routes for the actual scan identity and verify applicability.
+ for(const controller of ["EMS","ACM"]){
+  const scr=resolve("P20EE00",controller);
+  assert.equal(scr.applicability,"unconfirmed");
+  assert.match(scr.plan.steps[0].title,/Check SCR monitor status/i);
+  const def=resolve("P204713",controller);
+  assert.equal(def.applicability,"unconfirmed");
+  assert.match(def.plan.steps[0].title,/Identify DEF dosing valve circuit/i);
+  for(const code of ["P220013","P220513","P245213","P242A15","P208064"])assert.equal(resolve(code,controller).applicability,"unconfirmed",code);
+ }
+ assert.equal(resolve("P228F00","ACM").applicability,"unconfirmed");
+ assert.equal(resolve("P050700","ABS").route,"controller-review");
+
  assert.equal(resolve("P040100","ABS","Volvo").applicability,"unconfirmed");
  assert.equal(resolve("P016F","ABS").route==="controller-review",false);
 }
