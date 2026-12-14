@@ -600,6 +600,32 @@ const parkBrakeDual={...brakeSource,
 };
 addProfile(["P05E662"],parkBrakeDual,"parkBrakeDual","Parking brake dual-input comparison failure");
 nextProfiles.P05E662.category="Electrical · park-brake input comparison";
+// PM sensor regeneration is not a DPF service regeneration. Reuse the
+// existing PM visual, focused repair/retest sequence and source panel.
+const pmRegen={...pmTip,subsystem:"pm_sensor_regeneration",
+ sourceTitle:"Mack/Volvo PM sensor troubleshooting guide · P24D1-00",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10208579-0001.pdf#page=2",
+ sourceReference:"February 28, 2022 public guide, exact P24D100 on page 2; page 3 distinguishes external power, communication and DPF faults.",
+ applicability:"Case-derived catalog definition retained. Historical US14+OBD16 and newer guide; verify current VIN/build, emissions, sensor identity and current OEM service direction.",
+ relatedSources:[{title:"Mack M-284-069 · PM sensor contamination and exhaust water management",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10210057-0001.pdf#page=2",scope:"November 2021 revision, one-box Mack EATS built January 1, 2017 through February 1, 2020; excludes underslung exhausts and customer-modified exhaust layouts.",note:"Confirm actual build, layout and installed pipe/clamp revision before applying current service direction. Improved hardware may already be installed; do not automatically order another flex pipe or clamp."}],
+ confirmTitle:"Identify PM sensor regeneration fault",
+ confirm:"Save the exact P24D1-00 readout, active and OEM Confirmed status, related codes and event data. Confirm the downstream PM sensor, emissions and current service information. This fault concerns the PM sensor's own regeneration; it does not establish that the DPF needs a forced regeneration. Let exhaust cool before inspection.",
+ checkTitle:"Review PM sensor status and applicable contamination history",
+ check:"Review current OEM PM sensor diagnostic category, calibration, readiness and applicable fault status. The historical guide lists P24D1-00 among sensor replacement candidates when active or confirmed. Check for related supply or communication concerns and applicable contamination bulletin scope before selecting a repair. A historical inactive code alone is not a replacement decision.",
+ firstResult:"Current applicable sensor repair direction and active or Confirmed status documented",
+ firstTitle:"Confirm authorized PM sensor repair",
+ first:"Record the current applicable OEM repair direction and exact sensor status. Confirm that applicable contamination guidance and relevant external electrical faults have been evaluated. If authorized, use the correct sensor installation procedure; handle the element carefully, preserve the harness and keep the sensing tip and threads free of lubricant.",
+ secondResult:"External supply or communication defect indicated",
+ secondTitle:"Isolate documented smart-sensor external circuits",
+ second:"Follow the applicable external supply, return and data interface procedure for the actual sensor. Record related fault evidence. Do not probe internal sensing/heater elements, apply external power or assume a universal pinout. A separate DPF efficiency fault needs its own investigation.",
+ extraCompareFindings:{"Repeat failures or applicable exhaust contamination concern":"pmRegen_contamination","Inactive only; current repair conditions not established":stop("Preserve event data; follow current OEM fault-status and monitor guidance. No component replacement is justified solely by this historical code.")},
+ extraSteps:[stage("pmRegen_contamination","Review exhaust contamination and pipe configuration","With exhaust cooled and the vehicle secured, confirm actual one-box build dates, exhaust routing, modifications and existing pipe/clamp configuration. Historical M-284-069 addresses applicable P24D1/P24DA contamination; use current OEM inspection and repair instructions to identify water-management hardware. Improved parts may already be fitted. Do not assume sensor contamination, order a kit, or apply this bulletin to excluded layouts.","pm_sensor_tip",{"Applicable contamination defect and current repair direction established":"pmRegen_isolate","No contamination defect established or article not applicable":"pmRegen_compare","Inspection or applicability incomplete":stop("Document the configuration and current OEM findings before selecting a repair.")},{optional:true})],
+ repair:"Correct the documented external circuit or contamination defect, or complete the current authorized PM sensor repair. Follow applicable installation and exhaust leak checks; preserve the original findings.",
+ retest:"Repeat the applicable PM sensor evaluation. Record sensor readiness, completed monitor, fresh exact fault status and any unresolved related faults. Do not force a DPF regeneration solely for P24D1-00.",
+ verify:"Verify the original PM sensor concern and applicable completed monitor. Keep independent DPF, SCR, supply and data-link faults open until individually verified."
+};
+addProfile(["P24D100"],pmRegen,"pmRegen","PM sensor regeneration incomplete");
+nextProfiles.P24D100.category="Aftertreatment · PM sensor";
 const unverifiedLegacyCodes=new Set(["P226E00","P149600","P102A00","P020100","P026300","P004600","P204B00","P20AA00","P208000","SPN4364FMI18"]);
 const profiles={
  P203F00:{system:"aftertreatment",subsystem:"def_level",steps:level,title:"DEF level low",sourceTitle:"Mack CBR 2107-22 (January 2026)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",sourceReference:"P203F00 is not a standalone sensor replacement trigger.",applicability:"2017–2024 Mack, US17+OBD16 to US22+OBD2023; excludes AN(4) and PR(4). Confirm current build and procedure."},

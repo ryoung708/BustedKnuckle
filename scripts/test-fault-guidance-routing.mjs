@@ -986,3 +986,17 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(stepBulletins({code:"U02A2"},vehicle,plan.steps[0],plan),[]);
  assert.deepEqual(stepBulletins({code},{make:"Volvo"},plan.steps[0],plan),[]);
 }
+
+{
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack"},fault={code:"P24D100"},step={id:"functional_pmRegen_second"};
+ assert.equal(focusedWiringTarget(vehicle,fault,step)?.workflow,"smart_sensor");
+ assert.equal(focusedWiringTarget(vehicle,fault,{id:"functional_pmRegen_first"}),null);
+ assert.equal(focusedWiringTarget(vehicle,{code:"P24D113"},step),null);
+ assert.equal(focusedWiringTarget({make:"Volvo"},fault,step),null);
+ assert.ok(mackMeasurementFields(fault,vehicle,step).includes("Documented supply reading"));
+ assert.equal(outcome("P24D100",[["pmRegen_compare","Inactive only; current repair conditions not established"]]).state,"hold");
+ assert.equal(outcome("P24D100",[["pmRegen_compare","Repeat failures or applicable exhaust contamination concern"]]).stepId,"functional_pmRegen_contamination");
+ assert.equal(outcome("P24D100",[["pmRegen_verify","Repair and original test verified"]]).state,"hold");
+}
