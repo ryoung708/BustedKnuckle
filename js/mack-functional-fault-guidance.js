@@ -215,7 +215,7 @@ function fuelProfile(rail){
  sourceTitle:rail?MACK_COMMON_RAIL_REFERENCE.title:"Mack GDC18-059 · low fuel pressure",
  sourceUrl:rail?MACK_COMMON_RAIL_REFERENCE.url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173141-0001.pdf",
  sourceReference:rail?"January 2020 public copy lists P0087-00 and directs current PTT guided diagnosis.":"February 20, 2020 publication identifies P008A-00 and supply or pressure-feedback candidates.",
- applicability:rail?MACK_COMMON_RAIL_REFERENCE.scope:"GDC18-059: US18–US20 emissions. Other linked documents have separate scope; verify current VIN-specific direction.",
+ applicability:caseScope+" "+(rail?MACK_COMMON_RAIL_REFERENCE.scope:"GDC18-059: US18–US20 emissions. Other linked documents have separate scope; verify current VIN-specific direction."),
  relatedSources:[...(rail?[]:[MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE]),{title:"Mack GDC25-002 · simultaneous low fuel-pressure faults",url:"https://static.oemdtc.com/NHTSA-PDFs/MC-11023377-0001.pdf",scope:"September 29, 2025; US24 and newer, product class B2, P008A-00 and P0087-00 active together (current or recorded event).",note:"Review applicable module updates and the filter-service direction only after confirming product class, simultaneous event and current service guidance. Do not infer the filter is defective from two code strings."}],
  confirmTitle:rail?"Confirm rail-pressure fault and common-rail architecture":"Inspect the fuel supply",
  confirmVisual:rail?"fuel_pressure_boundary":"fuel_supply_inspection",
