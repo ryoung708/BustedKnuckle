@@ -302,3 +302,6 @@ for(const [complaint,expected] of [
  assert.equal(decide({...ready,smart_verify:{...ready.smart_verify,updatedAt:"2026-12-13T12:02:30Z"}}).state,"hold");
  assert.equal(decide({...ready,smart_link_isolate:{choice:"Cause not isolated",updatedAt:"2026-12-13T12:03:30Z"}}).stepId,"smart_link_isolate");
 }
+
+for(const complaint of ["VECU missing from product data","TCM missing from controller scan","Vehicle electronic unit missing from the product"])assert.equal(classifyComplaint(complaint).id,"j1939_network",complaint);
+assert.equal(classifyComplaint("VECU is not missing from product data").id,"general_electrical");

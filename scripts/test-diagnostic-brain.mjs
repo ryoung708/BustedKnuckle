@@ -898,3 +898,14 @@ for(const archivedKey of ["superseded::fault-identity::old","scan_reference::sup
   assert.equal(analyzeDiagnosticCase(staleScope,k010Plan.steps).recommendation.stepId,"p016f_confirm");
   assert.equal(analyzeDiagnosticCase(staleScope,k010Plan.steps).recommendation.state,"hold");
  }
+
+// Neutral-lock with active shift-related faults: do not authorize component tests.
+{
+ const base={...driveBase,complaint:"Unit stuck in neutral"};
+ const decide=choice=>analyzeDiagnosticCase({...base,entries:{codes:{choice}}},driveSteps).recommendation;
+ const active=decide("Relevant active fault(s) found; not yet diagnosed");
+ assert.equal(active.state,"hold"); assert.match(active.action,/SPN 597 FMI 2/); assert.match(active.action,/shift-inhibit/); assert.match(active.action,/Never bypass/);
+ const missing=decide("Related controller data unavailable");
+ assert.equal(missing.state,"hold"); assert.match(missing.action,/WiringHound/); assert.match(missing.action,/configuration/);
+ assert.equal(decide("No relevant faults retrieved after complete scan").stepId,"data");
+}
