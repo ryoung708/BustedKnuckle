@@ -18,6 +18,26 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ // Fuel references are advisory and tied to the owning existing test.
+ // Claim the owning fuel workflow before generic fallback can expose its
+ // source metadata to a different code or manufacturer.
+ if(flow.steps?.[0]?.id==="functional_fuel_confirm"&&["low_side_pressure","rail_pressure"].includes(flow.subsystem)){
+  const expectedCode=flow.subsystem==="low_side_pressure"?"P008A00":"P008700";
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!==expectedCode||!flow.steps.some(s=>s.id===step.id))return rows;
+  const addRelated=(id,action)=>{
+   const source=flow.relatedSources?.find(s=>s.title?.startsWith(id+" ·"));
+   if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope:source.scope,action:action||source.note,url:source.url});
+  };
+  if(step.id==="functional_fuel_confirm"){
+   if(key==="P008A00")addRelated("CBR-2606-1");
+   if(flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:key==="P008A00"?"GDC18-059":"K40914241",title:flow.sourceTitle,scope:flow.applicability,action:key==="P008A00"?"Review the applicable fuel delivery and pressure feedback causes; prove the defect before replacing a component.":"Use current applicable PTT guided diagnosis for the confirmed common-rail configuration.",url:flow.sourceUrl});
+  }
+  if(step.id==="functional_fuel_compare"){
+   if(key==="P008A00")addRelated("K40914241","Use the current applicable OEM low-pressure diagnostic procedure.");
+   addRelated("Mack GDC25-002");
+  }
+  return rows;
+ }
  // Reuse the existing procedure's source metadata, not another copy of the
  // bulletin registry. A step association is a reading prompt, not proof of
  // scope or current campaign eligibility.
@@ -27,6 +47,10 @@ export function stepBulletins(fault,vehicle,step,flow={}){
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope,action,url:source.url});
   };
   if(["p016f_confirm","p016f_low_side","p016f_high_side"].includes(step.id))related("K40914241","Historical common-rail fault-family reference; verify current VIN, engine and emissions applicability.","Review current PTT guided diagnostics and applicable test information before interpreting pressure evidence.");
+  if(step.id==="p016f_confirm"){
+   const primer=flow.relatedSources?.find(s=>s.title?.startsWith("CBR-2606-1 ·"));
+   if(primer&&/^https:\/\//i.test(primer.url||""))rows.push({id:"CBR-2606-1",title:primer.title,scope:primer.scope,action:primer.note,url:primer.url});
+  }
   if(step.id==="p016f_cbr_filter")related("K01029637","Applicable listed code combination and vehicle configuration must be confirmed.","Consult the original inspection and documentation requirements. This reference does not establish that the filter or seal is defective.");
   if(["p016f_eprv_scope","p016f_eprv_alternate"].includes(step.id))related("K94743326","Historical P009B-13 reference; confirm actual installed hardware and separate applicability.","Review the current circuit procedure. Do not extrapolate historical pinouts or infer conversion eligibility.");
   if(["p016f_eprv_scope","p016f_eprv_repair"].includes(step.id))related("Mack FSB 237-021 rev 2","Technical repair reference; verify current VIN-specific procedure and hardware.","Review the authorized procedure and hardware/software requirements before repair.");

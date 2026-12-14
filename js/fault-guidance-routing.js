@@ -153,6 +153,18 @@ export function mackCommonRailReferenceScope(vehicle={}){
   k947Candidate:make&&year>=2018&&year<=2019&&engineMatch&&Boolean(obd&&["16","18"].includes(obd[1]))
  };
 }
+// Public historical guidance, shared by the existing common-rail paths.
+export const MACK_COMMON_RAIL_REFERENCE={
+ title:"K40914241 · common-rail fuel-system fault family",
+ url:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10170139-9999.pdf",
+ scope:"Listed 2018–2020 common-rail models, MP7/MP8 or 11L/13L, US17+OBD16/18/19; confirm current VIN-specific PTT guidance."
+};
+export const MACK_PRIMER_REFERENCE={
+ title:"CBR-2606-1 · hand-primer contamination check",
+ url:"https://static.oemdtc.com/NHTSA-PDFs/MC-11040311-0001.pdf",
+ scope:"Published 23 November 2026; US17 and later, MY2017 onward, listed Mack AN, AN(4), PI, PR(4), GR, TE, LR. Confirm actual build and installed primer.",
+ note:"For the applicable configuration, inspect the primer and check valve for contamination before continuing. Correct documented defects per current OEM instructions and repeat the fault check. If the fault returns, continue diagnosis."
+};
 export function getP016F00Guidance(fault = {}, caseRecord = {}) {
   const code = String(fault.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const vehicle = caseRecord.vehicle || {};
@@ -178,7 +190,8 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
     caution: "Public Mack CBR references are historical repair information, not a replacement for current PTT Guided Diagnostics. Confirm VIN, engine serial, emissions/calibration and current Tech Tool version. Do not assume the CBR applies to every P016F00 case. Never loosen high-pressure fuel lines while the system is running or pressurized.",
     relatedSources: [
       {title:"K01029637 · damaged secondary fuel-filter lip seal",url:"https://oemdtc.com/tsb/10153480/"},
-      {title:"K40914241 · common-rail fuel-system fault family",url:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10170139-9999.pdf"},
+      MACK_COMMON_RAIL_REFERENCE,
+      MACK_PRIMER_REFERENCE,
       {title:"K94743326 · historical P009B-13 EPRV circuit open",url:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10160190-9999.pdf"},
       {title:"Mack FSB 237-021 rev 2 · EPRV technical repair",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195320-0001.pdf"},
       {title:"Mack S7567 · March 2021 campaign document, public copy with 2024 expiration",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10243451-0001.pdf"}

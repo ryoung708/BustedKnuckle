@@ -91,7 +91,7 @@ import {getMackP205B64Guidance} from "../js/oem-fault-guidance.js";
 {
  const vehicle={make:"Mack"},fault={code:"P016F-00"},flow=getP016F00Guidance(fault,{vehicle});
  const ids=id=>stepBulletins(fault,vehicle,flow.steps.find(s=>s.id===id),flow).map(r=>r.id);
- assert.deepEqual(ids("p016f_confirm"),["K40914241"]);
+ assert.deepEqual(ids("p016f_confirm"),["K40914241","CBR-2606-1"]);
  assert.deepEqual(ids("p016f_cbr_filter"),["K01029637"]);
  assert.deepEqual(ids("p016f_high_side"),["K40914241"]);
  assert.deepEqual(ids("p016f_verify"),[]);
@@ -146,4 +146,33 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.ok(stepBulletins(fault,{...vehicle,year},step,flow).some(r=>r.id==="M-258-041A"),"Other references remain independent");
  }
  assert.match(renderStepBulletins(fault,{...vehicle,year:2024},step,flow),/applicability not confirmed/);
+}
+
+// Fuel-source scope remains tied to exact codes, owning workflows and steps.
+{
+ const vehicle={make:"Mack"};
+ for(const [code,initial,compare] of [
+ ["P008A00",["CBR-2606-1","GDC18-059"],["K40914241","Mack GDC25-002"]],
+ ["P008700",["K40914241"],["Mack GDC25-002"]]
+ ]){
+  const fault={code},selection=resolveExistingFaultGuidance(fault,{vehicle}),flow=selection.plan;
+  assert.equal(selection.procedureConfidence,"source-referenced");
+  assert.equal(selection.applicability,"unconfirmed");
+  const refs=id=>stepBulletins(fault,vehicle,flow.steps.find(s=>s.id===id),flow);
+  assert.deepEqual(refs("functional_fuel_confirm").map(r=>r.id),initial);
+  const primary=refs("functional_fuel_confirm").find(r=>r.id===(code==="P008A00"?"GDC18-059":"K40914241"));
+  assert.match(primary.scope,/Case-derived definition/);
+  assert.match(primary.scope,code==="P008A00"?/US18–US20/:/2018–2020/);
+  assert.match(primary.scope,/confirm current|verify current/i);
+  assert.deepEqual(refs("functional_fuel_compare").map(r=>r.id),compare);
+  const pair=refs("functional_fuel_compare").find(r=>r.id==="Mack GDC25-002");
+  assert.match(pair.scope,/B2/);assert.match(pair.scope,/active together/);
+  const confirm=flow.steps[0];
+  assert.deepEqual(stepBulletins({code:code.slice(0,5)},vehicle,confirm,flow),[]);
+  assert.deepEqual(stepBulletins({code:code==="P008A00"?"P008700":"P008A00"},vehicle,confirm,flow),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},confirm,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,confirm,{...flow,subsystem:code==="P008A00"?"rail_pressure":"low_side_pressure"}),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,{id:"unrelated_test"},flow),[]);
+  assert.equal(stepBulletins(fault,{make:"Volvo"},flow.steps.find(s=>s.id==="functional_fuel_compare"),flow).length,0);
+ }
 }
