@@ -209,3 +209,32 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   }
  }
 }
+
+// Published outlet NOx categories must not authorize the wrong sensor or
+// turn an inactive code, missing test or inlet-only failure into a repair.
+{
+ const vehicle={make:"Mack"};
+ const codes=["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"];
+ for(const code of codes){
+  const fault={code},selection=resolveExistingFaultGuidance(fault,{vehicle}),flow=selection.plan;
+  assert.equal(selection.procedureConfidence,"source-referenced",code);
+  assert.equal(selection.applicability,"unconfirmed");
+  assert.equal(flow.subsystem,"outlet_nox_sensor");
+  const compare=flow.steps.find(s=>s.id==="functional_outletNox_compare");
+  const first=flow.steps.find(s=>s.id==="functional_outletNox_first");
+  assert.ok(compare&&first,code);
+  assert.deepEqual(stepBulletins(fault,vehicle,compare,flow).map(r=>r.id),["KC-2116"]);
+  assert.deepEqual(stepBulletins({code:codes.find(c=>c!==code)},vehicle,compare,flow),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},compare,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+  if(code==="P225E00"){
+   assert.match(compare.instruction,/potential sensor failure/);
+   assert.equal(typeof compare.transitions["Outlet evaluation passes or only inlet fails"],"object");
+   assert.equal(typeof compare.transitions["Applicable evaluation unavailable"],"object");
+   assert.ok(!compare.choices.some(c=>c.includes("internal-failure direction")));
+  }else{
+   assert.match(compare.choices[0],/active or confirmed status documented/);
+   assert.match(first.instruction,/Only proceed with the authorized repair/);
+  }
+ }
+}
