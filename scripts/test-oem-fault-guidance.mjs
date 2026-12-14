@@ -86,3 +86,18 @@ for(const code of codes){
 }
 assert.equal(noYellowReturn.recommendation.verificationEligible,false);
 assert.equal(inactive.recommendation.verificationEligible,false);
+
+// Mid-procedure navigation and resumed evidence cannot bypass the scope gate.
+{
+ const scan={faultCodes:[{code:"P205B64",controller:"ACM",status:"active"}]};
+ const entries={scan,...completedPrerequisites,p205b_cycle:{choice:"Repeat sequence completed; one or more listed yellow UQLS faults returned active/confirmed"}};
+ const decide=(vehicle,entries)=>analyzeDiagnosticCase({...base,vehicle,entries},steps).recommendation;
+ assert.equal(decide(base.vehicle,entries).stepId,"p205b_result");
+ for(const vehicle of [{...base.vehicle,model:"AN(4)"},{...base.vehicle,model:"PR(4)"},{...base.vehicle,year:"2025"},{...base.vehicle,emissions:""}])assert.equal(decide(vehicle,entries).stepId,"p205b_applicability");
+ for(const controller of ["ABS","VECU","unknown",""])assert.equal(decide(base.vehicle,{...entries,scan:{faultCodes:[{code:"P205B64",controller,status:"active"}]}}).stepId,"p205b_applicability");
+ const {p205b_applicability,...bypass}=entries;
+ assert.equal(decide(base.vehicle,bypass).stepId,"p205b_applicability");
+ assert.equal(decide(base.vehicle,{...entries,p205b_applicability:{...p205b_applicability,skipped:true}}).stepId,"p205b_applicability");
+ const result={...entries,p205b_result:{choice:"One or more listed yellow UQLS faults returned active/confirmed after repeat test"}};
+ assert.equal(decide(base.vehicle,{...result,p205b_cycle:{...result.p205b_cycle,skipped:true}}).stepId,"p205b_cycle");
+}

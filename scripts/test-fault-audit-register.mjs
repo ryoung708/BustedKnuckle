@@ -93,3 +93,13 @@ assert.equal(correlateFaults(scrRows,{make:"Mack"})[0].kind,"inducement-review")
 assert.equal(correlateFaults(scrRows,{make:"Volvo"}).length,0);
 assert.equal(correlateFaults([scrRows[0],{fault:{...scrRows[1].fault,controller:"ACM"}}],{make:"Mack"}).length,0);
 assert.equal(correlateFaults([...scrRows,scrRows[1]],{make:"Mack"}).length,0);
+
+// Exact-controller conflicts must select identity review, not a repair procedure.
+{
+ const resolve=(code,controller)=>resolveExistingFaultGuidance({code,controller},{vehicle:{make:"Mack"}});
+ for(const [code,good,bad] of [["P016F-00","EMS","ACM"],["P205B-64","ACM","ABS"],["P203A13","Engine Control Module (EMS)","VECU"]]){
+  assert.equal(resolve(code,good).applicability,"unconfirmed");
+  assert.equal(resolve(code,"unrecognized reporting label").applicability,"unconfirmed");
+  const conflict=resolve(code,bad);assert.equal(conflict.applicability,"controller-conflict");assert.equal(conflict.route,"controller-review");assert.equal(conflict.procedureConfidence,"unverified");assert.equal(conflict.plan.steps.length,1);
+ }
+}
