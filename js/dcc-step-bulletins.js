@@ -18,6 +18,13 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ // Park-brake comparison owns its exact dual-input source.
+ if(flow.steps?.[0]?.id==="functional_parkBrakeDual_confirm"&&flow.subsystem==="park_brake_dual_input"){
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P05E662"||!flow.title?.startsWith("Diagnose P05E662 ·")||!flow.steps.some(s=>s.id===step.id))return rows;
+  const action={functional_parkBrakeDual_confirm:"Confirm the installed dual-input architecture and current VIN-specific procedure.",functional_parkBrakeDual_compare:"Compare both VECU inputs and the EMS report; the service-brake pedal is a separate input.",functional_parkBrakeDual_first:"Check the documented isolated switch and diode path.",functional_parkBrakeDual_second:"Compare the documented pressure-sensor supply, return and signal with actual air pressure."}[step.id];
+  if(action&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:"CBR-2140",title:flow.sourceTitle,scope:flow.applicability,action,url:flow.sourceUrl});
+  return rows;
+ }
  // Exact outlet NOx paths: preserve the source category at the relevant test.
  if(flow.steps?.[0]?.id==="functional_outletNox_confirm"&&flow.subsystem==="outlet_nox_sensor"){
   const supported=["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"];
