@@ -2007,6 +2007,226 @@
       "workflowTarget": "shutdown focused evidence and retest",
       "priority": "P1",
       "testEvidence": "Candidate guidance and measurement capture submitted; CI, technical and field review pending."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 75,
+      "code": "SPN791FMI1",
+      "definitionFingerprint": "74fc31e9",
+      "status": "queued",
+      "componentCandidate": "Wheel speed / braking",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 76,
+      "code": "P22FE00",
+      "definitionFingerprint": "b3ce62bc",
+      "status": "queued",
+      "componentCandidate": "Outlet NOx sensor performance",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 77,
+      "code": "P229E13",
+      "definitionFingerprint": "74f71a19",
+      "status": "queued",
+      "componentCandidate": "Outlet NOx sensor circuit",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 78,
+      "code": "P220F93",
+      "definitionFingerprint": "668f2a60",
+      "status": "queued",
+      "componentCandidate": "NOx startup response",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 79,
+      "code": "P225E00",
+      "definitionFingerprint": "2ddb1844",
+      "status": "queued",
+      "componentCandidate": "Outlet NOx sensor signal",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 80,
+      "code": "P22A600",
+      "definitionFingerprint": "d92255cd",
+      "status": "queued",
+      "componentCandidate": "Outlet NOx heater sensing",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 81,
+      "code": "P22A313",
+      "definitionFingerprint": "1183a1ff",
+      "status": "queued",
+      "componentCandidate": "Outlet NOx heater control",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 82,
+      "code": "P226C00",
+      "definitionFingerprint": "70625f1c",
+      "status": "queued",
+      "componentCandidate": "Turbo response",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 83,
+      "code": "P02D100",
+      "definitionFingerprint": "a8f557ef",
+      "status": "queued",
+      "componentCandidate": "Cylinder 3 injector learning",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 84,
+      "code": "P021700",
+      "definitionFingerprint": "d537ca85",
+      "status": "queued",
+      "componentCandidate": "Cooling system",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 85,
+      "code": "P111E00",
+      "definitionFingerprint": "6ee3c44a",
+      "status": "queued",
+      "componentCandidate": "Cooling system",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 86,
+      "code": "P108600",
+      "definitionFingerprint": "2e64a6d9",
+      "status": "queued",
+      "componentCandidate": "Lubrication / oil quantity",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 87,
+      "code": "P05E512",
+      "definitionFingerprint": "e84dd89e",
+      "status": "queued",
+      "componentCandidate": "Parking brake input",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 88,
+      "code": "P05E662",
+      "definitionFingerprint": "5a270f68",
+      "status": "queued",
+      "componentCandidate": "Parking brake input plausibility",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 89,
+      "code": "P24D100",
+      "definitionFingerprint": "f96082e3",
+      "status": "queued",
+      "componentCandidate": "PM sensor regeneration",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 90,
+      "code": "PID158FMI4",
+      "definitionFingerprint": "567c0f2a",
+      "status": "queued",
+      "componentCandidate": "Controller voltage",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 91,
+      "code": "PID171FMI6",
+      "definitionFingerprint": "72d44375",
+      "status": "queued",
+      "componentCandidate": "Ambient temperature input",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P2"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 92,
+      "code": "PID96FMI6",
+      "definitionFingerprint": "e7f917eb",
+      "status": "queued",
+      "componentCandidate": "Fuel level input",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P2"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 93,
+      "code": "B100092",
+      "definitionFingerprint": "67d81da6",
+      "status": "queued",
+      "componentCandidate": "Telematics modem",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P2"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 94,
+      "code": "B100192",
+      "definitionFingerprint": "bcde6e1e",
+      "status": "queued",
+      "componentCandidate": "Telematics GPS",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P2"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 95,
+      "code": "U300316",
+      "definitionFingerprint": "cb868331",
+      "status": "queued",
+      "componentCandidate": "Telematics supply voltage",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 96,
+      "code": "SPN597FMI2",
+      "definitionFingerprint": "e2f342b7",
+      "status": "queued",
+      "componentCandidate": "Service brake input / shift authorization",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
     }
   ]
 }
