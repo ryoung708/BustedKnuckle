@@ -72,6 +72,7 @@ export function parseBulletinIntelligence(extractedText, metadata = {}) {
     for (const line of page.text.split(/\r?\n/)) {
       const text = clean(line);
       if (/\bUS\d{2}\+OBD\d{2}\b/i.test(text) &&
+          !/^(?:note:\s*)?(?:this\s+bulletin\s+)?(?:does\s+not\s+apply|not\s+applicable|excluded|exclusions?)\b/i.test(text) &&
           !applicability.some(item => item.sourcePage === page.page && item.text === text)) {
         applicability.push({ text, sourcePage: page.page, excerpt: text });
       }
@@ -125,7 +126,10 @@ export function parseBulletinIntelligence(extractedText, metadata = {}) {
       procedureSteps[procedureSteps.length - 1].sourceExcerpt += " " + item.excerpt;
     }
   }
-  const faultCodes = [...new Set((allText.match(/\b[PU][0-9A-F]{4,6}\b/gi) || []).map(code => code.toUpperCase()))];
+  // Preserve an explicitly reported suffix; never derive one from a base code.
+  // Accept standard P/B/C/U codes with an optional two-character compact or
+  // hyphenated subtype. Five-character base codes remain distinct candidates.
+  const faultCodes = [...new Set((allText.match(/\b[PBCU][0-9A-F]{4}(?:[-_–—]?[0-9A-F]{2})?\b/gi) || []).map(code => code.toUpperCase().replace(/[-_–—]/g,"")))];
   const references = [];
   for (const page of pages) {
     for (const match of page.text.matchAll(/\b(?:TSB|CBR|FSB|SB|bulletin|publication|document)\s*(?:No\.?|#|number)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi)) {

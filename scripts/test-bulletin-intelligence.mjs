@@ -72,3 +72,13 @@ assert.ok(real.evaluation.some(item => item.text.includes("return active")));
 assert.ok(real.references.some(item => item.reference.includes("258-040")));
 
 console.log("Bulletin intelligence parser tests passed.");
+
+// Extraction is candidate evidence: exact suffixes and exclusion context matter.
+{
+ const parsed=parseBulletinIntelligence("[Page 1]\nApplicability\nMack US17+OBD16\nExclusions\nNot applicable to US20+OBD20\nService Procedure\n1. Record P016F-00, P016F00, P016F, P016F-64, U0100_87, B1002-13, C0035–00 and P12345.\n2. Confirm the definition.");
+ assert.deepEqual(parsed.faultCodes,["P016F00","P016F","P016F64","U010087","B100213","C003500"]);
+ assert.ok(parsed.applicability.some(x=>x.text.includes("US17+OBD16")));
+ assert.ok(!parsed.applicability.some(x=>x.text.includes("US20+OBD20")));
+ assert.ok(parsed.exclusions.some(x=>x.text.includes("US20+OBD20")));
+ assert.equal(parsed.reviewStatus,"candidate");
+}
