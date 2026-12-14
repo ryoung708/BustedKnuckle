@@ -222,3 +222,23 @@ for(const [complaint,expected] of [
  ["Lamp inop","light_inop"],
  ["Right headlight inoperative","light_inop"]
 ])assert.equal(classifyComplaint(complaint).id,expected,complaint);
+
+// Starting-system review requires a dated correction followed by verification;
+// an isolated success selection cannot create a verified repair.
+{
+ const {startingSteps,startingRecommendation}=await import("../js/wiringhound-complaint-engine.js");
+ const entry=(choice,n,extra={})=>({choice,updatedAt:"2026-12-13T12:"+String(n).padStart(2,"0")+":00Z",...extra});
+ const decide=entries=>startingRecommendation({workflowId:"starting_system",currentStep:startingSteps.length-1,entries},startingSteps);
+ const verified=entry("Original symptom resolved",10);
+ assert.equal(decide({start_verify:verified}).state,"hold");
+ for(const [id,choice] of [["start_request","Request or enable defect confirmed and repaired; starting restored"],["start_battery_isolate","Battery defect confirmed and repaired"],["start_control","Control circuit defect confirmed and repaired; starting restored"],["start_drop","Excessive drop isolated and repaired"],["start_motor","Defect confirmed and repaired"]]){
+  assert.equal(decide({[id]:entry(choice,5),start_verify:verified}).state,"review",id);
+  for(const correction of [entry(choice,11),entry(choice,5,{skipped:true}),{choice}])assert.equal(decide({[id]:correction,start_verify:verified}).state,"hold",id);
+  assert.equal(decide({[id]:entry(choice,5),start_verify:{choice:verified.choice}}).state,"hold",id);
+ }
+ const correction=entry("Control circuit defect confirmed and repaired; starting restored",5);
+ assert.equal(decide({start_control:correction,start_request:entry("Required controller offline / scan communication unavailable",7),start_verify:verified}).stepId,"start_request");
+ assert.equal(decide({start_control:correction,start_request:entry("Required controller offline / scan communication unavailable",2),start_verify:verified}).state,"review");
+ assert.equal(decide({start_control:correction,start_verify:entry("Symptom remains",10)}).stepId,"start_symptom");
+ assert.equal(decide({start_motor:entry("Cause not confirmed",5),start_verify:verified}).state,"hold");
+}
