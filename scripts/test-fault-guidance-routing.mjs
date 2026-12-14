@@ -538,6 +538,12 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(fuelSupplyReferences({...record,repairPerformed:"A repair"},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_low::functional_fuel_isolate":{choice:"Defect confirmed and corrected"}}},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_rail::functional_fuel_compare":{choice:"Already recorded"}}},target),[]);
+ for(const existing of [{notes:"Independent finding"},{evidence:[{id:"photo-1"}]},{skipped:true},{measurements:{mackTestEvidence:{values:{"Actual low-side fuel pressure":0}}}},{measurements:{actual:false}}]){
+  const next={...record,entries:{...record.entries,"fault_guidance_rail::functional_fuel_compare":existing}};
+  assert.deepEqual(fuelSupplyReferences(next,target),[],JSON.stringify(existing));
+ }
+ assert.equal(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_rail::functional_fuel_compare":{notes:" ",measurements:{mackTestEvidence:{values:{}}},evidence:[]}}},target).length,1);
+
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,scan:{faultCodes:[...faults,{...faults[1],id:"duplicate"}]}}},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,hard_start_fuel:{...source,notes:"[Fuel test reference: earlier result]"}}},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,hard_start_fuel:{...source,skipped:true}}},target),[]);
@@ -894,6 +900,10 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  for(const changes of [
  {"fault_guidance_nox1::circuit_confirm":{...confirmed,skipped:true}},
  {"fault_guidance_nox2::circuit_confirm":{...confirmed,skipped:true}},
+ {"fault_guidance_nox2::circuit_confirm":{...confirmed,recordedAt:"invalid"}},
+ {"fault_guidance_nox2::circuit_inspect":{skipped:true}},
+ {"fault_guidance_nox2::circuit_inspect":{evidence:[{id:"photo-2"}]}},
+
  {"fault_guidance_nox1::circuit_confirm":{...confirmed,updatedAt:"2026-12-12T10:20:00Z"}},
  {"fault_guidance_nox2::circuit_inspect":{measurements:{actual:"Independent reading"}}},
  {"fault_guidance_nox2::circuit_inspect":{notes:"Independent inspection underway"}},
@@ -999,4 +1009,22 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(outcome("P24D100",[["pmRegen_compare","Inactive only; current repair conditions not established"]]).state,"hold");
  assert.equal(outcome("P24D100",[["pmRegen_compare","Repeat failures or applicable exhaust contamination concern"]]).stepId,"functional_pmRegen_contamination");
  assert.equal(outcome("P24D100",[["pmRegen_verify","Repair and original test verified"]]).state,"hold");
+}
+
+{
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack"},row=(code,controller="EMS",status="active",verified=false)=>({fault:{code,controller,status},verified});
+ const outlet=["P22FE00","P229E13","P22A313"].map(code=>row(code));
+ const unrelated=row("P220013");
+ const all=[...outlet,unrelated];
+ const pairs=correlateFaults(all,vehicle);
+ assert.equal(pairs.length,3);
+ assert.ok(pairs.every(p=>p.kind==="shared-circuit-review"&&p.status==="current"&&!p.faults.includes(unrelated.fault)));
+ assert.ok(rankFaults(all,vehicle).every(p=>p.priority===20));
+ assert.equal(correlateFaults([outlet[0],row("P229E13","ACM")],vehicle).length,0);
+ assert.equal(correlateFaults([outlet[0],row("P229E13","")],vehicle)[0].status,"confirm-status");
+ assert.equal(correlateFaults([outlet[0],row("P229E13","EMS","inactive")],vehicle).length,0);
+ assert.equal(correlateFaults([outlet[0],row("P229E13","EMS","active",true)],vehicle).length,0);
+ assert.equal(correlateFaults(outlet,{make:"Volvo"}).length,0);
+ assert.equal(correlateFaults([outlet[0],outlet[0],outlet[1]],vehicle).length,0);
 }
