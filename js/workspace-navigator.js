@@ -35,8 +35,8 @@ export const WORKSPACE_GROUPS=[
    ],
    [
     "oem-specification-assistant.html",
-    "OEM Spec Assistant",
-    "OEM Spec Assistant"
+    "OEM Specs",
+    "OEM Specs"
    ]
   ]
  },
