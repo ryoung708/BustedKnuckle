@@ -296,3 +296,31 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
   assert.ok(!match.plan.steps[0].instruction.includes(note.preliminaryReview));
  }
 }
+
+
+// Anonymized Anthem radar-associated gear-engagement case: exact definitions, not a verified repair procedure.
+{
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const scan="mack-anthem-2026-12-15-radar-gear-engagement";
+ const expected=[["SID231FMI2","MID 223","SAE J1939 data link — erratic, intermittent or incorrect data","inactive"],["PSID205FMI9","MID 223","Data link, MID130 — abnormal update rate","inactive"],["PSID211FMI9","MID 216","Data link, MID219 — abnormal update rate","inactive"],["PSID202FMI9","MID 216","Data link, MID140 — abnormal update rate","inactive"],["U001088","ECM","CAN communication backbone 1 network — bus off","inactive"],["U103F87","VECU","ACC status electronic data link — missing message","inactive"],["U018287","VECU / IC","Lost communication with lighting control module (LCM) — missing message","inactive"],["U104E87","IC","CAN protocol SAE J1939 ACC1 message timeout — missing message","inactive"],["U105087","IC","CAN protocol SAE J1939 FLI2 message timeout — missing message","inactive"],["U105187","IC","CAN protocol VP J1939 VP131 message timeout — missing message","inactive"],["U104D87","IC","Clutch switch status electronic data link — missing message","inactive"],["U105E87","IC","Accelerator pedal position electronic data link — missing message","inactive"],["U104587","IC","VECU data link — missing message","inactive"],["P100887","IC","Transmission oil temperature — missing message","inactive"],["U104987","IC","CAN protocol SAE J1939 EBC1 message timeout — missing message","inactive"],["U105287","IC","CAN protocol SAE J1939 ATI2/IC1/A1SCREGT1 message timeout — missing message","inactive"],["P100787","IC","Engine speed — missing message","inactive"],["SPN625FMI9","SA 232","Proprietary data link — abnormal update rate","not-shown"],["SPN639FMI31","SA 232","SAE J1939 data link 1 — condition exists","not-shown"],["SPN630FMI13","SA 11","Calibration memory — out of calibration","not-shown"],["SPN639FMI12","SA 11","SAE J1939 data link 1 — bad intelligent device or component","not-shown"],["SPN639FMI5","SA 11","SAE J1939 data link 1 — current below normal or open circuit","not-shown"],["SPN168FMI3","SA 11","Battery potential / power input 1 — voltage above normal or shorted to high source","not-shown"],["SPN81FMI9","SA 23","Engine diesel particulate filter inlet pressure — abnormal update rate","not-shown"],["SPN91FMI9","SA 23","Accelerator pedal position 1 — abnormal update rate","not-shown"],["SPN177FMI9","SA 23","Transmission oil temperature — abnormal update rate","not-shown"],["SPN190FMI9","SA 23","Engine speed — abnormal update rate","not-shown"],["SPN561FMI9","SA 23","ASR engine control active — abnormal update rate","not-shown"],["SPN598FMI9","SA 23","Clutch switch — abnormal update rate","not-shown"],["SPN1586FMI9","SA 23","Speed of forward vehicle — abnormal update rate","not-shown"],["SPN1711FMI9","SA 23","Lane tracking status right side — abnormal update rate","not-shown"],["SPN62475FMI9","SA 23","SPN 62475 — abnormal update rate; parameter not identified in supplied report","not-shown"],["SPN62478FMI9","SA 23","SPN 62478 — abnormal update rate; parameter not identified in supplied report","not-shown"],["SPN62484FMI9","SA 23","SPN 62484 — abnormal update rate; parameter not identified in supplied report","not-shown"],["SPN62954FMI9","SA 23","SPN 62954 — abnormal update rate; parameter not identified in supplied report","not-shown"]];
+ assert.equal(catalog.records.filter(r=>r.report_observation?.scan===scan).length,expected.length);
+ for(const [code,controller,description,status] of expected){
+  const matches=catalog.records.filter(r=>r.manufacturer==="Mack"&&r.code===code);
+  assert.equal(matches.length,1,code);const row=matches[0];
+  assert.equal(row.controller,controller);assert.equal(row.report_status,status);
+  assert.equal(row.description,description);assert.equal(row.confidence,"case-derived-unverified");
+  assert.equal(row.source_url,"");assert.equal(row.guidance_state,"definition-review");
+  assert.match(row.vehicle_scope,/US21/);
+  const definition=interpretFaultCode("Mack "+code);
+  assert.equal(definition.status,"case-derived-unverified",code);assert.equal(definition.description,description);
+  assert.equal(interpretFaultCode(code).status,"manufacturer-required",code);
+  const route=resolveExistingFaultGuidance({code},{vehicle:{make:"Mack"}});
+  assert.equal(route.route,"definition-review",code);assert.equal(route.procedureConfidence,"unverified",code);
+ }
+ for(const code of ["PSID200FMI9","PSID201FMI9","PSID204FMI9","U010087","SPN639FMI2"]){
+  const matches=catalog.records.filter(r=>r.manufacturer==="Mack"&&r.code===code);
+  assert.equal(matches.length,1,code);assert.ok(matches[0].additional_report_observations.some(o=>o.scan===scan));
+ }
+ for(const code of ["SPN62475FMI9","SPN62478FMI9","SPN62484FMI9","SPN62954FMI9"])assert.match(interpretFaultCode("Mack "+code).description,/parameter not identified/i);
+}

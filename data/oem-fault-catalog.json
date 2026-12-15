@@ -296,7 +296,17 @@
       "description": "SAE J1939 Data Link 1 — data erratic, intermittent or incorrect",
       "controller": "Vehicle network / controller as reported",
       "report_status": "inactive",
-      "occurrence_count": 5
+      "occurrence_count": 5,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+          "reporting_controllers": [
+            "SA 11"
+          ],
+          "report_status": "not-shown",
+          "count": 127
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -695,7 +705,17 @@
       "description": "Lost communication with EMS / missing message",
       "controller": "VECU",
       "report_status": "inactive",
-      "occurrence_count": 1
+      "occurrence_count": 1,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+          "reporting_controllers": [
+            "VECU",
+            "IC"
+          ],
+          "report_status": "inactive"
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -900,7 +920,17 @@
       "description": "Data link, MID144, FMI 9: Abnormal update rate",
       "controller": "Gear Selector ECU (MID 223)",
       "report_status": "inactive",
-      "occurrence_count": 1
+      "occurrence_count": 1,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+          "reporting_controllers": [
+            "MID 223",
+            "MID 216"
+          ],
+          "report_status": "inactive"
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -924,7 +954,16 @@
       "description": "Data link, MID136, FMI 9: Abnormal update rate",
       "controller": "Light Control Module (MID 216)",
       "report_status": "inactive",
-      "occurrence_count": 2
+      "occurrence_count": 2,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+          "reporting_controllers": [
+            "MID 216"
+          ],
+          "report_status": "inactive"
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -1224,7 +1263,17 @@
       "confidence": "case-derived-unverified",
       "source_title": "Technician-supplied 2021 Mack GR PTT DTC report, exported 2026-11-30; vehicle clock 2021-07-19. Historical case evidence; not current status or universal definition.",
       "source_url": "",
-      "caution": "Missing or delayed EMS data does not prove a CAN wiring fault. Verify source ECU supply, local data and actual network type before physical tests."
+      "caution": "Missing or delayed EMS data does not prove a CAN wiring fault. Verify source ECU supply, local data and actual network type before physical tests.",
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+          "reporting_controllers": [
+            "MID 223",
+            "MID 216"
+          ],
+          "report_status": "inactive"
+        }
+      ]
     },
     {
       "code": "U114600",
@@ -1990,6 +2039,769 @@
         "last_occurrence": "2026-12-15T05:01:00",
         "count": 1,
         "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "SID231FMI2",
+      "manufacturer": "Mack",
+      "controller": "MID 223",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SAE J1939 data link — erratic, intermittent or incorrect data",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "MID 223"
+        ],
+        "count": 1
+      }
+    },
+    {
+      "code": "PSID205FMI9",
+      "manufacturer": "Mack",
+      "controller": "MID 223",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Data link, MID130 — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "MID 223"
+        ],
+        "count": 1
+      }
+    },
+    {
+      "code": "PSID211FMI9",
+      "manufacturer": "Mack",
+      "controller": "MID 216",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Data link, MID219 — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "MID 216"
+        ],
+        "count": 2,
+        "timestamp_note": "Last occurrence shown as 01/01/2226; invalid for timeline inference."
+      }
+    },
+    {
+      "code": "PSID202FMI9",
+      "manufacturer": "Mack",
+      "controller": "MID 216",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Data link, MID140 — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "MID 216"
+        ],
+        "count": 1
+      }
+    },
+    {
+      "code": "U001088",
+      "manufacturer": "Mack",
+      "controller": "ECM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN communication backbone 1 network — bus off",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "ECM"
+        ],
+        "count": 1
+      }
+    },
+    {
+      "code": "U103F87",
+      "manufacturer": "Mack",
+      "controller": "VECU",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "ACC status electronic data link — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "VECU"
+        ],
+        "count": 2
+      }
+    },
+    {
+      "code": "U018287",
+      "manufacturer": "Mack",
+      "controller": "VECU / IC",
+      "reporting_controllers": [
+        "VECU",
+        "IC"
+      ],
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lost communication with lighting control module (LCM) — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "VECU",
+          "IC"
+        ],
+        "count": null,
+        "counts_by_controller": {
+          "VECU": 1,
+          "IC": null
+        }
+      }
+    },
+    {
+      "code": "U104E87",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN protocol SAE J1939 ACC1 message timeout — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U105087",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN protocol SAE J1939 FLI2 message timeout — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U105187",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN protocol VP J1939 VP131 message timeout — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U104D87",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Clutch switch status electronic data link — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U105E87",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Accelerator pedal position electronic data link — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U104587",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "VECU data link — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "P100887",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Transmission oil temperature — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U104987",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN protocol SAE J1939 EBC1 message timeout — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "U105287",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN protocol SAE J1939 ATI2/IC1/A1SCREGT1 message timeout — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "P100787",
+      "manufacturer": "Mack",
+      "controller": "IC",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Engine speed — missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "IC"
+        ],
+        "count": null
+      }
+    },
+    {
+      "code": "SPN625FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 232",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Proprietary data link — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 232"
+        ],
+        "count": 126,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN639FMI31",
+      "manufacturer": "Mack",
+      "controller": "SA 232",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SAE J1939 data link 1 — condition exists",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 232"
+        ],
+        "count": 126,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN630FMI13",
+      "manufacturer": "Mack",
+      "controller": "SA 11",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Calibration memory — out of calibration",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Evaluate this fault independently if present.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 11"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN639FMI12",
+      "manufacturer": "Mack",
+      "controller": "SA 11",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SAE J1939 data link 1 — bad intelligent device or component",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 11"
+        ],
+        "count": 51,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN639FMI5",
+      "manufacturer": "Mack",
+      "controller": "SA 11",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SAE J1939 data link 1 — current below normal or open circuit",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 11"
+        ],
+        "count": 57,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN168FMI3",
+      "manufacturer": "Mack",
+      "controller": "SA 11",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Battery potential / power input 1 — voltage above normal or shorted to high source",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Evaluate this fault independently if present.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 11"
+        ],
+        "count": 6,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN81FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Engine diesel particulate filter inlet pressure — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN91FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Accelerator pedal position 1 — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN177FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Transmission oil temperature — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN190FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Engine speed — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN561FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "ASR engine control active — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN598FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Clutch switch — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN1586FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Speed of forward vehicle — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 2,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN1711FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lane tracking status right side — abnormal update rate",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Do not infer a physical bus fault or failed component from this definition.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN62475FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SPN 62475 — abnormal update rate; parameter not identified in supplied report",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Parameter name is absent from source; do not invent one.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN62478FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SPN 62478 — abnormal update rate; parameter not identified in supplied report",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Parameter name is absent from source; do not invent one.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN62484FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SPN 62484 — abnormal update rate; parameter not identified in supplied report",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Parameter name is absent from source; do not invent one.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
+      }
+    },
+    {
+      "code": "SPN62954FMI9",
+      "manufacturer": "Mack",
+      "controller": "SA 23",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "SPN 62954 — abnormal update rate; parameter not identified in supplied report",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed model year 2025, 13 L ENG-VE13, US21, automated ATO2612F. Confirm actual VIN/build, reporting ECU and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Mack Anthem diagnostic scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Historical scan; confirm current status and authorized OEM definition/procedure. Technician reported that replacing the forward radar restored gear engagement and cleared faults. The scan does not establish the internal failure mechanism, prove each fault was radar-caused, or authorize a radar replacement. Parameter name is absent from source; do not invent one.",
+      "report_status": "not-shown",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-2026-12-15-radar-gear-engagement",
+        "reporting_controllers": [
+          "SA 23"
+        ],
+        "count": 1,
+        "status_note": "Heading not visible on this page; current status not established."
       }
     }
   ],
