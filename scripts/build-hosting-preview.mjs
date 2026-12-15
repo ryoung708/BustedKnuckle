@@ -107,6 +107,7 @@ const files=Object.freeze([
   "js/shared-bulletin-research.js",
   "js/recorded-vehicle-markup.js",
   "js/supabase-client.js",
+  "js/technical-library-categories.js",
   "js/technical-library-workspace.js",
   "js/touch-probes.js",
   "js/vehicle-architecture-panel.js",
