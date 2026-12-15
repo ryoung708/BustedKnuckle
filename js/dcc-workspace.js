@@ -1,3 +1,4 @@
+import {mountApprovedSpecLimits} from "./electrical-measurement-evidence.js";
 import {dccRecordIssue,loadCaseRecords,persistCaseRecords,readCaseRows,caseStorageWarning,relatedCaseRecords} from "./case-history-integrity.js";
 
 import {escapeHtml as safe} from "./html-escape.js";
@@ -26,7 +27,7 @@ import {fuelIsolationChoices} from "./fuel-isolation-guidance.js";
 import {renderTestVisual,renderFuelDiagnosticVisual} from "./guided-test-library.js";
 import {renderOptionalTraining} from "./contextual-training.js";
 import {renderStepActions,renderEgtMeasurementPanel,bindEgtMeasurementPanel,readEgtMeasurements,downloadJson as download,renderRecommendationEvidence} from "./diagnostic-presentation.js";
-import {renderMackMeasurements,readMackMeasurements,bindMackMeasurements} from "./mack-measurement-profiles.js";
+import {mackMeasurementFields,renderMackMeasurements,readMackMeasurements,bindMackMeasurements} from "./mack-measurement-profiles.js";
 import {recordedVehicleMarkup} from "./recorded-vehicle-markup.js";
 import {MACK_UQLS_YELLOW_CODES} from "./oem-fault-guidance.js";
 const $=id=>document.getElementById(id), STORE="ironknuckle.sessions.v1";
@@ -533,6 +534,7 @@ function renderWork(){
  ((step.terminal||stepIndex===flow.steps.length-1)||active.finishedEarly?'<section class="review-fields"><h3>'+(flow.faultGuidance?"FAULT OUTCOME // TECHNICIAN REVIEW":"CASE OUTCOME // TECHNICIAN REVIEW")+'</h3><div class="field"><label for="rootCause">Observed / confirmed root cause</label><textarea id="rootCause" placeholder="What physical fault did you find? Leave blank if not confirmed.">'+safe(outcome.rootCause||"")+'</textarea></div><div class="field"><label for="repairPerformed">Repair performed</label><textarea id="repairPerformed" placeholder="What was repaired or replaced?">'+safe(outcome.repairPerformed||"")+'</textarea></div><div class="field"><label for="verification">Verification result</label><select id="verification"><option value="unverified" '+((outcome.verification||"unverified")==="unverified"?"selected":"")+'>Not yet verified</option><option value="pending" '+(outcome.verification==="pending"?"selected":"")+'>Verification pending</option><option value="verified" '+(outcome.verification==="verified"?"selected":"")+'>Repair verified under original conditions</option><option value="unconfirmed" '+(outcome.verification==="unconfirmed"?"selected":"")+'>Cause remains unconfirmed</option></select></div><div class="actions"><button class="btn primary" id="saveOutcome">Save case outcome</button></div></section>':"")+
  '<p class="small">Your entries are saved when you select Save result & next or save the case outcome. A recorded observation is not an automatic diagnosis.</p>';
  bindEgtMeasurementPanel($("work"));bindMackMeasurements($("work"),currentGuidedFault()?.fault,active.vehicle,step);
+ mountApprovedSpecLimits($("work"),active.vehicle,diagnosticStepReference("dcc",step,flow.routingVersion||0),mackMeasurementFields(currentGuidedFault()?.fault,active.vehicle,step).map(label=>({id:label,label,unit:""})));
  const fuelReadings=$("work").querySelector(".ik-mack-readings");
  if(fuelReadings&&$("work").querySelector("[data-illustration=\"fuel-system\"]")){
   const refreshFuel=()=>{const figure=$("work").querySelector("[data-illustration=\"fuel-system\"]");if(!figure)return;const markup=renderFuelDiagnosticVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:readMackMeasurements($("work"),{},currentGuidedFault()?.fault,active.vehicle,step)});if(markup)figure.outerHTML=markup;};

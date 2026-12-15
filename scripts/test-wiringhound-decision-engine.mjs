@@ -378,3 +378,22 @@ for(const [id,choice,target,state] of [
  for(const r of [{...lr,vehicle:{make:"Volvo",model:"LR"}},{...lr,vehicle:{make:"Mack",model:"Anthem"}},{...lr,complaint:"NOx sensor circuit open"},{...lr,vehicle:{make:"Mack"}}])assert.deepEqual(vecuSupplyContext(r,"network_supply"),[]);
  assert.deepEqual(vecuSupplyContext(lr,"resistance"),[]);
 }
+
+import {matchApprovedSpecLimits,specLinkRequest,specTestLink,evaluateRecordedLimit} from "../js/electrical-measurement-evidence.js";
+{
+ const vehicle={make:"Mack",model:"Anthem",year:"2022",engine:"MP8",emissions:"US21+OBD21"};
+ const step={workspace:"wiringhound",stepId:"network_supply",testRevision:"1234abcd"};
+ const field={id:"supply",label:"Affected controller supply at documented pin",unit:"V"};
+ const link=specLinkRequest(specTestLink(vehicle,step,field).split("?")[1]);
+ const doc={id:"d",owner_id:"o",source_type:"oem_service_info",revision:"A",extracted_at:"date"};
+ const row={id:"r",owner_id:"o",status:"approved",reviewed_at:"date",manufacturer:"Mack",vehicle_model:"Anthem",model_year:"2022",engine_family:"MP8",measurement_name:field.label,unit:"V",minimum_value:10,maximum_value:12,source_type:"technical_library",source_document_id:"d",source_revision:"A",source_page:"2",source_title:"Synthetic",source_excerpt:"Private fixture",test_conditions:"Synthetic condition",test_location:"Synthetic location",applicability:{diagnosticLink:{...link,extractedAt:"date"}}};
+ const match=(rows=[row],docs=[doc],v=vehicle,ref=step)=>matchApprovedSpecLimits(rows,docs,"o",v,ref,[field]);
+ assert.equal(match().length,1);assert.doesNotMatch(JSON.stringify(match()),/Private fixture/);
+ for(const change of [{status:"candidate"},{owner_id:"other"},{source_revision:"B"},{unit:"A"},{engine_serial_range:"restricted"},{minimum_value:13},{measurement_name:"Other"}])assert.equal(match([{...row,...change}]).length,0);
+ assert.equal(match([row,{...row,id:"r2"}]).length,0);
+ assert.equal(match([row],[{...doc,extracted_at:"new"}]).length,0);
+ assert.equal(match([row],[doc],{...vehicle,emissions:"US20"}).length,0);
+ assert.equal(match([row],[doc],vehicle,{...step,testRevision:"abcd1234"}).length,0);
+ const m=match()[0];assert.equal(evaluateRecordedLimit({reading:9,lower:m.lower,upper:m.upper,source:m.source,condition:m.condition,confirmed:false}),null);
+ assert.equal(evaluateRecordedLimit({reading:9,lower:m.lower,upper:m.upper,source:m.source,condition:m.condition,confirmed:true}).relation,"below");
+}

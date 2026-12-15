@@ -19,7 +19,7 @@ import { applyVehiclePrefill, rememberVehiclePrefill, bindVehiclePrefillControls
 import {renderGuidedTestMarkup,renderTestVisual,getGuidedTest} from "./guided-test-library.js";
 import {renderOptionalTraining} from "./contextual-training.js";
 import {renderActionList,downloadJson as download,renderRecommendationEvidence} from "./diagnostic-presentation.js";
-import {renderElectricalReadings,readElectricalEvidence,bindElectricalReadings} from "./electrical-measurement-evidence.js";
+import {renderElectricalReadings,readElectricalEvidence,bindElectricalReadings,electricalReadingFields,mountApprovedSpecLimits} from "./electrical-measurement-evidence.js";
 import {recordedVehicleMarkup} from "./recorded-vehicle-markup.js";
 import {renderRetestEvidence,readRetestEvidence,bindRetestEvidence} from "./electrical-retest-evidence.js";
 
@@ -178,6 +178,7 @@ function refreshDecisionPanel(){const panel=$("decisionPanel");if(panel){panel.o
 bindFollowRecommendation();
 $("workspace").querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{readStep();stepIndex=Number(b.dataset.step);active.currentStep=stepIndex;updateCase();renderWorkspace();renderSimilar()});
 bindElectricalReadings($("workspace"),active.workflowId,s,()=>{readStep();refreshDecisionPanel();});
+mountApprovedSpecLimits($("workspace"),active.vehicle,diagnosticStepReference("wiringhound",s,active.workflowId),electricalReadingFields(active.workflowId,s));
 bindRetestEvidence($("workspace"),active,steps,s,()=>{readStep();refreshDecisionPanel();});
 $("saveStep").onclick=()=>{readStep();$("stepFeedback").innerHTML='<span class="success">Progress saved locally'+(user?" and queued for private cloud sync.":".")+(currentEntry().choice?" Observation recorded.":" No observation selected; this stage remains open.")+'</span>'};["condition","testPoints","actualReadings","observation","stepNotes"].forEach(id=>$(id)?.addEventListener("change",()=>{readStep();refreshDecisionPanel();const f=$("stepFeedback");if(f)f.textContent=currentEntry().choice?"Draft saved. The recorded observation is now being used by the decision engine.":"Draft saved. Measurements and notes are captured; select an observed result to route the engine, or continue with this stage left open."}));
 $("previous").onclick=()=>{readStep();stepIndex=Math.max(0,stepIndex-1);active.currentStep=stepIndex;updateCase();renderWorkspace();renderSimilar()};

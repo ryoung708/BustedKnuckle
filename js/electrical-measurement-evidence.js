@@ -221,3 +221,83 @@ export function electricalEvidenceSummary(evidence,workflow,stepId){
  const labels={supply:"Supply",return:"Return",signal:"Signal",controller:"Controller signal",battery:"Battery-post voltage",control:"Control",positive:"Positive-path drop",negative:"Return-path drop",rest:"Rest voltage",event:"Event voltage",segment:"Selected segment drop",input:"Input",output:"Output",high:"CAN H",low:"CAN L",resistance:workflow==="j1939_network"&&["resistance","verify"].includes(stepId)?"Bus resistance":workflow==="short_ground"&&stepId==="segment"?"Resistance to documented return":"Resistance",coilResistance:"Isolated coil resistance"};
  return Object.entries(evidence?.values||{}).filter(([k,v])=>Object.hasOwn(labels,k)&&typeof v==="number"&&Number.isFinite(v)).map(([k,v])=>labels[k]+": "+v+" "+(["resistance","coilResistance"].includes(k)?"Ω":"V")).join("; ");
 }
+
+
+// Existing approved OEM Specs records are a private source for the existing
+// technician-confirmed limit controls. No automatic observation or pass.
+const specText=v=>String(v??"").trim();
+const specKey=v=>specText(v).toLowerCase().replace(/\s+/g," ");
+const specUnit=v=>specKey(v).replace(/^(?:ω|ohms)$/,"ohm");
+export function specVehicleScope(vehicle={}){
+ return {make:specText(vehicle.make),model:specText(vehicle.model),year:specText(vehicle.year||vehicle.modelYear),engine:specText(vehicle.engineModel||vehicle.engine),emissions:specText(vehicle.emissionsFamily||vehicle.emissions)};
+}
+export function specTestLink(vehicle,stepRef,field){
+ const v=specVehicleScope(vehicle);
+ return "./oem-specification-assistant.html?"+new URLSearchParams({...v,workspace:stepRef.workspace,step:stepRef.stepId,testRevision:stepRef.testRevision,metric:field.id,measurement:field.label,unit:field.unit||""});
+}
+export function specLinkRequest(search){
+ const p=new URLSearchParams(search),get=k=>specText(p.get(k));
+ const scope=Object.fromEntries(["make","model","year","engine","emissions"].map(k=>[k,get(k)]));
+ const link={workspace:get("workspace"),stepId:get("step"),testRevision:get("testRevision"),metric:get("metric"),measurement:get("measurement"),unit:get("unit"),scope};
+ return ["dcc","wiringhound"].includes(link.workspace)&&/^[a-zA-Z0-9_:-]{1,100}$/.test(link.stepId)&&/^[0-9a-f]{8}$/.test(link.testRevision)&&link.metric&&link.measurement&&Object.values(scope).every(Boolean)&&/^\d{4}$/.test(scope.year)?link:null;
+}
+export function matchApprovedSpecLimits(records,documents,owner,vehicle,stepRef,fields){
+ const v=specVehicleScope(vehicle),matches=[];
+ if(!owner||!stepRef||!Object.values(v).every(Boolean)||!/^\d{4}$/.test(v.year))return matches;
+ const docs=new Map((documents||[]).filter(d=>d.owner_id===owner).map(d=>[d.id,d]));
+ for(const row of records||[]){
+  const link=row.applicability?.diagnosticLink,source=docs.get(row.source_document_id);
+  if(row.owner_id!==owner||row.status!=="approved"||!row.reviewed_at||!link||row.engine_serial_range||row.source_type!=="technical_library"||!source||!["oem_service_info","oem_bulletin"].includes(source.source_type)||source.tags?.includes("public-source-link"))continue;
+  if(!specText(row.source_revision)||specKey(row.source_revision)!==specKey(source.revision)||!source.extracted_at||link.extractedAt!==source.extracted_at||!specText(row.source_page)||!specText(row.test_conditions)||!specText(row.test_location)||!specText(row.source_title)||!specText(row.source_excerpt))continue;
+  if([["make",row.manufacturer],["model",row.vehicle_model],["year",row.model_year],["engine",row.engine_family]].some(([key,value])=>specKey(v[key])!==specKey(value)))continue;
+  if(Object.keys(v).some(key=>specKey(v[key])!==specKey(link.scope?.[key])))continue;
+  if(link.workspace!==stepRef.workspace||link.stepId!==stepRef.stepId||link.testRevision!==stepRef.testRevision)continue;
+  const field=fields.find(f=>f.id===link.metric&&specKey(f.label)===specKey(row.measurement_name)&&specKey(f.label)===specKey(link.measurement));
+  const unit=specUnit(row.unit);
+  if(!field||!["v","mv","psi","kpa","mpa","bar","ohm","a","ma"].includes(unit)||(field.unit&&specUnit(field.unit)!==unit)||(link.unit&&specUnit(link.unit)!==unit))continue;
+  const lower=num(row.minimum_value),upper=num(row.maximum_value);
+  if((lower===null&&upper===null)||(row.minimum_value!=null&&lower===null)||(row.maximum_value!=null&&upper===null)||(lower!==null&&upper!==null&&lower>upper))continue;
+  matches.push({id:row.id,metric:field.id,label:field.label,unit,lower,upper,source:"OEM Specs record "+row.id+" · rev "+row.source_revision+" · "+row.source_page,condition:row.test_conditions+" · "+row.test_location});
+ }
+ // Conflicting/duplicate reviewed records must be resolved in OEM Specs, not
+ // silently selected by recency. No values from ambiguous groups.
+ return matches.filter(m=>matches.filter(x=>x.metric===m.metric).length===1);
+}
+let specPanelRequest=null,specAuthInstalled=false;
+export function mountApprovedSpecLimits(root,vehicle,stepRef,fields){
+ const panel=root?.querySelector(".ik-mack-readings,.ik-electrical-readings");
+ if(!panel||!stepRef||!fields.length)return;
+ const limit=panel.querySelector(".ik-limit-details");if(!limit)return;
+ const box=document.createElement("div");box.className="testbox";box.setAttribute("aria-live","polite");limit.prepend(box);
+ const request={box,owner:null,token:0};specPanelRequest=request;
+ const valid=()=>specPanelRequest===request&&box.isConnected;
+ const links=()=>'<p class="small">No automatic limit is assumed. Link an approved source to this exact test in OEM Specs.</p>'+fields.map(f=>'<p><a href="'+esc(specTestLink(vehicle,stepRef,f))+'" target="_blank" rel="noopener noreferrer">'+esc(f.label)+' · OEM Specs ↗</a></p>').join("");
+ box.innerHTML='<b>Reviewed OEM specifications</b>'+links();
+ import("./supabase-client.js").then(async({supabase:client})=>{
+  if(!valid())return;
+  if(!specAuthInstalled){specAuthInstalled=true;client.auth.onAuthStateChange((event,session)=>{const current=specPanelRequest;if(current?.box.isConnected&&(event==="SIGNED_OUT"||current.owner!==session?.user?.id)){current.token++;current.box.replaceChildren();current.box.textContent="Specification references cleared after account change. Reopen this test to retrieve your records.";}});}
+  const token=++request.token;
+  try{
+   const session=await client.auth.getSession();const owner=session.data?.session?.user?.id;
+   if(!valid()||token!==request.token||!owner)return;request.owner=owner;
+   const {data:records,error}=await client.from("oem_specification_records").select("id,owner_id,status,reviewed_at,manufacturer,vehicle_model,model_year,engine_family,engine_serial_range,measurement_name,unit,minimum_value,maximum_value,test_conditions,test_location,source_type,source_document_id,source_revision,source_page,source_title,source_excerpt,applicability").eq("owner_id",owner).eq("status","approved").eq("manufacturer",vehicle.make).limit(200);
+   if(error)throw error;
+   const ids=[...new Set((records||[]).filter(r=>r.owner_id===owner&&r.source_document_id).map(r=>r.source_document_id))];
+   let docs=[];if(ids.length){const response=await client.from("technical_documents").select("id,owner_id,source_type,revision,extracted_at,tags").eq("owner_id",owner).in("id",ids);if(response.error)throw response.error;docs=response.data||[];}
+   const matches=matchApprovedSpecLimits(records,docs,owner,vehicle,stepRef,fields);
+   const current=await client.auth.getSession();if(!valid()||token!==request.token||current.data?.session?.user?.id!==owner)return;
+   box.innerHTML='<b>Reviewed OEM specifications · '+matches.length+'</b>'+matches.map((m,i)=>'<p>'+esc(m.label+" · "+[m.lower!==null?"min "+m.lower:"",m.upper!==null?"max "+m.upper:""].filter(Boolean).join(" / ")+" "+m.unit)+'</p><button type="button" class="btn" data-spec-limit="'+i+'">Use reviewed limit</button>').join("")+links();
+   box.querySelectorAll("[data-spec-limit]").forEach(button=>button.onclick=()=>{
+    if(!valid()||token!==request.token)return;
+    const m=matches[Number(button.dataset.specLimit)];if(!m)return;
+    const mack=panel.classList.contains("ik-mack-readings");
+    const pairs=mack?[["ikLimitReading",m.metric],["ikLimitUnit",m.unit],["ikLimitLower",m.lower],["ikLimitUpper",m.upper],["mackTestSpec",m.source],["mackTestCondition",m.condition]]:[["ikLimitMetric",m.metric],["ikLimitMin",m.lower],["ikLimitMax",m.upper],["ikLimitSource",m.source],["ikLimitCondition",m.condition]];
+    if(pairs.some(([id])=>!panel.querySelector("#"+id)))return;
+    if(pairs.some(([id])=>panel.querySelector("#"+id).value.trim())&&!confirm("Replace the entered limit/reference fields? Actual readings and observations will not be changed."))return;
+    if(!confirm("Use this reviewed private specification? Verify current revision, exact vehicle, test point and conditions before confirming the comparison."))return;
+    for(const [id,value] of pairs){const el=panel.querySelector("#"+id);el.value=value??"";el.dispatchEvent(new Event("input",{bubbles:true}));}
+    panel.querySelector("#ikLimitConfirmed").checked=false;panel.querySelector("#ikLimitConfirmed").dispatchEvent(new Event("change",{bubbles:true}));
+   });
+  }catch{if(valid()&&token===request.token)box.innerHTML='<b>Reviewed specification retrieval unavailable</b>'+links();}
+ }).catch(()=>{});
+}
