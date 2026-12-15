@@ -924,3 +924,11 @@ for(const archivedKey of ["superseded::fault-identity::old","scan_reference::sup
  const normal=analyzeDiagnosticCase({...r,complaint:"Harsh shift",entries:{codes:{choice:"Relevant active fault(s) found; not yet diagnosed"}}},steps);
  assert.doesNotMatch(normal.recommendation.action,/forward radar connection/);assert.equal(normal.fieldCaseReferences.length,0);
 }
+
+// Historical branch identity checks share the exact same scope evaluator.
+for(const v of [{engineMake:"Cummins"},{engine:"DD13"},{engine:"MP8 or MP10"}]){
+ const record={...k010EligibleCase,vehicle:{...k010EligibleCase.vehicle,...v}};
+ const plan=getP016F00Guidance({code:"P016F00"},record);
+ assert.equal(plan.caseFlags.k010Candidate,false);
+ assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.stepId,"p016f_confirm");
+}

@@ -170,3 +170,35 @@ assert.equal(correlateFaults([...scrRows,scrRows[1]],{make:"Mack"}).length,0);
  assert.equal(resolve("P040100","ABS","Volvo").applicability,"unconfirmed");
  assert.equal(resolve("P016F","ABS").route==="controller-review",false);
 }
+
+// Live OEM mapping uses the same selector as launch/restoration and cannot promote
+// case definitions or a historical source scope to an OEM-verified procedure.
+{
+ const vehicle={make:"Mack",model:"Anthem",year:"2020",engineMake:"Mack",engine:"MP8",emissions:"US17+OBD18"};
+ const resolve=(code,controller,v=vehicle)=>resolveExistingFaultGuidance({code,controller},{vehicle:v});
+ const selected=resolve("P205B-64","ACM");
+ assert.equal(selected.route,"uqls-bulletin");assert.equal(selected.mapping.status,"source-candidate");
+ assert.equal(selected.mapping.exactCatalogRows,1);assert.equal(selected.mapping.scopeStatus,"candidate-scope-match");
+ assert.equal(selected.mapping.oemVerified,false);assert.equal(selected.mapping.vehicleApplicability,"unconfirmed");
+ assert.equal(resolve("P205B64","ACM",{...vehicle,model:"AN(4)"}).mapping.scopeStatus,"excluded");
+ assert.equal(resolve("P205B64","ACM",{...vehicle,emissions:"US23+OBD23"}).mapping.scopeStatus,"scope-not-established");
+ assert.equal(resolve("P205B64","ACM",{...vehicle,emissions:"US18+OBD18"}).mapping.scopeStatus,"candidate-scope-match");
+ assert.equal(resolve("P205B64","ACM",{...vehicle,year:"2020 unknown"}).mapping.scopeStatus,"scope-not-established");
+ assert.equal(resolve("P205B64","ACM",{...vehicle,model:"unknown"}).mapping.scopeStatus,"scope-not-established");
+ assert.equal(resolve("P205B64","ACM",{...vehicle,emissions:""}).mapping.scopeStatus,"scope-not-established");
+ assert.ok(resolve("P205B64","",{make:"Mack"}).mapping.missing.includes("reportingController"));
+ assert.equal(resolve("P205B64","ABS").mapping.status,"controller-review");
+ assert.equal(resolve("P205B","ACM").mapping.exactCatalogRows,0);
+ assert.notEqual(resolve("P205B","ACM").route,"uqls-bulletin");
+ assert.equal(resolve("U103F87","VECU").mapping.status,"definition-only");
+ assert.equal(resolve("U103F87","VECU").mapping.needsReview,true);
+ assert.equal(resolve("P016F00","EMS").mapping.scopeStatus,"candidate-scope-match");
+ assert.equal(resolve("P016F00","EMS",{...vehicle,engineMake:"Cummins"}).mapping.scopeStatus,"architecture-conflict");
+ assert.equal(resolve("P016F00","EMS",{...vehicle,engine:"DD13"}).mapping.scopeStatus,"scope-not-established");
+ assert.equal(resolve("P016F00","EMS",{...vehicle,engine:"MP8 or MP10"}).mapping.scopeStatus,"scope-not-established");
+ assert.equal(resolve("P016F00","EMS",{...vehicle,year:"2025",emissions:"US21"}).mapping.scopeStatus,"scope-not-established");
+ assert.equal(resolve("PFFFF99","EMS").mapping.status,"no-specialized-path");
+ assert.equal(resolve("U103F87","VECU",{make:"Volvo"}).mapping.exactCatalogRows,0);
+ const stats={};for(const row of mackRows){const m=resolve(row.code,"",{make:"Mack"}).mapping;assert.equal(m.oemVerified,false);assert.ok(m.needsReview);stats[m.status]=(stats[m.status]||0)+1;}
+ console.log("Mack mapping review inventory:",stats);
+}
