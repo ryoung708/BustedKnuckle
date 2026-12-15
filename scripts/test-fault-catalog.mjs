@@ -259,3 +259,29 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
  assert.match(interpretFaultCode("Volvo U100087").description,/Battery Sensor Module 1, Sensor 1A/);
  assert.match(interpretFaultCode("Volvo U100287").description,/Battery Sensor Module 2, Sensor 2A/);
 }
+
+
+// Technician experience is a hypothesis, not a completed repair or OEM procedure.
+{
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const note=catalog.technician_observations.find(o=>o.id==="volvo-vn4-cciom-low-voltage-reset");
+ assert.equal(note.confidence,"technician-reported-unverified");
+ assert.equal(note.codes.length,8);
+ assert.match(note.limitations,/No voltage threshold/);
+ for(const code of note.codes){
+  const select=(controller,make="Volvo")=>resolveExistingFaultGuidance({code,controller},{vehicle:{make,model:"VN (4)"}});
+  const match=select("CCIOM");
+  assert.equal(match.route,"definition-review");
+  assert.equal(match.procedureConfidence,"unverified");
+  assert.match(match.plan.steps[0].instruction,/low system voltage may trigger/);
+  assert.match(match.plan.steps[0].instruction,/prescribed safe sensor isolation and reset sequence/);
+  assert.match(match.plan.steps[0].instruction,/fresh scan/);
+  assert.ok(!select("VMCU").plan?.steps[0]?.instruction.includes(note.preliminaryReview));
+  assert.ok(!select("CCIOM","Mack").plan?.steps[0]?.instruction.includes(note.preliminaryReview));
+ }
+ for(const [code,controller] of [["U114187","CCIOM"],["B106287","VMCU"],["P229E21","ECM"]]){
+  const match=resolveExistingFaultGuidance({code,controller},{vehicle:{make:"Volvo"}});
+  assert.ok(!match.plan.steps[0].instruction.includes(note.preliminaryReview));
+ }
+}
