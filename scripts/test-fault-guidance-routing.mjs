@@ -536,6 +536,9 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(fuelSupplyReferences({...record,vehicle:{...vehicle,engine:""}},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,faultEvidenceReviewRequired:true},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,repairPerformed:"A repair"},target),[]);
+ assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_low::functional_fuel_isolate":{choice:"Supply restored"}}},target),[]);
+ assert.equal(fuelSupplyReferences({...record,entries:{...record.entries,"superseded::7::fault_guidance_low::functional_fuel_isolate":{choice:"Supply restored"}}},target).length,1);
+
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_low::functional_fuel_isolate":{choice:"Defect confirmed and corrected"}}},target),[]);
  assert.deepEqual(fuelSupplyReferences({...record,entries:{...record.entries,"fault_guidance_rail::functional_fuel_compare":{choice:"Already recorded"}}},target),[]);
  for(const existing of [{notes:"Independent finding"},{evidence:[{id:"photo-1"}]},{skipped:true},{measurements:{mackTestEvidence:{values:{"Actual low-side fuel pressure":0}}}},{measurements:{actual:false}}]){
@@ -908,6 +911,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  {"fault_guidance_nox2::circuit_inspect":{measurements:{actual:"Independent reading"}}},
  {"fault_guidance_nox2::circuit_inspect":{notes:"Independent inspection underway"}},
  {hard_start_fuel:{choice:"Supply defect corrected"}},
+ {hard_start_fuel:{choice:"Supply restored"}},
  {"fault_guidance_nox1::circuit_retest":{choice:"Original failed test now meets OEM criteria"}}
  ])assert.equal(sharedInspectionReference({...record,entries:{...record.entries,...changes}},step),null,JSON.stringify(changes));
  assert.equal(sharedInspectionReference({...record,verification:"verified"},step),null);
@@ -1152,4 +1156,35 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(aftertreatmentReferences(incomplete,induceStep),[]);
  const invalid=structuredClone(next);invalid.entries[scrKey].choice="Applicable SCR monitor incomplete or test conditions invalid";
  assert.deepEqual(aftertreatmentReferences(invalid,induceStep),[]);
+}
+
+ // Exact electrical handoff only; keep readings tied to their original fault.
+{
+ const {focusedWiringTarget,focusedHandoffContext}=await import("../js/focused-electrical-handoff.js");
+ const {createFocusedDiagnosticHandoff,isValidHandoff}=await import("../js/diagnostic-handoff.js");
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const vehicle={make:"Mack",year:"2019",model:"Anthem",engine:"MP8",emissions:"US17+OBD18"};
+ for(const code of ["P22FE00","P229E13","P220F93","P225E00","P22A600","P22A313"]){
+  const fault={id:"outlet",code,controller:"EMS",status:"active"},flow="fault_guidance_outlet";
+  const plan=getMackFunctionalFaultGuidance(fault,"Mack");
+  const step=plan.steps.find(s=>s.id==="functional_outletNox_second");
+  assert.ok(step,code);
+  assert.equal(focusedWiringTarget(vehicle,fault,step)?.workflow,"smart_sensor",code);
+  for(const other of plan.steps.filter(s=>s.id!==step.id))assert.equal(focusedWiringTarget(vehicle,fault,other),null,other.id);
+  assert.equal(focusedWiringTarget({...vehicle,make:"Volvo"},fault,step),null);
+  assert.equal(focusedWiringTarget(vehicle,{code:code.slice(0,5)},step),null);
+  assert.equal(focusedWiringTarget(vehicle,{code:"P220013"},step),null);
+  const record={id:"nox-case",vehicle,activeFaultId:fault.id,workflowId:flow,guidedFaultFlows:{[flow]:plan},entries:{scan:{faultCodes:[fault]},[flow+"::functional_outletNox_compare"]:{measurements:{mackTestEvidence:{values:{"Documented supply / return reading":"0 V"},condition:"Synthetic fixture",specification:"Fixture diagram"}}},other:{measurements:{actual:"unrelated reading"}}, ["superseded::7::"+flow+"::functional_outletNox_second"]:{notes:"archived finding"}}};
+  const snapshot=JSON.stringify(record),context=focusedHandoffContext(record,step);
+  assert.equal(context.reportedCode,code);assert.equal(context.controller,"EMS");
+  const ref=createFocusedDiagnosticHandoff(record,step,1000);
+  assert.ok(isValidHandoff(ref,"wiringhound",1001));
+  assert.equal(ref.focus.workflow,"smart_sensor");assert.equal(ref.focus.code,code);
+  assert.ok(ref.rows.some(row=>row.measurements.some(([label,value])=>label==="Documented supply / return reading"&&value==="0 V")));
+  assert.ok(!JSON.stringify(ref).includes("unrelated reading"));assert.ok(!JSON.stringify(ref).includes("archived finding"));
+  assert.equal(JSON.stringify(record),snapshot);
+  assert.equal(focusedHandoffContext({...record,activeFaultId:"other"},step),null);
+  assert.equal(focusedHandoffContext({...record,workflowId:"fault_guidance_other",guidedFaultFlows:{fault_guidance_other:plan}},step),null);
+  assert.equal(focusedHandoffContext({...record,entries:{...record.entries,duplicate:{faultCodes:[{...fault,controller:"ACM"}]}}},step),null);
+ }
 }
