@@ -133,3 +133,8 @@ Nine remaining Volvo report-derived definitions now have targeted preliminary ev
 ## OEM Specs lookup and management views
 
 The existing OEM Specs page opens in Find a spec mode by default, with approved-only lookup, category and vehicle filtering, and source/conditions on results. Manage specs contains the existing research, candidate creation, review and record controls; diagnostic-test and Technical Library handoffs open management automatically. No data is copied and existing owner-scoped policies remain authoritative. This is a UX separation, not administrator authorization or a shared company catalog. Approved private records still require source/applicability confirmation and are not independently OEM verified.
+
+
+## Private specification review lifecycle
+
+Management can reopen an existing owned record, edit the source, conditions and values, then update it in place as a candidate or explicitly approve it. Approval requires a verified source revision. The original document revision must match if recorded; a diagnostic link remains unavailable until its separate stricter revision-bound checks are met. Edits outside a diagnostic handoff remove any existing diagnostic-step binding so the old association cannot silently survive changed criteria. No content or database record is published by this interface; existing ownership controls apply.
