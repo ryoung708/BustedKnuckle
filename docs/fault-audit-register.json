@@ -198,13 +198,13 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 17,
       "code": "SPN639FMI2",
-      "definitionFingerprint": "60f99d17",
-      "status": "implementation-tested",
+      "definitionFingerprint": "0da97c04",
+      "status": "triaged",
       "componentCandidate": "J1939 link 1",
       "failureModeCandidate": "erratic data",
       "workflowTarget": "network integrity",
       "priority": "P0",
-      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
+      "testEvidence": "Prior implementation evidence retained in history. Additional historical reporting-controller observation reviewed; applicability and renewed regression remain outstanding. No procedure change or new verification claim."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -426,13 +426,13 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 36,
       "code": "U010087",
-      "definitionFingerprint": "40c2b118",
-      "status": "implementation-tested",
+      "definitionFingerprint": "d68f6815",
+      "status": "triaged",
       "componentCandidate": "EMS communication",
       "failureModeCandidate": "missing message",
       "workflowTarget": "network and module feeds",
       "priority": "P0",
-      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
+      "testEvidence": "Prior implementation evidence retained in history. Additional historical reporting-controller observation reviewed; applicability and renewed regression remain outstanding. No procedure change or new verification claim."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -534,25 +534,25 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 45,
       "code": "PSID201FMI9",
-      "definitionFingerprint": "79740492",
-      "status": "implementation-tested",
+      "definitionFingerprint": "80681594",
+      "status": "triaged",
       "componentCandidate": "MID144 data link at gear selector",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "source-specific network",
       "priority": "P0",
-      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
+      "testEvidence": "Prior implementation evidence retained in history. Additional historical reporting-controller observation reviewed; applicability and renewed regression remain outstanding. No procedure change or new verification claim."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 46,
       "code": "PSID204FMI9",
-      "definitionFingerprint": "089bd46b",
-      "status": "implementation-tested",
+      "definitionFingerprint": "51891e2a",
+      "status": "triaged",
       "componentCandidate": "MID136 data link at LCM",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "source-specific network",
       "priority": "P0",
-      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
+      "testEvidence": "Prior implementation evidence retained in history. Additional historical reporting-controller observation reviewed; applicability and renewed regression remain outstanding. No procedure change or new verification claim."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -1892,13 +1892,13 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 65,
       "code": "PSID200FMI9",
-      "definitionFingerprint": "3b115eca",
+      "definitionFingerprint": "4656e28c",
       "status": "triaged",
       "componentCandidate": "MID140 or MID144 receiver / MID128 source",
       "failureModeCandidate": "abnormal update rate",
       "workflowTarget": "network focused evidence and retest",
       "priority": "P1",
-      "testEvidence": "Source-specific candidate guidance and regression assertions submitted; CI, technical and field validation pending."
+      "testEvidence": "Prior implementation evidence retained in history. Additional historical reporting-controller observation reviewed; applicability and renewed regression remain outstanding. No procedure change or new verification claim."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -2395,6 +2395,356 @@
       "definitionFingerprint": "f3d809fa",
       "status": "queued",
       "componentCandidate": "Outlet NOx sensor signal",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 114,
+      "code": "SID231FMI2",
+      "definitionFingerprint": "290a70a4",
+      "status": "queued",
+      "componentCandidate": "SAE J1939 data link — erratic, intermittent or incorrect data",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 115,
+      "code": "PSID205FMI9",
+      "definitionFingerprint": "4b525587",
+      "status": "queued",
+      "componentCandidate": "Data link, MID130 — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 116,
+      "code": "PSID211FMI9",
+      "definitionFingerprint": "a09a3371",
+      "status": "queued",
+      "componentCandidate": "Data link, MID219 — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 117,
+      "code": "PSID202FMI9",
+      "definitionFingerprint": "8ffcf1b9",
+      "status": "queued",
+      "componentCandidate": "Data link, MID140 — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 118,
+      "code": "U001088",
+      "definitionFingerprint": "b5c6ce81",
+      "status": "queued",
+      "componentCandidate": "CAN communication backbone 1 network — bus off",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 119,
+      "code": "U103F87",
+      "definitionFingerprint": "b445ce4d",
+      "status": "queued",
+      "componentCandidate": "ACC status electronic data link — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 120,
+      "code": "U018287",
+      "definitionFingerprint": "f9d4a320",
+      "status": "queued",
+      "componentCandidate": "Lost communication with lighting control module (LCM) — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 121,
+      "code": "U104E87",
+      "definitionFingerprint": "60e0cffe",
+      "status": "queued",
+      "componentCandidate": "CAN protocol SAE J1939 ACC1 message timeout — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 122,
+      "code": "U105087",
+      "definitionFingerprint": "279f88cb",
+      "status": "queued",
+      "componentCandidate": "CAN protocol SAE J1939 FLI2 message timeout — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 123,
+      "code": "U105187",
+      "definitionFingerprint": "9cdc5d49",
+      "status": "queued",
+      "componentCandidate": "CAN protocol VP J1939 VP131 message timeout — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 124,
+      "code": "U104D87",
+      "definitionFingerprint": "f0541255",
+      "status": "queued",
+      "componentCandidate": "Clutch switch status electronic data link — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 125,
+      "code": "U105E87",
+      "definitionFingerprint": "36d4ddbe",
+      "status": "queued",
+      "componentCandidate": "Accelerator pedal position electronic data link — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 126,
+      "code": "U104587",
+      "definitionFingerprint": "acd679ce",
+      "status": "queued",
+      "componentCandidate": "VECU data link — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 127,
+      "code": "P100887",
+      "definitionFingerprint": "b8a99177",
+      "status": "queued",
+      "componentCandidate": "Transmission oil temperature — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 128,
+      "code": "U104987",
+      "definitionFingerprint": "5dd5c467",
+      "status": "queued",
+      "componentCandidate": "CAN protocol SAE J1939 EBC1 message timeout — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 129,
+      "code": "U105287",
+      "definitionFingerprint": "20254f5a",
+      "status": "queued",
+      "componentCandidate": "CAN protocol SAE J1939 ATI2/IC1/A1SCREGT1 message timeout — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 130,
+      "code": "P100787",
+      "definitionFingerprint": "b31ff96d",
+      "status": "queued",
+      "componentCandidate": "Engine speed — missing message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 131,
+      "code": "SPN625FMI9",
+      "definitionFingerprint": "e1ab7d12",
+      "status": "queued",
+      "componentCandidate": "Proprietary data link — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 132,
+      "code": "SPN639FMI31",
+      "definitionFingerprint": "e47000b3",
+      "status": "queued",
+      "componentCandidate": "SAE J1939 data link 1 — condition exists",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 133,
+      "code": "SPN630FMI13",
+      "definitionFingerprint": "4ca65cfb",
+      "status": "queued",
+      "componentCandidate": "Calibration memory — out of calibration",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 134,
+      "code": "SPN639FMI12",
+      "definitionFingerprint": "a82aad70",
+      "status": "queued",
+      "componentCandidate": "SAE J1939 data link 1 — bad intelligent device or component",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 135,
+      "code": "SPN639FMI5",
+      "definitionFingerprint": "04f89fef",
+      "status": "queued",
+      "componentCandidate": "SAE J1939 data link 1 — current below normal or open circuit",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 136,
+      "code": "SPN168FMI3",
+      "definitionFingerprint": "8310c781",
+      "status": "queued",
+      "componentCandidate": "Battery potential / power input 1 — voltage above normal or shorted to high source",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 137,
+      "code": "SPN81FMI9",
+      "definitionFingerprint": "9a4c6852",
+      "status": "queued",
+      "componentCandidate": "Engine diesel particulate filter inlet pressure — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 138,
+      "code": "SPN91FMI9",
+      "definitionFingerprint": "317deb11",
+      "status": "queued",
+      "componentCandidate": "Accelerator pedal position 1 — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 139,
+      "code": "SPN177FMI9",
+      "definitionFingerprint": "787002e7",
+      "status": "queued",
+      "componentCandidate": "Transmission oil temperature — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 140,
+      "code": "SPN190FMI9",
+      "definitionFingerprint": "8a0ce779",
+      "status": "queued",
+      "componentCandidate": "Engine speed — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 141,
+      "code": "SPN561FMI9",
+      "definitionFingerprint": "99dfe551",
+      "status": "queued",
+      "componentCandidate": "ASR engine control active — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 142,
+      "code": "SPN598FMI9",
+      "definitionFingerprint": "32154ebb",
+      "status": "queued",
+      "componentCandidate": "Clutch switch — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 143,
+      "code": "SPN1586FMI9",
+      "definitionFingerprint": "b7bf514a",
+      "status": "queued",
+      "componentCandidate": "Speed of forward vehicle — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 144,
+      "code": "SPN1711FMI9",
+      "definitionFingerprint": "c6115b56",
+      "status": "queued",
+      "componentCandidate": "Lane tracking status right side — abnormal update rate",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 145,
+      "code": "SPN62475FMI9",
+      "definitionFingerprint": "3e150027",
+      "status": "queued",
+      "componentCandidate": "SPN 62475 — abnormal update rate; parameter not identified in supplied report",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 146,
+      "code": "SPN62478FMI9",
+      "definitionFingerprint": "2512e857",
+      "status": "queued",
+      "componentCandidate": "SPN 62478 — abnormal update rate; parameter not identified in supplied report",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 147,
+      "code": "SPN62484FMI9",
+      "definitionFingerprint": "11cab4f7",
+      "status": "queued",
+      "componentCandidate": "SPN 62484 — abnormal update rate; parameter not identified in supplied report",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 148,
+      "code": "SPN62954FMI9",
+      "definitionFingerprint": "0f2f214b",
+      "status": "queued",
+      "componentCandidate": "SPN 62954 — abnormal update rate; parameter not identified in supplied report",
       "workflowTarget": "Existing definition-review / applicable complaint workflow",
       "priority": "P1"
     }
