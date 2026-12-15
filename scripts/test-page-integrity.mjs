@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { Script } from "node:vm";
 import {WORKSPACE_CATALOG} from "../backend/launch-capability-catalog.js";
 import {WORKSPACE_GROUPS} from "../js/workspace-navigator.js";
+import {SPEC_CATEGORIES,recordCategories,filterSpecRecords} from "../js/oem-spec-categories.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = await mkdtemp(join(tmpdir(), "ironknuckle-page-check-"));
@@ -79,6 +80,27 @@ try {
     }
   }
 
+  // OEM Specs uses the existing records; categories are browse lenses, not approval.
+  assert.deepEqual(SPEC_CATEGORIES.map(c=>c.id),["mechanical","electrical","diagnostic","programming","configuration"]);
+  const samples=[
+   {measurement_name:"Cylinder head bolt torque",system:"Engine",manufacturer:"Mack",vehicle_model:"Anthem",model_year:"2019",status:"approved"},
+   {measurement_name:"Solenoid resistance",system:"Fuel supply pressure",manufacturer:"Volvo",vehicle_model:"VN (4)",status:"candidate"},
+   {measurement_name:"Idle shutdown configuration",system:"Accessory kit",manufacturer:"Volvo",vehicle_model:"VN (4)",status:"candidate"},
+   {measurement_name:"Controller identity",system:"Vehicle",manufacturer:"Volvo",status:"reviewed"},
+   {measurement_name:"Unclassified item",status:"candidate"}
+  ];
+  assert.deepEqual(recordCategories(samples[1]),["electrical","diagnostic"]);
+  assert.deepEqual(filterSpecRecords(samples,{category:"programming"}),[samples[2]]);
+  assert.deepEqual(filterSpecRecords(samples,{category:"uncategorized"}),[samples[4]]);
+  assert.deepEqual(filterSpecRecords(samples,{category:"configuration",vehicle:{manufacturer:"Volvo",vehicle_model:"VN (4)"}}),[]);
+  assert.deepEqual(filterSpecRecords(samples,{status:"approved",vehicle:{manufacturer:"mack",model_year:"2019"}}),[samples[0]]);
+  assert.deepEqual(filterSpecRecords(samples,{category:"electrical",status:"candidate",vehicle:{manufacturer:"Volvo"}}),[samples[1]]);
+  const specs=await readFile(join(root,"oem-specification-assistant.html"),"utf8");
+  assert.match(specs,/id="specCategories"/);assert.match(specs,/id="recordVehicleMatch"/);
+  assert.match(specs,/oem_specification_records/);assert.match(specs,/id="authPanel"/);
+  assert.match(specs,/id="saveCandidate"/);assert.match(specs,/id="saveApproved"/);
+  const homeSpecs=await readFile(join(root,"index.html"),"utf8");
+  assert.equal((homeSpecs.match(/href="\.\/oem-specification-assistant\.html"/g)||[]).length,1);
   // Every current workspace is reachable through one shared route registry.
   const navigationRoutes=WORKSPACE_GROUPS.flatMap(group=>group.items.map(item=>item[0]));
   const canonicalRoutes=WORKSPACE_CATALOG.filter(item=>item.kind!=="legacy-redirect").map(item=>item.route);
