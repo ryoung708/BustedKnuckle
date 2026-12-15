@@ -52,7 +52,7 @@ export function bulletinReviewBinding(doc,data){
  const meta=data?.document;
  const revision=String(doc?.revision||"").trim(),reviewRevision=String(meta?.revision||"").trim();
  if(!doc?.id||!doc.owner_id||doc.category!=="technical_bulletin"||doc.source_type!=="oem_bulletin"||isBulletinLead(doc)||!revision||!reviewRevision||identity(revision)!==identity(reviewRevision)||!doc.storage_path||!doc.extracted_at||!meta?.bulletinNumber||!makeIdentity(doc.manufacturer)||makeIdentity(meta.manufacturer)!==makeIdentity(doc.manufacturer))return null;
- return {version:1,documentId:doc.id,revision,storagePath:doc.storage_path,extractedAt:doc.extracted_at,manufacturer:makeIdentity(doc.manufacturer),model:identity(doc.model),modelYear:String(doc.model_year||"").trim()};
+ return {version:1,documentId:doc.id,ownerId:doc.owner_id,revision,storagePath:doc.storage_path,extractedAt:doc.extracted_at,manufacturer:makeIdentity(doc.manufacturer),model:identity(doc.model),modelYear:String(doc.model_year||"").trim()};
 }
 export function hasCurrentBulletinBinding(doc,data){
  const expected=bulletinReviewBinding(doc,data),actual=data?.reviewBinding;
