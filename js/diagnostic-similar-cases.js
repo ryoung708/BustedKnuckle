@@ -1,4 +1,6 @@
 import {currentScanFaults} from "./fault-evidence-scope.js";
+import {radarNetworkPattern} from "./dcc-fault-queue.js";
+import {hasNeutralShiftComplaint,hasRadarShiftComplaint} from "./wiringhound-complaint-engine.js";
 // Complaint-intake similarity search across technician local and private saved cases.
 // Similarity is a retrieval aid only; it never infers a diagnosis.
 const STOP = new Set(["this","that","with","from","when","where","what","have","been","were","will","your","into","then","than","only","both","after","before","under","over","there","their","they","them","does","did","could","would","should","fault","issue","case","test","check","reading","actual","vehicle","truck","engine","system","module","modules","found","not","yes","and","for","the","complaint","customer","reported"]);
@@ -59,11 +61,25 @@ function vehicleOf(record = {}) {
 function complaintOf(record = {}) { return text(record.complaint || record.symptom || record.customerComplaint || record.description); }
 function verified(record = {}) { return record.verification === "verified" || record.status === "confirmed"; }
 function hasUsefulOutcome(record = {}) { return Boolean(text(record.rootCause || record.confirmedCause || record.cause) && text(record.repairPerformed || record.repair || record.resolution)); }
+// Published anonymized field observation, NOT a saved private case, verified
+// OEM procedure or verified internal failure mechanism. Keep retrieval separate
+// from the existing technician-verified case pipeline.
+export function radarFieldCaseReference(current={}){
+ const vehicle=vehicleOf(current);
+ if(norm(vehicle.make)!=="mack")return null;
+ const complaint=complaintOf(current);
+ const faults=currentScanFaults(current).map(fault=>({fault}));
+ const linked=hasRadarShiftComplaint(complaint);
+ const pattern=radarNetworkPattern(faults,current.vehicle||{make:vehicle.make});
+ if(!linked&&!(hasNeutralShiftComplaint(complaint)&&pattern))return null;
+ return {id:"field-mack-anthem-radar-20261215",title:"Mack Anthem · US21 · forward radar / gear engagement",complaint:"Customer reported no gear engagement when the forward radar was connected.",repairPerformed:"Technician reported replacing the forward radar; faults cleared and gear engagement returned.",verified:false,fieldReference:true,rootCause:"",matchReason:(linked?"Similar reported connection-dependent shift symptom.":"Current backbone/ACC fault pattern with a similar shift complaint.")+" Historical case from one truck, model year 2025 as reported, ENG-VE13 / ATO2612F. Internal failure mechanism, topology, calibration and applicability to this truck are unverified. Not a replacement recommendation; verify the actual branch and complete required radar setup and safety-system checks before release.",score:150};
+}
 export function findSimilarDiagnosticCases(current = {}, candidates = [], workflows = {}) {
   const complaint = complaintOf(current), currentTokens = tokens(complaint);
   const currentVehicle = vehicleOf(current), currentFaults = faultIdentities(current);
   const system = current.system || candidateSystem(current, workflows);
-  return candidates.filter(candidate => candidate && candidate.id && candidate.id !== current.id).map(candidate => {
+  const field=radarFieldCaseReference(current);
+  const saved=candidates.filter(candidate => candidate && candidate.id && candidate.id !== current.id && candidate.id!==field?.id).map(candidate => {
     const candidateComplaint = complaintOf(candidate);
     const candidateFaults = faultIdentities(candidate);
     const faultMatches = matchFaultIdentities(currentFaults, candidateFaults);
@@ -94,5 +110,6 @@ export function findSimilarDiagnosticCases(current = {}, candidates = [], workfl
     const contextReason = [sameVehicleGeneration && "same make/model/year",sameMake && sameModel && !sameYear && "same make/model; model year differs or is missing",sameEngineMake && sameEngine && "same engine family",sameTransmission && "same transmission",sameEmissions && "same emissions family"].filter(Boolean).join(", ");
     const crossVehicleCaveat = faultMatches.length && !sameVehicleGeneration ? " Cross-vehicle code match only; verify exact platform, engine, emissions and source applicability before using the case." : "";
     return {id:String(candidate.id),title:[vehicle.year,vehicle.make,vehicle.model,vehicle.engine].filter(Boolean).join(" ") || candidateComplaint.slice(0,80) || "Saved diagnostic case",complaint:candidateComplaint,rootCause:cause,repairPerformed:repair,verified:verified(candidate) && hasUsefulOutcome(candidate),sharedTerms:sharedTerms.slice(0,6),faultMatches,vehicleMatch,matchReason:(faultReason || sharedTerms.length + " shared symptom terms") + (contextReason ? " Vehicle context: "+contextReason+"." : ".") + crossVehicleCaveat,score};
-  }).filter(Boolean).sort((a,b) => b.score-a.score).slice(0,5);
+  }).filter(Boolean).sort((a,b) => b.score-a.score);
+  return (field?[field,...saved]:saved).slice(0,5);
 }

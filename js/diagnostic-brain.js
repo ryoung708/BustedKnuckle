@@ -4,8 +4,9 @@ import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures}
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
-import {collectCaseFaults,correlateFaults,rankFaults} from "./dcc-fault-queue.js";
-import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation} from "./wiringhound-complaint-engine.js";
+import {collectCaseFaults,correlateFaults,rankFaults,radarNetworkPattern} from "./dcc-fault-queue.js";
+import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation,hasRadarShiftComplaint,hasNeutralShiftComplaint} from "./wiringhound-complaint-engine.js";
+import {radarFieldCaseReference} from "./diagnostic-similar-cases.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
 // Evidence-first rules only. Cross-system cues are prompts to investigate, never causal diagnoses.
@@ -1306,7 +1307,19 @@ export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {})
   const missingVehicle = ["make","model","engine"].filter(key => !populated(vehicle[key]));
   const canonicalVehicleContext = buildVehicleContext(vehicle);
   const system = getSystem(caseRecord);
-  const recommendation = faultQueueHoldAction(originalRecord,recommendationFor(caseRecord, steps, system),entries);
+  let recommendation = faultQueueHoldAction(originalRecord,recommendationFor(caseRecord, steps, system),entries);
+  const fieldCase=radarFieldCaseReference(caseRecord);
+  const currentNetwork=radarNetworkPattern(collectCaseFaults(originalRecord),vehicle);
+  const radarShift=hasRadarShiftComplaint(caseRecord.complaint);
+  const shiftContext=radarShift||((hasNeutralShiftComplaint(caseRecord.complaint)||entries.complaint?.choice==="No shift / gear unavailable")&&currentNetwork);
+  // Add context to the existing decision only; do not skip tests, grant a pass
+  // or turn a customer report into a confirmed module fault.
+  if(recommendation&&shiftContext&&["drivetrain_fault","j1939_network"].includes(caseRecord.workflowId)){
+   const id=recommendation.stepId;
+   const verify=["verify","network_retest"].includes(id)||recommendation.state==="review";
+   const guidance=verify?" For the original radar-linked concern, restore all required connections and verify communication, selector request, brake inputs, shift authorization and gear engagement under approved stationary conditions. Complete required radar programming/calibration and safety-system verification before release; do not drive with safety functions disabled.":" Confirm whether gear engagement and controller/message availability change with forward radar connection. Secure the vehicle; use the exact diagram and OEM-approved key-off isolation procedure, check the suspect branch connector, power, grounds and harness, then compare the same stationary conditions. Recovery during isolation is not proof of a failed module. Evaluate unrelated faults independently.";
+   recommendation={...recommendation,action:(recommendation.action||"")+guidance};
+  }
   const current = steps.find(step => step.id === recommendation?.stepId) || null;
   const recommendationContext = recommendationEvidence(caseRecord, steps, recommendation || {});
   const currentEntry = entries[steps[caseRecord.currentStep || 0]?.id] || {};
@@ -1337,7 +1350,8 @@ export function analyzeDiagnosticCase(caseRecord = {}, steps = [], options = {})
     vehicleContext:{...canonicalVehicleContext,make:clean(vehicle.make),model:clean(vehicle.model),engine:clean(vehicle.engine),missing:missingVehicle,missingIdentityFields:canonicalVehicleContext.missing},
     crossSystemSignals:crossSystemSignals(caseRecord,system),
     verifiedCaseMatches:matches,
-    knowledgePolicy:"Only technician-marked verified cases with a recorded cause and repair can appear as references. References never override current evidence or OEM procedures.",
+    fieldCaseReferences:fieldCase?[fieldCase]:[],
+    knowledgePolicy:"Only technician-marked verified cases with a recorded cause and repair appear as verified references. Separately labeled anonymized field observations are retrieval leads. References never override current evidence or OEM procedures.",
     caution:workflowCaution(caseRecord.workflowId),
     limitations,
     relatedCaseCount:Array.isArray(options.relatedCases) ? options.relatedCases.length : 0

@@ -11,6 +11,15 @@ export function hasAbnormalCrankingComplaint(value=""){
  const text=String(value||"").toLowerCase();
  return /\b(?:no[ -]?crank|slow crank(?:ing)?|(?:will not|won't|does not|doesn't) crank|cranks? slowly|turns? over slowly|no starter engagement|starter (?:will not|won't|does not|doesn't) engage)\b/.test(text);
 }
+// Explicit symptom classification, shared with DCC. No component diagnosis.
+export function hasNeutralShiftComplaint(value=""){
+ const text=String(value||"").toLowerCase().replace(/[’]/g,"'");
+ return /\b(?:stuck|locked|trapped) in neutral\b|\b(?:will not|won't|cannot|can't|does not|doesn't) (?:shift|come|get|go) out of neutral\b|\b(?:will not|won't|cannot|can't|does not|doesn't) (?:engage|select|go into) (?:a )?(?:drive|reverse|gear)\b|\bno gear engagement\b/.test(text);
+}
+export function hasRadarShiftComplaint(value=""){
+ const text=String(value||"");
+ return hasNeutralShiftComplaint(text)&&/\b(?:front|forward) radar\b/i.test(text)&&/\b(?:plugged|unplugged|connected|disconnected|connection|connecting|disconnecting)\b/i.test(text);
+}
 // Complaint-first WiringHound workflow selection.
 // Rules identify a useful starting path; they do not diagnose the vehicle.
 export function classifyComplaint(complaint="") {
@@ -19,6 +28,7 @@ export function classifyComplaint(complaint="") {
   if(matches(/(complete|total|entire|whole|intermittent|momentary|random|sudden).{0,45}(power|electrical|voltage).{0,35}(loss|drop|cut|shut|dead|gone)|((power|electrical).{0,25}(loss|drop|cut.?out|shut.?off|goes? dead|goes? out))|(truck|vehicle|cab).{0,30}(goes? dead|loses? all power|power cuts out|shuts? off completely)/))
     return {id:"power_loss",label:"Complete / intermittent vehicle power loss",reason:"The complaint describes a broad or intermittent loss of vehicle electrical power."};
   if(hasAbnormalCrankingComplaint(text)) return {id:"starting_system",label:"Starting system",reason:"Starter engagement or cranking speed is reported abnormal. Establish the start request and required controller availability before isolating the circuit."};
+  if(hasRadarShiftComplaint(text)) return {id:"j1939_network",label:"J1939 communication / network",reason:"Gear engagement reportedly changes with forward radar connection. Confirm controller availability, shift authorization and actual network; verify power, grounds and the implicated branch using approved stationary tests. Do not infer a failed radar."};
   if(hasControllerAvailabilityComplaint(text)) return {id:"j1939_network",label:"J1939 communication / network",reason:"A controller is reported unavailable or missing from a readout. Confirm actual availability and expected configuration; check documented power, return, wake-up and network if it is offline. A data mismatch alone is not proof of a failed module."};
   if(matches(/\bstarter\b|\bno[ -]?start\b|\bwill not start\b|\bwon\x27t start\b/)) return {id:"starting_system",label:"Starting system",reason:"Distinguish starter engagement, cranking speed and engine no-start."};
   if(!hasControllerAvailabilityComplaint(text)&&!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:smart sensor|nox sensor|particulate matter sensor|pm sensor|intelligent sensor).{0,45}(?:communication|offline|data.?link|power supply|electrical|circuit|not responding)|(?:communication|offline|data.?link|power supply|electrical).{0,45}(?:smart sensor|nox sensor|particulate matter sensor|pm sensor)/))return {id:"smart_sensor",label:"Smart sensor / electronics",reason:"Confirm the integrated sensor, documented power/return and actual communication architecture before testing."};

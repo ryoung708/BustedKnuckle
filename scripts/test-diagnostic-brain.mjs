@@ -909,3 +909,18 @@ for(const archivedKey of ["superseded::fault-identity::old","scan_reference::sup
  assert.equal(missing.state,"hold"); assert.match(missing.action,/WiringHound/); assert.match(missing.action,/configuration/);
  assert.equal(decide("No relevant faults retrieved after complete scan").stepId,"data");
 }
+
+// Radar-connected no-shift case: targeted shared guidance, no fabricated verification.
+{
+ const vehicle={make:"Mack",model:"Anthem",emissions:"US21"};
+ const complaint="When front radar is plugged in it won't go into gear";
+ const steps=workflows.drivetrain_fault.steps;
+ const r={workflowId:"drivetrain_fault",vehicle,complaint,currentStep:1,entries:{complaint:{choice:"No shift / gear unavailable"},codes:{choice:"Relevant active fault(s) found; not yet diagnosed"}}};
+ const result=analyzeDiagnosticCase(r,steps);
+ assert.equal(result.recommendation.state,"hold");assert.match(result.recommendation.action,/forward radar connection/);assert.match(result.recommendation.action,/not proof of a failed module/);
+ assert.equal(result.fieldCaseReferences.length,1);assert.equal(result.verifiedCaseMatches.length,0);
+ const wh=analyzeDiagnosticCase({workflowId:"j1939_network",vehicle,complaint,entries:{baseline:{choice:"Multiple modules offline"}}},electricalSteps);
+ assert.equal(wh.recommendation.stepId,"network_supply");assert.match(wh.recommendation.action,/forward radar connection/);assert.equal(wh.fieldCaseReferences.length,1);
+ const normal=analyzeDiagnosticCase({...r,complaint:"Harsh shift",entries:{codes:{choice:"Relevant active fault(s) found; not yet diagnosed"}}},steps);
+ assert.doesNotMatch(normal.recommendation.action,/forward radar connection/);assert.equal(normal.fieldCaseReferences.length,0);
+}

@@ -16,6 +16,7 @@ const supply=new Set(["P056200","SPN639FMI2","U010000","U103A00","U012900","U024
 export function rankFaults(items,vehicle={}){
  const mack=mackVehicle(vehicle);
  const pairs=correlateFaults(items,vehicle);
+ const radarBackbone=new Set(pairs.filter(p=>p.title==="Review backbone communication and ACC message loss").map(p=>p.faults[0]));
  const scrPairs=pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[1]==="P20EE00"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])&&pair.status==="current");
  const scrUpstream=new Set(scrPairs.map(pair=>pair.faults[0])),scrTargets=new Set(scrPairs.map(pair=>pair.faults[1]));
  const inducementPairs=pairs.filter(pair=>pair.kind==="inducement-review"&&pair.status==="current"&&controllerKey(pair.faults[0])==="EMS"&&controllerKey(pair.faults[1])==="EMS");
@@ -25,7 +26,8 @@ export function rankFaults(items,vehicle={}){
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
   const definition=interpretFaultCode([vehicle.make,f.code].filter(Boolean).join(" "));
   let priority=20,reason="No established dependency; review alongside the complaint.";
-  if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
+  if(radarBackbone.has(f)){priority=0;reason="Current backbone bus-off and ACC data loss: review network integrity and actual controller supply first; no shared cause established.";}
+  else if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
@@ -73,10 +75,25 @@ const correlationRules=[
 const currentStatus=f=>["active","confirmed"].includes(f?.status);
 const controllerKey=f=>String(f?.controller||"").trim().toUpperCase();
 const mackVehicle=v=>String(v?.make||"").trim().toLowerCase()==="mack";
+// Exact reporting identities from the anonymized Anthem field scan. A current
+// pair across different ECUs is a network-review lead, not a physical bus map.
+export function radarNetworkPattern(items=[],vehicle={}){
+ if(!mackVehicle(vehicle))return null;
+ const rows=items.filter(x=>x?.fault&&!x.verified&&currentStatus(x.fault));
+ const normalizeController=f=>{const k=controllerKey(f).replace(/\s+/g," ");return ["ECM","EMS","ENGINE CONTROL MODULE"].includes(k)?"EMS":k==="INSTRUMENT CLUSTER"?"IC":k==="VEHICLE ECU"?"VECU":k;};
+ const select=(code,controller)=>{
+  const candidates=rows.filter(x=>faultKey(x.fault.code)===code);
+  return candidates.length===1&&normalizeController(candidates[0].fault)===controller?candidates[0].fault:null;
+ };
+ const backbone=select("U001088","EMS");
+ const acc=select("U103F87","VECU")||select("U104E87","IC");
+ if(!backbone||!acc)return null;
+ return {codes:[faultKey(backbone.code),faultKey(acc.code)],kind:"network-review",title:"Review backbone communication and ACC message loss",reason:"Current backbone bus-off and ACC message loss are reported by different controllers. Confirm actual topology, power/grounds and module availability; ask whether the symptom changes with forward radar connection. Inspect the documented radar branch only if supported. This is not proof of a failed radar or shared physical bus.",faults:[backbone,acc],status:"current"};
+}
 export function correlateFaults(items,vehicle={}){
  if(!mackVehicle(vehicle))return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
- return correlationRules.flatMap(rule=>{
+ const pairs=correlationRules.flatMap(rule=>{
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(!first.length||!second.length)return [];
@@ -116,6 +133,8 @@ export function correlateFaults(items,vehicle={}){
       :Boolean(ca&&cb);
   return [{...rule,faults:[a,b],reason:rule.reason+(repeatedCode?" The same code appears on another controller. Confirm the reporting identity and actual circuit before changing diagnostic order; no shared test result is authorized.":""),status:!repeatedCode&&identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
+ const radar=radarNetworkPattern(items,vehicle);
+ return radar?[...pairs,radar]:pairs;
 }
 // Reference only: no result copying, stage skipping or automatic verification.
 // Same-case low-side evidence only. A reference is neither a transferred pass nor

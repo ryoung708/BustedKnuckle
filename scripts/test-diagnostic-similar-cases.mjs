@@ -66,3 +66,28 @@ for(const key of ["superseded::fault-identity::old","scan_reference::superseded:
  assert.equal(findSimilarDiagnosticCases(input,[{...candidate,entries:{...candidate.entries,scan:old}}],workflows).length,1);
  assert.equal(candidate.entries[key],old);
 }
+
+// Field observations are distinct from verified private cases and require specific evidence.
+{
+ const {radarFieldCaseReference}=await import("../js/diagnostic-similar-cases.js");
+ const {classifyDiagnosticComplaint}=await import("../js/diagnostic-complaint-engine.js");
+ const {classifyComplaint}=await import("../js/wiringhound-complaint-engine.js");
+ const {radarNetworkPattern,correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack",model:"Anthem",emissions:"US21"};
+ const complaint="When front radar is plugged in it won't go into gear";
+ const active=[{fault:{code:"U0010-88",controller:"ECM",status:"active"}},{fault:{code:"U103F87",controller:"VECU",status:"confirmed"}}];
+ assert.equal(classifyDiagnosticComplaint(complaint).workflowId,"drivetrain_fault");
+ assert.equal(classifyComplaint(complaint).id,"j1939_network");
+ const pattern=radarNetworkPattern(active,vehicle);assert.ok(pattern);assert.equal(pattern.status,"current");
+ assert.ok(correlateFaults(active,vehicle).some(p=>p.title===pattern.title));
+ assert.equal(rankFaults(active,vehicle)[0].priority,0);
+ for(const rows of [active.slice(0,1),[...active,active[0]],[active[0],{fault:{...active[1].fault,controller:"ECM"}}],[active[0],{fault:{...active[1].fault,status:"inactive"}}],[active[0],{fault:{...active[1].fault,status:"unknown"}}],[active[0],{...active[1],verified:true}]])assert.equal(radarNetworkPattern(rows,vehicle),null);
+ assert.equal(radarNetworkPattern(active,{make:"Volvo"}),null);
+ const current={vehicle,complaint,entries:{codes:{faultCodes:active.map(x=>x.fault)}}};
+ const field=radarFieldCaseReference(current);assert.equal(field.verified,false);assert.equal(field.fieldReference,true);assert.equal(field.rootCause,"");assert.match(field.repairPerformed,/gear engagement returned/);
+ assert.equal(findSimilarDiagnosticCases(current,[])[0].id,field.id);
+ assert.ok(radarFieldCaseReference({...current,complaint:"Stuck in neutral"}));
+ assert.equal(radarFieldCaseReference({...current,complaint:"ABS warning"}),null);
+ assert.equal(radarFieldCaseReference({...current,vehicle:{make:"Volvo"}}),null);
+ assert.equal(radarFieldCaseReference({...current,complaint:"Stuck in neutral",entries:{superseded:{}, "superseded::codes":current.entries.codes}}),null);
+}

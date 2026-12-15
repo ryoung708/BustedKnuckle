@@ -1,4 +1,4 @@
-import {hasControllerAvailabilityComplaint,hasAbnormalCrankingComplaint} from "./wiringhound-complaint-engine.js";
+import {hasControllerAvailabilityComplaint,hasAbnormalCrankingComplaint,hasRadarShiftComplaint,hasNeutralShiftComplaint} from "./wiringhound-complaint-engine.js";
 // Complaint-first selection for the powertrain Diagnostic Command Center.
 // Classification chooses a useful starting workflow; it does not diagnose the vehicle.
 export function classifyDiagnosticComplaint(complaint = "") {
@@ -13,8 +13,9 @@ export function classifyDiagnosticComplaint(complaint = "") {
   if(hasAbnormalCrankingComplaint(text)) {
     return {route:"wiringhound",workflowId:"",label:"WiringHound — starting system",reason:"Starter engagement or cranking speed is reported abnormal; establish the start request, controller availability and starting circuit before engine-start delivery."};
   }
+  if(hasRadarShiftComplaint(text)) return {route:"dcc",workflowId:"drivetrain_fault",label:"Transmission / neutral shift inhibit",reason:"Reported gear engagement changes with forward radar connection. Capture controller availability, shift authorization and current network faults; use WiringHound for supported branch isolation before internal transmission testing."};
   // Explicit neutral-lock complaints retain the drivetrain path even with unrelated fault text.
-  if(match(/\b(?:stuck|locked|trapped) in neutral\b|\b(?:will not|won\x27t|cannot|can\x27t|does not|doesn\x27t) (?:shift|come|get|go) out of neutral\b|\b(?:will not|won\x27t|cannot|can\x27t) (?:engage|select|go into) (?:a )?(?:drive|reverse|gear)\b/)) {
+  if(hasNeutralShiftComplaint(text)) {
     return {route:"dcc",workflowId:"drivetrain_fault",label:"Transmission / neutral shift inhibit",reason:"Distinguish selector request, shift authorization, actual gear and brake/interlock inputs. Confirm required controller availability and relevant active faults before transmission component tests."};
   }
   // Explicit normal cranking distinguishes engine no-start from starter engagement.
