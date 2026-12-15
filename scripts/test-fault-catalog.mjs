@@ -184,3 +184,115 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
  assert.equal(mackProcedureController({code,controller:"EMS"}).status,"conflict");
  assert.equal(mackProcedureController({code,controller:""}).status,"unconfirmed");
 }
+
+
+// Volvo VN (4) incidental readout, not a diagnosed failure. Preserve each
+// report identity and historical status without promoting it to a procedure.
+{
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const expected=[
+ ["B106287","VMCU","active",1,"15T00:20","15T00:20"],
+ ["C117F56","CCIOM","active",1,"15T09:33","15T09:33"],
+ ["C117F57","CCIOM","active",1,"15T09:33","15T09:33"],
+ ["C118056","CCIOM","active",1,"15T09:33","15T09:33"],
+ ["C118057","CCIOM","active",1,"15T09:33","15T09:33"],
+ ["U100087","CCIOM","active",1,"15T00:20","15T00:20"],
+ ["U100187","CCIOM","active",1,"15T00:20","15T00:20"],
+ ["U101188","REM","inactive",1,"15T09:43","15T09:43"],
+ ["U003788","LECM","inactive",1,"15T01:43","15T01:43"],
+ ["C101F08","APM","inactive",1,"04T00:29","04T00:29"],
+ ["C103008","APM","inactive",1,"04T00:29","04T00:29"],
+ ["U014087","APM","inactive",2,"04T00:54","04T02:01"],
+ ["U100986","APM","inactive",11,"04T01:53","04T01:53"],
+ ["U114187","CCIOM","inactive",9,"15T01:19","15T09:48"],
+ ["U100287","CCIOM","inactive",12,"15T01:09","15T09:43"],
+ ["U100387","CCIOM","inactive",12,"15T01:43","15T09:15"],
+ ["P229E21","ECM","inactive-healed",1,"15T04:48","15T05:01"]
+ ];
+ const vehicle={make:"Volvo",model:"VN (4)"};
+ const scan=catalog.records.filter(r=>r.report_observation?.scan==="volvo-vn4-2026-12-15-incidental");
+ assert.equal(scan.length,expected.length);
+ for(const [code,controller,status,count,first,last] of expected){
+  const matches=catalog.records.filter(r=>r.manufacturer==="Volvo"&&r.code===code);
+  assert.equal(matches.length,1,code);const row=matches[0];
+  assert.equal(row.controller,controller);assert.equal(row.report_status,status);
+  assert.equal(row.report_observation.count,count);
+  assert.equal(row.report_observation.first_occurrence,"2026-12-"+first+":00");
+  assert.equal(row.report_observation.last_occurrence,"2026-12-"+last+":00");
+  assert.match(row.vehicle_scope,/model year 2025 as displayed/);
+  assert.match(row.vehicle_scope,/Emissions level not provided/);
+  assert.match(row.caution,/Incidental scan/);
+  assert.equal(row.confidence,"case-derived-unverified");
+  assert.equal(row.guidance_state,"definition-review");
+  assert.equal(row.source_url,"");
+  for(const input of [code,code.slice(0,5)+"-"+code.slice(5)]){
+   const definition=interpretFaultCode("Volvo "+input);
+   assert.equal(definition.status,"case-derived-unverified",input);
+   assert.equal(definition.description,row.description);
+   const guidance=resolveExistingFaultGuidance({code:input,controller},{vehicle});
+   assert.equal(guidance.route,"definition-review",input);
+   assert.equal(guidance.applicability,"unconfirmed");
+   assert.equal(guidance.procedureConfidence,"unverified");
+   assert.equal(guidance.sourceEvidence.status,"no-procedure-reference");
+   const step=guidance.plan.steps[0];
+   assert.equal(step.id,"functional_legacy_definition");
+   assert.ok(step.instruction.includes(controller));
+   for(const choice of [...step.choices,"Repair and original test verified"]){
+    const result=functionalFaultRecommendation({},guidance.plan.steps,step,choice);
+    assert.equal(result.state,"hold");
+    assert.notEqual(result.verificationEligible,true);
+   }
+   assert.equal(focusedWiringTarget(vehicle,{code:input,controller},step),null);
+  }
+  assert.notEqual(interpretFaultCode("Mack "+code).description,row.description,code);
+  assert.equal(interpretFaultCode(code).status,"manufacturer-required",code);
+ }
+ // Preserve the scan groups as observations only, not causal dependencies.
+ const current=scan.filter(r=>r.report_status==="active").map(r=>({fault:{code:r.code,controller:r.controller,status:"active"}}));
+ assert.deepEqual(correlateFaults(current,vehicle),[]);
+ assert.ok(rankFaults(current,vehicle).every(r=>r.priority===20));
+ assert.equal(interpretFaultCode("Volvo P229E13").status==="case-derived-unverified",false);
+ assert.match(interpretFaultCode("Volvo U100087").description,/Battery Sensor Module 1, Sensor 1A/);
+ assert.match(interpretFaultCode("Volvo U100287").description,/Battery Sensor Module 2, Sensor 2A/);
+}
+
+
+// Technician experience is a hypothesis, not a completed repair or OEM procedure.
+{
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const note=catalog.technician_observations.find(o=>o.id==="volvo-vn4-cciom-low-voltage-reset");
+ assert.equal(note.confidence,"technician-reported-unverified");
+ assert.equal(note.codes.length,8);
+ assert.match(note.limitations,/No voltage threshold/);
+ for(const code of note.codes){
+  const select=(controller,make="Volvo")=>resolveExistingFaultGuidance({code,controller},{vehicle:{make,model:"VN (4)"}});
+  const match=select("CCIOM");
+  assert.equal(match.route,"definition-review");
+  assert.equal(match.procedureConfidence,"unverified");
+  assert.match(match.plan.steps[0].instruction,/low system voltage may trigger/);
+  assert.match(match.plan.steps[0].instruction,/prescribed safe sensor isolation and reset sequence/);
+  const instruction=match.plan.steps[0].instruction;
+  const sequence=["Switch OFF the service disconnect switch","Disconnect the battery sensors","Disconnect the capacitor","Disconnect the CCIOM","Wait 30 seconds","Reconnect the components and restore power"];
+  let previous=-1;
+  for(const phrase of sequence){const index=instruction.indexOf(phrase);assert.ok(index>previous,code+" "+phrase);previous=index;}
+  assert.match(instruction,/stored energy is safely controlled/);
+  assert.match(instruction,/the technician did not specify a reconnection order/);
+  assert.match(instruction,/Expected result reported by the technician: the affected battery-sensor faults become inactive and can be cleared/);
+  assert.match(instruction,/Recheck for recurrence/);
+  assert.match(note.limitations,/30 seconds is not a verified capacitor discharge time/);
+  assert.equal(match.sourceEvidence.status,"no-procedure-reference");
+
+  assert.match(match.plan.steps[0].instruction,/fresh scan/);
+  assert.ok(!select("VMCU").plan?.steps[0]?.instruction.includes(note.preliminaryReview));
+  assert.ok(!select("CCIOM","Mack").plan?.steps[0]?.instruction.includes(note.preliminaryReview));
+ }
+ for(const [code,controller] of [["U114187","CCIOM"],["B106287","VMCU"],["P229E21","ECM"]]){
+  const match=resolveExistingFaultGuidance({code,controller},{vehicle:{make:"Volvo"}});
+  assert.ok(!match.plan.steps[0].instruction.includes(note.preliminaryReview));
+ }
+}

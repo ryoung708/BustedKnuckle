@@ -2,7 +2,7 @@
 // Existing specialist builders remain the owners of their procedures. This does not
 // certify a procedure or infer applicability from a code match.
 import {getMackP205B64Guidance,mackProcedureController} from "./oem-fault-guidance.js";
-import {getMackFunctionalFaultGuidance} from "./mack-functional-fault-guidance.js";
+import {getMackFunctionalFaultGuidance,getCaseDefinitionReviewGuidance} from "./mack-functional-fault-guidance.js";
 import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance} from "./fault-guidance-routing.js";
 
 // Source evidence is independent of the fault definition and vehicle scope.
@@ -29,6 +29,7 @@ export function resolveExistingFaultGuidance(fault={},record={}){
   return {plan,route:"controller-review",procedureConfidence:"unverified",applicability:"controller-conflict",sourceEvidence:procedureSourceEvidence(plan)};
  }
  const candidates=[
+  ["definition-review",()=>getCaseDefinitionReviewGuidance(fault,make)],
   ["uqls-bulletin",()=>getMackP205B64Guidance(fault,vehicle)],
   ["mack-common-rail",()=>getP016F00Guidance(fault,record)],
   ["functional",()=>getMackFunctionalFaultGuidance(fault,make)],
