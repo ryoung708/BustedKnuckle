@@ -882,6 +882,21 @@ try{
    await title(".step-title",/Identify the sensor and circuit type/i);
    assert.equal(await page.locator("#observation").inputValue(),"");
    assert.match(await page.locator(".ik-focused-handoff").innerText(),/P010800/);
+   const bulletinPanel=page.locator("#whBulletinResearch");
+   await bulletinPanel.locator("summary").click();
+   assert.equal(await bulletinPanel.locator("[data-bulletin-code]").inputValue(),"P010800");
+   await page.route("**/public-oem-search",async route=>{
+    const headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type"};
+    if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+    const body=route.request().postDataJSON();assert.equal(body.code,"P010800");
+    return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({results:[{title:"Synthetic P010800 source",url:"https://static.nhtsa.gov/odi/tsbs/example.pdf"}],searchStatus:"complete"})});
+   });
+   await bulletinPanel.getByRole("button",{name:"Search public sources"}).click();
+   const saveLead=bulletinPanel.getByRole("link",{name:/Save to Technical Library/});await saveLead.waitFor({state:"visible"});
+   const leadUrl=new URL(await saveLead.getAttribute("href"),page.url());
+   assert.equal(leadUrl.pathname,"/technical-library.html");assert.equal(leadUrl.searchParams.get("code"),"P010800");
+   assert.equal(await page.locator("#observation").inputValue(),"");
+   await page.unroute("**/public-oem-search");await bulletinPanel.locator("summary").click();
    await screen("wh-focused-handoff",".ik-focused-handoff");
    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
    assert.ok(await page.getByText(/Synthetic engine-off reference/).first().isVisible());
