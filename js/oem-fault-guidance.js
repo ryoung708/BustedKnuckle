@@ -71,6 +71,22 @@ const steps=[
  {id:"p205b_result",title:"Use the result to decide the next action",instruction:"If ANY of the nine yellow UQLS faults returns Active/Confirmed after the prescribed checks, CBR 2107-22 directs replacement of the DEF Level/UQLS sensor using the current Mack Impact procedure and TSB 258-040 wire routing instructions. Confirm the truck is within the bulletin scope before repair. If none of the nine yellow UQLS faults returns active, the bulletin says no UQLS troubleshooting or replacement is necessary. Record the final scan report either way.",choices:["One or more listed yellow UQLS faults returned active/confirmed after repeat test","None of the nine listed yellow UQLS faults returned active after repeat test","Result uncertain or another fault remains"],test:"Final diagnostic decision across all nine yellow UQLS faults",prompt:"Do not replace the sensor based only on the original code; use the repeat-test result and applicability."}
  ,{id:"p205b_postrepair",title:"Verify completed UQLS repair",instruction:"Only after the applicable bulletin replacement decision and authorized repair are complete, perform the current OEM post-repair checks. Record before/after scan, actual repair, fluid conditions and fresh status of all nine listed faults. Do not mark verified if a required monitor has not completed or a related fault remains unresolved.",choices:["Authorized UQLS repair completed; fresh scan and prescribed verification pass","Repair pending or verification incomplete","Listed fault returned or original concern remains"],terminal:true,optional:true}
 ];
+export function mackUqlsScope(vehicle = {}) {
+  const make=lower(vehicle.make);
+  const model=clean(vehicle.model||vehicle.chassis).toUpperCase();
+  const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
+  const year=Number.parseInt(clean(vehicle.year),10);
+  const excluded=/\b(?:AN|PR)\s*\(\s*4\s*\)/.test(model);
+  const emissionMatch=emissions.match(/^US(\d{2})\+OBD(\d{2}|\d{4})$/);
+  const usGeneration=emissionMatch?Number(emissionMatch[1]):NaN;
+  const obdYear=emissionMatch?(emissionMatch[2].length===4?Number(emissionMatch[2]):2000+Number(emissionMatch[2])):NaN;
+  const supportedEmissions=Number.isFinite(usGeneration)&&Number.isFinite(obdYear)&&
+    ((usGeneration===17&&[2016,2018,2019].includes(obdYear))||
+     (usGeneration===20&&obdYear===2020)||(usGeneration===21&&obdYear===2021)||(usGeneration===22&&obdYear===2023));
+  const supportedModelYear=Number.isFinite(year)&&year>=2017&&year<=2024;
+  return {valid:/^mack(?: trucks)?$/i.test(make)&&populated(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
+}
+
 export function getMackP205B64Guidance(fault={},vehicle={}){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle.make||"").trim().toLowerCase();

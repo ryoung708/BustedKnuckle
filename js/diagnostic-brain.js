@@ -13,25 +13,12 @@ import {radarFieldCaseReference} from "./diagnostic-similar-cases.js";
 import { buildVehicleContext } from "./vehicle-context.js";
 import { recommendNextStep } from "./wiringhound-decision-engine.js";
 import { workflows as powertrainWorkflows } from "./diagnostic-engine.js";
-import { MACK_UQLS_YELLOW_CODES,mackProcedureController } from "./oem-fault-guidance.js";
+import { MACK_UQLS_YELLOW_CODES,mackProcedureController,mackUqlsScope } from "./oem-fault-guidance.js";
 
 const clean = value => String(value ?? "").trim();
 const lower = value => clean(value).toLowerCase();
 const populated = value => clean(value).length > 0;
-function mackUqlsScope(vehicle = {}) {
-  const make=lower(vehicle.make);
-  const model=clean(vehicle.model||vehicle.chassis).toUpperCase();
-  const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
-  const year=Number.parseInt(clean(vehicle.year),10);
-  const excluded=/\b(?:AN|PR)\s*\(\s*4\s*\)/.test(model);
-  const emissionMatch=emissions.match(/^US(\d{2})\+OBD(\d{2}|\d{4})$/);
-  const usGeneration=emissionMatch?Number(emissionMatch[1]):NaN;
-  const obdYear=emissionMatch?(emissionMatch[2].length===4?Number(emissionMatch[2]):2000+Number(emissionMatch[2])):NaN;
-  const supportedEmissions=Number.isFinite(usGeneration)&&Number.isFinite(obdYear)&&
-    usGeneration>=17&&usGeneration<=22&&obdYear>=2016&&obdYear<=2023;
-  const supportedModelYear=Number.isFinite(year)&&year>=2017&&year<=2024;
-  return {valid:make.includes("mack")&&populated(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
-}
+
 const mackUqlsCodes = new Set(Object.keys(MACK_UQLS_YELLOW_CODES));
 function hasActiveMackUqlsFault(record = {}, requireController=false) {
   return currentScanFaults(record).some(fault => {

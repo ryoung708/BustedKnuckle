@@ -1,9 +1,12 @@
 // One selection chain shared by DCC launch, saved-path restoration and coverage audit.
 // Existing specialist builders remain the owners of their procedures. This does not
 // certify a procedure or infer applicability from a code match.
-import {getMackP205B64Guidance,mackProcedureController} from "./oem-fault-guidance.js";
+import {getMackP205B64Guidance,mackProcedureController,mackUqlsScope} from "./oem-fault-guidance.js";
 import {getMackFunctionalFaultGuidance,getCaseDefinitionReviewGuidance} from "./mack-functional-fault-guidance.js";
-import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance} from "./fault-guidance-routing.js";
+import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
+
+import {buildVehicleContext} from "./vehicle-context.js";
+import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 
 // Source evidence is independent of the fault definition and vehicle scope.
  // A link is a review lead, not proof that the complete procedure was verified.
@@ -20,7 +23,7 @@ import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance} from 
   return {status,primary,related,procedureConfidence:primary?"source-referenced":"unverified",applicability:"unconfirmed"};
  }
  
-export function resolveExistingFaultGuidance(fault={},record={}){
+function selectExistingFaultGuidance(fault={},record={}){
  const vehicle=record.vehicle||{},make=vehicle.make||"";
  const controller= /\bmack\b/i.test(make)?mackProcedureController(fault):{status:"not-assessed"};
  if(controller.status==="conflict"){
@@ -44,4 +47,36 @@ export function resolveExistingFaultGuidance(fault={},record={}){
   return {plan,route,procedureConfidence:sourceEvidence.procedureConfidence,applicability:"unconfirmed",sourceEvidence};
  }
  return {plan:null,route:"generic-fallback",procedureConfidence:"unverified",applicability:"unconfirmed",sourceEvidence:procedureSourceEvidence(null)};
+}
+
+
+// One live mapping summary for intake, saved-case context and the audit queue.
+// No additional procedure store or inference of OEM approval. A source match
+// is a candidate, not an assertion of build applicability or a test result.
+const exactCode=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const manufacturerKey=value=>String(value||"").trim().toLowerCase().replace(/ trucks$/,"");
+export function resolveExistingFaultGuidance(fault={},record={}){
+ const result=selectExistingFaultGuidance(fault,record);
+ const vehicle=record.vehicle||{},context=buildVehicleContext(vehicle),identity=context.identity;
+ const make=manufacturerKey(identity.make),code=exactCode(fault.code);
+ const rows=oemCatalog.records.filter(row=>manufacturerKey(row.manufacturer)===make&&exactCode(row.code)===code);
+ const controller=make==="mack"?mackProcedureController(fault):{status:"not-assessed",allowed:[]};
+ const missing=[...context.missing];
+ if(!identity.emissionsFamily)missing.push("emissionsFamily");
+ if(!String(fault.controller||"").trim())missing.push("reportingController");
+ const uniqueDefinitions=[...new Set(rows.map(row=>row.confidence||"unverified"))];
+ let scopeStatus="not-established",scopeNote="Confirm actual VIN/build, installed architecture, calibration and current authorized procedure.";
+ if(result.route==="uqls-bulletin"){
+  const scope=mackUqlsScope(vehicle);
+  scopeStatus=scope.excluded?"excluded":scope.valid?"candidate-scope-match":"scope-not-established";
+  scopeNote=scope.excluded?"AN(4) and PR(4) are excluded from CBR 2107-22. Do not use this bulletin.":scope.valid?"Entered model year and emissions match the existing bulletin scope checks. Confirm exact chassis variant, current source, reporting ECU and Active/Confirmed listed fault before testing.":"Confirm exact model year, variant and listed US/OBD emissions combination. Do not proceed with bulletin tests without applicability.";
+ }else if(result.route==="mack-common-rail"){
+  const scope=mackCommonRailReferenceScope(vehicle);
+  scopeStatus=scope.k010Candidate?"candidate-scope-match":"scope-not-established";
+  scopeNote=scope.k010Candidate?"Entered details match the existing historical K010 reference scope check. Verify installed common-rail architecture, current OEM direction, exact engine/serial, and required code combination independently.":"The entered details do not establish the historical K010 reference scope. Obtain current VIN-specific guidance; do not use that historical inspection without applicability.";
+ }
+ let status=result.route==="controller-review"?"controller-review":result.route==="definition-review"?"definition-only":!result.plan?"no-specialized-path":result.procedureConfidence==="source-referenced"?"source-candidate":"preliminary-path";
+ const label=status==="controller-review"?"Reporting ECU needs review":status==="definition-only"?"Definition only · procedure needed":status==="no-specialized-path"?"No specialized path · research needed":scopeStatus==="excluded"?"Source excluded · use current OEM guidance":status==="source-candidate"?"Linked procedure candidate · verify applicability":"Preliminary guided path · OEM procedure unverified";
+ const needsReview=status!=="source-candidate"||scopeStatus!=="candidate-scope-match"||missing.length>0||controller.status!=="candidate-match"||rows.length!==1;
+ return {...result,mapping:{code,manufacturer:identity.make,route:result.route,status,label,exactCatalogRows:rows.length,definitionConfidence:uniqueDefinitions,controllerStatus:controller.status,missing,scopeStatus,scopeNote,needsReview,vehicleApplicability:"unconfirmed",oemVerified:false}};
 }
