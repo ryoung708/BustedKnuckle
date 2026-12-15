@@ -61,3 +61,26 @@ const result=await searchPublicBulletins(vehicle,"P016F00",async(url,options)=>{
 });
 assert.deepEqual(result.results,[publicResult]);
 console.log("Shared bulletin research and private-reference handoff tests passed.");
+
+import {matchReviewedBulletins,loadReviewedBulletins} from "../js/shared-bulletin-research.js";
+const reviewedDoc={id:"a",owner_id:"owner",category:"technical_bulletin",source_type:"oem_bulletin",manufacturer:"Mack",model:"Anthem",model_year:"2022",revision:"A",title:"Reviewed source"};
+const approved={document_id:"a",owner_id:"owner",review_status:"approved",reviewed_at:"2026-12-15",extracted_data:{reviewStatus:"approved",document:{manufacturer:"Mack",model:"Anthem",revision:"A",bulletinNumber:"Fixture bulletin"},faultCodes:["P016F-00"],procedureSteps:[{text:"Not returned to case"}]}};
+const expected=[{id:"a",title:"Reviewed source",number:"Fixture bulletin",revision:"A",publicationDate:"",model:"Anthem",reviewedAt:"2026-12-15"}];
+assert.deepEqual(matchReviewedBulletins([approved],[reviewedDoc],"owner",vehicle,"P016F00"),expected);
+assert.deepEqual(matchReviewedBulletins([approved,approved],[reviewedDoc],"owner",vehicle,"P016F00"),expected);
+for(const row of [{...approved,owner_id:"other"},{...approved,review_status:"candidate"},{...approved,reviewed_at:null},{...approved,extracted_data:{...approved.extracted_data,reviewStatus:"candidate"}},{...approved,extracted_data:{...approved.extracted_data,faultCodes:["P016F"]}}]){
+ assert.deepEqual(matchReviewedBulletins([row],[reviewedDoc],"owner",vehicle,"P016F00"),[]);
+}
+for(const doc of [{...reviewedDoc,owner_id:"other"},{...reviewedDoc,tags:["public-source-link"]},{...reviewedDoc,source_type:"other"},{...reviewedDoc,manufacturer:"Volvo"},{...reviewedDoc,model:"Pioneer"},{...reviewedDoc,model_year:"2025"},{...reviewedDoc,revision:"B"}]){
+ assert.deepEqual(matchReviewedBulletins([approved],[doc],"owner",vehicle,"P016F00"),[]);
+}
+assert.deepEqual(matchReviewedBulletins([approved],[reviewedDoc],"owner",vehicle,"P016F"),[]);
+assert.deepEqual(matchReviewedBulletins([approved],[reviewedDoc],"owner",{...vehicle,make:"Volvo"},"P016F00"),[]);
+const calls=[];
+const mockClient={from(table){const q={select(fields){calls.push([table,"select",fields]);return q;},eq(k,v){calls.push([table,k,v]);return q;},order(){return q;},limit(n){assert.equal(n,200);return Promise.resolve({data:[approved],error:null});},in(k,v){assert.equal(k,"id");assert.deepEqual(v,["a"]);return Promise.resolve({data:[reviewedDoc],error:null});}};return q;}};
+assert.deepEqual(await loadReviewedBulletins(mockClient,"owner",vehicle,"P016F00"),expected);
+assert.ok(calls.some(c=>c.join("|")==="bulletin_intelligence|owner_id|owner"));
+assert.ok(calls.some(c=>c.join("|")==="bulletin_intelligence|review_status|approved"));
+assert.ok(calls.some(c=>c.join("|")==="technical_documents|owner_id|owner"));
+assert.doesNotMatch(JSON.stringify(expected),/procedureSteps|Not returned to case|PRIVATE/);
+console.log("Reviewed private bulletin matching and owner scope tests passed.");
