@@ -1993,5 +1993,31 @@
       }
     }
   ],
-  "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
+  "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",
+  "technician_observations": [
+    {
+      "id": "volvo-vn4-cciom-low-voltage-reset",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "codes": [
+        "C117F56",
+        "C117F57",
+        "C118056",
+        "C118057",
+        "U100087",
+        "U100187",
+        "U100287",
+        "U100387"
+      ],
+      "relatedContextCodes": [
+        "U114187"
+      ],
+      "scope": "VN (4) battery sensor system; confirm actual architecture, configuration and applicable current OEM procedure.",
+      "source": "Technician-reported recurring shop pattern, 2026-12-15",
+      "confidence": "technician-reported-unverified",
+      "observation": "Low system voltage commonly precedes these battery-sensor faults in the technician's experience. Isolating and resetting the sensors using the applicable procedure may be necessary to clear the resulting faults.",
+      "preliminaryReview": "Technician-reported pattern: low system voltage may trigger this battery-sensor fault group. Review voltage-event and battery-service history, record actual battery and system voltage under documented conditions, and correct any proven supply issue first. With stable supply and the applicable current OEM procedure confirmed, review the prescribed safe sensor isolation and reset sequence; do not disconnect under load or invent the isolation order. After the authorized reset, obtain a fresh scan and check each affected sensor's availability, configuration and live readings. If faults recur, investigate documented supply, communication and compatibility independently. LIN11 evidence is context only; shared physical wiring is unconfirmed.",
+      "limitations": "No voltage threshold, actual low-voltage event, sensor reset performed, fault clearance or root cause is established for the incidental scan. No VIN-specific isolation sequence or OEM repair authorization supplied."
+    }
+  ]
 }
