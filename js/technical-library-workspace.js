@@ -1,7 +1,7 @@
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
 import { parseBulletinIntelligence } from "./bulletin-intelligence.js";
-import {bulletinReviewBinding,hasCurrentBulletinBinding,libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG} from "./shared-bulletin-research.js";
+import {bulletinReviewBinding,hasCurrentBulletinBinding,stepReviewRequest,reviewedProcedurePages,validateDiagnosticStepLinks,libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG} from "./shared-bulletin-research.js";
 const BUCKET = "ironknuckle-technical-library";
 // Keep extracted reference text bounded to avoid oversized browser/database writes.
 const MAX_EXTRACT_CHARS = 1_500_000;
@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 let user = null;
 let documents = [];
 const incomingLead=libraryLeadFromSearch(location.search),requestedDocument=new URLSearchParams(location.search).get("document");let libraryLoaded=false;
+const requestedStep=stepReviewRequest(location.search),requestedPage=Number(new URLSearchParams(location.search).get("sourcePage"));
 import {types,typeOf,typeLabel,payloadFor,visibleTags,matchesMetadata} from "./technical-library-categories.js";
 const filters={filterMake:"manufacturer",filterModel:"model",filterYear:"model_year",filterSystem:"system",filterReference:"source_reference"};
 function options(selected="",all=false){return types.filter(t=>all||t[0]).map(([id,label])=>'<option value="'+esc(id)+'"'+(selected===id?' selected':'')+'>'+esc(label)+'</option>').join("");}
@@ -45,7 +46,7 @@ function renderDocuments(){
  box.innerHTML=rows.map(row=>isBulletinLead(row)?'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">Unverified public reference</span></div><p class="doc-meta">'+esc([row.manufacturer,...(row.tags||[]).filter(t=>t!==LEAD_TAG)].filter(Boolean).join(" · "))+'</p><p class="doc-note">'+esc(row.notes||"Verify original source and applicability.")+'</p><div class="doc-actions">'+(publicBulletinUrl(row.source_reference)?'<a class="btn primary" href="'+esc(publicBulletinUrl(row.source_reference))+'" target="_blank" rel="noopener noreferrer">Open public source ↗</a>':"")+'<button class="btn danger" data-delete="'+esc(row.id)+'">Delete reference</button></div></article>':'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">'+esc(typeLabel(row))+'</span></div><div class="doc-meta">'+esc([row.manufacturer,row.model,row.model_year,row.system].filter(Boolean).join(" · ")||"No equipment details added")+'<br>'+esc(sourceLabels[row.source_type]||"Other")+(row.source_reference?' · '+esc(row.source_reference):'')+(row.revision?' · '+esc(row.revision):'')+'<br>'+esc(row.original_name)+' · '+sizeLabel(Number(row.size_bytes)||0)+' · '+new Date(row.created_at).toLocaleDateString()+(visibleTags(row.tags||[]).length?'<br>Tags: '+esc(visibleTags(row.tags||[]).join(", ")):'')+'<br>Text extraction: '+esc(row.extraction_status||"pending")+(row.extraction_page_count?' · '+row.extraction_page_count+' pages':'')+'</div>'+(row.notes?'<div class="doc-note">'+esc(row.notes)+'</div>':'')+'<div class="doc-actions"><button class="btn primary" data-preview="'+esc(row.id)+'">Open original</button>'+(row.mime_type==="application/pdf"?'<button class="btn" data-visual="'+esc(row.id)+'">View pages</button>':'')+'<button class="btn" data-read="'+esc(row.id)+'">Read extracted text</button><button class="btn" data-extract="'+esc(row.id)+'">Extract / re-extract</button>'+(row.category==="technical_bulletin"||row.source_type==="oem_bulletin"?'<button class="btn primary" data-bulletin="'+esc(row.id)+'">Read bulletin</button>':'')+'<button class="btn" data-download="'+esc(row.id)+'">Download</button><button class="btn danger" data-delete="'+esc(row.id)+'">Delete</button><a class="btn" href="./oem-specification-assistant.html?document='+encodeURIComponent(row.id)+'">Use as specification source ↗</a></div>'+(row.source_type==="oem_bulletin"?'':'<div class="doc-type-edit"><select aria-label="Change document type">'+options(typeOf(row))+'</select><button type="button" class="btn" data-recategorize="'+esc(row.id)+'">Save type</button></div>')+'</article>').join("");
  box.querySelectorAll("[data-recategorize]").forEach(b=>b.addEventListener("click",()=>recategorize(b.dataset.recategorize,b.parentElement.querySelector("select").value,b)));
  box.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>openDocument(button.dataset.preview)));
- box.querySelectorAll("[data-visual]").forEach(button=>button.addEventListener("click",()=>openVisualViewer(button.dataset.visual)));
+ box.querySelectorAll("[data-visual]").forEach(button=>{const page=button.dataset.visual===requestedDocument&&Number.isInteger(requestedPage)&&requestedPage>0?requestedPage:1;if(page>1)button.textContent="View source page "+page;button.addEventListener("click",()=>openVisualViewer(button.dataset.visual,page));});
  box.querySelectorAll("[data-read]").forEach(button=>button.addEventListener("click",()=>readExtractedText(button.dataset.read)));
  box.querySelectorAll("[data-bulletin]").forEach(button=>button.addEventListener("click",()=>openBulletinReader(button.dataset.bulletin)));
  box.querySelectorAll("[data-extract]").forEach(button=>button.addEventListener("click",()=>runExtraction(button.dataset.extract)));
@@ -137,6 +138,29 @@ function bulletinSummaryMarkup(data){
  '<div class="bulletin-item" style="grid-column:1/-1"><h3>Related references</h3><ul>'+((data.references||[]).map(ref=>'<li>'+esc(ref.reference)+' <span class="muted">(p. '+esc(ref.sourcePage??"?")+')</span></li>').join("")||"<li>None identified</li>")+'</ul></div>'+
  '<div class="bulletin-item" style="grid-column:1/-1"><h3>Warnings / review flags</h3>'+warnings+'</div>';
 }
+function renderDiagnosticStepLinkPanel(data,id){
+ const panel=$("diagnosticStepLinkPanel"),pages=reviewedProcedurePages(data);
+ panel.classList.toggle("hidden",!requestedStep||id!==requestedDocument);
+ if(!requestedStep||id!==requestedDocument)return;
+ $("diagnosticStepLinkContext").textContent=requestedStep.workspace.toUpperCase()+" · "+requestedStep.code+" · "+requestedStep.stepId.replaceAll("_"," ");
+ $("diagnosticStepLinkPage").innerHTML=pages.map(page=>'<option value="'+page+'">Page '+page+'</option>').join("");
+ $("addDiagnosticStepLink").disabled=!pages.length;
+ $("diagnosticStepLinkStatus").textContent=pages.length?"Confirm the original page supports this exact test, then add it to the review and approve.":"No page-cited procedure was found in the extraction. Review and correct the extraction first.";
+}
+function addDiagnosticStepLink(){
+ if(!requestedStep||activeBulletinDocumentId!==requestedDocument||!user)return;
+ let data;try{data=JSON.parse($("bulletinJsonEditor").value);}catch{setStatus("diagnosticStepLinkStatus","Correct invalid extraction JSON first.","bad");return;}
+ const links=validateDiagnosticStepLinks(data);
+ if(!links){setStatus("diagnosticStepLinkStatus","Existing page links are invalid. Review the extraction and links before continuing.","bad");return;}
+ const candidate={...requestedStep,sourcePage:Number($("diagnosticStepLinkPage").value)};
+ const proposed={...data,diagnosticStepLinks:[...links,candidate]};
+ const validated=validateDiagnosticStepLinks(proposed);
+ if(!validated){setStatus("diagnosticStepLinkStatus","The source page or exact fault code is not in the reviewed extraction.","bad");return;}
+ if(!confirm("Have you checked the original page and confirmed it supports this specific test? This is a reference only, not an OEM applicability decision."))return;
+ data.diagnosticStepLinks=validated;
+ $("bulletinJsonEditor").value=JSON.stringify(data,null,2);
+ setStatus("diagnosticStepLinkStatus","Page link added to the editor. Approve the reviewed bulletin to publish it privately.","good");
+}
 async function openBulletinReader(id){
  const row=documents.find(item=>item.id===id);if(!row)return;
  if(isBulletinLead(row)){setStatus("listStatus","A saved public link is not an OEM document. Add an authorized original before extraction or approval.","bad");return;}
@@ -153,6 +177,7 @@ async function openBulletinReader(id){
  }
  $("bulletinSummary").innerHTML=bulletinSummaryMarkup(data);
  $("bulletinJsonEditor").value=JSON.stringify(data,null,2);
+ renderDiagnosticStepLinkPanel(data,id);
  $("bulletinReader").classList.remove("hidden");
  $("bulletinReader").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -161,6 +186,9 @@ async function saveBulletinIntelligence(approve=false){
  let extractedData;
  try{extractedData=JSON.parse($("bulletinJsonEditor").value);}catch(error){setStatus("bulletinReviewStatus","JSON is invalid: "+error.message,"bad");return;}
  if(!extractedData||typeof extractedData!=="object"||!extractedData.document||!Array.isArray(extractedData.procedureSteps)){setStatus("bulletinReviewStatus","The extraction is missing required document or procedure fields.","bad");return;}
+ const stepLinks=validateDiagnosticStepLinks(extractedData);
+ if(approve&&!stepLinks){setStatus("bulletinReviewStatus","Review invalid diagnostic page links before approval.","bad");return;}
+ if(stepLinks&&extractedData.diagnosticStepLinks!==undefined)extractedData.diagnosticStepLinks=stepLinks;
  const reviewStatus=approve?"approved":"candidate";
  // Fetch the original row again, scoped to the signed-in owner, so a stale
  // editor cannot approve a different extraction or changed revision.
@@ -212,14 +240,14 @@ async function getPdfJs(){
  if(!pdfjsModulePromise)pdfjsModulePromise=import("https://esm.sh/pdfjs-dist@4.10.38/build/pdf.mjs").then(pdfjs=>{pdfjs.GlobalWorkerOptions.workerSrc="https://esm.sh/pdfjs-dist@4.10.38/build/pdf.worker.mjs";return pdfjs;});
  return pdfjsModulePromise;
 }
-async function openVisualViewer(id){
+async function openVisualViewer(id,initialPage=1){
  const row=documents.find(item=>item.id===id);if(!row)return;
  if(row.mime_type!=="application/pdf"){setStatus("listStatus","Visual page viewing currently supports PDF documents.","bad");return;}
  setStatus("listStatus","Opening private PDF for page viewing…");
  try{
   const {data:blob,error}=await client.storage.from(BUCKET).download(row.storage_path);if(error)throw error;
   const pdfjs=await getPdfJs();viewerPdf=await pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
-  viewerDocument=row;viewerPage=1;viewerScale=1.5;$("viewerDocumentTitle").textContent=row.title+" · "+row.original_name;
+  viewerDocument=row;viewerPage=Number.isInteger(initialPage)&&initialPage>0&&initialPage<=viewerPdf.numPages?initialPage:1;viewerScale=1.5;$("viewerDocumentTitle").textContent=row.title+" · "+row.original_name;
   $("visualViewer").classList.remove("hidden");await renderVisualPage();$("visualViewer").scrollIntoView({behavior:"smooth",block:"start"});
   setStatus("listStatus","Private PDF opened. Use the page controls to inspect its illustrations.","good");
  }catch(error){setStatus("listStatus","Could not open PDF pages: "+(error.message||String(error)),"bad");}
@@ -369,6 +397,7 @@ $("search").addEventListener("input",renderDocuments);
 $("filterCategory").addEventListener("change",renderDocuments);
 $("closeReader").addEventListener("click",()=>$("readerPanel").classList.add("hidden"));
 $("closeBulletinReader").addEventListener("click",()=>{$("bulletinReader").classList.add("hidden");activeBulletinDocumentId=null;});
+$("addDiagnosticStepLink").addEventListener("click",addDiagnosticStepLink);
 $("saveBulletinDraft").addEventListener("click",()=>saveBulletinIntelligence(false));
 $("approveBulletin").addEventListener("click",()=>{if(confirm("Have you checked the extracted applicability, exclusions, revision and every procedure step against the authorized original bulletin? This review does not certify applicability to a specific vehicle."))saveBulletinIntelligence(true);});
 init().catch(error=>setStatus("authStatus",error.message||String(error),"bad"));

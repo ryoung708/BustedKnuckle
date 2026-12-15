@@ -102,3 +102,24 @@ import {bulletinReviewBinding,hasCurrentBulletinBinding} from "../js/shared-bull
  for(const invalid of [{...doc,revision:""},{...doc,source_type:"other"},{...doc,tags:["public-source-link"]},{...doc,extracted_at:null}])assert.equal(bulletinReviewBinding(invalid,approved.extracted_data),null);
  assert.equal(bulletinReviewBinding(doc,{...approved.extracted_data,document:{...approved.extracted_data.document,revision:"B"}}),null);
 }
+
+import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiagnosticStepLinks,reviewedProcedurePages} from "../js/shared-bulletin-research.js";
+{
+ const doc={...reviewedDoc,storage_path:"owner/private.pdf",extracted_at:"2026-12-15T12:00:00Z"};
+ const step={id:"p016f_confirm",title:"Confirm",instruction:"Check exact applicability",choices:["Confirmed"]};
+ const context=diagnosticStepReference("dcc",step,1);
+ const data={...approved.extracted_data,document:{...approved.extracted_data.document,pageCount:4},procedureSteps:[{sourcePage:2,text:"Private procedure text",sourceExcerpt:"Private excerpt"}]};
+ const link={...context,code:"P016F-00",sourcePage:2};
+ data.diagnosticStepLinks=[link];data.reviewBinding=bulletinReviewBinding(doc,data);
+ const review={...approved,extracted_data:data};
+ assert.deepEqual(reviewedProcedurePages(data),[2]);assert.equal(validateDiagnosticStepLinks(data).length,1);
+ assert.deepEqual(matchReviewedBulletins([review],[doc],"owner",vehicle,"P016F00",context)[0].sourcePages,[2]);
+ for(const other of [diagnosticStepReference("dcc",{...step,instruction:"Changed"},1),diagnosticStepReference("dcc",step,2),diagnosticStepReference("wiringhound",step,1)]){
+  assert.equal(matchReviewedBulletins([review],[doc],"owner",vehicle,"P016F00",other)[0].sourcePages,undefined);
+ }
+ for(const bad of [{...link,sourcePage:3},{...link,code:"P016F"},{...link,testRevision:"invalid"}])assert.equal(validateDiagnosticStepLinks({...data,diagnosticStepLinks:[bad]}),null);
+ assert.deepEqual(matchReviewedBulletins([review],[{...doc,revision:"B"}],"owner",vehicle,"P016F00",context),[]);
+ const url=stepReferenceHref(doc.id,"P016F00",context,2);
+ assert.deepEqual(stepReviewRequest(url.split("?")[1]),{...context,code:"P016F00"});
+ assert.doesNotMatch(JSON.stringify(matchReviewedBulletins([review],[doc],"owner",vehicle,"P016F00",context)),/Private procedure|Private excerpt|storagePath/);
+}

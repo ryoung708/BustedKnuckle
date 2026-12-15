@@ -113,3 +113,8 @@ Phase 2 initial scope hardening: historical common-rail candidate checks use the
 ## Phase 3: revision-bound private references
 
 Existing bulletin approval now records a binding to the original private document ID, storage identity, recorded revision, extraction timestamp and scope metadata in the existing reviewed JSON. DCC displays matching current revision-bound references at the active fault test. WiringHound continues to use the shared reviewed-reference lookup, distinguishing legacy references from current bound reviews. Stale bindings are excluded; legacy approvals are not silently upgraded. No private extracted instructions or storage paths are copied into cases or public output. Current vehicle applicability, exclusions, source permission and test evidence still require confirmation. This is a read-only linkage, not an approved procedure execution adapter; full step-level source review and specification integration remain separate acceptance milestones.
+
+
+## Reviewed diagnostic step references
+
+The existing private review record may include explicit reviewer-selected diagnostic page links. A link is keyed to exact code, DCC/WiringHound, stable logical test ID, a fingerprint of the public test definition/version and a page-cited extracted procedure step. A changed test or stale document binding cannot promote the old page as a current-test match. The Library reviewer explicitly selects the page from the original reference and approves the extraction; only the page number and original-document link are displayed in diagnostics. No private excerpts, observations or test results are copied. Fault-level references remain separate from step-level links. No automatic execution or OEM verification is implied.

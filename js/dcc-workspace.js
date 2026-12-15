@@ -10,7 +10,7 @@ import {analyzeDiagnosticCase} from "./diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./fault-interpreter.js";
 import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,sharedPowerReferences,aftertreatmentReferences,fuelSupplyReferences,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
 import {renderStepBulletins} from "./dcc-step-bulletins.js";
-import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBulletins} from "./shared-bulletin-research.js";
+import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBulletins,diagnosticStepReference} from "./shared-bulletin-research.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {resolveExistingFaultGuidance,procedureSourceEvidence} from "./fault-procedure-selection.js";
 import {classifyFaultGuidanceSystem} from "./fault-guidance-routing.js";
@@ -735,7 +735,7 @@ if($("saveOutcome"))$("saveOutcome").onclick=()=>{
 $("openVault").onclick=()=>{document.body.classList.remove("case-active");$("cloudVaultPanel").open=true;$("cloudVaultPanel").scrollIntoView({behavior:"smooth",block:"start"})};
 $("new").onclick=()=>{active=null;document.body.classList.remove("case-active");resetDccIntake();document.querySelector(".ik-case-tools").open=true;$("work").innerHTML='<div class="empty">Start another investigation from the left panel.</div>'};
 refreshBulletinAttachments();
- mountReviewedBulletins($("dccReviewedBulletins"),active.vehicle,currentGuidedFault()?.fault?.code,{currentTest:true});
+ mountReviewedBulletins($("dccReviewedBulletins"),active.vehicle,currentGuidedFault()?.fault?.code,{currentTest:true,stepRef:diagnosticStepReference("dcc",step,flow.routingVersion||0)});
 }
 
 function openWiringWithComplaint(){const plan=intakePlan();if(plan.unrecognized.length){alert("Review unrecognized fault input before transferring.");return;}sendIntakeHandoff(plan.ranked.map(row=>row.fault))}$("start").onclick=start;$("openWiring").onclick=openWiringWithComplaint;
