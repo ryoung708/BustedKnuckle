@@ -84,3 +84,21 @@ assert.ok(calls.some(c=>c.join("|")==="bulletin_intelligence|review_status|appro
 assert.ok(calls.some(c=>c.join("|")==="technical_documents|owner_id|owner"));
 assert.doesNotMatch(JSON.stringify(expected),/procedureSteps|Not returned to case|PRIVATE/);
 console.log("Reviewed private bulletin matching and owner scope tests passed.");
+
+import {bulletinReviewBinding,hasCurrentBulletinBinding} from "../js/shared-bulletin-research.js";
+{
+ const doc={...reviewedDoc,storage_path:"owner/private-source.pdf",extracted_at:"2026-12-15T12:00:00Z"};
+ const binding=bulletinReviewBinding(doc,approved.extracted_data);
+ assert.ok(binding);
+ const bound={...approved,extracted_data:{...approved.extracted_data,reviewBinding:binding}};
+ assert.equal(hasCurrentBulletinBinding(doc,bound.extracted_data),true);
+ const refs=matchReviewedBulletins([bound],[doc],"owner",vehicle,"P016F00");
+ assert.equal(refs.length,1);assert.equal(refs[0].revisionBound,true);
+ assert.doesNotMatch(JSON.stringify(refs),/private-source|storagePath|procedureSteps|reviewBinding/);
+ for(const changed of [{...doc,extracted_at:"2026-12-16T12:00:00Z"},{...doc,revision:"B"},{...doc,storage_path:"owner/replaced.pdf"},{...doc,model_year:"2023"},{...doc,manufacturer:"Volvo"},{...doc,owner_id:"other"}]){
+  assert.equal(hasCurrentBulletinBinding(changed,bound.extracted_data),false);
+  assert.deepEqual(matchReviewedBulletins([bound],[changed],"owner",vehicle,"P016F00"),[]);
+ }
+ for(const invalid of [{...doc,revision:""},{...doc,source_type:"other"},{...doc,tags:["public-source-link"]},{...doc,extracted_at:null}])assert.equal(bulletinReviewBinding(invalid,approved.extracted_data),null);
+ assert.equal(bulletinReviewBinding(doc,{...approved.extracted_data,document:{...approved.extracted_data.document,revision:"B"}}),null);
+}

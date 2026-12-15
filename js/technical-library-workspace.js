@@ -1,7 +1,7 @@
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
 import { parseBulletinIntelligence } from "./bulletin-intelligence.js";
-import {libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG} from "./shared-bulletin-research.js";
+import {bulletinReviewBinding,hasCurrentBulletinBinding,libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG} from "./shared-bulletin-research.js";
 const BUCKET = "ironknuckle-technical-library";
 // Keep extracted reference text bounded to avoid oversized browser/database writes.
 const MAX_EXTRACT_CHARS = 1_500_000;
@@ -146,7 +146,7 @@ async function openBulletinReader(id){
  let data;
  const {data:saved,error}=await client.from("bulletin_intelligence").select("*").eq("document_id",id).maybeSingle();
  if(error){setStatus("listStatus","Bulletin review storage is not available yet. Apply the bulletin_intelligence migration before using review/save: "+error.message,"bad");return;}
- if(saved){data=saved.extracted_data;$("bulletinReviewStatus").textContent="Saved status: "+saved.review_status;}
+ if(saved){data=saved.extracted_data;$("bulletinReviewStatus").textContent="Saved status: "+saved.review_status+(saved.review_status==="approved"&&!hasCurrentBulletinBinding(row,data)?" · original revision/extraction needs re-review":"");}
  else{
   data=parseBulletinIntelligence(row.extracted_text,{title:row.title,manufacturer:row.manufacturer,model:row.model,source_reference:row.source_reference,revision:row.revision,pageCount:row.extraction_page_count,fileName:row.original_name});
   $("bulletinReviewStatus").textContent="New extraction · candidate only";
@@ -162,12 +162,23 @@ async function saveBulletinIntelligence(approve=false){
  try{extractedData=JSON.parse($("bulletinJsonEditor").value);}catch(error){setStatus("bulletinReviewStatus","JSON is invalid: "+error.message,"bad");return;}
  if(!extractedData||typeof extractedData!=="object"||!extractedData.document||!Array.isArray(extractedData.procedureSteps)){setStatus("bulletinReviewStatus","The extraction is missing required document or procedure fields.","bad");return;}
  const reviewStatus=approve?"approved":"candidate";
+ // Fetch the original row again, scoped to the signed-in owner, so a stale
+ // editor cannot approve a different extraction or changed revision.
+ const owner=user.id,id=activeBulletinDocumentId;
+ const original=documents.find(row=>row.id===id&&row.owner_id===owner);
+ if(!original)return;
+ const {data:current,error:originalError}=await client.from("technical_documents").select("id,owner_id,category,source_type,manufacturer,model,model_year,revision,storage_path,extracted_at,tags").eq("id",id).eq("owner_id",owner).single();
+ if(originalError||!current||user?.id!==owner||activeBulletinDocumentId!==id){setStatus("bulletinReviewStatus","Original document could not be rechecked. Reopen it before saving.","bad");return;}
+ const binding=bulletinReviewBinding(current,extractedData);
+ if(approve&&(!binding||!hasCurrentBulletinBinding(original,{...extractedData,reviewBinding:binding}))){setStatus("bulletinReviewStatus","Approval requires the original OEM bulletin, matching recorded revision, manufacturer, bulletin number and current extraction. If the document changed, reopen and review it again.","bad");return;}
+ delete extractedData.reviewBinding;
+ if(approve)extractedData.reviewBinding=binding;
  extractedData.reviewStatus=reviewStatus;
- const payload={document_id:activeBulletinDocumentId,owner_id:user.id,extracted_data:extractedData,review_status:reviewStatus,reviewed_at:approve?new Date().toISOString():null};
+ const payload={document_id:id,owner_id:owner,extracted_data:extractedData,review_status:reviewStatus,reviewed_at:approve?new Date().toISOString():null};
  const {error}=await client.from("bulletin_intelligence").upsert(payload,{onConflict:"document_id,owner_id"});
  if(error){setStatus("bulletinReviewStatus","Could not save bulletin review: "+error.message,"bad");return;}
  $("bulletinSummary").innerHTML=bulletinSummaryMarkup(extractedData);
- $("bulletinReviewStatus").textContent=approve?"Approved by reviewer · source must still be followed as written":"Saved as review candidate";
+ $("bulletinReviewStatus").textContent=approve?"Approved review · bound to original revision and extraction · applicability still unconfirmed":"Saved as review candidate";
  setStatus("listStatus",approve?"Bulletin extraction marked approved. Confirmed content remains linked to its original document and page references.":"Bulletin extraction draft saved privately.","good");
 }
 function readExtractedText(id){
@@ -359,5 +370,5 @@ $("filterCategory").addEventListener("change",renderDocuments);
 $("closeReader").addEventListener("click",()=>$("readerPanel").classList.add("hidden"));
 $("closeBulletinReader").addEventListener("click",()=>{$("bulletinReader").classList.add("hidden");activeBulletinDocumentId=null;});
 $("saveBulletinDraft").addEventListener("click",()=>saveBulletinIntelligence(false));
-$("approveBulletin").addEventListener("click",()=>{if(confirm("Have you checked the extracted applicability, exclusions, revision and every procedure step against the original bulletin?"))saveBulletinIntelligence(true);});
+$("approveBulletin").addEventListener("click",()=>{if(confirm("Have you checked the extracted applicability, exclusions, revision and every procedure step against the authorized original bulletin? This review does not certify applicability to a specific vehicle."))saveBulletinIntelligence(true);});
 init().catch(error=>setStatus("authStatus",error.message||String(error),"bad"));
