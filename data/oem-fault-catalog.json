@@ -1634,6 +1634,363 @@
       "caution": "Case-derived definition only. Report status is historical snapshot evidence, not proof of current fault, failed part or repair. Confirm current OEM definition and authorized procedure; use complaint-first diagnosis while exact guidance is under review.",
       "report_status": "active",
       "guidance_state": "definition-review"
+    },
+    {
+      "code": "B106287",
+      "manufacturer": "Volvo",
+      "controller": "VMCU",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Power Distribution Component for Bunk Area Equipment, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T00:20:00",
+        "last_occurrence": "2026-12-15T00:20:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "C117F56",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Battery Sensor Module 1, Sensor 1A, Invalid / Incompatible Configuration",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T09:33:00",
+        "last_occurrence": "2026-12-15T09:33:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "C117F57",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Battery Sensor Module 1, Sensor 1A, Invalid / Incompatible Software Component",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T09:33:00",
+        "last_occurrence": "2026-12-15T09:33:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "C118056",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Battery Sensor Module 1, Sensor 1B, Invalid / Incompatible Configuration",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T09:33:00",
+        "last_occurrence": "2026-12-15T09:33:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "C118057",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Battery Sensor Module 1, Sensor 1B, Invalid / Incompatible Software Component",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T09:33:00",
+        "last_occurrence": "2026-12-15T09:33:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U100087",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lost Communication with Battery Sensor Module 1, Sensor 1A, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T00:20:00",
+        "last_occurrence": "2026-12-15T00:20:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U100187",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lost Communication with Battery Sensor Module 1, Sensor 1B, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "active",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T00:20:00",
+        "last_occurrence": "2026-12-15T00:20:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U101188",
+      "manufacturer": "Volvo",
+      "controller": "REM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Ethernet, BroadR-Reach, Bus off",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T09:43:00",
+        "last_occurrence": "2026-12-15T09:43:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U003788",
+      "manufacturer": "Volvo",
+      "controller": "LECM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "CAN Communication Cab Net, Bus off",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T01:43:00",
+        "last_occurrence": "2026-12-15T01:43:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "C101F08",
+      "manufacturer": "Volvo",
+      "controller": "APM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Hand Control Unit, Bus Signal/Message Failures",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-04T00:29:00",
+        "last_occurrence": "2026-12-04T00:29:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "C103008",
+      "manufacturer": "Volvo",
+      "controller": "APM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Trailer Hand Control Unit, Bus Signal/Message Failures",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-04T00:29:00",
+        "last_occurrence": "2026-12-04T00:29:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U014087",
+      "manufacturer": "Volvo",
+      "controller": "APM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lost Communication with VMCU, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-04T00:54:00",
+        "last_occurrence": "2026-12-04T02:01:00",
+        "count": 2,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U100986",
+      "manufacturer": "Volvo",
+      "controller": "APM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Transmission Engaged for Propulsion Electronic Data Link, Signal invalid",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-04T01:53:00",
+        "last_occurrence": "2026-12-04T01:53:00",
+        "count": 11,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U114187",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "LIN11 Communication Net, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T01:19:00",
+        "last_occurrence": "2026-12-15T09:48:00",
+        "count": 9,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U100287",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lost Communication with Battery Sensor Module 2, Sensor 2A, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T01:09:00",
+        "last_occurrence": "2026-12-15T09:43:00",
+        "count": 12,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "U100387",
+      "manufacturer": "Volvo",
+      "controller": "CCIOM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "Lost Communication with Battery Sensor Module 2, Sensor 2B, Missing message",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T01:43:00",
+        "last_occurrence": "2026-12-15T09:15:00",
+        "count": 12,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
+    },
+    {
+      "code": "P229E21",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "13 L proprietary engine (ENG-VE13)",
+      "description": "NOx Sensor Bank 1 Sensor 2, Signal amplitude less than minimum",
+      "vehicle_scope": "Observed on one Volvo VN (4), product type HB 64 T; model year 2025 as displayed by the report; ATO2612 automated 12-speed overdrive transmission. Emissions level not provided. Verify actual VIN/build, controller, engine and calibration before applying any procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied Volvo VN (4) Software Center Tool scan, 2026-12-15 (anonymized factual definition)",
+      "source_url": "",
+      "caution": "Incidental scan during an idle-shutdown parameter service visit; no diagnosis, causal relationship, component failure or repair outcome established. Confirm current reporting controller, exact definition and authorized OEM procedure. Do not use this scan to authorize repair or infer wiring topology.",
+      "report_status": "inactive-healed",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "volvo-vn4-2026-12-15-incidental",
+        "first_occurrence": "2026-12-15T04:48:00",
+        "last_occurrence": "2026-12-15T05:01:00",
+        "count": 1,
+        "time_basis": "Report-displayed date/time; timezone not specified"
+      }
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case."
