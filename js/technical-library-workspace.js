@@ -1,27 +1,29 @@
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
 import { parseBulletinIntelligence } from "./bulletin-intelligence.js";
+import {libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG} from "./shared-bulletin-research.js";
 const BUCKET = "ironknuckle-technical-library";
 // Keep extracted reference text bounded to avoid oversized browser/database writes.
 const MAX_EXTRACT_CHARS = 1_500_000;
 const $ = id => document.getElementById(id);
 let user = null;
 let documents = [];
+const incomingLead=libraryLeadFromSearch(location.search),requestedDocument=new URLSearchParams(location.search).get("document");let libraryLoaded=false;
 const categories = {service_manual:"Service manual",wiring_diagram:"Wiring diagram",technical_bulletin:"Technical bulletin",troubleshooting_guide:"Troubleshooting guide",specification:"Specification",training_reference:"Training reference",other:"Other"};
 const sourceLabels = {oem_service_info:"OEM service information",oem_bulletin:"OEM technical bulletin",training_reference:"Training reference",other:"Other / not confirmed"};
 function setStatus(id,message,type=""){const el=$(id);el.textContent=message;el.className="status"+(type?" "+type:"");}
 function sizeLabel(bytes){if(bytes<1024*1024)return Math.max(1,Math.round(bytes/1024))+" KB";return (bytes/(1024*1024)).toFixed(1)+" MB";}
 function safeFileName(name){return name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||"document";}
 function showSignedIn(){ $("authPanel").classList.add("hidden"); $("libraryApp").classList.remove("hidden"); $("accountLabel").textContent=user.email||"Signed in"; }
-function showSignedOut(){ $("authPanel").classList.remove("hidden"); $("libraryApp").classList.add("hidden"); documents=[]; }
+function showSignedOut(){ $("authPanel").classList.remove("hidden"); $("libraryApp").classList.add("hidden"); documents=[];libraryLoaded=false;$("documentList").replaceChildren();$("bulletinLeadPanel").classList.add("hidden"); }
 function matches(row,query,category){const hay=[row.title,row.original_name,row.manufacturer,row.model,row.model_year,row.system,row.source_reference,row.revision,row.notes,row.extracted_text,(row.tags||[]).join(" "),sourceLabels[row.source_type],categories[row.category]].join(" ").toLowerCase();return (!query||hay.includes(query))&&(!category||row.category===category);}
 function renderDocuments(){
  const query=$("search").value.trim().toLowerCase(), category=$("filterCategory").value;
- const rows=documents.filter(row=>matches(row,query,category));
+ const rows=documents.filter(row=>(!requestedDocument||row.id===requestedDocument)&&matches(row,query,category));
  $("docCount").textContent=rows.length+" of "+documents.length+" document"+(documents.length===1?"":"s");
  const box=$("documentList");
  if(!rows.length){box.innerHTML='<div class="empty">'+(documents.length?'No documents match this search.':'Your Technical Library is empty. Open Add a technical document below to upload your first authorized reference.')+'</div>';return;}
- box.innerHTML=rows.map(row=>'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">'+esc(categories[row.category]||"Other")+'</span></div><div class="doc-meta">'+esc([row.manufacturer,row.model,row.model_year,row.system].filter(Boolean).join(" · ")||"No equipment details added")+'<br>'+esc(sourceLabels[row.source_type]||"Other")+(row.source_reference?' · '+esc(row.source_reference):'')+(row.revision?' · '+esc(row.revision):'')+'<br>'+esc(row.original_name)+' · '+sizeLabel(Number(row.size_bytes)||0)+' · '+new Date(row.created_at).toLocaleDateString()+(row.tags?.length?'<br>Tags: '+esc(row.tags.join(", ")):'')+'<br>Text extraction: '+esc(row.extraction_status||"pending")+(row.extraction_page_count?' · '+row.extraction_page_count+' pages':'')+'</div>'+(row.notes?'<div class="doc-note">'+esc(row.notes)+'</div>':'')+'<div class="doc-actions"><button class="btn primary" data-preview="'+esc(row.id)+'">Open original</button>'+(row.mime_type==="application/pdf"?'<button class="btn" data-visual="'+esc(row.id)+'">View pages</button>':'')+'<button class="btn" data-read="'+esc(row.id)+'">Read extracted text</button><button class="btn" data-extract="'+esc(row.id)+'">Extract / re-extract</button>'+(row.category==="technical_bulletin"||row.source_type==="oem_bulletin"?'<button class="btn primary" data-bulletin="'+esc(row.id)+'">Read bulletin</button>':'')+'<button class="btn" data-download="'+esc(row.id)+'">Download</button><button class="btn danger" data-delete="'+esc(row.id)+'">Delete</button></div></article>').join("");
+ box.innerHTML=rows.map(row=>isBulletinLead(row)?'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">Unverified public reference</span></div><p class="doc-meta">'+esc([row.manufacturer,...(row.tags||[]).filter(t=>t!==LEAD_TAG)].filter(Boolean).join(" · "))+'</p><p class="doc-note">'+esc(row.notes||"Verify original source and applicability.")+'</p><div class="doc-actions">'+(publicBulletinUrl(row.source_reference)?'<a class="btn primary" href="'+esc(publicBulletinUrl(row.source_reference))+'" target="_blank" rel="noopener noreferrer">Open public source ↗</a>':"")+'<button class="btn danger" data-delete="'+esc(row.id)+'">Delete reference</button></div></article>':'<article class="doc"><div class="doc-top"><div class="doc-title">'+esc(row.title)+'</div><span class="pill">'+esc(categories[row.category]||"Other")+'</span></div><div class="doc-meta">'+esc([row.manufacturer,row.model,row.model_year,row.system].filter(Boolean).join(" · ")||"No equipment details added")+'<br>'+esc(sourceLabels[row.source_type]||"Other")+(row.source_reference?' · '+esc(row.source_reference):'')+(row.revision?' · '+esc(row.revision):'')+'<br>'+esc(row.original_name)+' · '+sizeLabel(Number(row.size_bytes)||0)+' · '+new Date(row.created_at).toLocaleDateString()+(row.tags?.length?'<br>Tags: '+esc(row.tags.join(", ")):'')+'<br>Text extraction: '+esc(row.extraction_status||"pending")+(row.extraction_page_count?' · '+row.extraction_page_count+' pages':'')+'</div>'+(row.notes?'<div class="doc-note">'+esc(row.notes)+'</div>':'')+'<div class="doc-actions"><button class="btn primary" data-preview="'+esc(row.id)+'">Open original</button>'+(row.mime_type==="application/pdf"?'<button class="btn" data-visual="'+esc(row.id)+'">View pages</button>':'')+'<button class="btn" data-read="'+esc(row.id)+'">Read extracted text</button><button class="btn" data-extract="'+esc(row.id)+'">Extract / re-extract</button>'+(row.category==="technical_bulletin"||row.source_type==="oem_bulletin"?'<button class="btn primary" data-bulletin="'+esc(row.id)+'">Read bulletin</button>':'')+'<button class="btn" data-download="'+esc(row.id)+'">Download</button><button class="btn danger" data-delete="'+esc(row.id)+'">Delete</button></div></article>').join("");
  box.querySelectorAll("[data-preview]").forEach(button=>button.addEventListener("click",()=>openDocument(button.dataset.preview)));
  box.querySelectorAll("[data-visual]").forEach(button=>button.addEventListener("click",()=>openVisualViewer(button.dataset.visual)));
  box.querySelectorAll("[data-read]").forEach(button=>button.addEventListener("click",()=>readExtractedText(button.dataset.read)));
@@ -117,6 +119,7 @@ function bulletinSummaryMarkup(data){
 }
 async function openBulletinReader(id){
  const row=documents.find(item=>item.id===id);if(!row)return;
+ if(isBulletinLead(row)){setStatus("listStatus","A saved public link is not an OEM document. Add an authorized original before extraction or approval.","bad");return;}
  if(!row.extracted_text){setStatus("listStatus","Extract text from this document first. For scanned PDFs, the extraction now includes browser OCR.","bad");return;}
  activeBulletinDocumentId=id;
  $("bulletinDocumentTitle").textContent=row.title+" · "+row.original_name;
@@ -210,12 +213,40 @@ function exportVisualPage(){
 }
 
 async function loadDocuments(){
- if(!user)return;
+ const owner=user?.id;if(!owner)return;libraryLoaded=false;
  setStatus("listStatus","Loading your private document collection…");
- const {data,error}=await client.from("technical_documents").select("*").order("created_at",{ascending:false});
+ const {data,error}=await client.from("technical_documents").select("*").eq("owner_id",owner).order("created_at",{ascending:false});
+ if(user?.id!==owner)return;
  if(error){setStatus("listStatus","Could not load documents: "+error.message,"bad");return;}
- documents=data||[];renderDocuments();
+ documents=data||[];libraryLoaded=true;renderDocuments();renderIncomingLead();
  setStatus("listStatus",documents.length+" private document(s) loaded. Files are stored in a private bucket.","good");
+}
+function renderIncomingLead(){
+ if(!incomingLead||!user)return;
+ $("bulletinLeadPanel").classList.remove("hidden");
+ $("bulletinLeadDescription").textContent=[incomingLead.title,incomingLead.manufacturer,incomingLead.code].filter(Boolean).join(" · ");
+ $("bulletinLeadOriginal").href=incomingLead.url;
+ const existing=existingBulletinLead(documents,incomingLead);
+ $("saveBulletinLead").disabled=!libraryLoaded||Boolean(existing);
+ setStatus("bulletinLeadStatus",existing?"This source link is already saved in your library.":"Ready to save the source link. Review status remains unverified.",existing?"good":"");
+}
+async function saveIncomingLead(){
+ const owner=user?.id;if(!owner||!incomingLead||!libraryLoaded)return;
+ if(existingBulletinLead(documents,incomingLead)){renderIncomingLead();return;}
+ const button=$("saveBulletinLead");button.disabled=true;
+ const note=leadNote(incomingLead),file=new File([note],"public-bulletin-reference.txt",{type:"text/plain"});
+ const path=owner+"/documents/"+crypto.randomUUID()+"-public-bulletin-reference.txt";
+ setStatus("bulletinLeadStatus","Saving private reference…");
+ try{
+  const {error:uploadError}=await client.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  if(user?.id!==owner){throw Error("Account changed before saving. Sign in to the original account to check the upload.");}
+  const payload={owner_id:owner,title:incomingLead.title,category:"technical_bulletin",source_type:"other",manufacturer:incomingLead.manufacturer||null,source_reference:incomingLead.url,tags:[LEAD_TAG,...(incomingLead.code?[incomingLead.code]:[])],notes:"Unverified public reference; search relevance is not applicability or repair authorization.",storage_path:path,original_name:file.name,mime_type:file.type,size_bytes:file.size,extracted_text:null,extraction_status:"pending"};
+  const {error}=await client.from("technical_documents").insert(payload);
+  if(error){await client.storage.from(BUCKET).remove([path]);throw error;}
+  await loadDocuments();if(user?.id===owner)setStatus("bulletinLeadStatus","Public source link saved privately; not approved guidance.","good");
+ }catch(error){if(user?.id===owner)setStatus("bulletinLeadStatus","Could not save reference: "+(error.message||String(error)),"bad");}
+ finally{if(user?.id===owner)button.disabled=!libraryLoaded||Boolean(existingBulletinLead(documents,incomingLead));}
 }
 async function openDocument(id){
  const row=documents.find(item=>item.id===id);if(!row)return;
@@ -269,7 +300,7 @@ async function signIn(){
 }
 // Register the listener immediately so a magic-link redirect cannot be missed.
 client.auth.onAuthStateChange((event,sessionNow)=>{
- user=sessionNow?.user||null;
+ const next=sessionNow?.user||null;if(user?.id!==next?.id)showSignedOut();user=next;
  if(user){
    showSignedIn();
    // Do not call Supabase APIs inside onAuthStateChange; defer database work
@@ -297,6 +328,8 @@ $("viewerZoomOut").addEventListener("click",()=>{viewerScale=Math.max(.6,viewerS
 $("viewerZoomIn").addEventListener("click",()=>{viewerScale=Math.min(3,viewerScale+.2);renderVisualPage();});
 $("viewerExport").addEventListener("click",exportVisualPage);
 
+if(new URLSearchParams(location.search).get("category")==="technical_bulletin")$("filterCategory").value="technical_bulletin";
+$("saveBulletinLead").addEventListener("click",saveIncomingLead);
 $("signIn").addEventListener("click",signIn);
 $("uploadForm").addEventListener("submit",uploadDocument);
 $("refresh").addEventListener("click",loadDocuments);

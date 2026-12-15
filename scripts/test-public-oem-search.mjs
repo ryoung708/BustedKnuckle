@@ -39,3 +39,25 @@ const official = dedupeSearchResults([[{ title: "Mack service information P016F"
 assert.equal(official.length, 1);
 assert.equal(official[0].sourceType, "Official OEM / supplier source");
 console.log("Public OEM search parser tests passed.");
+
+import {publicBulletinUrl,bulletinLead,libraryLeadHref,libraryLeadFromSearch,isBulletinLead,existingBulletinLead,leadNote,searchPublicBulletins} from "../js/shared-bulletin-research.js";
+const publicResult={title:"Mack P016F00 reference",url:"https://static.nhtsa.gov/odi/tsbs/example.pdf#page=3",snippet:"Search excerpt not stored"};
+const vehicle={make:"Mack",year:"2022",model:"Anthem",vin:"PRIVATE-VIN",customer:"PRIVATE-CUSTOMER"};
+const lead=bulletinLead(publicResult,vehicle,"P016F00");
+assert.deepEqual(lead,{url:"https://static.nhtsa.gov/odi/tsbs/example.pdf",title:publicResult.title,manufacturer:"Mack",code:"P016F00"});
+const href=libraryLeadHref(publicResult,vehicle,"P016F00");
+assert.deepEqual(libraryLeadFromSearch(href.split("?")[1]),lead);
+assert.doesNotMatch(href,/PRIVATE|Search.excerpt|Anthem|2022/);
+assert.doesNotMatch(leadNote(lead),/Search excerpt not stored/);
+for(const url of ["javascript:alert(1)","http://nhtsa.gov/x","https://nhtsa.gov.evil.test/x","https://user:pass@nhtsa.gov/x","https://nhtsa.gov:8080/x","https://localhost/x"]){
+ assert.equal(publicBulletinUrl(url),"",url);assert.equal(libraryLeadHref({url},vehicle,"P016F00"),"");
+}
+const saved={category:"technical_bulletin",tags:["public-source-link","P016F00"],source_reference:lead.url};
+assert.ok(isBulletinLead(saved));assert.equal(existingBulletinLead([saved],lead),saved);
+assert.equal(existingBulletinLead([{...saved,tags:[]}],lead),undefined);
+const result=await searchPublicBulletins(vehicle,"P016F00",async(url,options)=>{
+ assert.ok(url.endsWith("/public-oem-search"));assert.deepEqual(JSON.parse(options.body),{manufacturer:"Mack",code:"P016F00",year:"2022",model:"Anthem"});
+ return {ok:true,json:async()=>({results:[publicResult,{url:"https://evil.test/"}],searchStatus:"complete"})};
+});
+assert.deepEqual(result.results,[publicResult]);
+console.log("Shared bulletin research and private-reference handoff tests passed.");

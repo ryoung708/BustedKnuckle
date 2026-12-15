@@ -882,6 +882,21 @@ try{
    await title(".step-title",/Identify the sensor and circuit type/i);
    assert.equal(await page.locator("#observation").inputValue(),"");
    assert.match(await page.locator(".ik-focused-handoff").innerText(),/P010800/);
+   const bulletinPanel=page.locator("#whBulletinResearch");
+   await bulletinPanel.locator("summary").click();
+   assert.equal(await bulletinPanel.locator("[data-bulletin-code]").inputValue(),"P010800");
+   await page.route("**/public-oem-search",async route=>{
+    const headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type"};
+    if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+    const body=route.request().postDataJSON();assert.equal(body.code,"P010800");
+    return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({results:[{title:"Synthetic P010800 source",url:"https://static.nhtsa.gov/odi/tsbs/example.pdf"}],searchStatus:"complete"})});
+   });
+   await bulletinPanel.getByRole("button",{name:"Search public sources"}).click();
+   const saveLead=bulletinPanel.getByRole("link",{name:/Save to Technical Library/});await saveLead.waitFor({state:"visible"});
+   const leadUrl=new URL(await saveLead.getAttribute("href"),page.url());
+   assert.equal(leadUrl.pathname,"/technical-library.html");assert.equal(leadUrl.searchParams.get("code"),"P010800");
+   assert.equal(await page.locator("#observation").inputValue(),"");
+   await page.unroute("**/public-oem-search");await bulletinPanel.locator("summary").click();
    await screen("wh-focused-handoff",".ik-focused-handoff");
    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
    assert.ok(await page.getByText(/Synthetic engine-off reference/).first().isVisible());
@@ -1953,7 +1968,7 @@ try{
    assert.equal(errors.length,0,errors.join("\n"));
    // Knowledge retrieval uses isolated synthetic records, never live account data.
    const knowledge=await context.newPage();
-   await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {order:async()=>({data:[{id:\"fixture-manual\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));
+   await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {eq(column,value){if(column!==\"owner_id\"||value!==\"fixture\")throw Error(\"Expected signed-in owner scope\");return this;},order:async()=>({data:[{id:\"fixture-manual\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));
    await knowledge.goto(origin+"/technical-library.html");
    await knowledge.locator("#libraryApp").waitFor({state:"visible"});
    await knowledge.waitForFunction(()=>document.getElementById("docCount").textContent==="2 of 2 documents");
