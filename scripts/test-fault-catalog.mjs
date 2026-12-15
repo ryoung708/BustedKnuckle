@@ -276,6 +276,17 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
   assert.equal(match.procedureConfidence,"unverified");
   assert.match(match.plan.steps[0].instruction,/low system voltage may trigger/);
   assert.match(match.plan.steps[0].instruction,/prescribed safe sensor isolation and reset sequence/);
+  const instruction=match.plan.steps[0].instruction;
+  const sequence=["Switch OFF the service disconnect switch","Disconnect the battery sensors","Disconnect the capacitor","Disconnect the CCIOM","Wait 30 seconds","Reconnect the components and restore power"];
+  let previous=-1;
+  for(const phrase of sequence){const index=instruction.indexOf(phrase);assert.ok(index>previous,code+" "+phrase);previous=index;}
+  assert.match(instruction,/stored energy is safely controlled/);
+  assert.match(instruction,/the technician did not specify a reconnection order/);
+  assert.match(instruction,/Expected result reported by the technician: the affected battery-sensor faults become inactive and can be cleared/);
+  assert.match(instruction,/Recheck for recurrence/);
+  assert.match(note.limitations,/30 seconds is not a verified capacitor discharge time/);
+  assert.equal(match.sourceEvidence.status,"no-procedure-reference");
+
   assert.match(match.plan.steps[0].instruction,/fresh scan/);
   assert.ok(!select("VMCU").plan?.steps[0]?.instruction.includes(note.preliminaryReview));
   assert.ok(!select("CCIOM","Mack").plan?.steps[0]?.instruction.includes(note.preliminaryReview));
