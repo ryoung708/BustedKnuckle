@@ -2001,6 +2001,24 @@ try{
    assert.match(await knowledge.locator("#localCases").innerText(),/Recorded verified/i);
    assert.equal(await knowledge.locator("#localCount").innerText(),"1 / 3 cases");
    await knowledge.close();
+   // Reviewed-reference panel uses the same shared module as DCC/WiringHound.
+   const reviewPage=await context.newPage();
+   const reviewStub=`const owner="fixture-owner", doc={id:"fixture-bulletin",owner_id:owner,title:"Fixture reviewed bulletin",manufacturer:"Mack",model:"Anthem",model_year:"2022",category:"technical_bulletin",source_type:"oem_bulletin",revision:"A"};
+   const approved={owner_id:owner,document_id:doc.id,review_status:"approved",reviewed_at:"2026-01-01",extracted_data:{reviewStatus:"approved",document:{manufacturer:"Mack",model:"Anthem",revision:"A",bulletinNumber:"Fixture TSB"},faultCodes:["P016F00"],procedureSteps:[{text:"PRIVATE PROCEDURE MUST NOT RENDER"}]}};
+   let onAuth;
+   export const supabase={auth:{getSession:async()=>({data:{session:{user:{id:owner}}},error:null}),onAuthStateChange(fn){onAuth=fn;}},from(table){const q={select(){return q;},eq(k,v){if(k==="owner_id"&&v!==owner)throw Error("Incorrect owner scope");if(k==="review_status"&&v!=="approved")throw Error("Incorrect approval scope");return q;},order(){return q;},limit(){return Promise.resolve({data:[approved,{...approved,owner_id:"other"}],error:null});},in(){return Promise.resolve({data:[doc],error:null});}};return q;}};
+   export function simulateSignOut(){onAuth?.("SIGNED_OUT",null);}`;
+   await reviewPage.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:reviewStub}));
+   await reviewPage.goto(origin+"/index.html");
+   await reviewPage.evaluate(async()=>{const {mountReviewedBulletins}=await import("./js/shared-bulletin-research.js");const panel=document.createElement("div");panel.id="fixtureReviewed";document.body.append(panel);mountReviewedBulletins(panel,{make:"Mack",model:"Anthem",year:"2022"},"P016F-00");});
+   await reviewPage.locator("#fixtureReviewed").getByText("Fixture reviewed bulletin",{exact:true}).waitFor({state:"visible"});
+   assert.match(await reviewPage.locator("#fixtureReviewed").innerText(),/applicability remain unconfirmed/);
+   assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/PRIVATE PROCEDURE/);
+   assert.equal(await reviewPage.locator("#fixtureReviewed a").getAttribute("href"),"./technical-library.html?document=fixture-bulletin");
+   await reviewPage.evaluate(async()=>{const {simulateSignOut}=await import("./js/supabase-client.js");simulateSignOut();});
+   assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/Fixture reviewed bulletin/);
+   await reviewPage.close();
+
    // A damaged evidence row or unknown workflow must not crash history or be opened.
    const records=[{id:"safe-case",product:"IronKnuckle WiringHound",workflowId:"starting_system",complaint:"Stored starting test",entries:{},vehicle:{},status:"in-progress",currentStep:0},{id:"future-case",workflowId:"unsupported",complaint:"Unsupported workflow"},{id:"damaged-case",workflowId:"starting_system",complaint:"Damaged evidence",entries:{broken:null},verification:"verified"},null];
    const recoveryContext=await browser.newContext({viewport,storageState:{cookies:[],origins:[{origin,localStorage:[{name:"ironknuckle.wiringhound.cases.v2",value:JSON.stringify(records)}]}]}});
