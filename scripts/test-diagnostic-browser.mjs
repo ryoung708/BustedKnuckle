@@ -873,6 +873,30 @@ try{
    await screen("wh-focused-handoff",".ik-focused-handoff");
    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
    assert.ok(await page.getByText(/Synthetic engine-off reference/).first().isVisible());
+   // Outlet NOx electrical findings travel only to the existing smart-sensor path.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Outlet NOx electrical concern"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   await page.locator("#intakeFaultCodes").fill("P225E00");
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("check_engine_light");
+   await page.locator("#start").click();
+   await openFault("P225E00");
+   assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
+   await dcc("Applicable definition and test procedure confirmed",/Run the applicable OEM outlet NOx evaluation/i);
+   assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
+   await page.locator("#mackTestCondition").fill("Synthetic outlet NOx external circuit fixture");
+   await dcc("External supply or communication defect indicated",/Isolate the documented external circuit/i);
+   await page.locator("[data-ik-focused-handoff]").click();
+   await page.getByRole("button",{name:"Use transferred case details"}).click();
+   assert.equal(await page.locator("#workflowSelect").inputValue(),"smart_sensor");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Identify smart sensor/i);
+   assert.equal(await page.locator("#observation").inputValue(),"");
+   assert.match(await page.locator(".ik-focused-handoff").innerText(),/P225E00/);
+   await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
+   assert.ok(await page.getByText(/Synthetic outlet NOx external circuit fixture/).first().isVisible());
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");

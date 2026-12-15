@@ -8,7 +8,7 @@ workflows.unexpected_shutdown=unexpectedShutdownWorkflow;
 import {findSimilarDiagnosticCases} from "./diagnostic-similar-cases.js";
 import {analyzeDiagnosticCase} from "./diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./fault-interpreter.js";
-import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,sharedPowerReferences,fuelSupplyReferences,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
+import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,sharedPowerReferences,aftertreatmentReferences,fuelSupplyReferences,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
 import {renderStepBulletins} from "./dcc-step-bulletins.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {resolveExistingFaultGuidance,procedureSourceEvidence} from "./fault-procedure-selection.js";
@@ -20,7 +20,6 @@ import {mountDccIntake} from "./dcc-intake-navigation.js";
 import {mountVehicleArchitecturePanel} from "./vehicle-architecture-panel.js";
 import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHandoff} from "./diagnostic-handoff.js";
 import {focusedHandoffMarkup} from "./focused-electrical-handoff.js";
-import {aftertreatmentReferences} from "./dcc-fault-queue.js";
 import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} from "./vehicle-intake-prefill.js";
 import {fuelIsolationChoices} from "./fuel-isolation-guidance.js";
 import {renderTestVisual,renderFuelDiagnosticVisual} from "./guided-test-library.js";
@@ -108,7 +107,7 @@ function aftertreatmentReferenceMarkup(step){
 }
 function sharedInspectionMarkup(step){
  const ref=sharedInspectionReference(active,step);
- if(!ref)return aftertreatmentReferenceMarkup(step);
+ if(!ref)return "";
  return '<section class="case-card ik-shared-inspection"><b>Previous inspection available · '+safe(ref.sourceCode)+'</b><p>'+safe(ref.observation)+'</p><p>'+safe(ref.notes)+'</p><small>'+safe(ref.controller)+' · '+safe(ref.recordedAt)+'</small><p class="small">Confirm the same installed component, OEM procedure, conditions and no intervening changes. If still applicable, record your own observation with the source code and date in the notes. Otherwise repeat the inspection. No fault or test is automatically passed.</p></section>';
 }
 function sharedPowerReferenceMarkup(step){
@@ -515,7 +514,7 @@ function renderWork(){
  '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  faultResearchMarkup({identityOnly:true})+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
- faultQueueShortcut()+sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
+ faultQueueShortcut()+sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
  '<section class="step-result ik-test-result" aria-labelledby="ikTestResultTitle"><h3 id="ikTestResultTitle">WHAT DID YOU FIND?</h3><div class="choice-list">'+[...step.choices,...fuelIsolationChoices(active,step)].map((c,i)=>'<label class="choice"><input type="radio" name="choice" value="'+safe(c)+'" '+(entry.choice===c?"checked":"")+'><span>'+safe(c)+'</span></label>').join("")+'</div></section>'+
  '<details class="details-card"><summary>Add measurements (optional)</summary><div class="capture-card"><div class="field"><label for="measurements">Measurement / test conditions</label><textarea id="measurements" rows="2" placeholder="Example: 18.2 psi at idle, engine at operating temperature; test point...">'+safe(measurementText)+'</textarea></div><div class="small">Include units, operating state, test points and the applicable specification when relevant.</div></div></details>'+
  '<div class="ik-primary-actions"><button class="btn" id="prev" '+(stepIndex===0?"disabled":"")+'>← Previous</button><button class="btn primary" id="next">'+((step.terminal||stepIndex===flow.steps.length-1)?"Review outcome":"Save result & next →")+'</button></div>'+
