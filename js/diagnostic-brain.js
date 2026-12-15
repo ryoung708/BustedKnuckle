@@ -1179,7 +1179,7 @@ function powertrainRecommendation(record, steps) {
   if(step.id==="p205b_result"){
     if(!hasActiveMackUqlsFault(record)) return {stepId:"p205b_applicability",reason:"No attached listed yellow UQLS fault is marked Active or Confirmed in the scan evidence.",action:"Attach the complete scan and select at least one of the nine CBR-listed UQLS faults with its reporting controller and Active/Confirmed status. Do not make a CBR replacement decision from a manually selected answer alone.",state:"hold"};
     const scope=mackUqlsScope(record.vehicle||{});
-    if(!scope.valid) return {stepId:"p205b_applicability",reason:"The entered vehicle identity does not establish the Mack CBR 2107-22 scope.",action:"Confirm the exact Mack model/chassis variant and emissions generation from VIN/build data. AN(4) and PR(4) are excluded; accepted emissions families are US17+OBD16/18/19, US20+OBD20, US21+OBD21 and US22+OBD2023. Do not make a CBR replacement decision with missing or out-of-scope vehicle data.",state:"hold"};
+    if(!scope.valid) return {stepId:"p205b_applicability",reason:"The entered vehicle identity does not establish the Mack CBR 2107-22 scope.",action:"Confirm the exact Mack model/chassis variant and emissions generation from VIN/build data. AN(4) and PR(4) are excluded; the published range is US17+OBD16 through US22+OBD2023; verify the actual combination in current OEM service information. Do not make a CBR replacement decision with missing or out-of-scope vehicle data.",state:"hold"};
     // The final CBR decision is gated by every required preceding stage. A direct
     // final-step selection cannot stand in for the applicability and repeat-test evidence.
     const required=[

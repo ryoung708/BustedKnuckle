@@ -76,16 +76,16 @@ export function mackUqlsScope(vehicle = {}) {
   const make=clean(vehicle.make).toLowerCase();
   const model=clean(vehicle.model||vehicle.chassis).toUpperCase();
   const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
-  const year=Number.parseInt(clean(vehicle.year),10);
+  const yearText=clean(vehicle.year||vehicle.modelYear);
+  const year=/^\d{4}$/.test(yearText)?Number(yearText):NaN;
   const excluded=/\b(?:AN|PR)\s*\(\s*4\s*\)/.test(model);
   const emissionMatch=emissions.match(/^US(\d{2})\+OBD(\d{2}|\d{4})$/);
   const usGeneration=emissionMatch?Number(emissionMatch[1]):NaN;
   const obdYear=emissionMatch?(emissionMatch[2].length===4?Number(emissionMatch[2]):2000+Number(emissionMatch[2])):NaN;
   const supportedEmissions=Number.isFinite(usGeneration)&&Number.isFinite(obdYear)&&
-    ((usGeneration===17&&[2016,2018,2019].includes(obdYear))||
-     (usGeneration===20&&obdYear===2020)||(usGeneration===21&&obdYear===2021)||(usGeneration===22&&obdYear===2023));
+    usGeneration>=17&&usGeneration<=22&&obdYear>=2016&&obdYear<=2023;
   const supportedModelYear=Number.isFinite(year)&&year>=2017&&year<=2024;
-  return {valid:/^mack(?: trucks)?$/i.test(make)&&Boolean(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
+  return {valid:/^mack(?: trucks)?$/i.test(make)&&Boolean(model)&&! /^(?:UNKNOWN|UNSPECIFIED|N\/A|NONE|NOT KNOWN|OTHER|TBD)$/.test(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
 }
 
 export function getMackP205B64Guidance(fault={},vehicle={}){

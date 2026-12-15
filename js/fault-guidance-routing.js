@@ -143,15 +143,18 @@ export function mackCommonRailReferenceScope(vehicle={}){
  const yearText=clean(vehicle.year||vehicle.modelYear);
  const year=/^\d{4}$/.test(yearText)?Number(yearText):NaN;
  const model=clean(vehicle.model||vehicle.chassis).toUpperCase();
- const engine=[vehicle.engine,vehicle.engineModel,vehicle.engineMake].filter(Boolean).join(" ").toUpperCase();
+ const engine=clean(vehicle.engineModel||vehicle.engine).toUpperCase();
+ const engineMake=clean(vehicle.engineManufacturer||vehicle.engineMake).toUpperCase();
+ const engineManufacturerConflict=Boolean(engineMake&&!/^(?:MACK|MACK TRUCKS|VOLVO|VOLVO TRUCKS)$/.test(engineMake));
  const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
- const make=/\bmack\b/i.test(clean(vehicle.make));
+ const make=/^mack(?: trucks)?$/i.test(clean(vehicle.make));
  const modelMatch=/\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(model);
- const engineMatch=/\b(?:MP7|MP8|11L|13L)\b/i.test(engine);
+ const engineMatch=/^(?:MP7|MP8|11L|13L)$/i.test(engine)&&!engineManufacturerConflict;
  const obd=emissions.match(/^US17\+OBD(?:20)?(16|18|19)$/);
  return {
   k010Candidate:make&&year>=2018&&modelMatch&&engineMatch&&Boolean(obd),
-  k947Candidate:make&&year>=2018&&year<=2019&&engineMatch&&Boolean(obd&&["16","18"].includes(obd[1]))
+  k947Candidate:make&&year>=2018&&year<=2019&&engineMatch&&Boolean(obd&&["16","18"].includes(obd[1])),
+  engineManufacturerConflict,engineMatch
  };
 }
 // Public historical guidance, shared by the existing common-rail paths.
