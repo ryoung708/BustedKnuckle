@@ -680,6 +680,19 @@ for(const [code,refinement] of Object.entries(guRefinements)){
 
 // Case-derived catalog definitions share one review-only stage. A scan does
 // not establish the current vehicle's procedure or authorize a repair.
+// Volvo report-derived entries: safe evidence collection, not new OEM fault
+// trees. Reuse definition-review and the existing complaint-driven workflows.
+const volvoPreliminaryReview={
+ B106287:"Save the VMCU scan and bunk-equipment complaint, if any. Record whether the relevant device responds, key state and power-event history. Identify actual installed equipment and use its current diagram before any electrical test.",
+ U101188:"Save REM communication availability, event data and exact installed network architecture. This report identifies BroadR-Reach Ethernet; do not transfer CAN resistance or termination specifications to Ethernet.",
+ U003788:"Save LECM communication availability and which cab devices respond; capture key state and the full network scan. Use the exact cab network diagram; do not infer shared topology with another bus-off code.",
+ C101F08:"With vehicle secured, record the actual hand-control request and corresponding APM live data using approved stationary checks. Identify the installed control and communication path; do not bypass braking or parking interlocks.",
+ C103008:"With vehicle secured, record trailer hand-control request and corresponding APM data where safely available. Confirm actual installed trailer-control architecture and use authorized braking-system checks; never bypass an interlock.",
+ U014087:"Record whether VMCU responds independently and whether APM receives its documented messages. Save the current scan and voltage-event history; do not infer a failed VMCU or common feed.",
+ U100986:"Record actual selector, neutral and propulsion authorization states with the vehicle secured and only approved stationary observations. Compare source and APM-received data where available; do not assume a transmission failure or bypass shift/brake interlocks.",
+ U114187:"Capture CCIOM and LIN11 device availability using current service information. Identify the exact installed LIN branch and documented test method before electrical testing; do not apply J1939 termination rules to LIN.",
+ P229E21:"Confirm the ECM reporting identity, exact NOx2 sensor position and suffix in current service information. Capture existing NOx readiness, temperature, supply/communication faults and live readings under documented conditions. Do not replace or swap sensors or infer a sensor limit from another code."
+};
 export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=/^volvo(?: trucks)?$/i.test(String(manufacturer).trim())?"Volvo":/\bmack\b/i.test(manufacturer)&&!/\bvolvo\b/i.test(manufacturer)?"Mack":"";
@@ -687,7 +700,7 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
  const caseDefinition=oemCatalog.records.find(row=>row.manufacturer===make&&row.code===code&&row.guidance_state==="definition-review");
  if(!caseDefinition)return null;
  const reason="Exact vehicle-specific procedure is not yet verified. Preserve the current scan and use the appropriate complaint workflow for independent diagnosis. No repair authorization from this definition.";
- const review=make==="Mack"&&Object.hasOwn(MACK_PRELIMINARY_REVIEW,code)?MACK_PRELIMINARY_REVIEW[code]:null;
+ const review=make==="Mack"&&Object.hasOwn(MACK_PRELIMINARY_REVIEW,code)?MACK_PRELIMINARY_REVIEW[code]:make==="Volvo"&&Object.hasOwn(volvoPreliminaryReview,code)?{title:"Capture "+caseDefinition.controller+" evidence",instruction:volvoPreliminaryReview[code]}:null;
  const observation=(oemCatalog.technician_observations||[]).find(o=>o.manufacturer===make&&o.controller===caseDefinition.controller&&o.codes.includes(code)&&(!String(fault.controller||"").trim()||String(fault.controller).trim().toUpperCase()===o.controller));
  const reportContext=make==="Volvo"?"The recorded candidate reporting controller is "+caseDefinition.controller+". Confirm the actual ECU and build; the source scan was incidental, not a diagnosed failure. Preserve present versus historical/healed status and event conditions; do not assume the report's status is current. ":"";
  return {title:"Review "+code+" · "+caseDefinition.description,category:"Fault definition review",faultGuidance:true,routingVersion:1,caution:reason,steps:[stage("legacy_definition",review?.title||"Confirm report-derived fault identity","Confirm the reporting controller, exact code and suffix, current status, VIN/build configuration and applicable authorized OEM definition and procedure. "+reportContext+(observation?observation.preliminaryReview+" ":"")+(review?review.instruction+" ":"")+"Record observed data and source. Do not infer wiring, specifications or a failed component from the report.","legacy_definition_review",{"Definition or applicable procedure not confirmed":stop(reason),"Definition and source recorded for technical review":stop(reason)})]};

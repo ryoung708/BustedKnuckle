@@ -1188,3 +1188,13 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   assert.equal(focusedHandoffContext({...record,entries:{...record.entries,duplicate:{faultCodes:[{...fault,controller:"ACM"}]}}},step),null);
  }
 }
+
+{
+ const {getCaseDefinitionReviewGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ for(const [code,pattern] of [["B106287",/bunk-equipment/],["U101188",/Ethernet/],["U003788",/cab network diagram/],["C101F08",/hand-control request/],["C103008",/trailer hand-control request/],["U014087",/VMCU responds/],["U100986",/propulsion authorization/],["U114187",/LIN branch/],["P229E21",/NOx2 sensor position/]]){
+  const plan=getCaseDefinitionReviewGuidance({code},"Volvo");
+  assert.equal(plan.steps.length,1);assert.equal(plan.steps[0].id,"functional_legacy_definition");assert.match(plan.steps[0].instruction,pattern);
+  assert.notEqual(getCaseDefinitionReviewGuidance({code},"Mack")?.steps[0]?.instruction?.includes(plan.steps[0].instruction),true);
+  for(const transition of Object.values(plan.steps[0].transitions))assert.ok(transition.hold);
+ }
+}

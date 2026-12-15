@@ -123,3 +123,8 @@ The existing private review record may include explicit reviewer-selected diagno
 ## OEM Specs diagnostic integration
 
 The existing measurement limit controls in DCC and WiringHound can retrieve private approved numerical records explicitly linked from a diagnostic test. Exact test fingerprint, reading label, manufacturer, model year, chassis model, engine and emissions must match. The original owned OEM document revision and extraction timestamp must remain current; unknown serial-range applicability, conflicting records, nominal-only records and mismatched units are excluded. The technician explicitly transfers the reference into existing limit controls, confirms conditions and records a measurement and observation separately. No source excerpts enter case records, no additional schema or evaluator is introduced, and no automatic component verdict is allowed. Existing unlinked records remain available in OEM Specs. Live authenticated source verification and expanded fault-specific OEM procedure coverage remain outstanding.
+
+
+## Coverage expansion: Volvo report-derived review
+
+Nine remaining Volvo report-derived definitions now have targeted preliminary evidence prompts in the existing definition-review route. The eight battery-sensor codes continue to use the existing technician-reported observation. Ethernet, CAN and LIN are distinguished; no network specification or topology is inferred. All seventeen case-derived entries remain unverified and hold for actual authorized OEM procedures. The 130 Mack catalog rows remain subject to their existing audit queue. This is not completion of OEM-specific coverage.
