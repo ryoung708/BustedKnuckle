@@ -9,3 +9,12 @@ assert.equal(matchesMetadata({manufacturer:"Mack",model_year:"2020–2024"},{man
 assert.equal(matchesMetadata({manufacturer:"Volvo"},{manufacturer:"Mack"}),false);
 assert.throws(()=>payloadFor("invalid"));
 console.log("Technical Library category regression checks passed");
+
+{
+ const {findReviewedSpecs}=await import("../js/oem-spec-categories.js");
+ const sample={id:"reviewed",status:"approved",manufacturer:"Mack",vehicle_model:"Anthem",model_year:"2022",engine_family:"MP8",system:"Fuel",measurement_name:"Low-pressure fuel supply pressure",unit:"psi"};
+ const rows=[sample,{...sample,id:"candidate",status:"candidate"},{...sample,id:"draft",status:"reviewed"},{...sample,id:"other",manufacturer:"Volvo"}];
+ assert.deepEqual(findReviewedSpecs(rows,{category:"diagnostic",vehicle:{manufacturer:"Mack"},query:"fuel pressure"}).map(x=>x.id),["reviewed"]);
+ assert.deepEqual(findReviewedSpecs(rows,{vehicle:{engine_family:"MP10"}}),[]);
+ assert.deepEqual(findReviewedSpecs(rows,{query:"unknown measurement"}),[]);
+}

@@ -25,3 +25,13 @@ export function filterSpecRecords(records,filters={}){
   return true;
  });
 }
+
+// Find mode shows approved records only, even if the management status filter
+// is set to candidate. Query terms must all occur in non-excerpt metadata.
+export function findReviewedSpecs(records,{category="all",vehicle={},query=""}={}){
+ const terms=normalize(query).split(/\s+/).filter(Boolean);
+ return filterSpecRecords(records,{category,status:"approved",vehicle}).filter(r=>{
+  const text=normalize([r.measurement_name,r.system,r.manufacturer,r.vehicle_model,r.model_year,r.engine_family,r.component,r.unit].filter(Boolean).join(" "));
+  return terms.every(term=>text.includes(term));
+ });
+}

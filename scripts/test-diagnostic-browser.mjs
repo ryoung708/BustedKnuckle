@@ -151,6 +151,11 @@ try{
     if(["diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"].includes(path))assert.equal(await page.locator(".ik-direct-nav").isVisible(),false);
     if(path==="oem-specification-assistant.html"){
      const category=page.locator("#specCategories .spec-category");
+     assert.equal(await page.locator("#findSpecMode").getAttribute("aria-pressed"),"true");
+     await page.locator("#manageSpecMode").click();assert.equal(await page.locator("#manageSpecMode").getAttribute("aria-pressed"),"true");
+     assert.ok(await page.locator("#app").evaluate(el=>el.classList.contains("spec-mode-manage")));
+     await page.locator("#findSpecMode").click();assert.equal(await page.locator("#findSpecMode").getAttribute("aria-pressed"),"true");
+     assert.ok(await page.locator("#app").evaluate(el=>el.classList.contains("spec-mode-find")));
      await category.first().waitFor({state:"visible"});
      assert.equal(await category.count(),5);
      await category.filter({hasText:"Service & Programming"}).click();
