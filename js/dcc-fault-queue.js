@@ -136,7 +136,7 @@ const fuelText=value=>typeof value==="string"?value.trim():"";
 // Applies to all live investigation paths; historical/archived rows are not live evidence.
 function hasInterveningRepairOrRetest(record){
  if(record.repairPerformed||record.verification==="verified"||record.previousCaseOutcome?.repairPerformed||Object.values(record.guidedFaultOutcomes||{}).some(o=>o?.repairPerformed||o?.verification==="verified"))return true;
- return Object.entries(record.entries||{}).some(([key,e])=>isDirectFaultEntry(key)&&!e?.skipped&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|repair completed|repair verified)\b/i.test(e.choice)));
+ return Object.entries(record.entries||{}).some(([key,e])=>isDirectFaultEntry(key)&&!e?.skipped&&e?.choice&&(/(?:^|::|_)retest$|(?:^|::|_)verify$/.test(key)||/\b(?:corrected|repaired|restored|repair completed|repair verified)\b/i.test(e.choice)));
 }
 function liveEvidenceTime(entry){return Date.parse(entry?.updatedAt||entry?.recordedAt||"");}
 // Any independently recorded finding must take precedence over a reference.
@@ -221,7 +221,6 @@ export function sharedPowerReferences(record,step){
  if(!config||!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||hasInterveningRepairOrRetest(record))return [];
  if(!["year","model","engine","emissions"].every(k=>fuelText(String(record.vehicle[k]??""))))return [];
  const entries=record.entries||{},rows=collectCaseFaults(record),flows=record.guidedFaultFlows||{};
- if(Object.entries(entries).some(([k,e])=>isDirectFaultEntry(k)&&!e?.skipped&&/\brestored\b/i.test(e?.choice||"")))return [];
  const eligible=rows.filter(row=>{
   const f=row.fault,code=faultKey(f.code),id=flowKey(f),plan=flows[id];
   return Object.hasOwn(dualOfflineControllers,code)&&f.id&&!row.verified&&currentStatus(f)&&controllerKey(f)===dualOfflineControllers[code]&&rows.filter(other=>faultKey(other.fault.code)===code).length===1&&rows.filter(other=>flowKey(other.fault)===id).length===1&&plan?.faultGuidance&&plan.subsystem==="source_message_integrity"&&plan.routingVersion===7&&plan.title?.startsWith("Diagnose "+code+" ·")&&plan.steps?.some(s=>JSON.stringify(s)===JSON.stringify(step))&&powerStageContext(entries,id,step.id)!==null;
@@ -277,7 +276,6 @@ export function aftertreatmentReferences(record,step){
  if(!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||hasInterveningRepairOrRetest(record))return [];
  if(!["year","model","engine","emissions"].every(k=>fuelText(String(record.vehicle[k]??""))))return [];
  const entries=record.entries||{},rows=collectCaseFaults(record),flows=record.guidedFaultFlows||{};
- if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&!e?.skipped&&/\brestored\b/i.test(e?.choice||"")))return [];
  const eligible=rows.flatMap(row=>{
   const fault=row.fault,code=faultKey(fault.code),id=flowKey(fault),plan=flows[id],config=scrEvidenceStages[code];
   if(!Object.hasOwn(scrEvidenceStages,code)||!fault.id||row.verified||!currentStatus(fault)||controllerKey(fault)!=="EMS"||rows.filter(r=>faultKey(r.fault.code)===code).length!==1||rows.filter(r=>flowKey(r.fault)===id).length!==1)return [];
