@@ -28,14 +28,14 @@ export async function searchPublicBulletins(vehicle,code,fetcher=fetch){
 }
 // WiringHound offers explicit search using the existing DCC service. Results
 // are tied to this rendered panel and cannot modify a diagnostic observation.
-export function mountBulletinSearch(panel,vehicle,codes){
+export function mountBulletinSearch(panel,vehicle,codes,stepRef=null){
  if(!panel)return;const unique=[...new Set(codes.map(x=>clean(x,40)).filter(Boolean))];
  panel.innerHTML='<details><summary>OEM bulletin research</summary><p class="small">Search exact attached or handed-off fault codes. Results are leads, not verified repair instructions.</p>'+(!unique.length?'<p class="small">Attach a fault code to search.</p>':'<label>Fault code <select data-bulletin-code>'+unique.map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
  const button=panel.querySelector("[data-search-bulletin]");if(!button)return;
  const result=panel.querySelector("[data-bulletin-results]"),select=panel.querySelector("[data-bulletin-code]");
  const reviewed=document.createElement("div");reviewed.className="testbox";reviewed.setAttribute("aria-live","polite");result.before(reviewed);
- mountReviewedBulletins(reviewed,vehicle,select.value);
- select.addEventListener("change",()=>{result.textContent="Search the selected fault.";mountReviewedBulletins(reviewed,vehicle,select.value);});
+ mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});
+ select.addEventListener("change",()=>{result.textContent="Search the selected fault.";mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});});
  button.addEventListener("click",async()=>{const code=select.value;button.disabled=true;result.textContent="Searching public OEM sources…";try{
   const data=await searchPublicBulletins(vehicle,code);if(!panel.isConnected||select.value!==code)return;
   result.innerHTML=data.results.length?data.results.slice(0,5).map(item=>'<article class="testbox"><b>'+esc(item.title||"Public source")+'</b><p class="small">Possible match — applicability unconfirmed.</p><a class="btn" href="'+esc(publicBulletinUrl(item.url))+'" target="_blank" rel="noopener noreferrer">Open source ↗</a> <a class="btn" href="'+esc(libraryLeadHref(item,vehicle,code))+'" target="_blank" rel="noopener noreferrer">Save to Technical Library ↗</a></article>').join(""):'<p class="small">'+(data.searchStatus==="provider-unavailable"?"Search provider unavailable.":"No indexed matches returned.")+' This does not mean no bulletin exists.</p>';
@@ -45,6 +45,46 @@ export function mountBulletinSearch(panel,vehicle,codes){
 const exactCode=value=>{const v=String(value??"").trim().toUpperCase().replace(/[-_–—]/g,"");return /^[PBCU][0-9A-F]{4}(?:[0-9A-F]{2})?$/.test(v)?v:"";};
 const identity=value=>String(value??"").trim().toLowerCase().replace(/\s+/g," ");
 const makeIdentity=value=>identity(value).replace(/ trucks$/,"");
+// A step link is a reviewer-selected reading aid, never a procedure or pass.
+// Fingerprint the public test definition rather than a private case ID; changed
+// instructions or choices invalidate the link until explicitly reviewed again.
+export function diagnosticStepReference(workspace,step,version=""){
+ if(!["dcc","wiringhound"].includes(workspace)||!step?.id||!/^[a-zA-Z0-9_:-]{1,100}$/.test(step.id))return null;
+ const definition=JSON.stringify([version,step.id,step.title,step.instruction,step.copy,step.test,step.prompt,step.condition,step.choices,step.transitions]);
+ let hash=2166136261;for(let i=0;i<definition.length;i++)hash=Math.imul(hash^definition.charCodeAt(i),16777619)>>>0;
+ return {workspace,stepId:step.id,testRevision:hash.toString(16).padStart(8,"0")};
+}
+function validStepReference(ref){
+ return Boolean(ref&&["dcc","wiringhound"].includes(ref.workspace)&&/^[a-zA-Z0-9_:-]{1,100}$/.test(ref.stepId||"")&&/^[0-9a-f]{8}$/.test(ref.testRevision||""));
+}
+export function stepReviewRequest(search){
+ const p=new URLSearchParams(search),ref={workspace:p.get("workspace"),stepId:p.get("step"),testRevision:p.get("testRevision"),code:exactCode(p.get("code"))};
+ return validStepReference(ref)&&ref.code?ref:null;
+}
+export function stepReferenceHref(documentId,code,ref,page){
+ const params=new URLSearchParams({document:documentId});
+ if(validStepReference(ref)&&exactCode(code)){params.set("workspace",ref.workspace);params.set("step",ref.stepId);params.set("testRevision",ref.testRevision);params.set("code",exactCode(code));}
+ if(Number.isInteger(page)&&page>0)params.set("sourcePage",String(page));
+ return "./technical-library.html?"+params;
+}
+export function reviewedProcedurePages(data){
+ const count=data?.document?.pageCount;
+ if(!Number.isInteger(count)||count<1)return [];
+ return [...new Set((Array.isArray(data.procedureSteps)?data.procedureSteps:[]).filter(x=>Number.isInteger(x?.sourcePage)&&x.sourcePage>0&&x.sourcePage<=count&&typeof x.text==="string"&&x.text.trim()&&typeof x.excerpt==="string"&&x.excerpt.trim()).map(x=>x.sourcePage))].sort((a,b)=>a-b);
+}
+export function validateDiagnosticStepLinks(data){
+ const links=data?.diagnosticStepLinks;
+ if(links===undefined)return [];
+ if(!Array.isArray(links)||links.length>200)return null;
+ const pages=reviewedProcedurePages(data),codes=(Array.isArray(data.faultCodes)?data.faultCodes:[]).map(exactCode);
+ const seen=new Set(),result=[];
+ for(const link of links){
+  if(!validStepReference(link)||!exactCode(link.code)||!codes.includes(exactCode(link.code))||!pages.includes(link.sourcePage))return null;
+  const item={workspace:link.workspace,stepId:link.stepId,testRevision:link.testRevision,code:exactCode(link.code),sourcePage:link.sourcePage};
+  const key=JSON.stringify(item);if(!seen.has(key)){seen.add(key);result.push(item);}
+ }
+ return result;
+}
 // Bind approval to the actual private original and extraction revision.
 // An owner can review their own authorized material, but approval is not OEM
 // certification or commercial display permission.
@@ -61,7 +101,7 @@ export function hasCurrentBulletinBinding(doc,data){
 // Match reviewed original documents, not search links, not a guessed suffix.
 // Matching metadata is only a reading lead; VIN, exclusions and controller
 // applicability must still be checked in the original, current publication.
-export function matchReviewedBulletins(reviews,docs,owner,vehicle={},faultCode){
+export function matchReviewedBulletins(reviews,docs,owner,vehicle={},faultCode,stepRef=null){
  const code=exactCode(faultCode),make=makeIdentity(vehicle.make);
  if(!code||!make||!owner)return [];
  const originals=new Map((docs||[]).filter(d=>d.owner_id===owner&&d.category==="technical_bulletin"&&d.source_type==="oem_bulletin"&&!isBulletinLead(d)).map(d=>[d.id,d]));
@@ -79,11 +119,13 @@ export function matchReviewedBulletins(reviews,docs,owner,vehicle={},faultCode){
   // Legacy approvals remain labeled reading leads, never current-test references.
   const bound=hasCurrentBulletinBinding(d,data);
   if(data.reviewBinding&&!bound)continue;
-  seen.add(d.id);matches.push({id:d.id,title:d.title,number:meta.bulletinNumber||d.source_reference||"",revision:meta.revision||d.revision||"",publicationDate:meta.publicationDate||"",model:d.model||meta.model||"",reviewedAt:row.reviewed_at,...(bound?{revisionBound:true}:{})});
+  const links=bound&&validStepReference(stepRef)?validateDiagnosticStepLinks(data):null;
+  const sourcePages=links?.filter(link=>link.workspace===stepRef.workspace&&link.stepId===stepRef.stepId&&link.testRevision===stepRef.testRevision&&link.code===code).map(link=>link.sourcePage)||[];
+  seen.add(d.id);matches.push({id:d.id,title:d.title,number:meta.bulletinNumber||d.source_reference||"",revision:meta.revision||d.revision||"",publicationDate:meta.publicationDate||"",model:d.model||meta.model||"",reviewedAt:row.reviewed_at,...(bound?{revisionBound:true}:{}),...(sourcePages.length?{sourcePages:[...new Set(sourcePages)].sort((a,b)=>a-b)}:{})});
  }
- return matches;
+ return matches.sort((a,b)=>Number(Boolean(b.sourcePages?.length))-Number(Boolean(a.sourcePages?.length)));
 }
-export async function loadReviewedBulletins(client,owner,vehicle,code){
+export async function loadReviewedBulletins(client,owner,vehicle,code,stepRef=null){
  if(!owner||!exactCode(code)||!makeIdentity(vehicle?.make))return [];
  const {data:reviews,error}=await client.from("bulletin_intelligence").select("document_id,owner_id,review_status,reviewed_at,extracted_data").eq("owner_id",owner).eq("review_status","approved").order("reviewed_at",{ascending:false}).limit(200);
  if(error)throw error;
@@ -91,13 +133,13 @@ export async function loadReviewedBulletins(client,owner,vehicle,code){
  if(!ids.length)return [];
  const {data:docs,error:docError}=await client.from("technical_documents").select("id,owner_id,title,category,source_type,manufacturer,model,model_year,revision,source_reference,tags,storage_path,extracted_at").eq("owner_id",owner).in("id",ids);
  if(docError)throw docError;
- return matchReviewedBulletins(reviews,docs,owner,vehicle,code);
+ return matchReviewedBulletins(reviews,docs,owner,vehicle,code,stepRef);
 }
 // DOM-only retrieval: no private content in a case, local storage, public search
 // or diagnostic outcome. Keep one current panel per workspace and invalidate
 // responses when a case/fault or signed-in account changes.
 let currentReviewedPanel=null,authObserverInstalled=false;
-export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false}={}){
+export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,stepRef=null}={}){
  if(!panel)return;
  const request={panel,vehicle,code,token:0,owner:null};
  currentReviewedPanel=request;
@@ -111,11 +153,11 @@ export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false}={}
    const owner=data?.session?.user?.id||null;request.owner=owner;
    if(!owner){panel.textContent="Sign in to the Technical Library to retrieve your reviewed bulletins.";return;}
    if(!exactCode(code)||!makeIdentity(vehicle?.make)){panel.textContent="An exact fault code and manufacturer are required to match reviewed bulletins.";return;}
-   const references=await loadReviewedBulletins(client,owner,vehicle,code);
+   const references=await loadReviewedBulletins(client,owner,vehicle,code,stepRef);
    const matches=currentTest?references.filter(m=>m.revisionBound):references;
    const check=await client.auth.getSession();
    if(!valid()||token!==request.token||check.error||check.data?.session?.user?.id!==owner)return;
-   panel.innerHTML='<b>'+ (currentTest?'Reviewed library sources':'Reviewed private references')+' · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><p class="small">'+(m.revisionBound?"Review bound to original revision and extraction.":"Legacy review · revision binding not established; re-review original before use.")+'</p><a class="btn" href="./technical-library.html?document='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a></article>').join("")+(matches.length?"":'<p class="small">No matching '+(currentTest?"revision-bound ":"")+'reviewed reference was found. This does not mean no bulletin exists.</p>');
+   panel.innerHTML='<b>'+ (currentTest?'Reviewed library sources':'Reviewed private references')+' · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><p class="small">'+(m.revisionBound?"Review bound to original revision and extraction.":"Legacy review · revision binding not established; re-review original before use.")+'</p><a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef))+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a>'+(m.sourcePages?.length?'<p class="small"><b>Reviewer-linked pages for this test:</b></p>'+m.sourcePages.map(page=>'<a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef,page))+'" target="_blank" rel="noopener noreferrer">Source page '+page+' ↗</a>').join(" "):m.revisionBound&&validStepReference(stepRef)?'<p class="small">Fault-level reference only · no page linked to this test yet.</p>':"")+'</article>').join("")+(matches.length?"":'<p class="small">No matching '+(currentTest?"revision-bound ":"")+'reviewed reference was found. This does not mean no bulletin exists.</p>');
   }catch(error){if(valid()&&token===request.token)panel.textContent="Private bulletin retrieval unavailable. Open the Technical Library to check your references.";}
  }
  import("./supabase-client.js").then(({supabase:client})=>{
