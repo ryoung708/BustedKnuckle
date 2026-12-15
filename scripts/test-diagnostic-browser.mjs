@@ -66,8 +66,8 @@ try{
    assert.equal(await logo.getAttribute("src"),"ironknuckle-logo.jpeg");
    assert.match(await page.locator(".ik-brand-promise h1").innerText(),/^Learn\. Diagnose\. Repair\.$/i);
    const links=page.locator(".home-tools-grid a");
-   assert.equal(await links.count(),5);
-   for(const path of ["diagnostics.html","wiringhound.html","case-vault.html","learning.html","technical-library.html"]){
+   assert.equal(await links.count(),6);
+   for(const path of ["diagnostics.html","wiringhound.html","case-vault.html","learning.html","technical-library.html","oem-specification-assistant.html"]){
     const link=links.filter({has:page.locator('[class$="-title"]')}).and(page.locator('a[href="./'+path+'"]'));
     assert.equal(await link.count(),1);
     await link.scrollIntoViewIfNeeded();
@@ -149,6 +149,18 @@ try{
     assert.equal(await siteNav.count(),1);
     assert.equal(await siteNav.locator(".ik-site-switcher").evaluate(el=>el.open),false);
     if(["diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"].includes(path))assert.equal(await page.locator(".ik-direct-nav").isVisible(),false);
+    if(path==="oem-specification-assistant.html"){
+     const category=page.locator("#specCategories .spec-category");
+     await category.first().waitFor({state:"visible"});
+     assert.equal(await category.count(),5);
+     await category.filter({hasText:"Service & Programming"}).click();
+     assert.equal(await category.filter({hasText:"Service & Programming"}).getAttribute("aria-pressed"),"true");
+     assert.match(await page.locator("#specCategoryHint").innerText(),/Idle shutdown configuration/);
+     assert.equal(await page.locator("#recordCategory").inputValue(),"programming");
+     for(const card of await category.all()){
+      const bounds=await card.boundingBox();assert.ok(bounds&&bounds.width>=44&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1);
+     }
+    }
     if(path==="chassis-lab.html")assert.ok(await page.getByRole("navigation",{name:"Workspace navigation"}).isVisible());
     if(path==="learning.html"){
      assert.equal(await page.locator(".academy-workspace-nav").isVisible(),false,"Academy home must not duplicate Main workspace navigation");
