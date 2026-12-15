@@ -8,7 +8,7 @@ const MAX_EXTRACT_CHARS = 1_500_000;
 const $ = id => document.getElementById(id);
 let user = null;
 let documents = [];
-const incomingLead=libraryLeadFromSearch(location.search);let libraryLoaded=false;
+const incomingLead=libraryLeadFromSearch(location.search),requestedDocument=new URLSearchParams(location.search).get("document");let libraryLoaded=false;
 const categories = {service_manual:"Service manual",wiring_diagram:"Wiring diagram",technical_bulletin:"Technical bulletin",troubleshooting_guide:"Troubleshooting guide",specification:"Specification",training_reference:"Training reference",other:"Other"};
 const sourceLabels = {oem_service_info:"OEM service information",oem_bulletin:"OEM technical bulletin",training_reference:"Training reference",other:"Other / not confirmed"};
 function setStatus(id,message,type=""){const el=$(id);el.textContent=message;el.className="status"+(type?" "+type:"");}
@@ -19,7 +19,7 @@ function showSignedOut(){ $("authPanel").classList.remove("hidden"); $("libraryA
 function matches(row,query,category){const hay=[row.title,row.original_name,row.manufacturer,row.model,row.model_year,row.system,row.source_reference,row.revision,row.notes,row.extracted_text,(row.tags||[]).join(" "),sourceLabels[row.source_type],categories[row.category]].join(" ").toLowerCase();return (!query||hay.includes(query))&&(!category||row.category===category);}
 function renderDocuments(){
  const query=$("search").value.trim().toLowerCase(), category=$("filterCategory").value;
- const rows=documents.filter(row=>matches(row,query,category));
+ const rows=documents.filter(row=>(!requestedDocument||row.id===requestedDocument)&&matches(row,query,category));
  $("docCount").textContent=rows.length+" of "+documents.length+" document"+(documents.length===1?"":"s");
  const box=$("documentList");
  if(!rows.length){box.innerHTML='<div class="empty">'+(documents.length?'No documents match this search.':'Your Technical Library is empty. Open Add a technical document below to upload your first authorized reference.')+'</div>';return;}
@@ -300,7 +300,7 @@ async function signIn(){
 }
 // Register the listener immediately so a magic-link redirect cannot be missed.
 client.auth.onAuthStateChange((event,sessionNow)=>{
- user=sessionNow?.user||null;
+ const next=sessionNow?.user||null;if(user?.id!==next?.id)showSignedOut();user=next;
  if(user){
    showSignedIn();
    // Do not call Supabase APIs inside onAuthStateChange; defer database work
