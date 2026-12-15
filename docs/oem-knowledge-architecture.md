@@ -128,3 +128,8 @@ The existing measurement limit controls in DCC and WiringHound can retrieve priv
 ## Coverage expansion: Volvo report-derived review
 
 Nine remaining Volvo report-derived definitions now have targeted preliminary evidence prompts in the existing definition-review route. The eight battery-sensor codes continue to use the existing technician-reported observation. Ethernet, CAN and LIN are distinguished; no network specification or topology is inferred. All seventeen case-derived entries remain unverified and hold for actual authorized OEM procedures. The 130 Mack catalog rows remain subject to their existing audit queue. This is not completion of OEM-specific coverage.
+
+
+## OEM Specs lookup and management views
+
+The existing OEM Specs page opens in Find a spec mode by default, with approved-only lookup, category and vehicle filtering, and source/conditions on results. Manage specs contains the existing research, candidate creation, review and record controls; diagnostic-test and Technical Library handoffs open management automatically. No data is copied and existing owner-scoped policies remain authoritative. This is a UX separation, not administrator authorization or a shared company catalog. Approved private records still require source/applicability confirmation and are not independently OEM verified.
