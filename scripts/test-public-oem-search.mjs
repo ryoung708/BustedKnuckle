@@ -108,7 +108,7 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  const doc={...reviewedDoc,storage_path:"owner/private.pdf",extracted_at:"2026-12-15T12:00:00Z"};
  const step={id:"p016f_confirm",title:"Confirm",instruction:"Check exact applicability",choices:["Confirmed"]};
  const context=diagnosticStepReference("dcc",step,1);
- const data={...approved.extracted_data,document:{...approved.extracted_data.document,pageCount:4},procedureSteps:[{sourcePage:2,text:"Private procedure text",excerpt:"Private excerpt"}]};
+ const data={...approved.extracted_data,document:{...approved.extracted_data.document,pageCount:4},procedureSteps:[{sourcePage:2,text:"Private procedure text",sourceExcerpt:"Private excerpt"}]};
  const link={...context,code:"P016F-00",sourcePage:2};
  data.diagnosticStepLinks=[link];data.reviewBinding=bulletinReviewBinding(doc,data);
  const review={...approved,extracted_data:data};

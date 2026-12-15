@@ -70,7 +70,7 @@ export function stepReferenceHref(documentId,code,ref,page){
 export function reviewedProcedurePages(data){
  const count=data?.document?.pageCount;
  if(!Number.isInteger(count)||count<1)return [];
- return [...new Set((Array.isArray(data.procedureSteps)?data.procedureSteps:[]).filter(x=>Number.isInteger(x?.sourcePage)&&x.sourcePage>0&&x.sourcePage<=count&&typeof x.text==="string"&&x.text.trim()&&typeof x.excerpt==="string"&&x.excerpt.trim()).map(x=>x.sourcePage))].sort((a,b)=>a-b);
+ return [...new Set((Array.isArray(data.procedureSteps)?data.procedureSteps:[]).filter(x=>Number.isInteger(x?.sourcePage)&&x.sourcePage>0&&x.sourcePage<=count&&typeof x.text==="string"&&x.text.trim()&&typeof x.sourceExcerpt==="string"&&x.sourceExcerpt.trim()).map(x=>x.sourcePage))].sort((a,b)=>a-b);
 }
 export function validateDiagnosticStepLinks(data){
  const links=data?.diagnosticStepLinks;
