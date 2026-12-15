@@ -72,7 +72,8 @@ const steps=[
  ,{id:"p205b_postrepair",title:"Verify completed UQLS repair",instruction:"Only after the applicable bulletin replacement decision and authorized repair are complete, perform the current OEM post-repair checks. Record before/after scan, actual repair, fluid conditions and fresh status of all nine listed faults. Do not mark verified if a required monitor has not completed or a related fault remains unresolved.",choices:["Authorized UQLS repair completed; fresh scan and prescribed verification pass","Repair pending or verification incomplete","Listed fault returned or original concern remains"],terminal:true,optional:true}
 ];
 export function mackUqlsScope(vehicle = {}) {
-  const make=lower(vehicle.make);
+  const clean=value=>String(value??"").trim();
+  const make=clean(vehicle.make).toLowerCase();
   const model=clean(vehicle.model||vehicle.chassis).toUpperCase();
   const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
   const year=Number.parseInt(clean(vehicle.year),10);
@@ -84,7 +85,7 @@ export function mackUqlsScope(vehicle = {}) {
     ((usGeneration===17&&[2016,2018,2019].includes(obdYear))||
      (usGeneration===20&&obdYear===2020)||(usGeneration===21&&obdYear===2021)||(usGeneration===22&&obdYear===2023));
   const supportedModelYear=Number.isFinite(year)&&year>=2017&&year<=2024;
-  return {valid:/^mack(?: trucks)?$/i.test(make)&&populated(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
+  return {valid:/^mack(?: trucks)?$/i.test(make)&&Boolean(model)&&!excluded&&supportedEmissions&&supportedModelYear,make,model,emissions,year,excluded,supportedEmissions,supportedModelYear};
 }
 
 export function getMackP205B64Guidance(fault={},vehicle={}){
