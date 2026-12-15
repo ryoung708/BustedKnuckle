@@ -33,9 +33,88 @@ export function mountBulletinSearch(panel,vehicle,codes){
  panel.innerHTML='<details><summary>OEM bulletin research</summary><p class="small">Search exact attached or handed-off fault codes. Results are leads, not verified repair instructions.</p>'+(!unique.length?'<p class="small">Attach a fault code to search.</p>':'<label>Fault code <select data-bulletin-code>'+unique.map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
  const button=panel.querySelector("[data-search-bulletin]");if(!button)return;
  const result=panel.querySelector("[data-bulletin-results]"),select=panel.querySelector("[data-bulletin-code]");
- select.addEventListener("change",()=>{result.textContent="Search the selected fault.";});
+ const reviewed=document.createElement("div");reviewed.className="testbox";reviewed.setAttribute("aria-live","polite");result.before(reviewed);
+ mountReviewedBulletins(reviewed,vehicle,select.value);
+ select.addEventListener("change",()=>{result.textContent="Search the selected fault.";mountReviewedBulletins(reviewed,vehicle,select.value);});
  button.addEventListener("click",async()=>{const code=select.value;button.disabled=true;result.textContent="Searching public OEM sources…";try{
   const data=await searchPublicBulletins(vehicle,code);if(!panel.isConnected||select.value!==code)return;
   result.innerHTML=data.results.length?data.results.slice(0,5).map(item=>'<article class="testbox"><b>'+esc(item.title||"Public source")+'</b><p class="small">Possible match — applicability unconfirmed.</p><a class="btn" href="'+esc(publicBulletinUrl(item.url))+'" target="_blank" rel="noopener noreferrer">Open source ↗</a> <a class="btn" href="'+esc(libraryLeadHref(item,vehicle,code))+'" target="_blank" rel="noopener noreferrer">Save to Technical Library ↗</a></article>').join(""):'<p class="small">'+(data.searchStatus==="provider-unavailable"?"Search provider unavailable.":"No indexed matches returned.")+' This does not mean no bulletin exists.</p>';
  }catch(error){if(panel.isConnected&&select.value===code)result.textContent="Search failed: "+error.message;}finally{button.disabled=false;}});
+}
+
+const exactCode=value=>{const v=String(value??"").trim().toUpperCase().replace(/[-_–—]/g,"");return /^[PBCU][0-9A-F]{4}(?:[0-9A-F]{2})?$/.test(v)?v:"";};
+const identity=value=>String(value??"").trim().toLowerCase().replace(/\s+/g," ");
+const makeIdentity=value=>identity(value).replace(/ trucks$/,"");
+// Match reviewed original documents, not search links, not a guessed suffix.
+// Matching metadata is only a reading lead; VIN, exclusions and controller
+// applicability must still be checked in the original, current publication.
+export function matchReviewedBulletins(reviews,docs,owner,vehicle={},faultCode){
+ const code=exactCode(faultCode),make=makeIdentity(vehicle.make);
+ if(!code||!make||!owner)return [];
+ const originals=new Map((docs||[]).filter(d=>d.owner_id===owner&&d.category==="technical_bulletin"&&d.source_type==="oem_bulletin"&&!isBulletinLead(d)).map(d=>[d.id,d]));
+ const seen=new Set(),matches=[];
+ for(const row of reviews||[]){
+  const d=originals.get(row.document_id),data=row.extracted_data,meta=data?.document;
+  if(!d||seen.has(d.id)||row.owner_id!==owner||row.review_status!=="approved"||!row.reviewed_at||data?.reviewStatus!=="approved"||!meta)continue;
+  if(makeIdentity(d.manufacturer)!==make||(meta.manufacturer&&makeIdentity(meta.manufacturer)!==make))continue;
+  if(!Array.isArray(data.faultCodes)||!data.faultCodes.some(c=>exactCode(c)===code))continue;
+  const model=identity(vehicle.model);
+  if(model&&[d.model,meta.model].some(v=>identity(v)&&identity(v)!==model))continue;
+  if(/^\d{4}$/.test(String(d.model_year??""))&&/^\d{4}$/.test(String(vehicle.year??""))&&String(d.model_year)!==String(vehicle.year))continue;
+  if(d.revision&&meta.revision&&identity(d.revision)!==identity(meta.revision))continue;
+  seen.add(d.id);matches.push({id:d.id,title:d.title,number:meta.bulletinNumber||d.source_reference||"",revision:meta.revision||d.revision||"",publicationDate:meta.publicationDate||"",model:d.model||meta.model||"",reviewedAt:row.reviewed_at});
+ }
+ return matches;
+}
+export async function loadReviewedBulletins(client,owner,vehicle,code){
+ if(!owner||!exactCode(code)||!makeIdentity(vehicle?.make))return [];
+ const {data:reviews,error}=await client.from("bulletin_intelligence").select("document_id,owner_id,review_status,reviewed_at,extracted_data").eq("owner_id",owner).eq("review_status","approved").order("reviewed_at",{ascending:false}).limit(200);
+ if(error)throw error;
+ const ids=[...new Set((reviews||[]).filter(r=>r.owner_id===owner&&r.review_status==="approved"&&r.document_id).map(r=>r.document_id))];
+ if(!ids.length)return [];
+ const {data:docs,error:docError}=await client.from("technical_documents").select("id,owner_id,title,category,source_type,manufacturer,model,model_year,revision,source_reference,tags").eq("owner_id",owner).in("id",ids);
+ if(docError)throw docError;
+ return matchReviewedBulletins(reviews,docs,owner,vehicle,code);
+}
+// DOM-only retrieval: no private content in a case, local storage, public search
+// or diagnostic outcome. Keep one current panel per workspace and invalidate
+// responses when a case/fault or signed-in account changes.
+let currentReviewedPanel=null,authObserverInstalled=false;
+export function mountReviewedBulletins(panel,vehicle,code){
+ if(!panel)return;
+ const request={panel,vehicle,code,token:0,owner:null};
+ currentReviewedPanel=request;
+ panel.textContent="Checking for reviewed private bulletin references…";
+ const valid=()=>currentReviewedPanel===request&&panel.isConnected;
+ async function load(client){
+  const token=++request.token;
+  try{
+   const {data,error}=await client.auth.getSession();if(error)throw error;
+   if(!valid()||token!==request.token)return;
+   const owner=data?.session?.user?.id||null;request.owner=owner;
+   if(!owner){panel.textContent="Sign in to the Technical Library to retrieve your reviewed bulletins.";return;}
+   if(!exactCode(code)||!makeIdentity(vehicle?.make)){panel.textContent="An exact fault code and manufacturer are required to match reviewed bulletins.";return;}
+   const matches=await loadReviewedBulletins(client,owner,vehicle,code);
+   const check=await client.auth.getSession();
+   if(!valid()||token!==request.token||check.error||check.data?.session?.user?.id!==owner)return;
+   panel.innerHTML='<b>Reviewed private references · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, revision, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><a class="btn" href="./technical-library.html?document='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a></article>').join("")+(matches.length?"":'<p class="small">No matching reviewed reference was found. This does not mean no bulletin exists.</p>');
+  }catch(error){if(valid()&&token===request.token)panel.textContent="Private bulletin retrieval unavailable. Open the Technical Library to check your references.";}
+ }
+ import("./supabase-client.js").then(({supabase:client})=>{
+  if(!valid())return;
+  if(!authObserverInstalled){
+   authObserverInstalled=true;
+   client.auth.onAuthStateChange((event,session)=>{
+    const current=currentReviewedPanel;if(!current||!current.panel.isConnected)return;
+    const owner=session?.user?.id||null;
+    if(current.owner!==owner||event==="SIGNED_OUT"){
+     current.token++;current.owner=owner;current.panel.textContent="Private bulletin references cleared after account change.";
+     // A different account may use the existing panel only after re-query.
+     if(owner)current.reload?.();
+    }
+   });
+  }
+  request.reload=()=>setTimeout(()=>{if(valid())load(client);},0);
+  load(client);
+ }).catch(()=>{if(valid())panel.textContent="Private bulletin retrieval unavailable.";});
 }
