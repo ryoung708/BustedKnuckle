@@ -2227,6 +2227,176 @@
       "componentCandidate": "Service brake input / shift authorization",
       "workflowTarget": "Existing definition-review / applicable complaint workflow",
       "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 97,
+      "code": "B106287",
+      "definitionFingerprint": "e498bd5a",
+      "status": "queued",
+      "componentCandidate": "Bunk-area power distribution communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 98,
+      "code": "C117F56",
+      "definitionFingerprint": "8fa9f353",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 1A configuration",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 99,
+      "code": "C117F57",
+      "definitionFingerprint": "3d340c28",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 1A software compatibility",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 100,
+      "code": "C118056",
+      "definitionFingerprint": "b3a1a6c3",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 1B configuration",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 101,
+      "code": "C118057",
+      "definitionFingerprint": "452674f8",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 1B software compatibility",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 102,
+      "code": "U100087",
+      "definitionFingerprint": "865be75f",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 1A communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 103,
+      "code": "U100187",
+      "definitionFingerprint": "e8fd3719",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 1B communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 104,
+      "code": "U101188",
+      "definitionFingerprint": "cbc06d9b",
+      "status": "queued",
+      "componentCandidate": "Ethernet BroadR-Reach network",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 105,
+      "code": "U003788",
+      "definitionFingerprint": "ebfcb6ad",
+      "status": "queued",
+      "componentCandidate": "Cab CAN network",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 106,
+      "code": "C101F08",
+      "definitionFingerprint": "0ad4ac8f",
+      "status": "queued",
+      "componentCandidate": "Hand control message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 107,
+      "code": "C103008",
+      "definitionFingerprint": "99ffdc90",
+      "status": "queued",
+      "componentCandidate": "Trailer hand control message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 108,
+      "code": "U014087",
+      "definitionFingerprint": "3eac7a73",
+      "status": "queued",
+      "componentCandidate": "VMCU communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 109,
+      "code": "U100986",
+      "definitionFingerprint": "1a8a5d07",
+      "status": "queued",
+      "componentCandidate": "Transmission propulsion state message",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P0"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 110,
+      "code": "U114187",
+      "definitionFingerprint": "d44311f8",
+      "status": "queued",
+      "componentCandidate": "LIN11 communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 111,
+      "code": "U100287",
+      "definitionFingerprint": "2e969638",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 2A communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 112,
+      "code": "U100387",
+      "definitionFingerprint": "e25f4c61",
+      "status": "queued",
+      "componentCandidate": "Battery sensor 2B communication",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 113,
+      "code": "P229E21",
+      "definitionFingerprint": "f3d809fa",
+      "status": "queued",
+      "componentCandidate": "Outlet NOx sensor signal",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1"
     }
   ]
 }
