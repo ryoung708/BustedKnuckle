@@ -5,6 +5,7 @@ const operations=Object.freeze({
  "dcc.guidance":Object.freeze({feature:"dcc_guided"}),
  "wiringhound.guidance":Object.freeze({feature:"wiringhound_guided"}),
  "fault.correlate":Object.freeze({feature:"fault_correlation"}),
+ "specification.lookup":Object.freeze({feature:"oem_specifications"}),
  "case.read":Object.freeze({resource:"case"}),
  "case.export":Object.freeze({resource:"case"}),
  "case.sync":Object.freeze({resource:"case",feature:"case_vault"}),
