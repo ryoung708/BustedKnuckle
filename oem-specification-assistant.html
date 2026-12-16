@@ -136,10 +136,16 @@ if(approve&&requestedLink&&!exactLink){status("saveStatus","For diagnostic linka
 const payload={owner_id:user.id,status:approve?"approved":"candidate",manufacturer:val("manufacturer"),vehicle_model:val("vehicle")||null,model_year:val("year")||null,engine_family:val("engine")||null,engine_serial_range:val("serial")||null,system:val("specSystem"),measurement_name:val("specMeasurement"),minimum_value:min?Number(min):null,maximum_value:max?Number(max):null,nominal_value:nom?Number(nom):null,value_text:val("valueText")||null,unit:val("unit")||null,test_conditions:val("testConditions"),test_location:val("testLocation")||null,source_type:$("sourceType").value,source_title:val("sourceTitle"),source_url:val("sourceUrl")||null,source_document_id:$("sourceDocument").value||null,source_reference:val("sourceReference")||null,source_revision:val("sourceRevision")||linked?.revision||null,applicability:exactLink?{diagnosticLink:{...requestedLink,extractedAt:linked.extracted_at}}:existing&&existing.source_document_id===($( "sourceDocument").value||null)?Object.fromEntries(Object.entries(existing.applicability||{}).filter(([key])=>key!=="diagnosticLink")):{},source_page:val("sourcePage")||null,source_excerpt:val("sourceExcerpt"),review_notes:val("reviewNotes")||null,reviewed_at:approve?new Date().toISOString():null,updated_at:new Date().toISOString()};
 savingSpec=true;
  try{
+ if(!existing&&payload.source_document_id&&payload.source_page){
+  const duplicate=await client.from("oem_specification_records").select("id").eq("owner_id",owner).eq("source_document_id",payload.source_document_id).eq("source_page",payload.source_page).eq("measurement_name",payload.measurement_name).limit(1);
+  if(user?.id!==owner)return;
+  if(duplicate.error){status("saveStatus","Unable to check for an existing record: "+duplicate.error.message,"bad");return;}
+  if(duplicate.data?.length){status("saveStatus","A record with this document, page and measurement already exists. Reopen the existing record in Manage specs instead.","bad");return;}
+ }
  const response=existing?await client.from("oem_specification_records").update(payload).eq("id",existing.id).eq("owner_id",owner).eq("updated_at",existing.updated_at).select("id").single():await client.from("oem_specification_records").insert(payload).select("id").single();
  if(user?.id!==owner)return;
  if(response.error||!response.data){status("saveStatus","Could not save record: "+(response.error?.message||"Record changed. Refresh and reopen it."),"bad");return;}
- scanDraft=false;if(existing)resetSpecEditor();
+ if(existing||scanDraft)resetSpecEditor();scanDraft=false;
  status("saveStatus",approve?"Saved as approved by you. Recheck applicability and revision as OEM information changes.":"Candidate saved privately. It is excluded from diagnostic pass/fail decisions until approved.","good");await loadRecords();
  }catch(error){if(user?.id===owner)status("saveStatus","Could not save record: "+error.message,"bad");}finally{savingSpec=false;}
 }
