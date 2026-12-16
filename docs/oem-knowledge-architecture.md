@@ -143,3 +143,8 @@ Management can reopen an existing owned record, edit the source, conditions and 
 ## Specification review queue lookup
 
 Existing record filters now support independent management search and transmission-component scope metadata in both lookup and review. Source links retain a numeric source page when available. A component model is not a confirmed vehicle match, and approved-only retrieval remains enforced in Find a spec. No changes to database ownership or publication rights.
+
+
+## Local specification evidence scanning
+
+Manage specs can scan the selected private OEM-classified original's extracted page text for explicit supported-unit numerical expressions. Results contain source page and bounded exact context; uncertain table structure, component identity and actual conditions are not inferred. A reviewer can use a result in the existing candidate form; the draft must be saved as a candidate and reopened before approval. No automatic import, new storage, or external AI transfer. The scan is bounded and may omit ambiguous, unsupported or OCR-damaged expressions. It is not proof of source accuracy or vehicle applicability.

@@ -31,3 +31,19 @@ console.log("Technical Library category regression checks passed");
  assert.equal(specSourcePageHref(a),"./technical-library.html?document=doc&sourcePage=4");
  assert.equal(specSourcePageHref({...a,source_page:"unknown"}),"./technical-library.html?document=doc");
 }
+
+{
+ const {scanSpecificationEvidence}=await import("../js/oem-spec-categories.js");
+ const doc={source_type:"oem_service_info",extraction_status:"extracted",extraction_page_count:3,extracted_text:"[Page 1]\nFixture item 5 ±0.2 Nm\n[Page 2]\nFixture clearance 0.2 – 0.4 mm; fixture voltage ≤12 V; target 3 psi; unsupported >4 bar.\n[Page 3]\nNo measured value."};
+ const items=scanSpecificationEvidence(doc);
+ assert.equal(items.length,4);
+ assert.deepEqual(items.slice(0,3).map(x=>[x.page,x.lower,x.upper,x.nominal]),[[1,4.8,5.2,5],[2,0.2,0.4,null],[2,null,12,null]]);
+ assert.equal(items[3].nominal,3);
+ assert.equal(scanSpecificationEvidence(doc,"2").length,3);
+ assert.deepEqual(scanSpecificationEvidence({...doc,source_type:"other"}),[]);
+ assert.deepEqual(scanSpecificationEvidence({...doc,tags:["public-source-link"]}),[]);
+ assert.deepEqual(scanSpecificationEvidence({...doc,extraction_status:"failed"}),[]);
+ assert.deepEqual(scanSpecificationEvidence({...doc,extracted_text:"No page marker 5 Nm"}),[]);
+ assert.deepEqual(scanSpecificationEvidence({...doc,extracted_text:"[Page 1]\nUnparsed 1,000 Nm; strict >4 V; compound 4 A/s; reversed 7 – 2 mm."}),[]);
+ assert.equal(items[0].expression,"5 ±0.2 Nm");
+}
