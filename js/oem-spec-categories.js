@@ -5,7 +5,7 @@ export const SPEC_CATEGORIES=Object.freeze([
  {id:"electrical",label:"Electrical",hint:"Resistance, voltage, connectors and circuits",example:"Solenoid resistance",terms:/\b(?:resistance|voltage|ohms?|continuity|pinout|connector|terminal|current draw|voltage drop|circuit|ground)\b|Ω/i},
  {id:"diagnostic",label:"Diagnostic",hint:"Test pressures, readings and operating limits",example:"Low-pressure fuel supply pressure",terms:/\b(?:pressure|temperature|flow rate|sensor reading|test limit|test criteria|monitor|diagnostic|dosing quantity|speed limit|ppm|compression)\b/i},
  {id:"programming",label:"Service & Programming",hint:"Accessory kits, parameters, calibrations and resets",example:"Idle shutdown configuration",terms:/\b(?:accessory kit|parameter|programming|calibration|relearn|reset|idle shutdown|software|service kit|configuration change|update)\b/i},
- {id:"configuration",label:"Vehicle Configuration",hint:"Engine, transmission, emissions and controller identity",example:"Installed transmission and controller architecture",terms:/\b(?:engine (?:family|architecture|type|model)|transmission (?:model|type|identity)|emissions (?:level|generation|family)|controller (?:identity|architecture|type)|vehicle configuration|build configuration|platform|serial range|gear ratio)\b/i}
+ {id:"configuration",label:"Vehicle Configuration",hint:"Engine, transmission, emissions and controller identity",example:"Installed transmission and controller architecture",terms:/\b(?:engine (?:family|architecture|type|model)|transmission (?:model|type|identity)|emissions (?:level|generation|family)|controller (?:identity|architecture|type)|vehicle configuration|build configuration|platform|serial range|gear ratio|gear count|transmission configuration)\b/i}
 ]);
 export function recordCategories(record={}){
  const text=[record.measurement_name,record.system].filter(Boolean).join(" ");
@@ -22,16 +22,27 @@ export function filterSpecRecords(records,filters={}){
   for(const [key,value] of Object.entries(filters.vehicle||{})){
    if(normalize(value)&&normalize(r[key])!==normalize(value))return false;
   }
-  return true;
+  const terms=normalize(filters.query).split(/\s+/).filter(Boolean);
+  const text=normalize([r.measurement_name,r.system,r.manufacturer,r.vehicle_model,r.model_year,r.engine_family,r.component,r.unit,r.applicability?.transmission_model,r.source_title].filter(Boolean).join(" "));
+  return terms.every(term=>text.includes(term));
  });
 }
 
 // Find mode shows approved records only, even if the management status filter
 // is set to candidate. Query terms must all occur in non-excerpt metadata.
 export function findReviewedSpecs(records,{category="all",vehicle={},query=""}={}){
- const terms=normalize(query).split(/\s+/).filter(Boolean);
- return filterSpecRecords(records,{category,status:"approved",vehicle}).filter(r=>{
-  const text=normalize([r.measurement_name,r.system,r.manufacturer,r.vehicle_model,r.model_year,r.engine_family,r.component,r.unit].filter(Boolean).join(" "));
-  return terms.every(term=>text.includes(term));
- });
+ return filterSpecRecords(records,{category,status:"approved",vehicle,query});
+}
+
+// Component labels supplement search; they do not prove vehicle applicability.
+export function specComponentScope(record={}){
+ const model=record.applicability?.transmission_model;
+ return typeof model==="string"&&model.trim()?"Transmission: "+model.trim():"";
+}
+export function specSourcePageHref(record={}){
+ if(!record.source_document_id)return "";
+ const params=new URLSearchParams({document:record.source_document_id});
+ const page=String(record.source_page??"").trim();
+ if(/^\d{1,4}$/.test(page)&&Number(page)>0)params.set("sourcePage",page);
+ return "./technical-library.html?"+params;
 }

@@ -18,3 +18,16 @@ console.log("Technical Library category regression checks passed");
  assert.deepEqual(findReviewedSpecs(rows,{vehicle:{engine_family:"MP10"}}),[]);
  assert.deepEqual(findReviewedSpecs(rows,{query:"unknown measurement"}),[]);
 }
+
+{
+ const {findReviewedSpecs,filterSpecRecords,specComponentScope,specSourcePageHref,recordCategories}=await import("../js/oem-spec-categories.js");
+ const a={id:"a",status:"approved",manufacturer:"Mack",system:"Transmission configuration",measurement_name:"Gear count",applicability:{transmission_model:"Fixture123"},source_document_id:"doc",source_page:"4"};
+ const b={...a,id:"b",status:"candidate"};
+ assert.deepEqual(findReviewedSpecs([a,b],{query:"Fixture123 gear"}).map(x=>x.id),["a"]);
+ assert.deepEqual(filterSpecRecords([a,b],{status:"candidate",query:"Fixture123"}).map(x=>x.id),["b"]);
+ assert.deepEqual(findReviewedSpecs([a,b],{vehicle:{vehicle_model:"Anthem"},query:"Fixture123"}),[]);
+ assert.ok(recordCategories(a).includes("configuration"));
+ assert.equal(specComponentScope(a),"Transmission: Fixture123");
+ assert.equal(specSourcePageHref(a),"./technical-library.html?document=doc&sourcePage=4");
+ assert.equal(specSourcePageHref({...a,source_page:"unknown"}),"./technical-library.html?document=doc");
+}
