@@ -46,3 +46,47 @@ export function specSourcePageHref(record={}){
  if(/^\d{1,4}$/.test(page)&&Number(page)>0)params.set("sourcePage",page);
  return "./technical-library.html?"+params;
 }
+
+// Local numerical reading leads, not interpreted or approved specifications.
+export function scanSpecificationEvidence(doc={},pageFilter=""){
+ if(!["oem_service_info","oem_bulletin"].includes(doc.source_type)||doc.tags?.includes("public-source-link")||doc.extraction_status!=="extracted")return [];
+ const text=String(doc.extracted_text||"").slice(0,1500000);
+ const markers=[...text.matchAll(/(?:^|\n)\[Page (\d{1,4})\][ \t]*\r?\n/g)];
+ const count=Number(doc.extraction_page_count),pageNumber=String(pageFilter??"").trim();
+ if(pageNumber&&!/^[1-9]\d{0,3}$/.test(pageNumber))return [];
+ if(!markers.length||!Number.isInteger(count)||count<1)return [];
+ const results=[],seenPages=new Set();
+ const expression=/(?<![\w.,])(?:(≤|≥|<=|>=|<|>)\s*)?([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\s*(±|\+\s*\/\s*-|[–—]|\bto\b|-)\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+)))?\s*(N[·⋅ ]?m|kPa|MPa|psi|bar|mm|mV|V|mA|A|Ω|ohms?|rpm|°\s*[CF]|℃|℉|kg|lb|L)(?![\w])/gi;
+ for(const [i,marker] of markers.entries()){
+  const page=Number(marker[1]);
+  if(page<1||page>count||seenPages.has(page))continue;
+  seenPages.add(page);
+  if(pageNumber&&page!==Number(pageNumber))continue;
+  const start=marker.index+marker[0].length,end=markers[i+1]?.index??text.length,body=text.slice(start,end);
+  expression.lastIndex=0;
+  for(const m of body.matchAll(expression)){
+   const prefix=body.slice(Math.max(0,m.index-24),m.index);
+   if(/(?:[\d.,/]|[<>≤≥±−]|(?:\d\s*[-–—]|\d\s*to))\s*$/i.test(prefix))continue;
+   const suffix=body.slice(m.index+m[0].length,m.index+m[0].length+10);
+   if(/^\s*[/·⋅^]/.test(suffix))continue;
+   const [,comparator,a,separator,b,unit]=m;
+   const x=Number(a),y=b===undefined?null:Number(b);
+   if(!Number.isFinite(x)||(y!==null&&!Number.isFinite(y))||(comparator&&separator))continue;
+   let lower=null,upper=null,nominal=null,kind="stated value";
+   if(comparator){
+    if(comparator==="<"||comparator===">")continue;
+    if(comparator==="≤"||comparator==="<="){upper=x;kind="upper limit";}
+    else {lower=x;kind="lower limit";}
+   }else if(separator==="±"||separator?.includes("/")){
+    if(y===null||y<0)continue;
+    const precision=Math.min(10,Math.max((a.split(".")[1]||"").length,(b.split(".")[1]||"").length));
+    nominal=x;lower=Number((x-y).toFixed(precision));upper=Number((x+y).toFixed(precision));kind="nominal ± tolerance";
+   }else if(separator){if(y===null||x>y)continue;lower=x;upper=y;kind="stated range";}
+   else nominal=x;
+   const context=body.slice(Math.max(0,m.index-125),Math.min(body.length,m.index+m[0].length+90)).trim();
+   results.push({page,expression:m[0],context,unit:unit.replace(/\s+/g,""),lower,upper,nominal,kind});
+   if(results.length>=500)return results;
+  }
+ }
+ return results;
+}
