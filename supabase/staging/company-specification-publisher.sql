@@ -35,15 +35,50 @@ alter table ironknuckle_company_knowledge.publication_events enable row level se
 revoke all on ironknuckle_company_knowledge.publication_events from public, anon, authenticated, service_role, ironknuckle_spec_publisher;
 
 -- Invoked only from the restricted functions below. The future trusted
--- publisher connection sets request.jwt.claim.sub transaction-locally ONLY
--- after verifying the owner's Auth session and MFA; never from a request body.
--- A NOLOGIN role is deliberately not provisioned to any real connection.
+-- publisher connection sets verified identity and session claims transaction-
+-- locally ONLY after cryptographic verification and Auth user lookup; never
+-- from a request body. The database independently checks the live session and
+-- publisher grant. A NOLOGIN role is not provisioned to any real connection.
 create function ironknuckle_company_knowledge.require_publisher()
 returns uuid language plpgsql security invoker set search_path='' as $$
-declare actor uuid := auth.uid();
+declare
+  actor uuid := auth.uid();
+  claims jsonb := auth.jwt();
+  session_key uuid;
+  trusted_now numeric := extract(epoch from clock_timestamp());
 begin
   if actor is null then
     raise exception using errcode='42501', message='Publication authority required';
+  end if;
+  -- Only the restricted server connection sets these claims, from verified
+  -- Supabase access-token claims. Recheck their bounds and live Auth session
+  -- on every sensitive operation, including the final write transaction.
+  if claims is null or claims->>'sub' is distinct from actor::text
+     or claims->>'role' is distinct from 'authenticated'
+     or claims->>'aal' is distinct from 'aal2'
+     or claims->'is_anonymous' is distinct from 'false'::jsonb
+     or jsonb_typeof(claims->'exp') is distinct from 'number'
+     or jsonb_typeof(claims->'amr') is distinct from 'array'
+     or coalesce(claims->>'session_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  then
+    raise exception using errcode='42501', message='Current recent MFA session required';
+  end if;
+  if (claims->>'exp')::numeric <= trusted_now or not exists (
+    select 1 from jsonb_array_elements(claims->'amr') m
+    where m->>'method'='totp' and
+      case when jsonb_typeof(m->'timestamp')='number'
+        then (m->>'timestamp')::numeric between trusted_now-600 and trusted_now+30
+        else false end
+  ) then
+    raise exception using errcode='42501', message='Current recent MFA session required';
+  end if;
+  session_key := (claims->>'session_id')::uuid;
+  perform 1 from auth.sessions s where s.id=session_key and s.user_id=actor
+    and s.aal::text='aal2'
+    and (s.not_after is null or s.not_after>clock_timestamp())
+    for share;
+  if not found then
+    raise exception using errcode='42501', message='Current recent MFA session required';
   end if;
   perform 1 from ironknuckle_company_knowledge.publisher_grants g
     where g.account_id=actor and g.revoked_at is null
@@ -56,6 +91,18 @@ begin
 end;
 $$;
 revoke all on function ironknuckle_company_knowledge.require_publisher() from public, anon, authenticated, service_role, ironknuckle_spec_publisher;
+
+-- Read-only preflight for the authenticated server. The actual publish/revoke
+-- functions re-run this gate in their own transaction; no cached authority.
+create function ironknuckle_company_knowledge.verify_publisher_session()
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+  perform ironknuckle_company_knowledge.require_publisher();
+  return true;
+end;
+$$;
+revoke all on function ironknuckle_company_knowledge.verify_publisher_session() from public, anon, authenticated, service_role, ironknuckle_spec_publisher;
+grant execute on function ironknuckle_company_knowledge.verify_publisher_session() to ironknuckle_spec_publisher;
 
 -- Security definer is necessary ONLY here to keep the restricted publisher
 -- role from reading/writing master, grant, release and audit tables directly.
