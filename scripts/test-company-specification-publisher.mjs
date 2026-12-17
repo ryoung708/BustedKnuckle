@@ -5,10 +5,10 @@ const session="22222222-0000-4000-8000-000000000001",master="33333333-0000-4000-
 const digest="a".repeat(64),source="b".repeat(64);
 let calls=[],failure=null;
 const deps={
- authenticate:async credential=>credential==="owner"?{accountId:owner,sessionId:session,aal:"aal2",sessionActive:true}:
-  credential==="other"?{accountId:other,sessionId:session,aal:"aal2",sessionActive:true}:
-  credential==="single-factor"?{accountId:owner,sessionId:session,aal:"aal1",sessionActive:true}:
-  credential==="expired"?{accountId:owner,sessionId:session,aal:"aal2",sessionActive:false}:null,
+ authenticate:async credential=>credential==="owner"?{accountId:owner,sessionId:session,expiresAt:2000,mfaVerifiedAt:1000,aal:"aal2",sessionActive:true}:
+  credential==="other"?{accountId:other,sessionId:session,expiresAt:2000,mfaVerifiedAt:1000,aal:"aal2",sessionActive:true}:
+  credential==="single-factor"?{accountId:owner,sessionId:session,expiresAt:2000,mfaVerifiedAt:1000,aal:"aal1",sessionActive:true}:
+  credential==="expired"?{accountId:owner,sessionId:session,expiresAt:2000,mfaVerifiedAt:1000,aal:"aal2",sessionActive:false}:null,
  runPublisherTransaction:async request=>{
   calls.push(request);
   if(failure)throw Object.assign(Error("PRIVATE INTERNAL DETAIL"),{code:failure});

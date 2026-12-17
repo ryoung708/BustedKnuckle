@@ -35,10 +35,11 @@ export function createCompanySpecificationPublisher({authenticate,runPublisherTr
    request=request??{};
    // Never use actor, claims, grant, session or operation supplied in the body.
    const actor=await authenticate(request.credential);
-   if(!isUuid(actor?.accountId)||!isUuid(actor?.sessionId)||actor.aal!=="aal2"||actor.sessionActive!==true)return deny("access_denied");
+   if(!isUuid(actor?.accountId)||!isUuid(actor?.sessionId)||actor.aal!=="aal2"||actor.sessionActive!==true||
+    !Number.isSafeInteger(actor.expiresAt)||!Number.isSafeInteger(actor.mfaVerifiedAt))return deny("access_denied");
    const args=validatedArguments(operation,request);
    if(!args)return deny("invalid_review_request");
-   const result=await runPublisherTransaction({operation,actorId:actor.accountId.toLowerCase(),sessionId:actor.sessionId.toLowerCase(),args});
+   const result=await runPublisherTransaction({operation,actorId:actor.accountId.toLowerCase(),sessionId:actor.sessionId.toLowerCase(),expiresAt:actor.expiresAt,mfaVerifiedAt:actor.mfaVerifiedAt,args});
    if(operation==="prepare"){
     if(!isDigest(result?.masterDigest)||(result?.sourceDigest!==null&&!isDigest(result?.sourceDigest))||!validText(result?.sourceRevision,1000))
      return deny("publication_unavailable");
