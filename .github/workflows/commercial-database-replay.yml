@@ -39,7 +39,15 @@ jobs:
           supabase init
       - name: Replay migrations in disposable local stack
         run: supabase start
-      - name: Verify replayed database schema
+      - name: Prepare transaction-only publication draft tests
+        run: |
+          {
+            printf 'begin;\n'
+            cat supabase/staging/company-specification-publication.sql
+            cat supabase/staging/company-specification-publication.test.sql
+            printf 'rollback;\n'
+          } > supabase/tests/database/company_specification_publication.test.sql
+      - name: Verify replayed database schema and staging publication gates
         run: supabase test db
       - name: Set up Node.js for API acceptance
         uses: actions/setup-node@v4

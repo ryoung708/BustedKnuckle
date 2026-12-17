@@ -34,3 +34,7 @@ Release gate: both repository CI gates, independent staging account tests, verif
 The database replay workflow also runs a local-only integration test with two synthetic Auth users and separate sessions. It verifies positive and negative case access, owner edits, resource-owner reassignment, document metadata access and private file downloads. The test uses only local CLI credentials without printing them and refuses non-local API endpoints. A passing result covers this subset of the acceptance matrix; remaining child-reference and file-path integrity, shared-link behavior, real deployment parity, backup/restore, founder grants and billing remain separate checks. No production account or live security finding is part of this test.
 
 The related-evidence increment adds parent ownership checks for case attachments and reviews, owner CRUD, cross-account and signed-out read denial, trigger-driven fault indexing and storage upload namespace checks. It does not replace broader validation of all cross-resource relationships, actual file sharing or production parity.
+
+## Company knowledge publication
+
+The [staging-only company specification publication increment](company-specification-publication.md) adds a server-only release projection and lookup contract, without migrating production or authorizing public distribution. Validate the full trusted publisher and customer HTTP path in a separate staging project before commercial use.
