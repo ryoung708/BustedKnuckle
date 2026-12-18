@@ -905,6 +905,42 @@ try{
    await screen("wh-focused-handoff",".ik-focused-handoff");
    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
    assert.ok(await page.getByText(/Synthetic engine-off reference/).first().isVisible());
+   // A saved multi-reporter DCC group routes to the existing protocol-neutral
+   // data-link baseline. No scan observation or completed test transfers.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2024",make:"Mack",model:"Anthem",engine:"MP8",vin:"424242",complaint:"Synthetic controller loss with independent engine fault"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
+   await page.locator("#intakeFaultCodes").fill("U010087,U010000,P040100");
+   for(const [code,controller] of [["U010087","VECU"],["U010000","ACM"]]){
+    await page.locator('[data-intake-controller="'+code+'"]').fill(controller);
+    await page.locator('[data-intake-controller="'+code+'"]').blur();
+    await page.locator('[data-intake-status="'+code+'"]').selectOption("active");
+   }
+   assert.equal(await page.locator("[data-ik-availability-handoff]").count(),0);
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("check_engine_light");
+   await page.locator("#start").click();
+   await page.locator("#showFaultQueue").click();
+   await page.locator(".case-faults .ik-fault-correlation > summary").click();
+   const availabilityButton=page.getByRole("button",{name:"Investigate EMS availability in WiringHound"});
+   await availabilityButton.waitFor({state:"visible"});
+   assert.equal(await availabilityButton.count(),1);
+   await availabilityButton.click();
+   await page.getByRole("button",{name:"Use transferred case details"}).click();
+   assert.equal(await page.locator("#workflowSelect").inputValue(),"j1939_network");
+   assert.equal(await page.locator("#vin").inputValue(),"424242");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Establish the symptom/i);
+   assert.equal(await page.locator("#observation").inputValue(),"");
+   assert.match(await page.locator(".ik-focused-handoff").innerText(),/EMS/);
+   assert.match(await page.locator(".ik-focused-handoff").innerText(),/U010087 · VECU/);
+   assert.match(await page.locator(".ik-focused-handoff").innerText(),/U010000 · ACM/);
+   assert.doesNotMatch(await page.locator(".ik-focused-handoff").innerText(),/P040100/);
+   await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
+   assert.equal(await page.getByText("Previous scan: U010087 · VECU · active",{exact:true}).count(),1);
+   await wh(6,/Check affected controller supplies and grounds/i);
+   assert.equal(await page.locator("#observation").inputValue(),"");
    // Outlet NOx electrical findings travel only to the existing smart-sensor path.
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
