@@ -178,3 +178,57 @@ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_
   globalThis.setTimeout=previousTimeout;URL.createObjectURL=create;URL.revokeObjectURL=revoke;
  }
 }
+
+
+{
+ const {createAvailabilityDiagnosticHandoff,availabilityHandoffCodes,availabilityHandoffMarkup}=await import("../js/diagnostic-handoff.js");
+ const f=(id,code,controller,status="active",batch="scan1")=>({id,code,controller,status,reportEvidence:{reportBatchId:batch}});
+ const vecu=f("vecu_1","U010087","VECU"),acm=f("acm_1","U010000","ACM","confirmed");
+ const lcm1=f("lcm_1","U018287","VECU"),lcm2=f("lcm_2","U018287","IC");
+ const other=f("other","P040100","EMS"),different=f("other_batch","U010000","ACM","active","scan2");
+ const caseWithGroup={id:"availability-source",vehicle:{make:"Mack",year:"2024",vinLast6:"424242"},complaint:"Multiple communication faults",workflowId:"check_engine_light",
+  faultEvidenceVersion:1,guidedFaultFlows:{fault_guidance_vecu_1:{faultGuidance:true,steps:[{id:"supply"}]},fault_guidance_other:{faultGuidance:true,steps:[{id:"supply"}]}},
+  entries:{complaint:{faultCodes:[vecu,acm,lcm1,lcm2,other,different],notes:"Unscoped observation excluded"},
+   "fault_guidance_vecu_1::supply":{choice:"Supply not established",measurements:{actual:"Targeted saved reading"},evidence:[{storage_path:"private/attachment"}],faultCodes:[other]},
+   "fault_guidance_other::supply":{notes:"Other fault reading excluded"},
+   "superseded::fault_guidance_vecu_1::supply":{notes:"Archived reading excluded"}}};
+ const original=JSON.stringify(caseWithGroup);
+ const handoff=createAvailabilityDiagnosticHandoff(caseWithGroup,0,1000);
+ assert.ok(handoff);
+ assert.equal(handoff.availability.target,"EMS");
+ assert.equal(handoff.availability.workflow,"j1939_network");
+ assert.equal(handoff.availability.scanContext,"same-import");
+ assert.deepEqual(availabilityHandoffCodes(handoff),["U010087","U010000"]);
+ assert.equal(handoff.rows[0].faults.length,2);
+ assert.equal(handoff.rows[1].faults.length,0);
+ assert.match(JSON.stringify(handoff),/Targeted saved reading/);
+ assert.doesNotMatch(JSON.stringify(handoff),/P040100|U018287|Unscoped observation|Other fault reading|Archived reading|private\/attachment|reportBatchId/);
+ assert.equal(JSON.stringify(caseWithGroup),original);
+ assert.equal(isValidHandoff(handoff,"wiringhound",1001),true);
+ assert.equal(isValidHandoff(handoff,"dcc",1001),false);
+ assert.equal(isValidHandoff(handoff,"wiringhound",601001),false);
+ assert.equal(matchesHandoffVehicle(handoff,{vehicle:{...caseWithGroup.vehicle,vinLast6:"123456"}}),false);
+ assert.match(availabilityHandoffMarkup(handoff,"j1939_network"),/U010087 · VECU/);
+ assert.match(availabilityHandoffMarkup(handoff,"j1939_network"),/live scan/);
+ assert.equal(availabilityHandoffMarkup(handoff,"light_inop"),"");
+ assert.match(handoffReferenceMarkup(handoff),/No receiving-workflow tests have been marked complete/);
+ const lcm=createAvailabilityDiagnosticHandoff(caseWithGroup,1,1000);
+ assert.equal(lcm.availability.target,"LCM");
+ assert.deepEqual(availabilityHandoffCodes(lcm),["U018287"]);
+ assert.equal(lcm.rows[0].faults.length,2);
+ assert.equal(createAvailabilityDiagnosticHandoff(caseWithGroup,999,1000),null);
+ assert.equal(createAvailabilityDiagnosticHandoff({...caseWithGroup,vehicle:{make:"Volvo"}},0,1000),null);
+ const invalid=structuredClone(handoff);invalid.rows[0].faults[1].controller="VECU";
+ assert.equal(isValidHandoff(invalid,"wiringhound",1001),false);
+ assert.equal(isValidHandoff({...handoff,availability:{...handoff.availability,target:"LCM"}},"wiringhound",1001),false);
+ assert.equal(isValidHandoff({...handoff,availability:{...handoff.availability,workflow:"light_inop"}},"wiringhound",1001),false);
+ assert.equal(isValidHandoff({...handoff,focus:{}},"wiringhound",1001),false);
+ const inactive=structuredClone(handoff);inactive.rows[0].faults[0].status="inactive";
+ assert.equal(isValidHandoff(inactive,"wiringhound",1001),false);
+ const mixed=structuredClone(handoff);mixed.rows[0].faults.push({code:"U018287",controller:"VECU",status:"active"});
+ assert.equal(isValidHandoff(mixed,"wiringhound",1001),false);
+ const otherBatchOnly={...caseWithGroup,entries:{complaint:{faultCodes:[vecu,different]}}};
+ assert.equal(createAvailabilityDiagnosticHandoff(otherBatchOnly,0,1000),null);
+ const verified={...caseWithGroup,entries:{complaint:{faultCodes:[vecu,acm]}},guidedFaultOutcomes:{fault_guidance_vecu_1:{verification:"verified"}}};
+ assert.equal(createAvailabilityDiagnosticHandoff(verified,0,1000),null);
+}
