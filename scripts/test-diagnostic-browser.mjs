@@ -1110,6 +1110,37 @@ try{
    assert.equal(await page.locator(".case-fault-row").count(),3);
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   // Report intake: real table shape without identifying information; all codes remain case-wide.
+   const reportFixture={name:"synthetic-scan.txt",mimeType:"text/plain",buffer:Buffer.from("Vehicle information VIN TEST-PRIVATE-IDENTIFIER User EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Active Control unit DTC First occurrence Last occurrence Count\nACM P202D00, Aftertreatment reagent pressure leakage, No sub type information 19/02/2023 17:17 02/03/2023 18:06 2\nACM P20E892, Reductant pressure too low, Performance or incorrect operation 22/02/2023 13:44 22/02/2023 13:44 1\nSA 61 SPN 4374 FMI 0, SCR reagent pump motor speed above normal range - - 2\nSA 61 SPN 5392 FMI 31, DEF dosing unit loss of prime - - 1\nDTCs - Inactive Control unit DTC First occurrence Last occurrence Count\nMID 144 PSID 230 FMI 5, Critical MSW error or improper shutdown 27/02/2023 01:09 27/02/2023 01:09 1\nACM P24FF00, Reductant temperature too high 21/02/2023 15:51 22/02/2023 16:08 3\nSA 11 SPN 791 FMI 9, Wheel sensor axle 2 left - - 1\nSA 11 SPN 792 FMI 9, Wheel sensor axle 2 right - - 1\nSA 11 SPN 790 FMI 9, Wheel sensor axle 1 right - - 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Inactive healed Control unit DTC First occurrence Last occurrence Count\nEMS U041500, Invalid ABS data 19/02/2023 16:38 19/02/2023 17:10 1\nACM P20BA00, Reductant heater A control performance 21/02/2023 16:55 22/02/2023 12:55 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP")};
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator(".ik-intake-report > summary").click();
+   await page.locator("#intakeReportFile").setInputFiles(reportFixture);
+   await page.locator("#readIntakeReport").click();
+   await page.locator("#applyIntakeReport").waitFor();
+   assert.equal(await page.locator("[data-intake-report-index]").count(),11);
+   assert.match(await page.locator("#intakeReportReview fieldset").first().innerText(),/P202D00/);
+   await page.locator("#applyIntakeReport").click();
+   assert.equal(await page.locator(".ik-plan-row").count(),11);
+   assert.match(await page.locator("#startRecommendedFault").innerText(),/P202D00/);
+   await page.locator("#startRecommendedFault").click();
+   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
+   assert.match(await page.locator(".case-fault-row").first().innerText(),/P202D00[\s\S]*unknown · report active/i);
+   assert.ok(!(await page.locator(".case-faults").innerText()).includes("EXAMPLE"));
+   await page.locator("#returnToCase").click();
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
+   // A repeated import is excluded across the entire case, not only its current step.
+   const importFile=page.locator("#faultReportFile");
+   await importFile.locator("xpath=ancestor::details[1]/summary").click();
+   await importFile.setInputFiles(reportFixture);
+   await page.locator("#extractFaultReport").click();
+   await page.locator("#faultImportReview .fault-import-row").first().waitFor();
+   assert.equal(await page.locator("#faultImportReview .fault-import-row.duplicate").count(),11);
    // Dense training schematics: direct mobile selection uses the original meter and nodes.
    if(name==="mobile"){
     await page.goto(origin+"/chassis-lab.html");

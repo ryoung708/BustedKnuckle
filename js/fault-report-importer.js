@@ -4,28 +4,98 @@ const MAX_PDF_PAGES=25;
 function normalizeCode(value){return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
 function codeKey(item){return normalizeCode(item.code);}
 function sameFault(left,right){const a=codeKey(left),b=codeKey(right);if(!a||a!==b)return false;const lc=String(left.controller||"").trim().toUpperCase(),rc=String(right.controller||"").trim().toUpperCase();return !lc||!rc||lc===rc;}
+// Report text can contain private vehicle and shop identifiers. Do not store
+// a page or neighboring fault as a description, even when PDF/OCR has no lines.
+export function sanitizeFaultDescription(value){
+ const text=String(value||"").replace(/\s+/g," ").trim();
+ if(text.length>240||/\b(?:VEHICLE INFORMATION|CHASSIS ID|DTC[S]?\s*[-–—]\s*(?:ACTIVE|INACTIVE)|CONTROL UNIT DTC|FIRST OCCURRENCE LAST OCCURRENCE|DEALER\s+|VIN\s+)\b/i.test(text)||/\b[A-HJ-NPR-Z0-9]{17}\b/i.test(text))return "";
+ return text;
+}
+const tokenPattern=String.raw`\b(?:SPN\s*[:#=-]?\s*\d{1,6}(?:\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*\d{1,2})?|(?:PSID|PPID|SID|PID)\s*[:#=-]?\s*\d{1,6}\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*\d{1,2}|[PBCU][0-9A-F]{4}(?:[-_ ]?[0-9A-F]{2})?)\b`;
+const tokenMatches=value=>[...value.matchAll(new RegExp(tokenPattern,"gi"))];
+function formatCode(code){
+ return String(code).toUpperCase().replace(/\s+/g," ").replace(/^(SPN|PSID|PPID|SID|PID)\s*[:#=-]?\s*(\d+)/,"$1 $2").replace(/\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*(\d+)/," FMI $1").trim();
+}
+function codeType(code){return /^(PSID|PPID|SID|PID)\b/.test(code)?"legacy":/^SPN\b|\//.test(code)?"j1939":"obd2-or-oem";}
+function dateFromPtt(value){
+ const m=String(value||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?$/);
+ if(!m)return "";
+ const iso=m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")+"T"+m[4]+":"+m[5]+":"+(m[6]||"00");
+ const timestamp=Date.parse(iso+"Z");
+ if(!Number.isFinite(timestamp)||new Date(timestamp).toISOString().slice(0,19)!==iso)return "";
+ // Preserve minute-only precision; do not fabricate event seconds.
+ return iso.slice(0,m[6]?19:16).replace("T"," ");
+}
+const reportController=/(?:^|\s)(ACM|EMS|ECM|VECU|TECU|TCM|ABS|APM|IC|LCM|TGW|CCIOM|MID\s+\d{1,3}|SA\s+\d{1,3})\s*$/i;
+const cleanController=value=>String(value||"").toUpperCase().replace(/\s+/g," ").trim();
+function pttRows(text){
+ // Only trust explicit PTT section/table labels and a controller immediately
+ // preceding its exact fault token. Flattened PDF text and OCR line wraps
+ // both work, without treating dates as SA/SPN/FMI tuples.
+ const headers=[...text.matchAll(/\bDTCs?\s*[-–—]\s*(inactive\s+healed|inactive|active)\b/gi)];
+ if(!headers.length)return null;
+ const rows=[];
+ for(let i=0;i<headers.length;i++){
+  const h=headers[i],section=h[1].toLowerCase().replace(/\s+/g," ");
+  let body=text.slice(h.index+h[0].length,headers[i+1]?.index??text.length);
+  const table=body.match(/^\s*control\s+unit\s+dtc\s+first\s+occurrence\s+last\s+occurrence\s+count\b/i);
+  if(table)body=body.slice(table[0].length);
+  body=body.split(/\b(?:USER\s+|DEALER\s+|DIAGNOSTICS\s+\d|VEHICLE INFORMATION\b)/i)[0];
+  const tokens=tokenMatches(body).map(m=>{
+   const before=body.slice(0,m.index);
+   const c=before.match(reportController);
+   return {code:formatCode(m[0]),index:m.index,end:m.index+m[0].length,controller:cleanController(c?.[1]),rowStart:c?c.index:m.index};
+  });
+  for(let n=0;n<tokens.length;n++){
+   const t=tokens[n],next=tokens[n+1];
+   let description=body.slice(t.end,next?.rowStart??body.length).trim();
+   let count="",first="",last="";
+   // The table's last three fields are two dates (or dashes) and count.
+   const date=String.raw`(?:\d{1,2}\/\d{1,2}\/\d{4}\s+\d{2}:\d{2}(?::\d{2})?|-{1,2})`;
+   const tail=description.match(new RegExp("\\s+("+date+")\\s+("+date+")\\s+(\\d{1,9})\\s*$"));
+   if(tail){description=description.slice(0,tail.index);if(table&&t.controller){first=dateFromPtt(tail[1]);last=dateFromPtt(tail[2]);count=tail[3];}}
+   // Unstructured or uncertain rows may still identify a code, but their
+   // table association and descriptive text must be reviewed.
+   const trusted=Boolean(table&&t.controller);
+   rows.push({code:t.code,codeType:codeType(t.code),description:trusted?sanitizeFaultDescription(description.replace(/^[\s,;:|–—-]+/,"")):"",controller:t.controller,status:trusted?(section==="active"?"active":"inactive"):"unknown",occurrenceCount:count,firstOccurrence:first,lastOccurrence:last,reportedSection:trusted?section:""});
+  }
+ }
+ return rows;
+}
 export function parseFaultReportText(text){
- const lines=String(text||"").replace(/\r/g,"\n").split(/\n+/).map(line=>line.replace(/\s+/g," ").trim()).filter(Boolean);
+ const original=String(text||"").replace(/\r/g,"\n"),flat=original.replace(/\s+/g," ").trim();
+ const structured=pttRows(flat);
  const found=new Map();
- const add=(code,codeType,line)=>{
-  const normalized=normalizeCode(code);if(!normalized)return;
-  const description=line.toUpperCase().replace(String(code).toUpperCase(),"").replace(/^[\s|,:;\-]+|[\s|,:;\-]+$/g,"").trim();
-  const controller=parseReportRowEvidence(line).controller;
-  const identity=normalized+"|"+controller.toUpperCase();
+ const add=row=>{
+  const normalized=normalizeCode(row.code);if(!normalized)return;
+  const controller=cleanController(row.controller),identity=normalized+"|"+controller;
+  const description=sanitizeFaultDescription(row.description);
+  const status=row.status||"unknown";
   const prior=found.get(identity);
-  if(prior){if(description.length>prior.description.length)prior.description=description;return;}
-  found.set(identity,{controller,code:String(code).toUpperCase().replace(/\s+/g," ").trim(),codeType,description,sourceLine:line.slice(0,240)});
+  if(prior){
+   if(prior.status!==status){prior.status="unknown";prior.reportedSection="";prior.occurrenceCount="";prior.firstOccurrence="";prior.lastOccurrence="";}
+   if(!prior.description&&description)prior.description=description;
+   prior.sourceLine=prior.code+(controller?" · "+controller:"");
+   return;
+  }
+  found.set(identity,{...row,controller,status,description,sourceLine:row.code+(controller?" · "+controller:"")});
  };
- for(const line of lines){
-  let match;
-  const triple=/\b(\d{1,3})\s*\/\s*(\d{1,6})\s*\/\s*(\d{1,2})\b/g;
-  while((match=triple.exec(line)))add(match[0],"j1939",line);
-  const spn=/\bSPN\s*[:#=-]?\s*(\d{1,6})(?:\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*(\d{1,2}))?\b/gi;
-  while((match=spn.exec(line)))add("SPN "+match[1]+(match[2]?" FMI "+match[2]:""),"j1939",line);
-  const legacy=/\b(PSID|PPID|SID|PID)\s*[:#=-]?\s*(\d{1,6})\s*[,/;| -]?\s*FMI\s*[:#=-]?\s*(\d{1,2})\b/gi;
-  while((match=legacy.exec(line)))add(match[1].toUpperCase()+" "+match[2]+" FMI "+match[3],"legacy",line);
-  const pcode=/\b[PBCU][0-9A-F]{4}(?:[-_ ]?[0-9A-F]{2})?\b/gi;
-  while((match=pcode.exec(line)))add(match[0],"obd2-or-oem",line);
+ if(structured){structured.forEach(add);return [...found.values()];}
+ for(const raw of original.split(/\n+/)){
+  const line=raw.replace(/\s+/g," ").trim();if(!line)continue;
+  const tokens=tokenMatches(line);
+  // Only a real numeric SAE tuple is a fault, not a calendar date or a
+  // substring inside another code/number.
+  for(const m of line.matchAll(/\b(\d{1,3})\s*\/\s*(\d{1,6})\s*\/\s*(\d{1,2})\b(?!\/)/g)){
+   if(Number(m[1])>253||Number(m[2])>524287||Number(m[3])>31||/\/$/.test(line.slice(0,m.index)))continue;
+   if(tokens.every(t=>m.index+m[0].length<=t.index||m.index>=t.index+t[0].length))tokens.push(m);
+  }
+  for(const m of tokens){
+   const code=formatCode(m[0]),single=tokens.length===1&&line.length<=300;
+   const evidence=single?parseReportRowEvidence(line):{controller:"",status:"unknown",occurrenceCount:"",firstOccurrence:"",lastOccurrence:""};
+   const after=line.slice(m.index+m[0].length).replace(/^[\s|,:;\-]+/,"").split(/\s*[|;,]\s*(?:controller|module|ecu|status|first|last|count|occurrences?)\s*[:=]/i)[0];
+   add({code,codeType:codeType(code),description:single?sanitizeFaultDescription(after):"",...evidence});
+  }
  }
  return [...found.values()];
 }
@@ -50,7 +120,7 @@ async function recognizeImage(file,onProgress){
 }
 export async function extractFaultReport(file,{onProgress=()=>{}}={}){
  const name=String(file?.name||"").toLowerCase(),isPdf=file?.type==="application/pdf"||name.endsWith(".pdf");
- if(file?.type==="text/plain"||file?.type==="application/json"||/\\.(txt|json)$/i.test(name)){
+ if(file?.type==="text/plain"||file?.type==="application/json"||/\.(txt|json)$/i.test(name)){
   onProgress("Reading text fault report…");return {text:await file.text(),sourceKind:"text / JSON report"};
  }
  if(!isPdf){
@@ -65,7 +135,7 @@ export async function extractFaultReport(file,{onProgress=()=>{}}={}){
  try{
   for(let number=1;number<=pdf.numPages;number++){
    onProgress("Reading PDF page "+number+" of "+pdf.numPages+"…");
-   const page=await pdf.getPage(number),content=await page.getTextContent(),text=content.items.map(item=>item.str||"").join(" ").trim();
+   const page=await pdf.getPage(number),content=await page.getTextContent(),text=content.items.map(item=>(item.str||"")+(item.hasEOL?"\n":" ")).join("").trim();
    if(text.length>25){pages.push(text);continue;}
    if(!ocrWorker){onProgress("Scanned PDF detected. Loading OCR engine…");ocrWorker=await getTesseractWorker(onProgress);}
    const viewport=page.getViewport({scale:1.6}),canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
