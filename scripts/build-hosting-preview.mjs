@@ -82,6 +82,7 @@ const files=Object.freeze([
   "js/diagnostic-similar-cases.js",
   "js/diagnostic-unexpected-shutdown.js",
   "js/diesel-combustion-audio.js",
+  "js/can-scope-capture.js",
   "js/electrical-measurement-evidence.js",
   "js/electrical-network.js",
   "js/electrical-retest-evidence.js",
