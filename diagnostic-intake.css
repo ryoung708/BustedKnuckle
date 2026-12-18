@@ -16,3 +16,14 @@
 .ik-intake-optional{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:10px}
 .ik-intake-optional>summary{cursor:pointer;font-size:13px;font-weight:600;min-height:32px;align-content:center}
 .ik-intake-optional[open]>summary{margin-bottom:10px}
+
+/* Keep scan review compact without hiding editable evidence. */
+#intakeReportReview .ik-report-candidate{min-width:0;padding:10px;margin:8px 0}
+#intakeReportReview .ik-report-candidate legend label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+#intakeReportReview input[type=checkbox]{width:20px;height:20px;min-height:0;min-width:20px;margin:0}
+.ik-report-review-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.ik-report-metadata{margin-top:8px}
+.ik-report-metadata>summary{cursor:pointer;min-height:32px;align-content:center}
+.ik-report-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.ik-report-fields input,.ik-report-fields select{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:540px){.ik-report-fields{grid-template-columns:1fr}}
