@@ -945,3 +945,46 @@ for(const v of [{engineMake:"Cummins"},{engine:"DD13"},{engine:"MP8 or MP10"}]){
  assert.equal(analyzeDiagnosticCase(observed,stages).recommendation.stepId,"all_isolated");
  assert.match(analyzeDiagnosticCase(observed,stages).recommendation.action,/documented pair and individual conductor isolation/);
 }
+
+
+{
+ const {rankFaults,correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack"};
+ const row=(code,controller,status="active",batch="",verified=false)=>({fault:{id:code+"-"+controller+"-"+batch,code,controller,status,...(batch?{reportEvidence:{reportBatchId:batch}}:{})},verified});
+ const groups=(rows,v=vehicle)=>correlateFaults(rows,v).filter(g=>g.availabilityTarget);
+ const vecu=row("U010087","VECU","active","scan1"),acm=row("U010000","ACM","confirmed","scan1"),subnet=row("U114600","ACM","active","scan1");
+ const lcmVecu=row("U018287","VECU","active","scan1"),lcmIC=row("U018287","Instrument Cluster","confirmed","scan1");
+ const independent=row("P106063","EMS"),all=[independent,vecu,acm,subnet,lcmVecu,lcmIC];
+ const relationships=correlateFaults(all,vehicle);
+ assert.equal(relationships.length,2,"target groups replace covered network pairs, not fault rows");
+ assert.deepEqual(groups(all).map(g=>g.availabilityTarget),["EMS","LCM"]);
+ assert.equal(groups(all)[0].faults.length,3);
+ assert.equal(groups(all)[1].faults.length,2);
+ assert.deepEqual(groups(all)[1].codes,["U018287"]);
+ assert.equal(groups(all)[1].faults[0],lcmVecu.fault);
+ assert.match(groups(all)[0].reason,/same live scan/);
+ assert.match(groups(all)[0].reason,/not proof of a failed module or common physical bus/);
+ const ordered=rankFaults(all,vehicle);
+ assert.equal(ordered.length,all.length);
+ assert.equal(ordered.find(r=>r.fault===lcmIC.fault).priority,0);
+ assert.match(ordered.find(r=>r.fault===acm.fault).reason,/Confirm live availability/);
+ assert.equal(ordered.find(r=>r.fault===independent.fault).priority,20);
+ assert.ok(ordered.every(r=>!r.verified));
+ for(const candidates of [
+  [lcmVecu,row("U018287","Vehicle ECU","active","scan1")],
+  [lcmVecu,row("U018287","","active","scan1")],
+  [lcmVecu,row("U018287","LCM","active","scan1")],
+  [lcmVecu,row("U018287","IC","inactive","scan1")],
+  [lcmVecu,row("U018287","IC","intermittent","scan1")],
+  [lcmVecu,row("U018287","IC","unknown","scan1")],
+  [lcmVecu,row("U018287","IC","active","scan1",true)],
+  [lcmVecu,row("U018287","IC","active","scan2")],
+  [lcmVecu,row("U018287","IC")],
+  [vecu,lcmIC],
+  [vecu,row("U0100","ACM","active","scan1")],
+  [vecu,row("U010087","ACM","active","scan1")],
+  [acm,subnet]
+ ])assert.equal(groups(candidates).length,0,"must not infer an independent reporter, target, batch or active status");
+ assert.equal(groups([lcmVecu,lcmIC],{make:"Volvo"}).length,0);
+ assert.equal(groups([row("U018287","VECU"),row("U018287","IC")]).length,1);
+}

@@ -17,6 +17,7 @@ export function rankFaults(items,vehicle={}){
  const mack=mackVehicle(vehicle);
  const pairs=correlateFaults(items,vehicle);
  const radarBackbone=new Set(pairs.filter(p=>p.title==="Review backbone communication and ACC message loss").map(p=>p.faults[0]));
+ const availabilityByFault=new Map(pairs.filter(p=>p.availabilityTarget).flatMap(p=>p.faults.map(f=>[f,p.availabilityTarget])));
  const scrPairs=pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[1]==="P20EE00"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])&&pair.status==="current");
  const scrUpstream=new Set(scrPairs.map(pair=>pair.faults[0])),scrTargets=new Set(scrPairs.map(pair=>pair.faults[1]));
  const inducementPairs=pairs.filter(pair=>pair.kind==="inducement-review"&&pair.status==="current"&&controllerKey(pair.faults[0])==="EMS"&&controllerKey(pair.faults[1])==="EMS");
@@ -27,6 +28,7 @@ export function rankFaults(items,vehicle={}){
   const definition=interpretFaultCode([vehicle.make,f.code].filter(Boolean).join(" "));
   let priority=20,reason="No established dependency; review alongside the complaint.";
   if(radarBackbone.has(f)){priority=0;reason="Current backbone bus-off and ACC data loss: review network integrity and actual controller supply first; no shared cause established.";}
+  else if(availabilityByFault.has(f)){priority=0;reason="Multiple known reporters flag "+availabilityByFault.get(f)+" communication. Confirm live availability; review documented module supply, return and wake-up if offline before network isolation. Shared cause not established.";}
   else if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
@@ -90,6 +92,47 @@ export function radarNetworkPattern(items=[],vehicle={}){
  if(!backbone||!acc)return null;
  return {codes:[faultKey(backbone.code),faultKey(acc.code)],kind:"network-review",title:"Review backbone communication and ACC message loss",reason:"Current backbone bus-off and ACC message loss are reported by different controllers. Confirm actual topology, power/grounds and module availability; ask whether the symptom changes with forward radar connection. Inspect the documented radar branch only if supported. This is not proof of a failed radar or shared physical bus.",faults:[backbone,acc],status:"current"};
 }
+// Restricted to exact code/reporting identities in the existing Mack field
+// catalog (U010087, U010000, U114600 and U018287). Those observations are
+// case-derived, not universal OEM definitions. No inferred U-code family,
+// module addresses, shared physical bus, procedure applicability or root cause.
+const availabilityObservations={
+ U010087:{target:"EMS",reporters:["VECU"]},
+ U010000:{target:"EMS",reporters:["ACM"]},
+ U114600:{target:"EMS",reporters:["ACM"]},
+ U018287:{target:"LCM",reporters:["VECU","IC"]}
+};
+const availabilityReporter=f=>{
+ const k=controllerKey(f).replace(/\s+/g," ");
+ return ({"VEHICLE ECU":"VECU","INSTRUMENT CLUSTER":"IC","AFTERTREATMENT CONTROL MODULE":"ACM"})[k]||k;
+};
+function controllerAvailabilityGroups(items,vehicle){
+ if(!mackVehicle(vehicle))return [];
+ const byContext=new Map();
+ for(const row of items){
+  const f=row?.fault;
+  if(!f||row.verified||!currentStatus(f))continue;
+  const observation=availabilityObservations[faultKey(f.code)];
+  const reporter=availabilityReporter(f);
+  if(!observation?.reporters.includes(reporter))continue;
+  // Preserve scan boundaries. Manual/current rows without import metadata
+  // are a separate advisory context and still require same-live-scan confirmation.
+  const batch=String(f.reportEvidence?.reportBatchId||"").trim();
+  if(f.reportEvidence&&!batch)continue;
+  const key=JSON.stringify([observation.target,batch]);
+  if(!byContext.has(key))byContext.set(key,{target:observation.target,batch,reporters:new Set(),faults:[]});
+  const group=byContext.get(key);
+  group.reporters.add(reporter);
+  if(!group.faults.includes(f))group.faults.push(f);
+ }
+ return [...byContext.values()].filter(g=>g.reporters.size>=2).map(g=>({
+  codes:[...new Set(g.faults.map(f=>faultKey(f.code)))],
+  kind:"network-review",availabilityTarget:g.target,
+  title:"Check "+g.target+" availability — multiple reporting controllers",
+  reason:"Recorded active/confirmed communication faults from "+[...g.reporters].join(" and ")+" point toward "+g.target+" availability. Confirm VIN, exact code meaning and reporting identities in the same live scan. If the target is offline, review documented loaded feeds, returns and wake-up before isolating the applicable network. A missing message is not proof of a failed module or common physical bus. Verify all faults independently.",
+  faults:g.faults,status:"current"
+ }));
+}
 export function correlateFaults(items,vehicle={}){
  if(!mackVehicle(vehicle))return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
@@ -133,8 +176,12 @@ export function correlateFaults(items,vehicle={}){
       :Boolean(ca&&cb);
   return [{...rule,faults:[a,b],reason:rule.reason+(repeatedCode?" The same code appears on another controller. Confirm the reporting identity and actual circuit before changing diagnostic order; no shared test result is authorized.":""),status:!repeatedCode&&identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
+ const availability=controllerAvailabilityGroups(items,vehicle);
+ // A single target review replaces only pair cards fully covered by that
+ // same group. Never collapse separate fault rows or broader hypotheses.
+ const remaining=pairs.filter(p=>!availability.some(g=>p.kind==="network-review"&&p.faults.every(f=>g.faults.includes(f))));
  const radar=radarNetworkPattern(items,vehicle);
- return radar?[...pairs,radar]:pairs;
+ return [...availability,...remaining,...(radar?[radar]:[])];
 }
 // Reference only: no result copying, stage skipping or automatic verification.
 // Same-case low-side evidence only. A reference is neither a transferred pass nor
