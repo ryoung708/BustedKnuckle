@@ -346,9 +346,19 @@ $("work").addEventListener("change",event=>{
  const id=statusSelect.dataset.guidedFaultStatus;
  const fault=collectCaseFaults(active).map(row=>row.fault).find(item=>item.id===id);
  if(!fault)return;
- fault.status=statusSelect.value;fault.statusObservedAt=new Date().toISOString();
+ // A live-status edit is not a test result. Preserve unsaved first-stage
+ // observations across the refresh and keep the report evidence unchanged.
+ const liveEditor=statusSelect.id==="ikLiveScanStatus";
+ const draft=liveEditor?{choice:$("work").querySelector('input[name="choice"]:checked')?.value,fields:["measurements","notes"].map(id=>({id,value:$(id)?.value,open:$(id)?.closest("details")?.open}))}:null;
+ fault.status=statusSelect.value;
+ if(fault.status==="unknown")delete fault.statusObservedAt;else fault.statusObservedAt=new Date().toISOString();
  saveCurrent();
  renderWork();
+ if(draft){
+  for(const radio of $("work").querySelectorAll('input[name="choice"]'))radio.checked=radio.value===draft.choice;
+  for(const field of draft.fields){const control=$(field.id);if(control&&field.value!==undefined){control.value=field.value;const details=control.closest("details");if(details)details.open=Boolean(field.open);}}
+  $("ikLiveScanStatus")?.focus({preventScroll:true});
+ }
 });
 $("work").addEventListener("click",async event=>{
  const saveController=event.target.closest("[data-save-guided-controller]");
@@ -522,11 +532,36 @@ function restoreFaultGuidanceFlows(session){
  Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=collectCaseFaults(session).map(row=>row.fault).find(f=>faultFlowKey(f)===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const corrected=fault&&resolveExistingFaultGuidance(fault,session).plan;if(corrected?.routingVersion&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
 }
 function isCurrentlyDiagnosing(fault){return Boolean(active?.activeFaultId&&fault?.id&&fault.id===active.activeFaultId);}
+// Display the saved report separately from the technician's current scan.
+function guidedScanEvidenceMarkup(step,flow){
+ const found=currentGuidedFault();if(!found)return "";
+ const {fault}=found,code=faultKey(fault.code),mack=String(active.vehicle?.make||"").toLowerCase().includes("mack");
+ if(mack&&(code==="P016F00"||Object.hasOwn(MACK_UQLS_YELLOW_CODES,code)))return "";
+ if(step.id!==flow.steps?.[0]?.id)return "";
+ const report=fault.reportEvidence;
+ const reportFacts=report?[["Reported status",report.reportedSection||report.status||"unknown"],["Occurrences",report.occurrenceCount],["Last occurrence",report.lastOccurrence]].filter(([,value])=>value!==null&&value!==undefined&&value!==""):[];
+ const status=fault.status||"unknown";
+ const options=[["unknown","Not checked"],["active","Active"],["confirmed","Confirmed (OEM status)"],["intermittent","Intermittent"],["inactive","Inactive / historic"]];
+ return '<section class="ik-scan-evidence" aria-label="Scan evidence"><div><b>Scan evidence</b>'+(report?'<dl>'+reportFacts.map(([label,value])=>'<div><dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd></div>').join("")+'</dl><small>Saved report retained. Report status is not a current scan.</small>':'<small>Record the status observed on the current scan.</small>')+'</div><div><label for="ikLiveScanStatus">Current scan status</label><select id="ikLiveScanStatus" data-guided-fault-status="'+safe(fault.id)+'">'+options.map(([value,label])=>'<option value="'+value+'" '+(status===value?"selected":"")+'>'+label+'</option>').join("")+'</select></div></section>';
+}
+function guidedDefReviewMarkup(step){
+ if(step.id!=="def_pressure_confirm")return "";
+ const selected=currentGuidedFault()?.fault;if(!selected?.id)return "";
+ const rows=collectCaseFaults(active);
+ // Existing correlation rules determine which codes may be related. Keep the
+ // original same-report relationship visible after a current status is recorded.
+ const reportRows=rows.filter(({fault})=>fault.status!=="inactive"&&fault.reportEvidence?.status==="active").map(row=>({...row,fault:{...row.fault,status:"unknown"}}));
+ const groups=[...correlateFaults(rows,active.vehicle),...correlateFaults(reportRows,active.vehicle)].filter(group=>group.kind==="def-delivery-review"&&group.faults.some(f=>f.id===selected.id));
+ const ids=new Set(groups.flatMap(group=>group.faults.map(f=>f.id)));ids.delete(selected.id);
+ const related=rankFaults(rows,active.vehicle).filter(row=>ids.has(row.fault.id));
+ if(!related.length)return "";
+ return '<details class="details-card ik-related-def-review"><summary>Possible related DEF faults · '+related.length+' — '+related.map(row=>safe(row.fault.code)).join(" · ")+'</summary><div class="details-inner"><p class="small">Review supply integrity and pressure behavior together. Confirm current status and actual system configuration; no shared cause or shared test credit is established.</p>'+related.map(({fault,stepId,index,reason})=>'<div class="ik-related-def-row"><div><b>'+safe(fault.code)+'</b><small>'+safe(fault.controller)+' · '+safe(faultStatusLabel(fault))+'</small><small>'+safe(reason)+'</small></div><button type="button" class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">Open fault</button></div>').join("")+'</div></details>';
+}
 function faultQueueShortcut(){
  const ranked=rankFaults(collectCaseFaults(active),active.vehicle);
  if(!ranked.length)return "";
  const next=ranked.find(row=>!row.verified&&!isCurrentlyDiagnosing(row.fault));
- return '<div class="ik-queue-shortcut"><button class="btn" type="button" id="showFaultQueue">Fault queue · '+ranked.length+'</button>'+(next?'<button type="button" class="btn" data-case-recommended>Review '+safe(next.fault.code)+'</button><small>'+safe(next.fault.status==="unknown"&&next.fault.reportEvidence?.status==="active"?"Report-active · verify live status":"Next suggested investigation")+'</small>':"")+'</div>';
+ return '<div class="ik-queue-shortcut"><button class="btn" type="button" id="showFaultQueue">Fault queue · '+ranked.length+'</button>'+(next&&!currentGuidedFault()?'<button type="button" class="btn" data-case-recommended>Review '+safe(next.fault.code)+'</button><small>'+safe(next.fault.status==="unknown"&&next.fault.reportEvidence?.status==="active"?"Report-active · verify live status":"Next suggested investigation")+'</small>':"")+'</div>';
 }
 function faultStatusLabel(f){return (f.status||"unknown")+(f.reportEvidence?" · report "+(f.reportEvidence.reportedSection||f.reportEvidence.status||"unknown"):"");}
 function caseFaultsMarkup(){
@@ -560,7 +595,7 @@ function renderWork(){
  '<div class="ik-vehicle-strip">'+safe(vehicle)+'</div>'+recordedVehicleMarkup(active.vehicle)+
  '<div class="stephead"><div><div class="eyebrow">'+safe(flow.category)+'</div><div class="step-status '+(entry.choice?"":"pending")+'">'+(entry.choice?"RESULT RECORDED":"CURRENT TEST · ACTION REQUIRED")+'</div></div><span class="counter">'+(step.optional?"OPTIONAL BRANCH":"STEP "+(requiredSteps.findIndex(item=>item.id===step.id)+1)+" / "+requiredSteps.length)+'</span></div>'+
  faultResearchMarkup()+
- '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+(currentGuidedFault()?.fault?'<details class="details-card"><summary>Reviewed Technical Library sources</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
+ '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+guidedScanEvidenceMarkup(step,flow)+guidedDefReviewMarkup(step)+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+(currentGuidedFault()?.fault?'<details class="details-card"><summary>Reviewed Technical Library sources</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  faultResearchMarkup({identityOnly:true})+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
  sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
