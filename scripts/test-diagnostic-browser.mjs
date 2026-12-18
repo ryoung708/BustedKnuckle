@@ -1141,6 +1141,69 @@ try{
    await page.locator("#extractFaultReport").click();
    await page.locator("#faultImportReview .fault-import-row").first().waitFor();
    assert.equal(await page.locator("#faultImportReview .fault-import-row.duplicate").count(),11);
+   // Shop reproduction: checked report candidates followed by ordinary Start,
+   // without another upload or the separate Add reviewed faults button.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator("#complaint").fill("Engine fault code");
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("check_engine_light");
+   await page.locator(".ik-intake-report > summary").click();
+   await page.locator("#intakeReportFile").setInputFiles(reportFixture);
+   await page.locator("#readIntakeReport").click();
+   await page.locator("#applyIntakeReport").waitFor();
+   assert.match(await page.locator("#intakeCarryNotice").innerText(),/11 of 11 report faults selected/);
+   assert.equal(await page.locator("#intakeFaultCodes").inputValue(),"");
+   await page.locator("#start").click();
+   await title(".step-focus:not(#fault-research) h2",/Verify the Check Engine Light and attach fault codes/i);
+   assert.match(await page.locator("#showFaultQueue").innerText(),/11/);
+   const ordinaryCase=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===document.body.dataset.ikCaseId));
+   const carried=ordinaryCase.entries.complaint.faultCodes;
+   assert.equal(carried.length,11);
+   assert.ok(carried.every(f=>f.status==="unknown"&&f.reportEvidence&&f.controller));
+   assert.equal(carried.filter(f=>f.reportEvidence.status==="active").length,4);
+   assert.equal(carried.find(f=>f.code==="P202D00").reportEvidence.occurrenceCount,"2");
+   assert.equal(carried.find(f=>f.code==="P202D00").reportEvidence.firstOccurrence,"2023-02-19 17:17");
+   assert.equal(carried.find(f=>f.code==="U041500").reportEvidence.reportedSection,"inactive healed");
+   assert.equal(ordinaryCase.entries.complaint.choice,"");
+   await dcc("Check Engine Light confirmed on; fault code(s) retrieved and attached",/Prioritize the fault evidence/i);
+   assert.match(await page.locator("#showFaultQueue").innerText(),/11/);
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
+   await page.goto(origin+"/diagnostics.html?localCaseId="+ordinaryCase.id);
+   await title(".step-focus:not(#fault-research) h2",/Prioritize the fault evidence/i);
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
+   // Automatic Start uses the newly committed priority list, honoring exclusions
+   // and retaining already-entered manual codes.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator("#complaint").fill("Engine fault code");
+   await page.locator("#intakeFaultCodes").fill("P0299");
+   await page.locator(".ik-intake-report > summary").click();
+   await page.locator("#intakeReportFile").setInputFiles(reportFixture);
+   await page.locator("#readIntakeReport").click();
+   await page.locator("#applyIntakeReport").waitFor();
+   await page.locator("#intakeReportReview fieldset").filter({hasText:"P20BA00"}).locator("input[type=checkbox]").uncheck();
+   assert.match(await page.locator("#intakeCarryNotice").innerText(),/10 of 11 report faults selected/);
+   const firstReport=page.locator("#intakeReportReview fieldset").first();
+   await firstReport.locator("summary").click();
+   const countField=firstReport.locator('[data-report-field="occurrenceCount"]');
+   await countField.fill("-1");
+   await page.locator("#start").click();
+   assert.match(await page.locator("#intakeCarryNotice").innerText(),/whole nonnegative occurrence count/);
+   assert.equal(await page.locator("#intakeFaultCodes").inputValue(),"P0299");
+   await countField.fill("2");
+   await page.locator("#start").click();
+   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
+   assert.equal(await page.locator(".case-fault-row").filter({hasText:"P20BA00"}).count(),0);
+   assert.equal(await page.locator(".case-fault-row").filter({hasText:"P0299"}).count(),1);
    // Restore a genuine legacy shape (no identity, flattened page, no controller).
    // Only untouched, uniquely matched rows are repaired. Existing work is not rewritten.
    const legacyCaseId="fixture-legacy-report-"+name;
