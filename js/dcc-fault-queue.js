@@ -13,6 +13,12 @@ export function parseFaultIntake(text){
  gap(input.slice(end));return {codes,unrecognized};
 }
 const supply=new Set(["P056200","SPN639FMI2","U010000","U103A00","U012900","U024387","U010087","PSID201FMI9","PSID204FMI9"]);
+const defDeliveryOrder={
+ P202D00:[6,"ACM","Review DEF pressure leakage and supply integrity before judging delivery performance."],
+ SPN5392FMI31:[7,"SA 61","Review loss of prime and supply availability; confirm whether it shares the DEF delivery system."],
+ P20E892:[8,"ACM","Compare requested and actual DEF pressure under the applicable test."],
+ SPN4374FMI0:[9,"SA 61","Compare pump speed, command and pressure; abnormal speed alone does not establish pump failure."]
+};
 export function rankFaults(items,vehicle={}){
  const mack=mackVehicle(vehicle);
  const pairs=correlateFaults(items,vehicle);
@@ -30,12 +36,13 @@ export function rankFaults(items,vehicle={}){
   if(radarBackbone.has(f)){priority=0;reason="Current backbone bus-off and ACC data loss: review network integrity and actual controller supply first; no shared cause established.";}
   else if(availabilityByFault.has(f)){priority=0;reason="Multiple known reporters flag "+availabilityByFault.get(f)+" communication. Confirm live availability; review documented module supply, return and wake-up if offline before network isolation. Shared cause not established.";}
   else if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
+  else if(mack&&defDeliveryOrder[key]&&(!controllerKey(f)||controllerKey(f)===defDeliveryOrder[key][1])){priority=defDeliveryOrder[key][0];reason=defDeliveryOrder[key][2]+" Investigate each code independently; shared cause not confirmed.";}
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
   if(inducementTargets.has(f)){priority=Math.max(priority,35);reason="Review the related SCR efficiency investigation before assessing inducement; verify both independently.";}
   if(status==="inactive"){priority+=100;reason="Historical code; review event evidence and current OEM status guidance. "+reason;}
-  else if(status==="unknown"){priority+=40;reason="Status unknown — confirm scan before testing. "+reason;}
+  else if(status==="unknown"){const reported=f.reportEvidence?.status;priority+=reported==="active"?25:reported==="inactive"?100:40;reason=reported==="active"?"Report-active; confirm present scan before testing. "+reason:reported==="inactive"?"Report historical/healed; confirm present scan and safety concerns. "+reason:"Status unknown — confirm scan before testing. "+reason;}
   else if(status==="intermittent"){priority+=15;reason="Intermittent — capture event conditions. "+reason;}
   if(item.verified){priority+=1000;reason="Prior investigation verified; recheck if the fault returns.";}
   return {...item,definition,priority,reason,index};
@@ -181,7 +188,16 @@ export function correlateFaults(items,vehicle={}){
  // same group. Never collapse separate fault rows or broader hypotheses.
  const remaining=pairs.filter(p=>!availability.some(g=>p.kind==="network-review"&&p.faults.every(f=>g.faults.includes(f))));
  const radar=radarNetworkPattern(items,vehicle);
- return [...availability,...remaining,...(radar?[radar]:[])];
+ // Report-active rows can be grouped only within the same saved report batch.
+ // A live group uses present status instead; neither group establishes causation.
+ const defGroups=new Map();
+ for(const {fault:f,verified} of items){
+  const key=faultKey(f?.code),profile=defDeliveryOrder[key];if(verified||!profile||controllerKey(f)!==profile[1])continue;
+  const batch=currentStatus(f)?"live":f.status==="unknown"&&f.reportEvidence?.status==="active"&&f.reportEvidence.reportBatchId?"report:"+f.reportEvidence.reportBatchId:"";
+  if(!batch)continue;if(!defGroups.has(batch))defGroups.set(batch,[]);defGroups.get(batch).push(f);
+ }
+ const defReviews=[...defGroups.entries()].filter(([,faults])=>new Set(faults.map(f=>faultKey(f.code))).size>=2).map(([batch,faults])=>({kind:"def-delivery-review",title:"Review related DEF delivery faults together",reason:"Pressure leakage, loss of prime, low pressure and abnormal pump speed can describe related delivery behavior. Confirm configuration, fresh scan, supply integrity and applicable pressure test first. No shared cause, failed component or automatic test credit is established.",codes:faults.map(f=>faultKey(f.code)),faults,status:batch==="live"?"current":"confirm-status"}));
+ return [...availability,...remaining,...(radar?[radar]:[]),...defReviews];
 }
 // Reference only: no result copying, stage skipping or automatic verification.
 // Same-case low-side evidence only. A reference is neither a transferred pass nor

@@ -32,7 +32,7 @@ export function mackProcedureController(fault={}){
   "ABS":"ABS","BRAKE CONTROLLER":"ABS","BRAKE CONTROLLER (SA 11)":"ABS","SA 11":"ABS",
   "LCM":"LCM","TGW":"TGW","MID 216":"LCM","LIGHT CONTROL MODULE":"LCM","LIGHT CONTROL MODULE (MID 216)":"LCM",
   "MID 140":"IC","INFORMATION DISPLAY (MID 140)":"IC","MID 234":"IC234","SECONDARY INSTRUMENT CLUSTER (MID 234)":"IC234","MID 223":"GSECU","GEAR SELECTOR ECU (MID 223)":"GSECU",
-  "BRAKE CONTROLLER, SA 11":"ABS","TRANSMISSION #1 (SA 3)":"TCM","SA 3":"TCM"
+  "BRAKE CONTROLLER, SA 11":"ABS","TRANSMISSION #1 (SA 3)":"TCM","SA 3":"TCM","SA 61":"SA 61"
  };
  const controller=Object.hasOwn(aliases,label)?aliases[label]:"";
  // Exact catalog labels are evidence of a candidate scope, not universal OEM

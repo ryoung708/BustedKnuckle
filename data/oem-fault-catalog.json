@@ -525,7 +525,7 @@
       "confidence": "case-derived-unverified",
       "source_title": "IronKnuckle case evidence: 2024 Mack GR64F MP8 diagnostic fault report exported 2026-11-18",
       "source_url": "",
-      "caution": "This wording is transcribed or paraphrased from one case report, not independently verified as a universal Mack definition. Report status and occurrence count are historical snapshot data. Confirm the exact controller, vehicle configuration and current status with approved service information before diagnosis or parts replacement.",
+      "caution": "This wording is transcribed or paraphrased from one case report, not independently verified as a universal Mack definition. Report status and occurrence count are historical snapshot data. Confirm the exact controller, vehicle configuration and current status with approved service information before diagnosis or parts replacement. A separate Mack LR report records EMS; verify actual reporting ECU independently.",
       "case_metadata": {
         "vehicle": "2024 Mack GR64F MP8",
         "chassis": "M359 42301",
@@ -537,7 +537,11 @@
       "description": "Invalid data received from ABS control module",
       "controller": "VECU / vehicle controls",
       "report_status": "inactive",
-      "occurrence_count": 0
+      "occurrence_count": 0,
+      "reporting_controllers": [
+        "VECU",
+        "EMS"
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -2803,6 +2807,86 @@
         "count": 1,
         "status_note": "Heading not visible on this page; current status not established."
       }
+    },
+    {
+      "code": "P202D00",
+      "manufacturer": "Mack",
+      "controller": "ACM",
+      "engine_family": "11 L (ENG-VE11)",
+      "description": "Aftertreatment reagent pressure leakage",
+      "vehicle_scope": "De-identified Mack LR report, report-displayed MY2018, US17 + OBD2018. Confirm installed engine, actual build, controller and calibration.",
+      "confidence": "case-derived-unverified",
+      "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
+      "source_url": "",
+      "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
+      "report_status": "active"
+    },
+    {
+      "code": "P20E892",
+      "manufacturer": "Mack",
+      "controller": "ACM",
+      "engine_family": "11 L (ENG-VE11)",
+      "description": "Reductant pressure too low — performance or incorrect operation",
+      "vehicle_scope": "De-identified Mack LR report, report-displayed MY2018, US17 + OBD2018. Confirm installed engine, actual build, controller and calibration.",
+      "confidence": "source-referenced",
+      "source_title": "Mack GDC21-010 P20E8-92 (US13–US21); de-identified technician report",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10199704-0001.pdf",
+      "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
+      "report_status": "active"
+    },
+    {
+      "code": "SPN4374FMI0",
+      "manufacturer": "Mack",
+      "controller": "SA 61",
+      "engine_family": "11 L (ENG-VE11)",
+      "description": "SCR catalyst reagent pump motor speed above normal operating range — most severe level",
+      "vehicle_scope": "De-identified Mack LR report, report-displayed MY2018, US17 + OBD2018. Confirm installed engine, actual build, controller and calibration.",
+      "confidence": "case-derived-unverified",
+      "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
+      "source_url": "",
+      "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
+      "report_status": "active"
+    },
+    {
+      "code": "SPN5392FMI31",
+      "manufacturer": "Mack",
+      "controller": "SA 61",
+      "engine_family": "11 L (ENG-VE11)",
+      "description": "DEF dosing unit loss of prime — condition exists",
+      "vehicle_scope": "De-identified Mack LR report, report-displayed MY2018, US17 + OBD2018. Confirm installed engine, actual build, controller and calibration.",
+      "confidence": "case-derived-unverified",
+      "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
+      "source_url": "",
+      "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
+      "report_status": "active"
+    },
+    {
+      "code": "P24FF00",
+      "manufacturer": "Mack",
+      "controller": "ACM",
+      "engine_family": "11 L (ENG-VE11)",
+      "description": "Reductant temperature too high",
+      "vehicle_scope": "De-identified Mack LR report, report-displayed MY2018, US17 + OBD2018. Confirm installed engine, actual build, controller and calibration.",
+      "confidence": "case-derived-unverified",
+      "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
+      "source_url": "",
+      "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
+      "report_status": "inactive",
+      "guidance_state": "definition-review"
+    },
+    {
+      "code": "P20BA00",
+      "manufacturer": "Mack",
+      "controller": "ACM",
+      "engine_family": "11 L (ENG-VE11)",
+      "description": "Reductant heater A control performance",
+      "vehicle_scope": "De-identified Mack LR report, report-displayed MY2018, US17 + OBD2018. Confirm installed engine, actual build, controller and calibration.",
+      "confidence": "case-derived-unverified",
+      "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
+      "source_url": "",
+      "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
+      "report_status": "inactive healed",
+      "guidance_state": "definition-review"
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",
