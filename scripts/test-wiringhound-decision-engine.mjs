@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { recommendNextStep } from "../js/wiringhound-decision-engine.js";
-const j1939=[{id:"baseline"},{id:"resistance"},{id:"addon"},{id:"addon_review"},{id:"module_isolation"},{id:"module_branch_review"},{id:"all_isolated"},{id:"segment"},{id:"harness"},{id:"verify"},{id:"network_supply"},{id:"network_feed"},{id:"network_retest"}];
+const j1939=[{id:"baseline"},{id:"resistance"},{id:"addon"},{id:"addon_review"},{id:"module_isolation"},{id:"module_branch_review"},{id:"all_isolated"},{id:"segment"},{id:"harness"},{id:"verify"},{id:"network_supply"},{id:"network_feed"},{id:"network_retest"},{id:"network_identity"},{id:"network_specific"}];
 const lighting=[{id:"complaint"},{id:"protection"},{id:"upstream_feed"},{id:"protection_review"},{id:"control"},{id:"control_inputs"},{id:"load"},{id:"drop"},{id:"load_review"},{id:"harness"},{id:"verify"}];
-const record=(workflowId,id,choice)=>({workflowId,entries:{[id]:{choice,updatedAt:"2026-11-05T12:00:00.000Z"}}});
+const canIdentity={choice:"CAN pair, topology and resistance procedure confirmed",updatedAt:"2026-11-05T11:59:00.000Z"};
+const canStages=["resistance","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"];
+const record=(workflowId,id,choice)=>({workflowId,entries:{...(workflowId==="j1939_network"&&canStages.includes(id)?{network_identity:canIdentity}:{}),[id]:{choice,updatedAt:"2026-11-05T12:00:00.000Z"}}});
 assert.equal(recommendNextStep(record("j1939_network","baseline","Multiple modules offline"),j1939).stepId,"network_supply");
-assert.equal(recommendNextStep(record("j1939_network","resistance","Approximately 60Ω under this test setup"),j1939).stepId,"addon");
+assert.equal(recommendNextStep(record("j1939_network","resistance","Resistance meets documented specification for this setup"),j1939).stepId,"addon");
 assert.equal(recommendNextStep(record("j1939_network","module_isolation","Voltage returned when a particular module was disconnected"),j1939).stepId,"module_branch_review");
 assert.equal(recommendNextStep(record("j1939_network","harness","Reading changed at a repeatable location"),j1939).stepId,"verify");
 assert.equal(recommendNextStep(record("light_inop","protection","No power at protection input"),lighting).stepId,"upstream_feed");
@@ -226,7 +228,7 @@ for(const workflowId of ["general_electrical","light_inop"]){
  ["j1939_network",j1939,"Repair verified under original conditions","resistance",120,70,"Ω"]]){
   assert.ok(electricalReadingFields(workflow,step("verify")).some(x=>x.id===metric));
   const e=evidence(metric,raw,upper,unit);
-  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="power_loss"?{main_disconnect:{choice:"Confirmed defect repaired; ready for repeat test",notes:"Fixture: localized terminal defect repaired",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="j1939_network"?{network_supply:{choice:"All affected controller supplies and grounds meet OEM criteria",updatedAt:"2026-12-12T12:00:00Z"},harness:{choice:"Reading changed at a repeatable location",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
+  const record={workflowId:workflow,currentStep:steps.length-1,entries:{...(workflow==="intermittent"?{isolate:{choice:"Defect repaired; ready for verification",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="power_loss"?{main_disconnect:{choice:"Confirmed defect repaired; ready for repeat test",notes:"Fixture: localized terminal defect repaired",updatedAt:"2026-12-12T12:01:00Z"}}:workflow==="j1939_network"?{network_supply:{choice:"All affected controller supplies and grounds meet OEM criteria",updatedAt:"2026-12-12T12:00:00Z"},network_identity:{...canIdentity,updatedAt:"2026-12-12T12:00:30Z"},harness:{choice:"Reading changed at a repeatable location",updatedAt:"2026-12-12T12:01:00Z"}}:{}),verify:{choice,updatedAt:"2026-12-12T12:02:00Z",measurements:{electricalEvidence:e}}}};
   assert.equal(recommendNextStep(record,steps).state,"hold");
   record.entries.verify.measurements.electricalEvidence=evidence(metric,upper,upper,unit);
   assert.equal(recommendNextStep(record,steps).state,"review");
@@ -278,14 +280,14 @@ for(const [id,choice,target,state] of [
  ["baseline","Both legs drop out / fall very low","network_supply","next"],
  ["baseline","Complaint not reproduced","baseline","hold"],
  ["baseline","Unknown result","baseline","hold"],
- ["network_supply","All affected controller supplies and grounds meet OEM criteria","resistance","next"],
+ ["network_supply","All affected controller supplies and grounds meet OEM criteria","network_identity","next"],
  ["network_supply","Supply missing at protection or distribution input","network_feed","next"],
  ["network_supply","Supply, return or wake-up abnormal at an affected controller","network_feed","next"],
  ["network_supply","Required architecture or test result uncertain","network_supply","hold"],
  ["network_feed","Electrical defect localized and repaired","network_retest","next"],
  ["network_feed","Cause not isolated or repair pending","network_feed","hold"],
  ["network_retest","Supplies and grounds pass; original communication fault resolved","verify","next"],
- ["network_retest","Supplies and grounds pass; communication fault remains","resistance","next"],
+ ["network_retest","Supplies and grounds pass; communication fault remains","network_identity","next"],
  ["network_retest","Supply, return or wake-up remains abnormal","network_feed","next"],
  ["network_retest","Retest incomplete or conditions not reproduced","network_retest","hold"]
 ]){
@@ -358,11 +360,12 @@ for(const [id,choice,target,state] of [
  assert.equal(review({network_supply:supply,network_retest:resolved,verify}).stepId,"network_feed");
  assert.equal(review({network_supply:supply,network_feed:{...feed,skipped:true},network_retest:resolved,verify}).stepId,"network_feed");
  assert.equal(review({network_supply:supply,network_feed:feed,network_retest:resolved,verify}).state,"review");
- assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,verify}).stepId,"resistance");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,verify}).stepId,"network_identity");
+ const identity=entry(canIdentity.choice,4);
  assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,harness:entry("Reading changed at a repeatable location",2),verify}).state,"hold");
- assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,harness:entry("Reading changed at a repeatable location",5),verify}).state,"review");
- assert.equal(review({network_supply:pass,verify}).stepId,"resistance");
- assert.equal(review({network_supply:pass,module_branch_review:entry("Connector or harness defect found",5),verify}).state,"review");
+ assert.equal(review({network_supply:supply,network_feed:feed,network_retest:remains,network_identity:identity,harness:entry("Reading changed at a repeatable location",5),verify}).state,"review");
+ assert.equal(review({network_supply:pass,verify}).stepId,"network_identity");
+ assert.equal(review({network_supply:pass,network_identity:identity,module_branch_review:entry("Connector or harness defect found",5),verify}).state,"review");
  assert.equal(review({network_supply:pass,module_branch_review:entry("No branch defect found",5),verify}).state,"hold");
  assert.equal(review({network_supply:pass,harness:entry("Reading changed at a repeatable location",5,{skipped:true}),verify}).state,"hold");
  for(const [id,choice,target] of [["addon_review","Connector or harness branch defect found","verify"],["module_branch_review","Branch power / ground defect found","verify"],["module_branch_review","Connector or harness defect found","verify"],["module_branch_review","No branch defect found","all_isolated"]])assert.equal(recommendNextStep(record("j1939_network",id,choice),j1939).stepId,target,choice);
@@ -396,4 +399,28 @@ import {matchApprovedSpecLimits,specLinkRequest,specTestLink,evaluateRecordedLim
  assert.equal(match([row],[doc],vehicle,{...step,testRevision:"abcd1234"}).length,0);
  const m=match()[0];assert.equal(evaluateRecordedLimit({reading:9,lower:m.lower,upper:m.upper,source:m.source,condition:m.condition,confirmed:false}),null);
  assert.equal(evaluateRecordedLimit({reading:9,lower:m.lower,upper:m.upper,source:m.source,condition:m.condition,confirmed:true}).relation,"below");
+}
+
+// Explicit link identification prevents CAN defaults for legacy or unknown links.
+{
+ const entry=(choice,n,extra={})=>({choice,updatedAt:"2026-12-14T12:"+String(n).padStart(2,"0")+":00Z",...extra});
+ const decide=entries=>recommendNextStep({workflowId:"j1939_network",entries},j1939);
+ const supply=entry("All affected controller supplies and grounds meet OEM criteria",1);
+ const can=entry(canIdentity.choice,2),other=entry("Other documented data-link method confirmed",2);
+ const resistance=entry("Resistance meets documented specification for this setup",3);
+ const verify=entry("Repair verified under original conditions",6);
+ const corrected=entry("Documented link defect localized and repaired",5,{notes:"Synthetic fixture: documented link procedure; failed connector boundary confirmed and repaired."});
+ assert.equal(decide({network_supply:supply,network_identity:can}).stepId,"resistance");
+ assert.equal(decide({network_supply:supply,network_identity:other}).stepId,"network_specific");
+ assert.equal(decide({network_supply:supply,network_identity:entry("Network or applicable procedure not confirmed",2)}).state,"hold");
+ assert.equal(decide({network_supply:supply,resistance}).stepId,"network_identity");
+ assert.equal(decide({network_supply:supply,network_identity:other,resistance}).stepId,"network_specific");
+ assert.equal(decide({network_supply:supply,network_identity:can,resistance}).stepId,"addon");
+ assert.equal(decide({network_supply:supply,network_identity:can,resistance:entry("Approximately 60Ω under this test setup",3)}).state,"hold");
+ assert.equal(decide({network_supply:supply,network_identity:other,network_specific:{...corrected,notes:""}}).state,"hold");
+ assert.equal(decide({network_supply:supply,network_identity:other,network_specific:corrected}).stepId,"verify");
+ assert.equal(decide({network_supply:supply,network_identity:other,network_specific:corrected,verify}).state,"review");
+ assert.equal(decide({network_supply:supply,network_identity:other,verify}).stepId,"network_specific");
+ assert.equal(decide({network_supply:supply,network_identity:other,harness:entry("Reading changed at a repeatable location",5),verify}).state,"hold");
+ assert.equal(decide({network_supply:supply,network_identity:can,network_specific:corrected,verify}).state,"hold");
 }
