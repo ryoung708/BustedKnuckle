@@ -1,5 +1,6 @@
 import {lowSideMeasurementConflict,guMeasurementConflict} from "./mack-measurement-profiles.js";
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
+import {scopeCaptureText} from "./can-scope-capture.js";
 import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
 import {circuitFaultRecommendation,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
@@ -69,7 +70,7 @@ function summarizeEvidence(entries = {}) {
   const observed = rows.filter(row => populated(row.choice));
   const measured = rows.filter(row => {
     const m = row.measurements || {};
-    return [m.actual,m.testPoints,m.condition,m.canH,m.canL,m.voltage,m.resistance,electricalEvidenceSummary(m.electricalEvidence)]
+    return [m.actual,m.testPoints,m.condition,m.canH,m.canL,m.voltage,m.resistance,electricalEvidenceSummary(m.electricalEvidence),scopeCaptureText(m.scopeCapture)]
       .some(populated);
   });
   const notes = rows.filter(row => populated(row.notes));
@@ -89,7 +90,7 @@ function recommendationEvidence(record = {}, steps = [], recommendation = {}) {
     const step = steps.find(item => item.id === stepId);
     const measurements = entry?.measurements || {};
     const faultCodes = Array.isArray(entry?.faultCodes) ? entry.faultCodes : [];
-    const actual = [clean(measurements.actual),electricalEvidenceSummary(measurements.electricalEvidence,record.workflowId,stepId)].filter(Boolean).join("; ");
+    const actual = [clean(measurements.actual),electricalEvidenceSummary(measurements.electricalEvidence,record.workflowId,stepId),scopeCaptureText(measurements.scopeCapture)].filter(Boolean).join("; ");
     const condition = clean(measurements.condition);
     const testPoints = clean(measurements.testPoints);
     const notes = clean(entry?.notes);
