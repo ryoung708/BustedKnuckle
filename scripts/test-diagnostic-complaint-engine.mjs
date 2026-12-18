@@ -83,3 +83,5 @@ for(const [complaint,route,workflow] of [
 for(const complaint of ["Unit is stuck in neutral","Locked in neutral; active NOx sensor circuit open","Truck won’t shift out of neutral".replace("’","\x27"),"Cannot engage drive"])assert.equal(classifyDiagnosticComplaint(complaint).workflowId,"drivetrain_fault",complaint);
 for(const complaint of ["Stuck in neutral; VECU missing from product data","TCM missing from controller scan"])assert.equal(classifyDiagnosticComplaint(complaint).route,"wiringhound",complaint);
 assert.equal(classifyDiagnosticComplaint("VECU is not missing from product data").workflowId,"complaint_triage");
+
+for(const complaint of ["J1587 dropout","J1708 unavailable","J2284 issue","ISO 14229 diagnostic communication","DL2 not responding","DL4 communication fault","CAN network fault","Network communication fault"])assert.equal(classifyDiagnosticComplaint(complaint).route,"wiringhound",complaint);

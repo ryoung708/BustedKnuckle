@@ -5,7 +5,7 @@ import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js
 import {circuitFaultRecommendation,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {collectCaseFaults,correlateFaults,rankFaults,radarNetworkPattern} from "./dcc-fault-queue.js";
-import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation,hasRadarShiftComplaint,hasNeutralShiftComplaint} from "./wiringhound-complaint-engine.js";
+import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation,hasDataLinkComplaint,hasRadarShiftComplaint,hasNeutralShiftComplaint} from "./wiringhound-complaint-engine.js";
 import {radarFieldCaseReference} from "./diagnostic-similar-cases.js";
 // IronKnuckle Diagnostic Brain v2
 // One shared reasoning core with system-specific specialist adapters.
@@ -163,7 +163,7 @@ function evidenceQuality(record, evidence) {
 function crossSystemSignals(record, system) {
   const text = textForCase(record);
   const signals = [];
-  if (system === "powertrain" && electricalTerms.test(text)) {
+  if (system === "powertrain" && (electricalTerms.test(text)||hasDataLinkComplaint(text))) {
     signals.push({
       id:"electrical-review",system:"electrical",title:"Consider an electrical / network handoff",
       why:"The complaint or recorded evidence mentions an electrical, power/ground, harness or communication condition.",

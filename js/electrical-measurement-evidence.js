@@ -52,12 +52,12 @@ const profiles={
  verify:[volts("event","Repeat battery-post voltage under original conditions"),volts("input","Repeat upstream reference voltage"),volts("output","Repeat downstream voltage"),volts("segment","Repeat loaded drop across repaired boundary")]
  },
  j1939_network:{
- baseline:[volts("high","CAN H to verified reference"),volts("low","CAN L to same reference")],
+ baseline:[volts("high","CAN H to documented reference (only if applicable)"),volts("low","CAN L to same reference (only if applicable)")],
  network_supply:[volts("supply","Affected controller supply at documented pin"),volts("return","Loaded return-path drop"),volts("control","Wake-up feed where applicable")],
  network_feed:[volts("input","Upstream boundary voltage"),volts("output","Downstream boundary voltage"),volts("segment","Loaded drop across selected boundary")],
  network_retest:[volts("supply","Repeat affected controller supply"),volts("return","Repeat loaded return-path drop"),volts("control","Repeat wake-up feed where applicable")],
  resistance:[f("resistance","Resistance across documented bus pair (isolated, de-energized)","Ω")],
- verify:[volts("high","Repeat CAN H to verified reference, powered test"),volts("low","Repeat CAN L to same reference, powered test"),f("resistance","Repeat bus resistance only in approved isolated, de-energized state","Ω")]
+ verify:[volts("high","Repeat CAN H to documented reference if applicable"),volts("low","Repeat CAN L to same reference if applicable"),f("resistance","Repeat bus resistance only in approved isolated, de-energized state","Ω")]
  },
  light_inop:loadCircuitProfile,
  general_electrical:loadCircuitProfile
@@ -188,7 +188,7 @@ export function electricalMeasurementDirection(workflow,step,choice,evidence){
   electronic_actuator:{actuator_integrated:["power, return and interface meet applicable criteria"],actuator_direct:["direct-control circuit meets applicable criteria"]}
  };
  const repeatPass=["repair verified under original conditions","repair verified","failure no longer occurs"];
- const networkPass={resistance:["approximately 60ω under this test setup","matches vehicle-specific expectation"],network_supply:["all affected controller supplies and grounds meet oem criteria"],network_retest:["supplies and grounds pass; original communication fault resolved","supplies and grounds pass; communication fault remains"],verify:repeatPass};
+ const networkPass={resistance:["resistance meets documented specification for this setup","approximately 60ω under this test setup","matches vehicle-specific expectation"],network_supply:["all affected controller supplies and grounds meet oem criteria"],network_retest:["supplies and grounds pass; original communication fault resolved","supplies and grounds pass; communication fault remains"],verify:repeatPass};
  let pass=workflow==="general_electrical"||workflow==="light_inop"?branchPass[id]:workflow==="power_loss"?powerPass[id]:workflow==="voltage_drop"?dropPass[id]:workflow==="j1939_network"?networkPass[id]:workflow==="intermittent"&&id==="verify"?repeatPass:specialistPass[workflow]?.[id];
  // Stable voltage is not necessarily adequate voltage; a rest reading alone
  // cannot contradict the reported event. Limit the battery rule to event evidence.

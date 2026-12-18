@@ -5,6 +5,12 @@ import {POWER_LOSS_CORRECTED} from "./wiringhound-complaint-engine.js";
 const powerLossRepairStages=new Set(["battery_baseline","battery_connections","main_disconnect","main_distribution","grounds","ignition_feed","intermittent_localization"]);
 const powerLossStable={scope:["all vehicle electrical power is lost","cab and dash go dark or reboot; some chassis power remains"],battery_baseline:["battery-post voltage stays stable during the event"],battery_connections:["connection checks are within applicable limits","all battery connections pass"],main_disconnect:["switch path remains stable during event","vehicle has no separate master disconnect / not applicable"],main_distribution:["main distribution feed remains stable","distribution remains stable"],grounds:["ground paths remain within applicable limits","all primary grounds pass"],ignition_feed:["switched feeds remain stable during event","ignition and run feeds stable"]};
 const recordedTime=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
+const CAN_LINK="can pair, topology and resistance procedure confirmed";
+const OTHER_LINK="other documented data-link method confirmed";
+const NETWORK_CORRECTED="documented link defect localized and repaired";
+const canNetworkStages=new Set(["resistance","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"]);
+const linkChoice=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";
+const documentedLinkCorrection=e=>linkChoice(e)===NETWORK_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
 const documentedPowerCorrection=e=>e&&!e.skipped&&e.choice===POWER_LOSS_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
 const has=(value,...terms)=>terms.some(term=>value.includes(term));
 const result=(stepId,reason,action,state="next")=>({stepId,reason,action,state});
@@ -137,6 +143,7 @@ export function recommendNextStep(caseRecord,steps){
     const conflict=electricalMeasurementDirection(workflow,steps.find(s=>s.id===supplyStage),supplyEvidence.choice,supplyEvidence.measurements?.electricalEvidence);
     if(conflict)return result(supplyStage,conflict.reason,conflict.action,"hold");
     if(!Number.isFinite(verifiedAt)||verifiedAt<establishedAt)return hold("Verification must follow the current controller supply evidence.","Repeat the original conditions and record a fresh verification observation.");
+    const identity=entries.network_identity,link=chosen(identity);
     const physicalFindings={
       addon_review:["device wiring / installation fault found","connector or harness branch defect found"],
       module_branch_review:["branch power / ground defect found","connector or harness defect found"],
@@ -145,8 +152,11 @@ export function recommendNextStep(caseRecord,steps){
     // Restored supply alone is sufficient only when the original communication
     // complaint actually resolved. Otherwise require subsequent localization.
     if(!needsRetest||retested==="supplies and grounds pass; communication fault remains"){
-      const localized=Object.entries(physicalFindings).filter(([stage,choices])=>dated(entries[stage])&&choices.includes(chosen(entries[stage]))&&recordedTime(entries[stage])>=establishedAt&&recordedTime(entries[stage])<=verifiedAt);
-      if(!localized.length)return result("resistance","The physical communication fault has not been localized after controller power was established.","Continue the documented data-link investigation, identify the actual failed branch or connection, then record the correction and repeat the original communication test.","hold");
+      if(!dated(identity)||![CAN_LINK,OTHER_LINK].includes(link)||recordedTime(identity)<establishedAt||recordedTime(identity)>verifiedAt)return result("network_identity","The applicable link and test procedure have not been confirmed after controller power was established.","Identify the exact affected link and documented procedure before accepting a physical network repair.","hold");
+      const linkEstablishedAt=recordedTime(identity);
+      const localized=link===CAN_LINK?Object.entries(physicalFindings).filter(([stage,choices])=>dated(entries[stage])&&choices.includes(chosen(entries[stage]))&&recordedTime(entries[stage])>=linkEstablishedAt&&recordedTime(entries[stage])<=verifiedAt):[];
+      const specific=link===OTHER_LINK&&documentedLinkCorrection(entries.network_specific)&&recordedTime(entries.network_specific)>=linkEstablishedAt&&recordedTime(entries.network_specific)<=verifiedAt;
+      if(!localized.length&&!specific)return result(link===CAN_LINK?"resistance":"network_specific","The physical communication fault has not been localized after the link was confirmed.","Continue the documented link-specific investigation, identify the failed boundary, record the correction and repeat the original communication test.","hold");
     }
   }
   if(id==="verify"&&workflow==="intermittent"&&["repair verified","repair verified under original conditions","failure no longer occurs"].includes(answer.trim())){
@@ -207,13 +217,19 @@ export function recommendNextStep(caseRecord,steps){
   }
 
   if(workflow==="j1939_network"){
+    const identity=entries.network_identity,link=linkChoice(identity);
+    const lastSupply=Math.max(...[entries.network_supply,entries.network_retest].filter(e=>e&&!e.skipped).map(recordedTime).filter(Number.isFinite),-Infinity);
+    const currentIdentity=Number.isFinite(recordedTime(identity))&&recordedTime(identity)>=lastSupply;
+    if((canNetworkStages.has(id)||id==="network_specific")&&!currentIdentity)return go("network_identity","The link identification is missing or predates the latest controller supply check.","Confirm the affected link and test method after establishing controller supply integrity.");
+    if(canNetworkStages.has(id)&&link!==CAN_LINK)return go(link===OTHER_LINK?"network_specific":"network_identity","CAN-specific testing requires confirmation of the affected link and procedure.","Identify the exact protocol, topology and approved measurement method before interpreting network readings.");
+    if(id==="network_specific"&&link!==OTHER_LINK)return go("network_identity","The documented link method has not been confirmed.","Identify the exact link and applicable procedure before proceeding.");
     switch(id){
       case "baseline":
         if(has(answer,"complaint not reproduced"))return hold("The original communication failure was not reproduced.","Capture operating conditions, affected controllers and fault history before selecting another test.");
-        if(["both readings remain present / stable","both legs drop out / fall very low","only one leg drops or behaves abnormally","intermittent / changes with key cycle","multiple modules offline","one module offline; others respond"].includes(answer))return go("network_supply","Controller availability or CAN behavior alone cannot distinguish a supply/ground problem from a network fault.","Verify affected controller supplies, grounds and wake-up against the exact diagram before interpreting network resistance.");
+        if(["both readings remain present / stable","both legs drop out / fall very low","only one leg drops or behaves abnormally","intermittent / changes with key cycle","multiple modules offline","one module offline; others respond"].includes(answer))return go("network_supply","Controller availability or observed link behavior alone cannot distinguish a supply/ground problem from a network fault.","Verify affected controller supplies, grounds and wake-up against the exact diagram before interpreting physical data-link measurements.");
         return hold("The affected network or controllers have not been established.","Record which controllers respond, which are offline, and whether the symptom is present.");
       case "network_supply":
-        if(answer==="all affected controller supplies and grounds meet oem criteria")return go("resistance","The affected controller feeds and grounds were reported within applicable criteria.","Check the documented de-energized network topology and resistance using the approved procedure.");
+        if(answer==="all affected controller supplies and grounds meet oem criteria")return go("network_identity","The affected controller feeds and grounds were reported within applicable criteria.","Confirm the actual link and approved test method before any protocol-specific test.");
         if(["supply missing at protection or distribution input","supply, return or wake-up abnormal at an affected controller"].includes(answer))return go("network_feed","A controller supply, return or wake-up defect is indicated; do not assume the data link is the primary fault.","Trace the documented affected circuit upstream or along its return and isolate the exact failed boundary.");
         return hold("Controller power, return or wake-up integrity is not established.","Obtain the applicable wiring diagram and record affected circuit readings under the fault condition.");
       case "network_feed":
@@ -221,11 +237,18 @@ export function recommendNextStep(caseRecord,steps){
         return hold("The electrical defect has not been localized and repaired.","Use documented source and load-side test points to locate the failed boundary; keep the case open.");
       case "network_retest":
         if(answer==="supplies and grounds pass; original communication fault resolved")return go("verify","The original communication failure was reported resolved after electrical repair.","Record the confirmed defect and repeat original conditions; check remaining faults independently.");
-        if(answer==="supplies and grounds pass; communication fault remains")return go("resistance","Controller power is now established but communication remains abnormal.","Continue with topology-specific de-energized resistance testing; do not assume the supply repair resolved every fault.");
+        if(answer==="supplies and grounds pass; communication fault remains")return go("network_identity","Controller power is now established but communication remains abnormal.","Confirm the actual link and its test procedure; do not assume the supply repair resolved every fault.");
         if(answer==="supply, return or wake-up remains abnormal")return go("network_feed","The electrical abnormality remains after repair.","Return to the affected supply, return or wake-up boundary and isolate the remaining defect.");
         return hold("The post-repair retest is incomplete.","Repeat original conditions and verify both electrical supply and controller communication.");
+      case "network_identity":
+        if(answer===CAN_LINK)return go("resistance","The CAN pair, topology and applicable resistance method were confirmed.","Use the documented de-energized test setup, not a generic resistance target.");
+        if(answer===OTHER_LINK)return go("network_specific","A different documented link method was confirmed.","Follow that exact procedure and record measured results and the failed boundary.");
+        return hold("The affected link or test method is not confirmed.","Obtain the exact vehicle diagram and applicable procedure. Do not use a CAN pinout or resistance criterion for an unidentified link.");
+      case "network_specific":
+        if(answer===NETWORK_CORRECTED&&documentedLinkCorrection(latest.entry))return go("verify","A documented link-specific defect was reported corrected.","Repeat the original conditions and confirm affected-controller communication and remaining faults.");
+        return hold("A link-specific correction has not been documented.","Follow the applicable test method and document the exact failed boundary and repair in test notes before verifying.");
       case "resistance":
-        if(has(answer,"approximately 60","matches vehicle-specific expectation"))return go("addon","Resistance appears consistent with this stated setup; this does not rule out intermittent or powered-state faults.","Check add-on devices and repeat the original powered observation under the same conditions.");
+        if(answer==="resistance meets documented specification for this setup")return go("addon","Resistance was reported within the applicable documented criterion; this does not rule out intermittent or powered-state faults.","Check add-on devices and repeat the original powered observation under the same conditions.");
         if(has(answer,"lower than","higher than","open"))return go("all_isolated","Resistance differs from the expected value. Remaining connected paths and topology must be accounted for.","Safely isolate the network per the vehicle procedure and repeat the test with connected devices documented.");
         if(has(answer,"unstable"))return go("segment","The resistance reading is unstable; use controlled segmentation to check repeatability.","Divide the network only at approved junctions and identify which segment retains the abnormal reading.");
         return hold("The resistance result or test setup is unclear.","Confirm de-energized state, test pins, meter range and connected terminators/modules.");

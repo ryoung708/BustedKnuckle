@@ -305,3 +305,7 @@ for(const [complaint,expected] of [
 
 for(const complaint of ["VECU missing from product data","TCM missing from controller scan","Vehicle electronic unit missing from the product"])assert.equal(classifyComplaint(complaint).id,"j1939_network",complaint);
 assert.equal(classifyComplaint("VECU is not missing from product data").id,"general_electrical");
+
+for(const complaint of ["J1587 dropout","J1708 unavailable","J2284 issue","ISO 14229 diagnostic communication","DL2 not responding","DL4 communication fault","CAN network fault","Network communication fault"])assert.equal(classifyComplaint(complaint).id,"j1939_network",complaint);
+assert.equal(classifyComplaint("NOx sensor communication fault on J1939").id,"smart_sensor");
+assert.equal(classifyComplaint("No crank; J1587 communication fault").id,"starting_system");

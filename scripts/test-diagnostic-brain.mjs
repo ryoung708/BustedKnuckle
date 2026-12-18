@@ -10,7 +10,9 @@ const electricalSteps = [
   {id:"resistance",title:"Resistance"},
   {id:"addon",title:"Add-on isolation"},
   {id:"verify",title:"Verify"},
-  {id:"network_supply",title:"Controller supplies"}
+  {id:"network_supply",title:"Controller supplies"},
+  {id:"network_identity",title:"Identify data link"},
+  {id:"network_specific",title:"Link-specific procedure"}
 ];
 const powertrainSteps = [
   {id:"complaint",title:"Define complaint"},
@@ -50,7 +52,7 @@ const history = analyzeDiagnosticCase({
     resistance:{choice:"Approximately 60Ω under this test setup",updatedAt:"2026-11-16T11:00:00Z",measurements:{condition:"Key OFF",testPoints:"CAN H to CAN L",actual:"60 ohms"},notes:"ELD still connected"}
   }
 },electricalSteps);
-assert.equal(history.recommendation.stepId,"addon");
+assert.equal(history.recommendation.stepId,"network_identity");
 assert.equal(history.recommendation.evidenceTrail.length,2);
 assert.match(history.recommendation.explanation,/Approximately 60Ω/);
 assert.match(history.recommendation.explanation,/60 ohms/);

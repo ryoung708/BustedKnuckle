@@ -20,6 +20,11 @@ export function hasRadarShiftComplaint(value=""){
  const text=String(value||"");
  return hasNeutralShiftComplaint(text)&&/\b(?:front|forward) radar\b/i.test(text)&&/\b(?:plugged|unplugged|connected|disconnected|connection|connecting|disconnecting)\b/i.test(text);
 }
+// Recognize named links without treating every data-link complaint as CAN.
+export function hasDataLinkComplaint(value=""){
+ const text=String(value||"").toLowerCase();
+ return /\b(?:j\s*1939|j\s*1587|j\s*1708|j\s*2284|iso\s*14229|dl[1245])\b|\bcan\s*(?:bus|network|high|low|h|l)\b|\bdata[ -]?link\b|\bnetwork (?:communication|dropout|drops? out|fault)\b|\bcommunication (?:loss|dropout|fault)\b/.test(text);
+}
 // Complaint-first WiringHound workflow selection.
 // Rules identify a useful starting path; they do not diagnose the vehicle.
 export function classifyComplaint(complaint="") {
@@ -28,13 +33,13 @@ export function classifyComplaint(complaint="") {
   if(matches(/(complete|total|entire|whole|intermittent|momentary|random|sudden).{0,45}(power|electrical|voltage).{0,35}(loss|drop|cut|shut|dead|gone)|((power|electrical).{0,25}(loss|drop|cut.?out|shut.?off|goes? dead|goes? out))|(truck|vehicle|cab).{0,30}(goes? dead|loses? all power|power cuts out|shuts? off completely)/))
     return {id:"power_loss",label:"Complete / intermittent vehicle power loss",reason:"The complaint describes a broad or intermittent loss of vehicle electrical power."};
   if(hasAbnormalCrankingComplaint(text)) return {id:"starting_system",label:"Starting system",reason:"Starter engagement or cranking speed is reported abnormal. Establish the start request and required controller availability before isolating the circuit."};
-  if(hasRadarShiftComplaint(text)) return {id:"j1939_network",label:"J1939 communication / network",reason:"Gear engagement reportedly changes with forward radar connection. Confirm controller availability, shift authorization and actual network; verify power, grounds and the implicated branch using approved stationary tests. Do not infer a failed radar."};
-  if(hasControllerAvailabilityComplaint(text)) return {id:"j1939_network",label:"J1939 communication / network",reason:"A controller is reported unavailable or missing from a readout. Confirm actual availability and expected configuration; check documented power, return, wake-up and network if it is offline. A data mismatch alone is not proof of a failed module."};
+  if(hasRadarShiftComplaint(text)) return {id:"j1939_network",label:"Data link / controller communication",reason:"Gear engagement reportedly changes with forward radar connection. Confirm controller availability, shift authorization and actual network; verify power, grounds and the implicated branch using approved stationary tests. Do not infer a failed radar."};
+  if(hasControllerAvailabilityComplaint(text)) return {id:"j1939_network",label:"Data link / controller communication",reason:"A controller is reported unavailable or missing from a readout. Confirm actual availability and expected configuration; check documented power, return, wake-up and network if it is offline. A data mismatch alone is not proof of a failed module."};
   if(matches(/\bstarter\b|\bno[ -]?start\b|\bwill not start\b|\bwon\x27t start\b/)) return {id:"starting_system",label:"Starting system",reason:"Distinguish starter engagement, cranking speed and engine no-start."};
   if(!hasControllerAvailabilityComplaint(text)&&!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:smart sensor|nox sensor|particulate matter sensor|pm sensor|intelligent sensor).{0,45}(?:communication|offline|data.?link|power supply|electrical|circuit|not responding)|(?:communication|offline|data.?link|power supply|electrical).{0,45}(?:smart sensor|nox sensor|particulate matter sensor|pm sensor)/))return {id:"smart_sensor",label:"Smart sensor / electronics",reason:"Confirm the integrated sensor, documented power/return and actual communication architecture before testing."};
   if(!hasControllerAvailabilityComplaint(text)&&!matches(/multiple controllers|several controllers|entire network|whole network/)&&matches(/(?:vgt|turbo(?:charger)? actuator|def dos(?:er|ing valve)|reductant dosing valve|electronic actuator).{0,55}(?:circuit|electrical|control|command|response|communication|not responding|open|short)|(?:circuit|electrical|control|command|response|communication|open|short).{0,55}(?:vgt|turbo(?:charger)? actuator|def dos(?:er|ing valve)|reductant dosing valve|electronic actuator)/))return {id:"electronic_actuator",label:"Electronic actuator / dosing control",reason:"Identify the actual actuator and distinguish the documented electrical control from mechanical or fluid response."};
-  if(hasControllerAvailabilityComplaint(text)||matches(/j1939|can\s*(bus|high|low|h|l)|data.?link|communication loss|network dropout|controllers? offline/))
-    return {id:"j1939_network",label:"J1939 communication / network",reason:"The complaint mentions data-link communication or controller availability."};
+  if(hasControllerAvailabilityComplaint(text)||hasDataLinkComplaint(text))
+    return {id:"j1939_network",label:"Data link / controller communication",reason:"The complaint mentions data-link communication or controller availability."};
   if(matches(/(?:sensor|transducer).{0,45}(?:circuit|reference|signal|voltage|ground|open|short)|(?:reference voltage|sensor ground|sensor signal|sensor circuit)/)) return {id:"sensor_circuit",label:"Sensor circuit",reason:"Identify sensor architecture, then test supply, return and signal without guessing pinouts."};
   // Dashboard warning lamps are not evidence of an exterior lighting circuit fault.
   const lightingText=text.replace(/\b(?:check engine|engine warning|warning|malfunction indicator|abs|def|dpf|stop engine|dash warning|dashboard warning)\s+(?:lights?|lamps?)\b/g,"");
