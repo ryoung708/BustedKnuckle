@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { recommendNextStep } from "../js/wiringhound-decision-engine.js";
-const j1939=[{id:"baseline"},{id:"resistance"},{id:"addon"},{id:"addon_review"},{id:"module_isolation"},{id:"module_branch_review"},{id:"all_isolated"},{id:"segment"},{id:"harness"},{id:"verify"},{id:"network_supply"},{id:"network_feed"},{id:"network_retest"},{id:"network_identity"},{id:"network_specific"}];
+const j1939=[{id:"baseline"},{id:"resistance"},{id:"addon"},{id:"addon_review"},{id:"module_isolation"},{id:"module_branch_review"},{id:"all_isolated"},{id:"segment"},{id:"harness"},{id:"verify"},{id:"network_supply"},{id:"network_feed"},{id:"network_retest"},{id:"network_identity"},{id:"network_specific"},{id:"network_signal"}];
 const lighting=[{id:"complaint"},{id:"protection"},{id:"upstream_feed"},{id:"protection_review"},{id:"control"},{id:"control_inputs"},{id:"load"},{id:"drop"},{id:"load_review"},{id:"harness"},{id:"verify"}];
 const canIdentity={choice:"CAN pair, topology and resistance procedure confirmed",updatedAt:"2026-11-05T11:59:00.000Z"};
-const canStages=["resistance","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"];
+const canStages=["resistance","network_signal","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"];
 const record=(workflowId,id,choice)=>({workflowId,entries:{...(workflowId==="j1939_network"&&canStages.includes(id)?{network_identity:canIdentity}:{}),[id]:{choice,updatedAt:"2026-11-05T12:00:00.000Z"}}});
 assert.equal(recommendNextStep(record("j1939_network","baseline","Multiple modules offline"),j1939).stepId,"network_supply");
-assert.equal(recommendNextStep(record("j1939_network","resistance","Resistance meets documented specification for this setup"),j1939).stepId,"addon");
+assert.equal(recommendNextStep(record("j1939_network","resistance","Resistance meets documented specification for this setup"),j1939).stepId,"network_signal");
 assert.equal(recommendNextStep(record("j1939_network","module_isolation","Voltage returned when a particular module was disconnected"),j1939).stepId,"module_branch_review");
 assert.equal(recommendNextStep(record("j1939_network","harness","Reading changed at a repeatable location"),j1939).stepId,"verify");
 assert.equal(recommendNextStep(record("light_inop","protection","No power at protection input"),lighting).stepId,"upstream_feed");
@@ -415,7 +415,7 @@ import {matchApprovedSpecLimits,specLinkRequest,specTestLink,evaluateRecordedLim
  assert.equal(decide({network_supply:supply,network_identity:entry("Network or applicable procedure not confirmed",2)}).state,"hold");
  assert.equal(decide({network_supply:supply,resistance}).stepId,"network_identity");
  assert.equal(decide({network_supply:supply,network_identity:other,resistance}).stepId,"network_specific");
- assert.equal(decide({network_supply:supply,network_identity:can,resistance}).stepId,"addon");
+ assert.equal(decide({network_supply:supply,network_identity:can,resistance}).stepId,"network_signal");
  assert.equal(decide({network_supply:supply,network_identity:can,resistance:entry("Approximately 60Ω under this test setup",3)}).state,"hold");
  assert.equal(decide({network_supply:supply,network_identity:other,network_specific:{...corrected,notes:""}}).state,"hold");
  assert.equal(decide({network_supply:supply,network_identity:other,network_specific:corrected}).stepId,"verify");
@@ -423,4 +423,49 @@ import {matchApprovedSpecLimits,specLinkRequest,specTestLink,evaluateRecordedLim
  assert.equal(decide({network_supply:supply,network_identity:other,verify}).stepId,"network_specific");
  assert.equal(decide({network_supply:supply,network_identity:other,harness:entry("Reading changed at a repeatable location",5),verify}).state,"hold");
  assert.equal(decide({network_supply:supply,network_identity:can,network_specific:corrected,verify}).state,"hold");
+}
+
+// Powered signal branches are advisory and scoped to the confirmed CAN link.
+{
+ const entry=(choice,n,more={})=>({choice,updatedAt:"2026-12-15T12:"+String(n).padStart(2,"0")+":00Z",...more});
+ const decide=entries=>recommendNextStep({workflowId:"j1939_network",entries},j1939);
+ const supply=entry("All affected controller supplies and grounds meet OEM criteria",1);
+ const identity=entry(canIdentity.choice,2),other=entry("Other documented data-link method confirmed",2);
+ const resistance=entry("Resistance meets documented specification for this setup",3);
+ const start={network_supply:supply,network_identity:identity,resistance};
+ for(const [choice,target,state] of [
+  ["Signal matches documented active-traffic criteria","addon","next"],
+  ["Ringing or distorted transitions","addon","next"],
+  ["One line stuck or behaves abnormally","all_isolated","next"],
+  ["Both lines track with missing differential during expected traffic","all_isolated","next"],
+  ["No activity when communication is expected","addon","next"],
+  ["Intermittent signal degradation or dropout","segment","next"],
+  ["Scope unavailable; documented alternate check available","addon","next"],
+  ["Traffic, test method or result not confirmed","network_signal","hold"]
+ ]){const result=decide({...start,network_signal:entry(choice,4)});assert.equal(result.stepId,target,choice);assert.equal(result.state,state,choice)}
+ const signal=entry("One line stuck or behaves abnormally",4,{notes:"Synthetic fixture: abnormal line during expected traffic."});
+ assert.equal(decide({network_supply:supply,network_signal:signal}).stepId,"network_identity");
+ assert.equal(decide({network_supply:supply,network_identity:other,network_signal:signal}).stepId,"network_specific");
+ assert.match(decide({...start,resistance:entry("Lower than expected",3)}).reason,/extra parallel path/);
+ assert.match(decide({...start,resistance:entry("Higher than expected / open",3)}).reason,/missing termination path/);
+ const evidence=(metric,value,unit,lower,upper)=>({values:{[metric]:value},limit:{metric,unit,lower,upper,confirmed:true,source:"Synthetic test criterion",condition:"Matched fixture",origin:"technician-entered"}});
+ const numeric=(choice,reading)=>entry(choice,3,{measurements:{electricalEvidence:evidence("resistance",reading,"Ω",50,70)}});
+ assert.equal(decide({...start,resistance:numeric("Lower than expected",90)}).state,"hold");
+ assert.equal(decide({...start,resistance:numeric("Higher than expected / open",40)}).state,"hold");
+ assert.equal(decide({...start,resistance:numeric("Lower than expected",60)}).state,"hold");
+ assert.equal(decide({...start,resistance:numeric("Lower than expected",40)}).stepId,"all_isolated");
+ assert.equal(decide({...start,resistance:numeric("Higher than expected / open",90)}).stepId,"all_isolated");
+ const conflicting=entry("Signal matches documented active-traffic criteria",4,{measurements:{electricalEvidence:evidence("scopeDominant",0.1,"V",1.5,3)}});
+ assert.equal(decide({...start,network_signal:conflicting}).state,"hold");
+ const harness=entry("Reading changed at a repeatable location",5);
+ const verified=entry("Repair verified under original conditions",7);
+ const scopeVerified=entry("Repair verified; original signal abnormality corrected",7,{notes:"Synthetic retest: original line now shows differential activity at the same point and traffic state; communication restored."});
+ const localized={...start,network_signal:signal,harness};
+ assert.equal(decide({...localized,verify:verified}).state,"hold");
+ assert.equal(decide({...localized,verify:{...scopeVerified,notes:""}}).state,"hold");
+ assert.equal(decide({...localized,verify:scopeVerified}).state,"review");
+ assert.equal(decide({...localized,network_signal:entry(signal.choice,6),verify:scopeVerified}).stepId,"network_signal");
+ assert.equal(decide({...start,network_signal:conflicting,harness,verify:verified}).stepId,"network_signal");
+ assert.equal(decide({...start,harness,verify:scopeVerified}).state,"hold");
+ assert.equal(decide({...start,harness,network_signal:entry("Scope unavailable; documented alternate check available",4),verify:verified}).state,"review");
 }

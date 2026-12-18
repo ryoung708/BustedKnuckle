@@ -8,7 +8,9 @@ const recordedTime=e=>Date.parse(e?.updatedAt||e?.recordedAt||"");
 const CAN_LINK="can pair, topology and resistance procedure confirmed";
 const OTHER_LINK="other documented data-link method confirmed";
 const NETWORK_CORRECTED="documented link defect localized and repaired";
-const canNetworkStages=new Set(["resistance","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"]);
+const SIGNAL_CORRECTED="repair verified; original signal abnormality corrected";
+const signalAbnormal=new Set(["ringing or distorted transitions","one line stuck or behaves abnormally","both lines track with missing differential during expected traffic","no activity when communication is expected","intermittent signal degradation or dropout"]);
+const canNetworkStages=new Set(["resistance","network_signal","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"]);
 const linkChoice=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";
 const documentedLinkCorrection=e=>linkChoice(e)===NETWORK_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
 const documentedPowerCorrection=e=>e&&!e.skipped&&e.choice===POWER_LOSS_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
@@ -121,7 +123,7 @@ export function recommendNextStep(caseRecord,steps){
       if(!powerLossStable[stage.id]?.includes(String(e.choice).trim().toLowerCase()))return result(stage.id,"A later power-distribution finding remains unresolved.","Resolve this finding before repeating the original conditions and verifying the repair.","hold");
     }
   }
-  if(id==="verify"&&workflow==="j1939_network"&&["repair verified","repair verified under original conditions","failure no longer occurs"].includes(answer.trim())){
+  if(id==="verify"&&workflow==="j1939_network"&&["repair verified","repair verified under original conditions","failure no longer occurs",SIGNAL_CORRECTED].includes(answer.trim())){
     const supply=entries.network_supply,feed=entries.network_feed,retest=entries.network_retest;
     const chosen=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";
     const supplied=chosen(supply),retested=chosen(retest),verifiedAt=recordedTime(latest.entry);
@@ -157,6 +159,26 @@ export function recommendNextStep(caseRecord,steps){
       const localized=link===CAN_LINK?Object.entries(physicalFindings).filter(([stage,choices])=>dated(entries[stage])&&choices.includes(chosen(entries[stage]))&&recordedTime(entries[stage])>=linkEstablishedAt&&recordedTime(entries[stage])<=verifiedAt):[];
       const specific=link===OTHER_LINK&&documentedLinkCorrection(entries.network_specific)&&recordedTime(entries.network_specific)>=linkEstablishedAt&&recordedTime(entries.network_specific)<=verifiedAt;
       if(!localized.length&&!specific)return result(link===CAN_LINK?"resistance":"network_specific","The physical communication fault has not been localized after the link was confirmed.","Continue the documented link-specific investigation, identify the failed boundary, record the correction and repeat the original communication test.","hold");
+      const signal=entries.network_signal;
+      const applicableSignal=link===CAN_LINK&&dated(signal)&&recordedTime(signal)>=linkEstablishedAt;
+      if(applicableSignal){
+        const signalConflict=electricalMeasurementDirection(workflow,steps.find(s=>s.id==="network_signal"),signal.choice,signal.measurements?.electricalEvidence);
+        if(signalConflict)return result("network_signal",signalConflict.reason,signalConflict.action,"hold");
+      }
+      if(applicableSignal&&signalAbnormal.has(chosen(signal))){
+        const localizedAt=Math.max(...localized.map(([stage])=>recordedTime(entries[stage])));
+        if(recordedTime(signal)>localizedAt)return result("network_signal","A later abnormal signal finding remains unresolved.","Localize the new finding and document the actual correction before repeating the signal test.","hold");
+        if(answer!==SIGNAL_CORRECTED)return hold("The recorded signal abnormality needs a specific post-repair retest.","Repeat the original approved signal check and select the signal-corrected observation only if the abnormality is no longer present.");
+        const m=latest.entry.measurements||{};
+        const hasRepeat=String(m.actual||"").trim()||String(latest.entry.notes||"").trim();
+        if(!hasRepeat)return hold("The repeated signal result has not been documented.","Record the after-repair signal measurement or waveform observation, comparable conditions and controller communication.");
+      }
+      if(answer===SIGNAL_CORRECTED&&!(link===CAN_LINK&&dated(signal)&&recordedTime(signal)>=linkEstablishedAt&&signalAbnormal.has(chosen(signal))))return hold("No applicable recorded signal abnormality supports this verification choice.","Use the ordinary original-condition verification observation, or document the actual abnormal signal and retest.");
+
+    }else{
+      const signal=entries.network_signal;
+      if(dated(signal)&&recordedTime(signal)>=establishedAt&&signalAbnormal.has(chosen(signal)))return result("network_retest","A signal abnormality was recorded after communication was reported restored.","Repeat the controller communication and supply retest; if communication remains abnormal continue with the confirmed link investigation.","hold");
+      if(answer===SIGNAL_CORRECTED)return hold("This supply-restoration case does not contain an applicable localized signal defect.","Use the original-condition verification observation after confirming communication.");
     }
   }
   if(id==="verify"&&workflow==="intermittent"&&["repair verified","repair verified under original conditions","failure no longer occurs"].includes(answer.trim())){
@@ -165,7 +187,7 @@ export function recommendNextStep(caseRecord,steps){
     if(!isolate||isolate.skipped||String(isolate.choice||"").trim().toLowerCase()!=="defect repaired; ready for verification"||["pattern","baseline","manipulate"].some(stage=>newer(entries[stage],isolate))||newer(isolate,latest.entry))return result("isolate","A localized correction is missing or an earlier finding was changed after the correction.","Record the exact repeatably failed boundary and confirmed repair, then repeat the original conditions and document the monitoring duration.","hold");
   }
   if(id==="verify"){
-    if(["repair verified","repair verified under original conditions","failure no longer occurs","repair verified; original dropout no longer occurs"].includes(answer.trim()))return result("verify","The technician recorded a successful verification.","Review original complaint conditions, before/after evidence and related faults before closing.","review");
+    if(["repair verified","repair verified under original conditions","failure no longer occurs","repair verified; original dropout no longer occurs"].includes(answer.trim())||(workflow==="j1939_network"&&answer===SIGNAL_CORRECTED))return result("verify","The technician recorded a successful verification.","Review original complaint conditions, before/after evidence and related faults before closing.","review");
     return hold("The cause or repair has not been fully verified.","Keep the case open and identify the missing proof or repeat the original failure conditions.");
   }
 
@@ -248,10 +270,21 @@ export function recommendNextStep(caseRecord,steps){
         if(answer===NETWORK_CORRECTED&&documentedLinkCorrection(latest.entry))return go("verify","A documented link-specific defect was reported corrected.","Repeat the original conditions and confirm affected-controller communication and remaining faults.");
         return hold("A link-specific correction has not been documented.","Follow the applicable test method and document the exact failed boundary and repair in test notes before verifying.");
       case "resistance":
-        if(answer==="resistance meets documented specification for this setup")return go("addon","Resistance was reported within the applicable documented criterion; this does not rule out intermittent or powered-state faults.","Check add-on devices and repeat the original powered observation under the same conditions.");
+        if(answer==="resistance meets documented specification for this setup")return go("network_signal","Resistance was reported within the documented criterion; a static reading cannot establish powered signal quality.","Repeat the applicable powered link check during expected traffic. Use a scope only if appropriate; a documented alternate check is available.");
+        if(answer==="lower than expected")return go("all_isolated","Lower-than-documented pair resistance can indicate an extra parallel path, extra termination or an unwanted connection between conductors.","Review the actual termination layout and isolate documented branches or loads per procedure. Repeat the de-energized pair and applicable conductor checks; do not condemn a resistor or module from this reading.");
+        if(answer==="higher than expected / open")return go("all_isolated","Higher resistance or OL can indicate a missing termination path, connector issue or open conductor, depending on the documented topology.","Confirm which termination paths should remain connected; check each specified terminated segment and conductor for continuity with power isolated. OL can be expected after intentional isolation.");
         if(has(answer,"lower than","higher than","open"))return go("all_isolated","Resistance differs from the expected value. Remaining connected paths and topology must be accounted for.","Safely isolate the network per the vehicle procedure and repeat the test with connected devices documented.");
         if(has(answer,"unstable"))return go("segment","The resistance reading is unstable; use controlled segmentation to check repeatability.","Divide the network only at approved junctions and identify which segment retains the abnormal reading.");
         return hold("The resistance result or test setup is unclear.","Confirm de-energized state, test pins, meter range and connected terminators/modules.");
+      case "network_signal":
+        if(answer==="signal matches documented active-traffic criteria")return go("addon","The observed signal was reported within applicable criteria at this point and time. It does not prove all messages or branches are healthy.","Compare affected-controller status during the original event and check documented add-on branches; repeat the same applicable signal check.");
+        if(answer==="ringing or distorted transitions")return go("addon","Distorted transitions can be associated with reflections, impedance discontinuities, stubs or loading; the trace alone does not identify a missing resistor.","Check the documented termination and add-on/stub layout. Isolate one approved branch at a time and compare captures at the same points and conditions.");
+        if(answer==="one line stuck or behaves abnormally")return go("all_isolated","A fixed or asymmetric line during expected traffic can suggest a conductor, unintended path, connection or transceiver problem.","After approved shutdown and voltage-absence confirmation, compare documented pair and individual conductor isolation checks. Follow the procedure for suspected shorts to return or supply; do not assume the controller failed.");
+        if(answer==="both lines track with missing differential during expected traffic")return go("all_isolated","Both lines tracking without valid differential activity during expected traffic is suspicious, but equal levels during recessive idle are normal.","Confirm the traffic state and simultaneous differential measurement first. Isolate the documented link per procedure; check for an unintended H-to-L path and other connected loads only when de-energized.");
+        if(answer==="no activity when communication is expected")return go("addon","No observed traffic does not by itself prove a short or an open; wake-up, required transmitting nodes, gateway path and measurement setup also matter.","Confirm required transmitters are awake, the correct link is selected and traffic is expected at the test point; inspect approved add-on branches before narrowing modules and harness.");
+        if(answer==="intermittent signal degradation or dropout")return go("segment","A captured intermittent signal change is useful for localization, not proof of a specific component.","Preserve the failing capture, compare approved segment boundaries during the same event and narrow it to a repeatable location.");
+        if(answer==="scope unavailable; documented alternate check available")return go("addon","No waveform conclusion has been made. A documented alternative method can still narrow the fault.","Use the applicable scan/meter observation and approved isolation sequence; record the actual result rather than assuming signal integrity.");
+        return hold("The powered test method, traffic state or result is unconfirmed.","Confirm the applicable link procedure and expected traffic. Use an approved alternate method if a scope is unavailable; do not infer a fault from an idle or uncertain trace.");
       case "addon":
         if(has(answer,"returns to normal"))return go("addon_review","Network behavior changed after add-on equipment was isolated. This identifies a branch, not automatically a failed device.","Inspect device wiring, connector, power/ground and installation; repeat the test before drawing a conclusion.");
         if(has(answer,"no change","no add-on"))return go("module_isolation","Add-on equipment did not explain the symptom.","Continue controlled one-at-a-time module/branch isolation using the vehicle-specific procedure.");

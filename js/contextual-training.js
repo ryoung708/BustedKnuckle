@@ -18,7 +18,7 @@ const resources=Object.freeze({
 });
 const routes={
  j1939_dropout:{voltage:"network",resistance:"network",isolate_addon:"network",module_isolation:"network",segment:"network"},
- j1939_network:{baseline:"networkTheory",resistance:"network",addon:"network",module_isolation:"network",all_isolated:"network",segment:"network"},
+ j1939_network:{baseline:"networkTheory",resistance:"network",network_signal:"networkTheory",addon:"network",module_isolation:"network",all_isolated:"network",segment:"network"},
  voltage_drop:{positive:"drop",ground:"drop"},
  starting_system:{start_battery:"voltage",start_drop:"drop",start_control:"voltage"},
  power_loss:{battery_baseline:"voltage",battery_connections:"drop",grounds:"drop",main_disconnect:"drop"},

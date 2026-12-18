@@ -934,3 +934,14 @@ for(const v of [{engineMake:"Cummins"},{engine:"DD13"},{engine:"MP8 or MP10"}]){
  assert.equal(plan.caseFlags.k010Candidate,false);
  assert.equal(analyzeDiagnosticCase(record,plan.steps).recommendation.stepId,"p016f_confirm");
 }
+
+// Diagnostic Brain delegates powered CAN evidence to the existing WiringHound adapter.
+{
+ const stages=[...electricalSteps,{id:"network_signal",title:"Check CAN signal integrity"},{id:"all_isolated",title:"Check isolated network paths"}];
+ const entry=(choice,n)=>({choice,updatedAt:"2026-12-15T12:0"+n+":00Z"});
+ const network={...base,entries:{network_supply:entry("All affected controller supplies and grounds meet OEM criteria",1),network_identity:entry("CAN pair, topology and resistance procedure confirmed",2),resistance:entry("Resistance meets documented specification for this setup",3)}};
+ assert.equal(analyzeDiagnosticCase(network,stages).recommendation.stepId,"network_signal");
+ const observed={...network,entries:{...network.entries,network_signal:entry("One line stuck or behaves abnormally",4)}};
+ assert.equal(analyzeDiagnosticCase(observed,stages).recommendation.stepId,"all_isolated");
+ assert.match(analyzeDiagnosticCase(observed,stages).recommendation.action,/documented pair and individual conductor isolation/);
+}
