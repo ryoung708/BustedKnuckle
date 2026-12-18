@@ -104,6 +104,21 @@ export function findFaultDuplicates(candidates,existing){
  (candidates||[]).forEach((item,index)=>{if(seen.some(prior=>sameFault(item,prior)))duplicates.add(index);else seen.push(item);});
  return duplicates;
 }
+// Repair only a uniquely identifiable, untouched legacy import. A prior
+// investigation, manual status, or ambiguous controller requires technician review.
+export function findLegacyReportRepairs(candidates,existing){
+ const repairs=new Map();
+ (candidates||[]).forEach((candidate,index)=>{
+  const key=codeKey(candidate);
+  if(!key||!String(candidate.controller||"").trim()||!["active","inactive","intermittent","confirmed"].includes(candidate.reportEvidence?.status))return;
+  const matches=(existing||[]).filter(f=>codeKey(f)===key);
+  if(matches.length!==1||candidates.filter(f=>codeKey(f)===key).length!==1)return;
+  const prior=matches[0];
+  if(prior.source!=="Imported fault report"||prior.id||prior.reportEvidence||String(prior.controller||"").trim()||(prior.status&&prior.status!=="unknown")||sanitizeFaultDescription(prior.description))return;
+  repairs.set(index,prior);
+ });
+ return repairs;
+}
 export function resolveTesseractCreateWorker(module){
  const candidates=[module?.createWorker,module?.default?.createWorker,module?.Tesseract?.createWorker,module?.default?.Tesseract?.createWorker];
  return candidates.find(candidate=>typeof candidate==="function")||null;

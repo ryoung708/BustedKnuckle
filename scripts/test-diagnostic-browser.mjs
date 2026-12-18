@@ -1141,6 +1141,39 @@ try{
    await page.locator("#extractFaultReport").click();
    await page.locator("#faultImportReview .fault-import-row").first().waitFor();
    assert.equal(await page.locator("#faultImportReview .fault-import-row.duplicate").count(),11);
+   // Restore a genuine legacy shape (no identity, flattened page, no controller).
+   // Only untouched, uniquely matched rows are repaired. Existing work is not rewritten.
+   const legacyCaseId="fixture-legacy-report-"+name;
+   await page.evaluate(id=>{
+    const cases=JSON.parse(localStorage.getItem("ironknuckle.sessions.v1"))||[];
+    const original=cases.find(c=>c?.entries?.complaint?.faultCodes?.some(f=>f.code==="P202D00"));
+    if(!original)throw Error("Missing report intake fixture");
+    const legacy=structuredClone(original);
+    legacy.id=id;legacy.workflowId="check_engine_light";legacy.currentStep=0;legacy.status="in-progress";
+    delete legacy.activeFaultId;delete legacy.returnWorkflowId;delete legacy.returnStepIndex;delete legacy.guidedFaultFlows;delete legacy.guidedFaultOutcomes;delete legacy.faultResearch;
+    legacy.entries={complaint:{choice:"",measurements:{},notes:"",faultCodes:["P202D00","SPN 5392 FMI 31"].map(code=>({code,source:"Imported fault report",description:"Vehicle information VIN EXAMPLE PRIVATE DTCs - Active",status:"unknown"}))}};
+    cases.push(legacy);localStorage.setItem("ironknuckle.sessions.v1",JSON.stringify(cases));
+   },legacyCaseId);
+   await page.goto(origin+"/diagnostics.html?localCaseId="+legacyCaseId);
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),2);
+   assert.equal(await page.locator(".case-fault-row span:text-is('DIAGNOSING')").count(),0);
+   assert.equal(await page.locator(".case-fault-row button[data-diagnose-fault]").count(),2);
+   assert.ok(!(await page.locator(".case-faults").innerText()).includes("EXAMPLE"));
+   await page.locator("[data-open-case-report]").click();
+   await page.locator("#faultReportFile").setInputFiles(reportFixture);
+   await page.locator("#extractFaultReport").click();
+   await page.locator("#faultImportReview .fault-import-row").first().waitFor();
+   assert.equal(await page.locator("#faultImportReview .fault-import-row").filter({hasText:"UPDATE INCOMPLETE IMPORT"}).count(),2);
+   await page.locator("#addImportedFaultsAndDiagnose").click();
+   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
+   assert.equal(await page.locator(".case-fault-row span:text-is('DIAGNOSING')").count(),1);
+   assert.equal(await page.locator(".case-fault-row button[data-diagnose-fault]").count(),10);
+   const recovered=await page.evaluate(id=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(c=>c.id===id),legacyCaseId);
+   assert.equal(recovered.entries.complaint.faultCodes.find(f=>f.code==="P202D00").controller,"ACM");
+   assert.equal(recovered.entries.complaint.faultCodes.find(f=>f.code==="SPN 5392 FMI 31").reportEvidence.status,"active");
    // Dense training schematics: direct mobile selection uses the original meter and nodes.
    if(name==="mobile"){
     await page.goto(origin+"/chassis-lab.html");

@@ -15,7 +15,7 @@ import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBul
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {resolveExistingFaultGuidance,procedureSourceEvidence} from "./fault-procedure-selection.js";
 import {classifyFaultGuidanceSystem} from "./fault-guidance-routing.js";
-import {extractFaultReport,parseFaultReportText,findFaultDuplicates,sanitizeFaultDescription} from "./fault-report-importer.js";
+import {extractFaultReport,parseFaultReportText,findFaultDuplicates,findLegacyReportRepairs,sanitizeFaultDescription} from "./fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./fault-submissions.js";
 import {bindVehicleIdentity} from "./vehicle-identity-ui.js";
 import {mountDccIntake} from "./dcc-intake-navigation.js";
@@ -321,7 +321,7 @@ $("work").addEventListener("click",async event=>{
   if(!row||!input)return;
   const controller=input.value.trim(),prior=row.fault;
   if(controller.toUpperCase()===String(prior.controller||"").trim().toUpperCase())return;
-  const wasActive=prior.id===active.activeFaultId;
+  const wasActive=isCurrentlyDiagnosing(prior);
   const corrected=correctCaseFaultIdentity(active,prior,{...prior,controller},"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8));
   active.entries[row.stepId].faultCodes[row.index]=corrected;
   if(wasActive){launchFaultGuidanceFor(row.stepId,row.index);return;}
@@ -357,7 +357,8 @@ $("work").addEventListener("click",async event=>{
  }
  if(event.target.closest("#retryFaultSourceSearch")){searchPublicBulletinsForActiveFault(true);return;}
  if(event.target.closest("#showFaultQueue,[data-show-case-faults]")){const drawer=$("work").querySelector(".ik-case-context");if(drawer){drawer.open=true;drawer.scrollIntoView({block:"start",behavior:"instant"});}return;}
- if(event.target.closest("[data-case-recommended]")){const next=rankFaults(collectCaseFaults(active),active.vehicle).find(row=>!row.verified&&row.fault.id!==active.activeFaultId);if(next)launchFaultGuidanceFor(next.stepId,next.index);return;}
+ if(event.target.closest("[data-open-case-report]")){const file=$("faultReportFile");if(file){for(let node=file.parentElement;node;node=node.parentElement)if(node.tagName==="DETAILS")node.open=true;file.scrollIntoView({block:"center",behavior:"instant"});}return;}
+ if(event.target.closest("[data-case-recommended]")){const next=rankFaults(collectCaseFaults(active),active.vehicle).find(row=>!row.verified&&!isCurrentlyDiagnosing(row.fault));if(next)launchFaultGuidanceFor(next.stepId,next.index);return;}
  const button=event.target.closest("[data-diagnose-fault]");
  if(button){
   event.preventDefault();
@@ -483,17 +484,19 @@ function restoreFaultGuidanceFlows(session){
  if(prepareFaultEvidence(session)&&session===active&&isFaultInvestigation(session))stepIndex=0;
  Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=collectCaseFaults(session).map(row=>row.fault).find(f=>faultFlowKey(f)===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const corrected=fault&&resolveExistingFaultGuidance(fault,session).plan;if(corrected?.routingVersion&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
 }
+function isCurrentlyDiagnosing(fault){return Boolean(active?.activeFaultId&&fault?.id&&fault.id===active.activeFaultId);}
 function faultQueueShortcut(){
  const ranked=rankFaults(collectCaseFaults(active),active.vehicle);
  if(!ranked.length)return "";
- const next=ranked.find(row=>!row.verified&&row.fault.id!==active.activeFaultId);
+ const next=ranked.find(row=>!row.verified&&!isCurrentlyDiagnosing(row.fault));
  return '<div class="ik-queue-shortcut"><button class="btn" type="button" id="showFaultQueue">Fault queue · '+ranked.length+'</button>'+(next?'<button type="button" class="btn" data-case-recommended>Review '+safe(next.fault.code)+'</button><small>'+safe(next.fault.status==="unknown"&&next.fault.reportEvidence?.status==="active"?"Report-active · verify live status":"Next suggested investigation")+'</small>':"")+'</div>';
 }
 function faultStatusLabel(f){return (f.status||"unknown")+(f.reportEvidence?" · report "+(f.reportEvidence.reportedSection||f.reportEvidence.status||"unknown"):"");}
 function caseFaultsMarkup(){
  const faults=rankFaults(collectCaseFaults(active),active.vehicle);
  if(!faults.length)return "";
- return '<div class="case-faults"><b>SUGGESTED DIAGNOSTIC ORDER</b><p class="small">Advisory only; open any fault. Verify relationships and scan status.</p>'+correlationMarkup(collectCaseFaults(active),active.vehicle,true)+faults.map(({fault,stepId,index,reason,verified},order)=>'<div class="case-fault-row"><strong>'+safe(fault.code)+'</strong><small>'+safe(fault.description||interpretFaultCode([active.vehicle?.make,fault.code].filter(Boolean).join(' ')).description||'Definition not confirmed')+'</small><small>'+safe(fault.controller||"Controller not specified")+' · '+safe(faultStatusLabel(fault))+' · '+(verified?"Verified investigation":"Open investigation")+'</small><small>'+'Suggested #'+(order+1)+' · '+safe(reason)+'</small>'+(fault.id===active.activeFaultId?'<span>DIAGNOSING</span>':'<button class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">OPEN</button>')+'</div>').join("")+'</div>';
+ const legacy=faults.some(({fault})=>fault.source==="Imported fault report"&&!fault.reportEvidence&&!fault.controller&&!fault.description);
+ return '<div class="case-faults"><b>SUGGESTED DIAGNOSTIC ORDER</b><p class="small">Advisory only; open any fault. Verify relationships and scan status.</p>'+(legacy?'<p class="small">Older import lacks controller and report status. Read the original scan again to review corrected details for untouched faults. <button type="button" class="btn" data-open-case-report>Read report</button></p>':"")+correlationMarkup(collectCaseFaults(active),active.vehicle,true)+faults.map(({fault,stepId,index,reason,verified},order)=>'<div class="case-fault-row"><strong>'+safe(fault.code)+'</strong><small>'+safe(fault.description||interpretFaultCode([active.vehicle?.make,fault.code].filter(Boolean).join(' ')).description||'Definition not confirmed')+'</small><small>'+safe(fault.controller||"Controller not specified")+' · '+safe(faultStatusLabel(fault))+' · '+(verified?"Verified investigation":"Open investigation")+'</small><small>'+'Suggested #'+(order+1)+' · '+safe(reason)+'</small>'+(isCurrentlyDiagnosing(fault)?'<span>DIAGNOSING</span>':'<button class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">OPEN</button>')+'</div>').join("")+'</div>';
 }
 function faultCodeMarkup(entry,stepId=""){
  const codes=Array.isArray(entry.faultCodes)?entry.faultCodes:[];
@@ -636,7 +639,7 @@ const faultPreview=()=>{const manufacturer=$("make")?.value||"";const result=int
    const card=document.createElement("div");card.className="fault-import-row"+(row.duplicate?" duplicate":"");
    const check=document.createElement("input");check.type="checkbox";check.dataset.importSelect=String(index);check.checked=!row.duplicate;check.disabled=!!row.duplicate;check.setAttribute("aria-label","Select "+row.code);
    const body=document.createElement("div"),title=document.createElement("b"),meta=document.createElement("div");
-   title.textContent=row.code+(row.duplicate?" · ALREADY IN CASE":"");meta.className="row-meta";meta.textContent=row.duplicate?"Matching code/controller already exists in this investigation.":(row.controller||"Controller unknown")+" · report "+(row.reportEvidence.reportedSection||row.reportEvidence.status)+" · "+row.reason;
+   title.textContent=row.code+(row.duplicate?" · ALREADY IN CASE":row.repair?" · UPDATE INCOMPLETE IMPORT":"");meta.className="row-meta";meta.textContent=row.duplicate?"Matching code/controller already exists in this investigation.":(row.repair?"Repair the earlier incomplete record · ":"")+(row.controller||"Controller unknown")+" · report "+(row.reportEvidence.reportedSection||row.reportEvidence.status)+" · "+row.reason;
    const code=document.createElement("input");code.type="text";code.value=row.code;code.dataset.importCode=String(index);code.setAttribute("aria-label","Fault code");
    const description=document.createElement("textarea");description.value=row.description||"";description.placeholder="Description from report (editable)";description.dataset.importDescription=String(index);description.setAttribute("aria-label","Fault description");
    const row2=document.createElement("div");row2.className="row2";
@@ -657,13 +660,13 @@ const faultPreview=()=>{const manufacturer=$("make")?.value||"";const result=int
    const batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+"-"+Math.random();
    importedFaultRows=rankFaults(parseFaultReportText(extracted.text).map(row=>({fault:{...row,status:"unknown",reportEvidence:{status:row.status,reportedSection:row.reportedSection,firstOccurrence:row.firstOccurrence,lastOccurrence:row.lastOccurrence,occurrenceCount:row.occurrenceCount,code:row.code,controller:row.controller,source:"reviewed report metadata",reportBatchId:batchId,currentStatusVerified:false}}})),active.vehicle).map(({fault,reason})=>({...fault,reason}));
    const existing=collectCaseFaults(active).map(row=>row.fault);
-   const duplicateIndexes=findFaultDuplicates(importedFaultRows,existing);
-   importedFaultRows=importedFaultRows.map((row,index)=>({...row,duplicate:duplicateIndexes.has(index)}));
+   const duplicateIndexes=findFaultDuplicates(importedFaultRows,existing),repairs=findLegacyReportRepairs(importedFaultRows,existing);
+   importedFaultRows=importedFaultRows.map((row,index)=>({...row,repair:repairs.has(index),duplicate:duplicateIndexes.has(index)&&!repairs.has(index)}));
    if(!importedFaultRows.length)importStatus.textContent="No recognizable P-codes, SPNs or SPN/FMI entries found. Try a clearer image or a PDF with selectable text.";
    else{
     renderImportReview();
-    const newCount=importedFaultRows.filter(row=>!row.duplicate).length;
-    importStatus.textContent=importedFaultRows.length+" candidate(s) extracted from "+extracted.sourceKind+". "+newCount+" new; "+(importedFaultRows.length-newCount)+" duplicate(s) marked and excluded. Proposed order shown; verify present scan status.";
+    const repairCount=importedFaultRows.filter(row=>row.repair).length,newCount=importedFaultRows.filter(row=>!row.duplicate&&!row.repair).length;
+    importStatus.textContent=importedFaultRows.length+" candidate(s) extracted from "+extracted.sourceKind+". "+newCount+" new; "+repairCount+" incomplete to update; "+(importedFaultRows.length-newCount-repairCount)+" duplicate(s) marked and excluded. Proposed order shown; verify present scan status.";
    }
   }catch(error){importStatus.textContent="Could not read this report: "+error.message+" You can still add codes manually.";}
   finally{$("extractFaultReport").disabled=false;}
@@ -671,7 +674,8 @@ const faultPreview=()=>{const manufacturer=$("make")?.value||"";const result=int
  const commitImportedFaults=(launch=false)=>{
   const selected=[...importReview.querySelectorAll("[data-import-select]:checked")].map(input=>Number(input.dataset.importSelect));
   if(!selected.length){importStatus.textContent="Select at least one new fault to add.";return;}
-  const pending=[];
+  const pending=[],pendingRepairs=[];
+  const existing=collectCaseFaults(active).map(x=>x.fault),repairs=findLegacyReportRepairs(importedFaultRows,existing);
   for(const index of selected){
    const row=importedFaultRows[index];if(!row||row.duplicate)continue;
    const code=importReview.querySelector('[data-import-code="'+index+'"]')?.value.trim()||"";
@@ -680,13 +684,17 @@ const faultPreview=()=>{const manufacturer=$("make")?.value||"";const result=int
    const controller=importReview.querySelector('[data-import-controller="'+index+'"]')?.value.trim()||"";
    const description=sanitizeFaultDescription(importReview.querySelector('[data-import-description="'+index+'"]')?.value);
    const status=importReview.querySelector('[data-import-status="'+index+'"]')?.value||"unknown";
-   if(findFaultDuplicates([{code,controller}],[...collectCaseFaults(active).map(x=>x.fault),...pending]).has(0))continue;
    const same=faultKey(code)===faultKey(row.code)&&controller.toUpperCase()===row.controller.toUpperCase();
-   pending.push({id:"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),code,controller,status,description,source:"Imported fault report",...(same?{reportEvidence:row.reportEvidence}:{}),...(status!=="unknown"?{statusObservedAt:new Date().toISOString()}:{}),importedAt:new Date().toISOString()});
+   const repair=row.repair&&same?repairs.get(index):null;
+   if(row.repair&&!repair){importStatus.textContent="The matching incomplete record or reporting identity changed. Review the report again.";return;}
+   if(!repair&&findFaultDuplicates([{code,controller}],[...existing,...pending,...pendingRepairs.map(r=>r.updated)]).has(0))continue;
+   const updated={id:"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),code,controller,status,description,source:"Imported fault report",...(same?{reportEvidence:row.reportEvidence}:{}),...(status!=="unknown"?{statusObservedAt:new Date().toISOString()}:{}),importedAt:new Date().toISOString()};
+   if(repair)pendingRepairs.push({prior:repair,updated});else pending.push(updated);
   }
+  for(const {prior,updated} of pendingRepairs)Object.assign(prior,updated);
   const list=active.entries[entryKey]?.faultCodes||[];
   active.entries[entryKey]={...(active.entries[entryKey]||entry),faultCodes:[...list,...pending]};saveCurrent();
-  if(launch){const next=rankFaults(collectCaseFaults(active),active.vehicle).find(x=>!x.verified&&x.fault.id!==active.activeFaultId&&(x.fault.status==="active"||x.fault.status==="confirmed"||x.fault.status==="intermittent"||(x.fault.status==="unknown"&&x.fault.reportEvidence?.status==="active")));if(next){launchFaultGuidanceFor(next.stepId,next.index);return;}}
+  if(launch){const next=rankFaults(collectCaseFaults(active),active.vehicle).find(x=>!x.verified&&!isCurrentlyDiagnosing(x.fault)&&(x.fault.status==="active"||x.fault.status==="confirmed"||x.fault.status==="intermittent"||(x.fault.status==="unknown"&&x.fault.reportEvidence?.status==="active")));if(next){launchFaultGuidanceFor(next.stepId,next.index);return;}}
   renderWork();const queue=$("work").querySelector(".ik-case-context");if(queue){queue.open=true;queue.scrollIntoView({block:"start",behavior:"instant"});}
  };
  $("addImportedFaults").onclick=()=>commitImportedFaults();
