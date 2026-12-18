@@ -1616,6 +1616,78 @@
       "technicalReview": "outstanding",
       "fieldReview": "outstanding",
       "preliminaryEvidenceReview": "Report-derived exact-code observation prompts added; no verified OEM procedure or repair authorization. Technical and field review outstanding."
+    },
+    {
+      "row": 149,
+      "code": "P202D00",
+      "controller": "ACM",
+      "description": "Aftertreatment reagent pressure leakage",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "defPressure",
+      "implementation": "existing-def-pressure-route-pending-ci",
+      "visualReview": "Existing conceptual DEF pressure test visual; verify installation and test method",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 150,
+      "code": "P20E892",
+      "controller": "ACM",
+      "description": "Reductant pressure too low — performance or incorrect operation",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "defPressure",
+      "implementation": "existing-def-pressure-route-pending-ci",
+      "visualReview": "Existing conceptual DEF pressure test visual; verify installation and test method",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 151,
+      "code": "SPN4374FMI0",
+      "controller": "SA 61",
+      "description": "SCR catalyst reagent pump motor speed above normal operating range — most severe level",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "defPressure",
+      "implementation": "existing-def-pressure-route-pending-ci",
+      "visualReview": "Existing conceptual DEF pressure test visual; verify installation and test method",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 152,
+      "code": "SPN5392FMI31",
+      "controller": "SA 61",
+      "description": "DEF dosing unit loss of prime — condition exists",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "defPressure",
+      "implementation": "existing-def-pressure-route-pending-ci",
+      "visualReview": "Existing conceptual DEF pressure test visual; verify installation and test method",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 153,
+      "code": "P24FF00",
+      "controller": "ACM",
+      "description": "Reductant temperature too high",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "caseDefinitionReview",
+      "implementation": "definition-review-only-pending-technical-procedure",
+      "visualReview": "Existing definition-review visual; no component-specific procedure represented",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 154,
+      "code": "P20BA00",
+      "controller": "ACM",
+      "description": "Reductant heater A control performance",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "caseDefinitionReview",
+      "implementation": "definition-review-only-pending-technical-procedure",
+      "visualReview": "Existing definition-review visual; no component-specific procedure represented",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

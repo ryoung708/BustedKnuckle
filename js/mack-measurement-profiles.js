@@ -120,6 +120,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P010800":"mapHigh",
   "P011700":"ectLow",
   "P20E800":"defPressure",
+  "P202D00":"defPressure", "P20E892":"defPressure", "SPN4374FMI0":"defPressure", "SPN5392FMI31":"defPressure",
   "P20EE00":"scrEfficiency",
   "P20DC00":"ahiFuel",
   "SPN5891FMI3":"transHigh",

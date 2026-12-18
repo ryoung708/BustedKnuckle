@@ -330,13 +330,13 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 28,
       "code": "U041500",
-      "definitionFingerprint": "722b66ae",
-      "status": "implementation-tested",
+      "definitionFingerprint": "27a17b59",
+      "status": "triaged",
       "componentCandidate": "ABS data at receiving controller",
       "failureModeCandidate": "invalid data",
       "workflowTarget": "source and receiving controller data integrity",
       "priority": "P0",
-      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
+      "testEvidence": "Prior implementation tests retained; additional EMS reporting identity is report-derived and requires current applicability review."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -2747,6 +2747,78 @@
       "componentCandidate": "SPN 62954 — abnormal update rate; parameter not identified in supplied report",
       "workflowTarget": "Existing definition-review / applicable complaint workflow",
       "priority": "P1"
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 149,
+      "code": "P202D00",
+      "definitionFingerprint": "e945369e",
+      "status": "triaged",
+      "componentCandidate": "Aftertreatment reagent pressure leakage",
+      "failureModeCandidate": "DEF delivery performance — potential supply/pressure/prime relationship",
+      "workflowTarget": "Existing DEF pressure investigation; exact-code confirmation",
+      "priority": "P0",
+      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 150,
+      "code": "P20E892",
+      "definitionFingerprint": "52c2cf2f",
+      "status": "triaged",
+      "componentCandidate": "Reductant pressure too low — performance or incorrect operation",
+      "failureModeCandidate": "DEF delivery performance — potential supply/pressure/prime relationship",
+      "workflowTarget": "Existing DEF pressure investigation; exact-code confirmation",
+      "priority": "P0",
+      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 151,
+      "code": "SPN4374FMI0",
+      "definitionFingerprint": "cc4733e6",
+      "status": "triaged",
+      "componentCandidate": "SCR catalyst reagent pump motor speed above normal operating range — most severe level",
+      "failureModeCandidate": "DEF delivery performance — potential supply/pressure/prime relationship",
+      "workflowTarget": "Existing DEF pressure investigation; exact-code confirmation",
+      "priority": "P0",
+      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 152,
+      "code": "SPN5392FMI31",
+      "definitionFingerprint": "127be4ce",
+      "status": "triaged",
+      "componentCandidate": "DEF dosing unit loss of prime — condition exists",
+      "failureModeCandidate": "DEF delivery performance — potential supply/pressure/prime relationship",
+      "workflowTarget": "Existing DEF pressure investigation; exact-code confirmation",
+      "priority": "P0",
+      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 153,
+      "code": "P24FF00",
+      "definitionFingerprint": "9191b572",
+      "status": "triaged",
+      "componentCandidate": "Reductant temperature too high",
+      "failureModeCandidate": "Reported temperature or heater performance, cause unconfirmed",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1",
+      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 154,
+      "code": "P20BA00",
+      "definitionFingerprint": "2b449db9",
+      "status": "triaged",
+      "componentCandidate": "Reductant heater A control performance",
+      "failureModeCandidate": "Reported temperature or heater performance, cause unconfirmed",
+      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "priority": "P1",
+      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
     }
   ]
 }
