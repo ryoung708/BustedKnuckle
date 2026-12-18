@@ -127,7 +127,9 @@ export function bindVinLookup() {
       const fields=vinLookupFields(row);
       if(Object.entries(fields).some(([id,v])=>v&&clean(before[id])&&clean(before[id]).toLowerCase()!==v.toLowerCase())|| (clean(before.vin)&&clean(before.vin).toUpperCase()!==value.slice(-6))){status.textContent="Decoded vehicle differs from existing details. Clear the prefilled vehicle before retrying, or enter details manually.";return;}
       for(const [id,v] of Object.entries({...fields,vin:value.slice(-6)})){const field=document.getElementById(id);if(field&&v&&!clean(field.value)){field.value=v;field.dispatchEvent(new Event("input",{bubbles:true}));}}
-      input.value="";refresh();status.textContent="VIN decoded. Review the populated fields and confirm emissions from the engine label or OEM build information.";
+      input.value="";refresh();
+      const decodedIdentity=[fields.year,fields.make,fields.model].filter(Boolean).join(" ");
+      status.textContent="VIN decoded: "+decodedIdentity+". "+(fields.model?"":"Truck model not returned by lookup; confirm it manually. ")+"Review the populated fields and confirm emissions from the engine label or OEM build information.";
     }catch{status.textContent="VIN lookup unavailable or incomplete. Continue with manual vehicle entry.";}
     finally{button.disabled=false;}
   });

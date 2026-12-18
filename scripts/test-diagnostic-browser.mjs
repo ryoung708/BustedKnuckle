@@ -2078,6 +2078,55 @@ try{
    assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/Fixture reviewed bulletin/);
    await reviewPage.close();
 
+   // VIN lookup populates the existing editable truck model in the primary
+   // vehicle form, without expanding transmission details or retaining the VIN.
+   const vinContext=await browser.newContext({viewport,isMobile:name==="mobile",hasTouch:name==="mobile"});
+   try{
+    let decodedModel="LR";
+    const syntheticVin="1M2TESTA0KM123456";
+    await vinContext.route("**/*",route=>{
+     const url=new URL(route.request().url());
+     if(url.hostname==="vpic.nhtsa.dot.gov"&&url.pathname.startsWith("/api/vehicles/DecodeVinValues/")){
+      assert.ok(url.pathname.endsWith("/"+syntheticVin));
+      return route.fulfill({contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({Results:[{ErrorCode:"0",ModelYear:"2019",Make:"MACK",Model:decodedModel,EngineManufacturer:"MACK",EngineModel:"MP7"}]})});
+     }
+     if(url.origin!==origin)return route.abort();
+     if(url.pathname==="/js/supabase-client.js")return route.fulfill({contentType:"text/javascript",body:stub});
+     return route.continue();
+    });
+    const vinPage=await vinContext.newPage(),vinErrors=[];
+    vinPage.on("pageerror",error=>vinErrors.push(error.message));
+    for(const [path,prefix] of [["diagnostics.html","dcc"],["wiringhound.html","wh"]]){
+     for(const model of ["LR",""]){
+      decodedModel=model;
+      await vinPage.goto(origin+"/"+path);
+      await vinPage.locator("#ikDecodeVin").waitFor({state:"visible"});
+      assert.equal(await vinPage.locator("#"+prefix+"Vehicle .ik-intake-optional").evaluate(el=>el.open),false);
+      assert.equal(await vinPage.locator("#model").count(),1);
+      assert.ok(await vinPage.locator("#model").isVisible());
+      assert.ok(await vinPage.locator("#model").isEditable());
+      await vinPage.locator("#ikFullVin").fill(syntheticVin);
+      await vinPage.locator("#ikDecodeVin").click();
+      await vinPage.waitForFunction(()=>document.querySelector("#ikVinStatus")?.textContent.startsWith("VIN decoded:"));
+      assert.equal(await vinPage.locator("#year").inputValue(),"2019");
+      assert.equal(await vinPage.locator("#make").inputValue(),"MACK");
+      assert.equal(await vinPage.locator("#model").inputValue(),model);
+      assert.equal(await vinPage.locator("#engine").inputValue(),"MP7");
+      assert.equal(await vinPage.locator("#ikFullVin").inputValue(),"");
+      assert.equal(await vinPage.locator("#vin").inputValue(),syntheticVin.slice(-6));
+      assert.match(await vinPage.locator("#ikVinStatus").innerText(),model?/2019 MACK LR/:/Truck model not returned by lookup/);
+      assert.equal(await vinPage.locator("#"+prefix+"Vehicle .ik-intake-optional").evaluate(el=>el.open),false);
+      await vinPage.locator("#model").fill("LR64");
+      await vinPage.locator("#"+prefix+"Vehicle ."+prefix+"-continue").click();
+      assert.match(await vinPage.locator("#"+prefix+"VehicleRecap").innerText(),/2019 MACK LR64 MP7/);
+      await vinPage.locator("."+prefix+"-back").click();
+      assert.equal(await vinPage.locator("#model").inputValue(),"LR64");
+      assert.equal(await vinPage.evaluate(vin=>Object.values(localStorage).some(value=>value.includes(vin))||Object.values(sessionStorage).some(value=>value.includes(vin)),syntheticVin),false);
+     }
+    }
+    assert.deepEqual(vinErrors,[],"VIN lookup must render without errors");
+   }finally{await vinContext.close();}
+
    // A damaged evidence row or unknown workflow must not crash history or be opened.
    const records=[{id:"safe-case",product:"IronKnuckle WiringHound",workflowId:"starting_system",complaint:"Stored starting test",entries:{},vehicle:{},status:"in-progress",currentStep:0},{id:"future-case",workflowId:"unsupported",complaint:"Unsupported workflow"},{id:"damaged-case",workflowId:"starting_system",complaint:"Damaged evidence",entries:{broken:null},verification:"verified"},null];
    const recoveryContext=await browser.newContext({viewport,storageState:{cookies:[],origins:[{origin,localStorage:[{name:"ironknuckle.wiringhound.cases.v2",value:JSON.stringify(records)}]}]}});
