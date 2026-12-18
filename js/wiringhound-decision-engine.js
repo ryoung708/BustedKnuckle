@@ -1,6 +1,7 @@
 // IronKnuckle branching diagnostic decision engine v1.
 // Deterministic, evidence-led routing. Recommendations are not diagnoses.
 import {electricalMeasurementDirection} from "./electrical-measurement-evidence.js";
+import {scopeCaptureText} from "./can-scope-capture.js";
 import {POWER_LOSS_CORRECTED} from "./wiringhound-complaint-engine.js";
 const powerLossRepairStages=new Set(["battery_baseline","battery_connections","main_disconnect","main_distribution","grounds","ignition_feed","intermittent_localization"]);
 const powerLossStable={scope:["all vehicle electrical power is lost","cab and dash go dark or reboot; some chassis power remains"],battery_baseline:["battery-post voltage stays stable during the event"],battery_connections:["connection checks are within applicable limits","all battery connections pass"],main_disconnect:["switch path remains stable during event","vehicle has no separate master disconnect / not applicable"],main_distribution:["main distribution feed remains stable","distribution remains stable"],grounds:["ground paths remain within applicable limits","all primary grounds pass"],ignition_feed:["switched feeds remain stable during event","ignition and run feeds stable"]};
@@ -12,6 +13,15 @@ const SIGNAL_CORRECTED="repair verified; original signal abnormality corrected";
 const signalAbnormal=new Set(["ringing or distorted transitions","one line stuck or behaves abnormally","both lines track with missing differential during expected traffic","no activity when communication is expected","intermittent signal degradation or dropout"]);
 const canNetworkStages=new Set(["resistance","network_signal","addon","addon_review","module_isolation","module_branch_review","all_isolated","segment","harness"]);
 const linkChoice=e=>e&&!e.skipped?String(e.choice||"").trim().toLowerCase():"";
+function currentLinkIdentity(entries={}){
+ const identity=entries.network_identity;
+ const lastSupply=Math.max(...[entries.network_supply,entries.network_retest].filter(e=>e&&!e.skipped).map(recordedTime).filter(Number.isFinite),-Infinity);
+ return Number.isFinite(recordedTime(identity))&&recordedTime(identity)>=lastSupply?linkChoice(identity):"";
+}
+export function canScopeEvidenceAllowed(record,stepId){
+ return record?.workflowId==="j1939_network"&&currentLinkIdentity(record.entries)===CAN_LINK&&
+  (stepId==="network_signal"||(stepId==="verify"&&Boolean(linkChoice(record.entries?.network_signal))));
+}
 const documentedLinkCorrection=e=>linkChoice(e)===NETWORK_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
 const documentedPowerCorrection=e=>e&&!e.skipped&&e.choice===POWER_LOSS_CORRECTED&&String(e.notes||"").trim()&&Number.isFinite(recordedTime(e));
 const has=(value,...terms)=>terms.some(term=>value.includes(term));
@@ -73,6 +83,7 @@ export function recommendNextStep(caseRecord,steps){
     currentMeasurements.voltage,currentMeasurements.resistance
   ].some(value=>String(value??"").trim()) ||
     Object.values(currentMeasurements.electricalEvidence?.values||{}).some(value=>typeof value==="number"&&Number.isFinite(value)) ||
+    Boolean(scopeCaptureText(currentMeasurements.scopeCapture)) ||
     (Array.isArray(currentEntry.faultCodes)&&currentEntry.faultCodes.length>0) ||
     (Array.isArray(currentEntry.evidence)&&currentEntry.evidence.length>0);
   const currentText=[currentMeasurements.actual,currentMeasurements.condition,currentMeasurements.testPoints,currentEntry.notes].filter(Boolean).join(" ");
@@ -239,9 +250,8 @@ export function recommendNextStep(caseRecord,steps){
   }
 
   if(workflow==="j1939_network"){
-    const identity=entries.network_identity,link=linkChoice(identity);
-    const lastSupply=Math.max(...[entries.network_supply,entries.network_retest].filter(e=>e&&!e.skipped).map(recordedTime).filter(Number.isFinite),-Infinity);
-    const currentIdentity=Number.isFinite(recordedTime(identity))&&recordedTime(identity)>=lastSupply;
+    const link=currentLinkIdentity(entries);
+    const currentIdentity=Boolean(link);
     if((canNetworkStages.has(id)||id==="network_specific")&&!currentIdentity)return go("network_identity","The link identification is missing or predates the latest controller supply check.","Confirm the affected link and test method after establishing controller supply integrity.");
     if(canNetworkStages.has(id)&&link!==CAN_LINK)return go(link===OTHER_LINK?"network_specific":"network_identity","CAN-specific testing requires confirmation of the affected link and procedure.","Identify the exact protocol, topology and approved measurement method before interpreting network readings.");
     if(id==="network_specific"&&link!==OTHER_LINK)return go("network_identity","The documented link method has not been confirmed.","Identify the exact link and applicable procedure before proceeding.");
