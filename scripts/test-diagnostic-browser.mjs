@@ -969,6 +969,10 @@ try{
    await wh(0,/Retest supplies and controller communication/i);
    await wh(1,/Identify the affected data link/i);
    await wh(0,/Key-off resistance/i);
+   await wh(0,/Check CAN signal integrity/i);
+   await page.locator("#ikElectrical_scopeDominant").waitFor({state:"visible"});
+   await title(".ik-test-visual",/Illustration only/i);
+   await wh(6,/Remove add-on devices/i);
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
    await page.locator("#make").fill("Mack");

@@ -265,3 +265,12 @@ for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_syst
  assert.match(renderTestVisual({id:"p016f_low_side"}),/data-fuel-focus="low"/);
  assert.match(renderTestVisual({id:"p016f_high_side"}),/data-fuel-focus="injection"/);
 }
+
+// Signal visual is an illustrative active/idle comparison, not vehicle data.
+{
+ const guide=getGuidedTest({id:"network_signal"},"j1939_network");
+ assert.match(guide.procedure.join(" "),/simultaneous/i);
+ assert.match(guide.procedure.join(" "),/idle can be normal/i);
+ assert.match(renderTestVisual({id:"network_signal"},"j1939_network"),/Illustration only/);
+ assert.equal(electricalReadingFields("j1939_network",{id:"network_signal"}).find(f=>f.id==="scopeDominant").unit,"V");
+}
