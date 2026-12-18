@@ -115,3 +115,16 @@
  .dcc-system span{font-size:clamp(9px,2.55vw,12px);padding:6px 1px}
  .dcc-system-art{aspect-ratio:336/160}
 }
+
+/* Compact live-scan evidence; report status must remain visibly separate. */
+.ik-scan-evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,220px);gap:12px;align-items:center;padding:12px;border:1px solid #35546b;border-radius:10px;background:rgba(28,54,73,.36);margin:10px 0}
+.ik-scan-evidence b,.ik-scan-evidence label{display:block;font-size:.85rem;margin-bottom:5px}
+.ik-scan-evidence dl{display:flex;flex-wrap:wrap;gap:5px 16px;margin:6px 0}
+.ik-scan-evidence dt,.ik-scan-evidence small,.ik-related-def-row small{display:block;font-size:.75rem;color:var(--muted,#b5c6d5)}
+.ik-scan-evidence dd{margin:2px 0 0;font-weight:700;font-size:.85rem;overflow-wrap:anywhere}
+.ik-scan-evidence select{width:100%;min-width:0}
+.ik-related-def-review summary{overflow-wrap:anywhere}
+.ik-related-def-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #35546b;padding:9px 0}
+.ik-related-def-row>div{min-width:0}
+.ik-related-def-row .btn{flex-shrink:0}
+@media(max-width:600px){.ik-scan-evidence{grid-template-columns:1fr}.ik-related-def-row{align-items:flex-start;flex-wrap:wrap}}

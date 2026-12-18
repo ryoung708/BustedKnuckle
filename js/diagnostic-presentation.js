@@ -34,6 +34,8 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
+ def_pressure_confirm:["Use the retained report and confirm the current scan status.","Check DEF fluid availability and related supply, temperature, electrical or dosing faults.","Confirm the exact fault suffix and applicable pressure or priming test for this build."],
+ def_pressure_test:["Run the applicable approved DEF pressure test.","Record requested and actual pressure in the specified build and hold conditions.","Compare against the documented limits; record units and temperature."],
  functional_ecu_confirm:["Save controller, key state and event data.","Identify the actual ECU power and return paths.","If ACM voltage and smart-sensor communication faults coexist, check GDC21-001 applicability."],
  functional_ecu_battery:["Confirm battery configuration and condition.","Measure directly at the battery-bank posts under the specified load, including the event if safe.","Evaluate battery and charging condition against current service criteria."],
  functional_ecu_module:["Measure across documented ECU feed and return with the specified load present.","Record simultaneous battery-post voltage and ECU-reported voltage.","Use approved breakout tools and compare against the applicable limit."],
@@ -59,7 +61,11 @@ const legacyRepairActions={
  functional_soot_compare:["Use the applicable safe DPF assessment.","Record soot estimate, differential pressure, engine state and exhaust temperature.","Validate pressure feedback and sensing passages; check regeneration inhibit history."]
 };
 export function renderStepActions(step={}){
- const short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.id==="def_pressure_confirm"&&short){
+  const focus=String(step.instruction||"").split("Do not proceed from the base-code or another suffix alone.")[1]?.trim();
+  if(focus)short=[...short,focus];
+ }
  if(!short)return renderActionList(step.instruction??step.copy);
  return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
 }
