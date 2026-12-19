@@ -544,18 +544,22 @@ function guidedScanEvidenceMarkup(step,flow){
  const options=[["unknown","Not checked"],["active","Active"],["confirmed","Confirmed (OEM status)"],["intermittent","Intermittent"],["inactive","Inactive / historic"]];
  return '<section class="ik-scan-evidence" aria-label="Scan evidence"><div><b>Scan evidence</b>'+(report?'<dl>'+reportFacts.map(([label,value])=>'<div><dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd></div>').join("")+'</dl><small>Saved report retained. Report status is not a current scan.</small>':'<small>Record the status observed on the current scan.</small>')+'</div><div><label for="ikLiveScanStatus">Current scan status</label><select id="ikLiveScanStatus" data-guided-fault-status="'+safe(fault.id)+'">'+options.map(([value,label])=>'<option value="'+value+'" '+(status===value?"selected":"")+'>'+label+'</option>').join("")+'</select></div></section>';
 }
-function guidedDefReviewMarkup(step){
- if(step.id!=="def_pressure_confirm")return "";
+function guidedRelatedReviewMarkup(step){
  const selected=currentGuidedFault()?.fault;if(!selected?.id)return "";
+ const code=faultKey(selected.code);
+ const def=step.id==="def_pressure_confirm",abs=(code==="U041500"&&["functional_network_confirm","functional_network_compare"].includes(step.id))||(["SPN790FMI9","SPN791FMI9","SPN792FMI9"].includes(code)&&["functional_wheel_confirm","functional_wheel_compare"].includes(step.id));
+ if(!def&&!abs)return "";
  const rows=collectCaseFaults(active);
- // Existing correlation rules determine which codes may be related. Keep the
- // original same-report relationship visible after a current status is recorded.
- const reportRows=rows.filter(({fault})=>fault.status!=="inactive"&&fault.reportEvidence?.status==="active").map(row=>({...row,fault:{...row.fault,status:"unknown"}}));
- const groups=[...correlateFaults(rows,active.vehicle),...correlateFaults(reportRows,active.vehicle)].filter(group=>group.kind==="def-delivery-review"&&group.faults.some(f=>f.id===selected.id));
+ // Existing correlation rules determine related candidates; retained report
+ // status is kept distinct from current scan status.
+ const reportRows=def?rows.filter(({fault})=>fault.status!=="inactive"&&fault.reportEvidence?.status==="active").map(row=>({...row,fault:{...row.fault,status:"unknown"}})):[];
+ const groups=[...correlateFaults(rows,active.vehicle),...(def?correlateFaults(reportRows,active.vehicle):[])].filter(group=>group.kind===(def?"def-delivery-review":"abs-source-review")&&group.faults.some(f=>f.id===selected.id));
  const ids=new Set(groups.flatMap(group=>group.faults.map(f=>f.id)));ids.delete(selected.id);
- const related=rankFaults(rows,active.vehicle).filter(row=>ids.has(row.fault.id));
+ const related=rankFaults(rows,active.vehicle).filter(row=>ids.has(row.fault.id)).map(row=>({...row,index:rows.find(source=>source.fault===row.fault)?.index??row.index}));
  if(!related.length)return "";
- return '<details class="details-card ik-related-def-review"><summary>Possible related DEF faults · '+related.length+' — '+related.map(row=>safe(row.fault.code)).join(" · ")+'</summary><div class="details-inner"><p class="small">Review supply integrity and pressure behavior together. Confirm current status and actual system configuration; no shared cause or shared test credit is established.</p>'+related.map(({fault,stepId,index,reason})=>'<div class="ik-related-def-row"><div><b>'+safe(fault.code)+'</b><small>'+safe(fault.controller)+' · '+safe(faultStatusLabel(fault))+'</small><small>'+safe(reason)+'</small></div><button type="button" class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">Open fault</button></div>').join("")+'</div></details>';
+ const title=def?"Possible related DEF faults":"Related ABS source-data review";
+ const hint=def?"Review supply integrity and pressure behavior together. Confirm current status and actual system configuration; no shared cause or shared test credit is established.":"Check actual ABS availability and local wheel-speed data before judging the receiving EMS parameter. Confirm live status, installed ABS ECU and exact FMI meanings; retained report rows are historical context only. Keep each fault independent. Do not drive an unsafe vehicle.";
+ return '<details class="details-card '+(def?"ik-related-def-review":"ik-related-abs-review")+'"><summary>'+title+' · '+related.length+' — '+related.map(row=>safe(row.fault.code)).join(" · ")+'</summary><div class="details-inner"><p class="small">'+hint+'</p>'+related.map(({fault,stepId,index,reason})=>'<div class="ik-related-def-row"><div><b>'+safe(fault.code)+'</b><small>'+safe(fault.controller)+' · '+safe(faultStatusLabel(fault))+'</small><small>'+safe(reason)+'</small></div><button type="button" class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">Open fault</button></div>').join("")+'</div></details>';
 }
 function faultQueueShortcut(){
  const ranked=rankFaults(collectCaseFaults(active),active.vehicle);
@@ -595,7 +599,7 @@ function renderWork(){
  '<div class="ik-vehicle-strip">'+safe(vehicle)+'</div>'+recordedVehicleMarkup(active.vehicle)+
  '<div class="stephead"><div><div class="eyebrow">'+safe(flow.category)+'</div><div class="step-status '+(entry.choice?"":"pending")+'">'+(entry.choice?"RESULT RECORDED":"CURRENT TEST · ACTION REQUIRED")+'</div></div><span class="counter">'+(step.optional?"OPTIONAL BRANCH":"STEP "+(requiredSteps.findIndex(item=>item.id===step.id)+1)+" / "+requiredSteps.length)+'</span></div>'+
  faultResearchMarkup()+
- '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+guidedScanEvidenceMarkup(step,flow)+guidedDefReviewMarkup(step)+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+(currentGuidedFault()?.fault?'<details class="details-card"><summary>Reviewed Technical Library sources</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
+ '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+guidedScanEvidenceMarkup(step,flow)+guidedRelatedReviewMarkup(step)+renderStepBulletins(currentGuidedFault()?.fault,active.vehicle,step,flow)+(currentGuidedFault()?.fault?'<details class="details-card"><summary>Reviewed Technical Library sources</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  faultResearchMarkup({identityOnly:true})+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
  sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
@@ -864,3 +868,4 @@ if (requestedLocalCase) {
     $("work").textContent="Saved case could not be opened. Check the case library or export the record for review.";
   }
 }
+

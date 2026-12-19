@@ -1,4 +1,5 @@
 import {interpretFaultCode} from "./fault-interpreter.js";
+import {mackProcedureController} from "./oem-fault-guidance.js";
 import {lowSideMeasurementConflict,mackMeasurementFields} from "./mack-measurement-profiles.js";
 import {archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey as flowKey} from "./fault-evidence-scope.js";
 export const faultKey=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -28,6 +29,9 @@ export function rankFaults(items,vehicle={}){
  const scrUpstream=new Set(scrPairs.map(pair=>pair.faults[0])),scrTargets=new Set(scrPairs.map(pair=>pair.faults[1]));
  const inducementPairs=pairs.filter(pair=>pair.kind==="inducement-review"&&pair.status==="current"&&controllerKey(pair.faults[0])==="EMS"&&controllerKey(pair.faults[1])==="EMS");
  const inducementTargets=new Set(inducementPairs.map(pair=>pair.faults[1]));
+ const absSourcePairs=pairs.filter(pair=>pair.kind==="abs-source-review"&&pair.status==="current"&&pair.codes.includes("U041500"));
+ const absSourceFaults=new Set(absSourcePairs.flatMap(pair=>pair.faults.filter(f=>faultKey(f.code)!=="U041500")));
+ const absReceiverFaults=new Set(absSourcePairs.flatMap(pair=>pair.faults.filter(f=>faultKey(f.code)==="U041500")));
  const fuelPrerequisites=new Set(pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])).map(pair=>pair.faults[0]));
  return items.map((item,index)=>{
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
@@ -37,6 +41,8 @@ export function rankFaults(items,vehicle={}){
   else if(availabilityByFault.has(f)){priority=0;reason="Multiple known reporters flag "+availabilityByFault.get(f)+" communication. Confirm live availability; review documented module supply, return and wake-up if offline before network isolation. Shared cause not established.";}
   else if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
   else if(mack&&defDeliveryOrder[key]&&(!controllerKey(f)||controllerKey(f)===defDeliveryOrder[key][1])){priority=defDeliveryOrder[key][0];reason=defDeliveryOrder[key][2]+" Investigate each code independently; shared cause not confirmed.";}
+  else if(absSourceFaults.has(f)){priority=12;reason="Review local ABS wheel-channel data before interpreting the EMS invalid-data fault. Confirm the installed controller, exact FMI and safe test conditions; no common cause is established.";}
+  else if(absReceiverFaults.has(f)){priority=25;reason="Check whether the ABS source is online and its local data are valid before interpreting received EMS data. Diagnose the receiver independently; no physical bus failure is inferred.";}
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
@@ -140,6 +146,34 @@ function controllerAvailabilityGroups(items,vehicle){
   faults:g.faults,status:"current"
  }));
 }
+// Source validity and reception are different checks. A group requires
+// exact observed wheel channels and reporter roles; no inferred failure mode,
+// wheel location or bus. Report-only context never changes current priorities.
+const absSourceCodes=new Set(["SPN790FMI9","SPN791FMI9","SPN792FMI9"]);
+function absSourceGroups(items,vehicle){
+ if(!mackVehicle(vehicle))return [];
+ const candidates=items.filter(row=>row?.fault&&!row.verified&&(
+  absSourceCodes.has(faultKey(row.fault.code))||faultKey(row.fault.code)==="U041500"));
+ const live=new Map(),reports=new Map();
+ const put=(map,key,f)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(f);};
+ for(const {fault:f} of candidates){
+  const code=faultKey(f.code),required=absSourceCodes.has(code)?"ABS":"EMS",identity=mackProcedureController(f);
+  if(identity.controller!==required||identity.status!=="candidate-match")continue;
+  // A repeated code (even from a different reporter) needs manual reconciliation.
+  if(candidates.filter(row=>faultKey(row.fault.code)===code).length!==1)continue;
+  const batch=String(f.reportEvidence?.reportBatchId||"").trim();
+  if(currentStatus(f)&&(!f.reportEvidence||batch))put(live,batch?"report:"+batch:"manual",f);
+  if(batch&&["active","inactive"].includes(f.reportEvidence.status))put(reports,batch,f);
+ }
+ const group=(faults,status)=>{
+  const wheels=faults.filter(f=>absSourceCodes.has(faultKey(f.code))),receiver=faults.find(f=>faultKey(f.code)==="U041500");
+  if(!wheels.length||(!receiver&&wheels.length<2))return null;
+  return {kind:"abs-source-review",codes:[...wheels,...(receiver?[receiver]:[])].map(f=>faultKey(f.code)),faults:[...wheels,...(receiver?[receiver]:[])],status,title:receiver?"Review ABS source data before received EMS data":"Compare the reported ABS wheel channels",reason:(status==="current"?"Confirm this is the same live scan. ":"These codes were retained together in a report; historical or unconfirmed status does not establish a current relationship. ")+ "Identify the installed ABS ECU and its exact FMI definitions. If ABS responds, compare its own affected channels under approved equivalent test conditions; if it is offline, use the documented supply, return and network checks. Only investigate message delivery after checking source availability and local data. Do not infer a sensor, physical bus, or common failure from these codes. Verify each fault independently; do not drive with an unsafe braking system."};
+ };
+ const current=[...live.values()].map(f=>group(f,"current")).filter(Boolean);
+ const retained=[...reports.values()].map(f=>group(f,"confirm-status")).filter(g=>g&&!current.some(c=>g.faults.every(f=>c.faults.includes(f))));
+ return [...current,...retained];
+}
 export function correlateFaults(items,vehicle={}){
  if(!mackVehicle(vehicle))return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
@@ -167,6 +201,11 @@ export function correlateFaults(items,vehicle={}){
    [a,b]=matches[0];
    if(!currentStatus(a)||!currentStatus(b))return [];
   }
+  if(rule.codes[0]==="SPN791FMI9"&&rule.codes[1]==="SPN792FMI9"){
+   if([a,b].some(f=>mackProcedureController(f).status==="conflict"))return [];
+   const ba=a.reportEvidence?.reportBatchId||"",bb=b.reportEvidence?.reportBatchId||"";
+   if((ba||bb)&&ba!==bb)return [];
+  }
   if(["shared-inspection","shared-circuit-review"].includes(rule.kind)&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
   if(rule.kind==="inducement-review"&&(controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
   // A current pair is an investigation-order hypothesis, not proof of a common cause.
@@ -186,7 +225,8 @@ export function correlateFaults(items,vehicle={}){
  const availability=controllerAvailabilityGroups(items,vehicle);
  // A single target review replaces only pair cards fully covered by that
  // same group. Never collapse separate fault rows or broader hypotheses.
- const remaining=pairs.filter(p=>!availability.some(g=>p.kind==="network-review"&&p.faults.every(f=>g.faults.includes(f))));
+ const absGroups=absSourceGroups(items,vehicle);
+ const remaining=pairs.filter(p=>!availability.some(g=>p.kind==="network-review"&&p.faults.every(f=>g.faults.includes(f)))&&!absGroups.some(g=>p.codes[0]==="SPN791FMI9"&&p.codes[1]==="SPN792FMI9"&&p.faults.every(f=>g.faults.includes(f))));
  const radar=radarNetworkPattern(items,vehicle);
  // Report-active rows can be grouped only within the same saved report batch.
  // A live group uses present status instead; neither group establishes causation.
@@ -197,7 +237,7 @@ export function correlateFaults(items,vehicle={}){
   if(!batch)continue;if(!defGroups.has(batch))defGroups.set(batch,[]);defGroups.get(batch).push(f);
  }
  const defReviews=[...defGroups.entries()].filter(([,faults])=>new Set(faults.map(f=>faultKey(f.code))).size>=2).map(([batch,faults])=>({kind:"def-delivery-review",title:"Review related DEF delivery faults together",reason:"Pressure leakage, loss of prime, low pressure and abnormal pump speed can describe related delivery behavior. Confirm configuration, fresh scan, supply integrity and applicable pressure test first. No shared cause, failed component or automatic test credit is established.",codes:faults.map(f=>faultKey(f.code)),faults,status:batch==="live"?"current":"confirm-status"}));
- return [...availability,...remaining,...(radar?[radar]:[]),...defReviews];
+ return [...availability,...remaining,...(radar?[radar]:[]),...defReviews,...absGroups];
 }
 // Reference only: no result copying, stage skipping or automatic verification.
 // Same-case low-side evidence only. A reference is neither a transferred pass nor
@@ -454,3 +494,4 @@ export function correctCaseFaultIdentity(record,prior,fields,newId){
  // attach them to the replacement fault. The replacement gets a new ID.
  return {...fields,id:newId};
 }
+

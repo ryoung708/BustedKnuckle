@@ -1322,3 +1322,37 @@ console.log("MACK DEF DELIVERY BRANCH AND REFERENCE REGRESSIONS PASSED");
  }
 }
 console.log("MACK DEF TEMPERATURE AND HEATER EVIDENCE REGRESSIONS PASSED");
+
+// ABS source/receiver review groups exact reporter identities in a single
+// scan context. Historic report relationships never promote live priority.
+{
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack"};
+ const rows=[["U041500","EMS"],["SPN790FMI9","SA 11"],["SPN791FMI9","Brake controller"],["SPN792FMI9","ABS"]].map(([code,controller],i)=>({fault:{id:"abs"+i,code,controller,status:"active"}}));
+ const group=(items,v=vehicle)=>correlateFaults(items,v).filter(g=>g.kind==="abs-source-review");
+ assert.equal(group(rows).length,1);assert.equal(group(rows)[0].status,"current");
+ assert.equal(group(rows)[0].faults.length,4);
+ assert.equal(correlateFaults(rows,vehicle).filter(g=>g.codes.join(",")==="SPN791FMI9,SPN792FMI9").length,0);
+ assert.equal(rankFaults(rows,vehicle).at(-1).fault.code,"U041500");
+ assert.equal(group(rows,{make:"Volvo"}).length,0);
+ const historical=rows.map(({fault})=>({fault:{...fault,status:"unknown",reportEvidence:{reportBatchId:"fixture",status:"inactive"}}}));
+ assert.equal(group(historical)[0].status,"confirm-status");
+ assert.equal(rankFaults(historical,vehicle)[0].fault.code,"U041500","Historical group does not promote wheel ranking");
+ assert.deepEqual(group(historical.map(r=>({...r,fault:{...r.fault,reportEvidence:{...r.fault.reportEvidence,reportBatchId:r.fault.id}}}))),[]);
+ const pair=[rows[0],rows[1]];
+ assert.equal(group(pair).length,1);
+ for(const modified of [
+ [pair[0],{fault:{...pair[1].fault,controller:"ACM"}}],
+ [{fault:{...pair[0].fault,controller:"VECU"}},pair[1]],
+ [pair[0],{fault:{...pair[1].fault,controller:""}}],
+ [pair[0],{fault:{...pair[1].fault,code:"SPN790FMI2"}}],
+ [pair[0],{fault:{...pair[1].fault,status:"inactive"}}],
+ [pair[0],{...pair[1],verified:true}],
+ [...pair,pair[1]],
+ [pair[0],{fault:{...pair[1].fault,reportEvidence:{reportBatchId:"other",status:"active"}}}]
+ ])assert.deepEqual(group(modified),[]);
+ const mixed=[historical[0],{...historical[1],fault:{...historical[1].fault,status:"active"}}];
+ assert.equal(group(mixed)[0].status,"confirm-status");
+ const snap=JSON.stringify(rows);correlateFaults(rows,vehicle);rankFaults(rows,vehicle);assert.equal(JSON.stringify(rows),snap);
+}
+console.log("ABS SOURCE DATA RELATIONSHIP REGRESSIONS PASSED");
