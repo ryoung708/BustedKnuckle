@@ -204,9 +204,10 @@ const profiles={
  egr:{functional_egr_compare:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response"),functional_egr_retest:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response")}
 };
 export function mackMeasurementFields(fault,vehicle,step){
- if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- if(step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];
+ const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(/^mack(?: trucks)?$/.test(make)&&step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];
+ if(make!=="mack")return [];
  if(!code&&step?.id==="hard_start_fuel")return fields(...supplyContext,"Time parked / temperature","First crank / subsequent attempt","Time to build supply pressure");
  if(!code&&["fuel","fuel_retest"].includes(step?.id))return supplyContext;
  if(!code&&step?.id==="airfuel")return fields(...railContext,"Engine speed / load");

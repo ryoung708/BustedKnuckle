@@ -1275,6 +1275,10 @@ console.log("MACK DEF DELIVERY BRANCH AND REFERENCE REGRESSIONS PASSED");
   assert.equal(result.route,"functional");assert.equal(result.mapping.oemVerified,false);assert.equal(result.procedureConfidence,"source-referenced");
   assert.match(plan.sourceUrl,new RegExp(article));assert.equal(getCaseDefinitionReviewGuidance(fault,"Mack"),null);
   assert.equal(resolveExistingFaultGuidance({...fault,controller:"EMS"},{vehicle}).route,"controller-review");
+  for(const controller of ["Aftertreatment Control Module","After-treatment Control Module","ACM"]){
+   assert.equal(resolveExistingFaultGuidance({...fault,controller},{vehicle}).route,"functional");
+  }
+  assert.ok(mackMeasurementFields(fault,{make:"Mack Trucks"},plan.steps[1]).length);
   assert.equal(getMackFunctionalFaultGuidance(fault,"Volvo"),null);
   assert.equal(getMackFunctionalFaultGuidance({...fault,code:code.slice(0,-2)},"Mack"),null);
   assert.equal(getMackFunctionalFaultGuidance({...fault,description:"Engine oil pressure low"},"Mack"),null);
