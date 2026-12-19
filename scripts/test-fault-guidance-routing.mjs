@@ -1535,3 +1535,62 @@ console.log("MACK DEF TEMPERATURE AND HEATER EVIDENCE REGRESSIONS PASSED");
  const snap=JSON.stringify(rows);correlateFaults(rows,vehicle);rankFaults(rows,vehicle);assert.equal(JSON.stringify(rows),snap);
 }
 console.log("ABS SOURCE DATA RELATIONSHIP REGRESSIONS PASSED");
+
+// Exact outlet NOx evidence gates: direct current OEM direction does not
+// require an invented internal measurement; performance/external tests do.
+{
+ const {functionalFaultRecommendation}=await import("../js/mack-functional-fault-guidance.js");
+ const codes=["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"];
+ const id=phase=>"functional_outletNox_"+phase;
+ const e=(choice,minute,values,measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,19,15,minute)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic specified test condition",specification:"Synthetic current procedure"}:{})}}}:{})});
+ for(const code of codes){
+  const plan=getMackFunctionalFaultGuidance({code},"Mack");
+  const stage=phase=>plan.steps.find(s=>s.id===id(phase));
+  assert.equal(stage("first"),undefined,code);
+  assert.equal(plan.routingVersion,8,code);
+  assert.ok(plan.steps.every(s=>s.outletNoxFocus===code),code);
+  const entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)};
+  const analyze=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+  const sensor=code==="P225E00"?"Outlet NOx fails applicable evaluation; current repair direction confirmed":"Applicable OEM internal-failure direction and active or confirmed status documented";
+  assert.equal(stage("compare").transitions[sensor],"outletNox_isolate",code);
+  entries[id("compare")]=e(sensor,1);
+  assert.equal(analyze().state,"hold",code);
+  const scope={"Active / OEM Confirmed status":"Synthetic active","Applicable operation / service direction":"Synthetic current applicable direction"};
+  entries[id("compare")]=e(sensor,1,scope);
+  if(code==="P225E00"){
+   assert.equal(analyze().state,"hold",code);
+   entries[id("compare")]=e(sensor,1,{...scope,"NOx2 readiness / test conditions":"Synthetic complete","Outlet evaluation verdict":"Synthetic outlet-only failed assessment"});
+  }
+  assert.equal(analyze().stepId,id("isolate"),code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",2);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",2,{"Confirmed cause / affected assembly":"Synthetic confirmed NOx2","Actual correction performed":"Synthetic authorized repair"});
+  assert.equal(analyze().stepId,id("retest"),code);
+  entries[id("retest")]=e("Original condition meets applicable criteria",3,{"Outlet readiness":"Synthetic ready","Repeat outlet evaluation / fault status":"Synthetic original test pass"});
+  assert.equal(analyze().state,"hold",code);
+  entries[id("retest")]=e("Original condition meets applicable criteria",3,{"Outlet readiness":"Synthetic ready","Repeat outlet evaluation / fault status":"Synthetic original test pass"},true);
+  assert.equal(analyze().stepId,id("verify"),code);
+  entries[id("verify")]=e("Repair and original test verified",4);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("verify")]=e("Repair and original test verified",4,{"Fresh scan / original fault status":"Synthetic fresh scan; original fault absent","Completed verification / complaint outcome":"Synthetic verified"});
+  assert.equal(analyze().verificationEligible,true,code);
+  // A new external investigation cannot inherit prior repair verification.
+  entries[id("compare")]=e("External supply or communication defect indicated",5);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("compare")]=e("External supply or communication defect indicated",5,{"Related supply / communication evidence":"Synthetic related network fault"});
+  assert.equal(analyze().stepId,id("second"),code);
+  entries[id("second")]=e("Defect identified by applicable tests",6,{"Confirmed defect / location":"Synthetic harness connector"},true);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("second")]=e("Defect identified by applicable tests",6,{"Applicable network check":"Synthetic failed external test","Confirmed defect / location":"Synthetic harness connector"},true);
+  assert.equal(analyze().stepId,id("isolate"),code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",7,{"Confirmed cause / affected assembly":"Synthetic harness connector","Actual correction performed":"Synthetic connector correction"});
+  assert.equal(analyze().stepId,id("retest"),code);
+  entries[id("verify")]=e("Repair and original test verified",8,{"Fresh scan / original fault status":"Synthetic scan","Completed verification / complaint outcome":"Synthetic verified"});
+  assert.equal(analyze().state,"hold",code);
+  assert.equal(functionalFaultRecommendation({entries},plan.steps,stage("compare"),"Inactive only or current repair direction not established").state,"hold",code);
+  if(code==="P225E00"){
+   for(const choice of ["Outlet evaluation passes or only inlet fails","Applicable evaluation unavailable"])assert.equal(functionalFaultRecommendation({entries},plan.steps,stage("compare"),choice).state,"hold",choice);
+  }
+ }
+}
+console.log("EXACT OUTLET NOX EVIDENCE REGRESSIONS PASSED");

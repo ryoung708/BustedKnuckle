@@ -221,8 +221,11 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.equal(selection.applicability,"unconfirmed");
   assert.equal(flow.subsystem,"outlet_nox_sensor");
   const compare=flow.steps.find(s=>s.id==="functional_outletNox_compare");
-  const first=flow.steps.find(s=>s.id==="functional_outletNox_first");
-  assert.ok(compare&&first,code);
+  const correction=flow.steps.find(s=>s.id==="functional_outletNox_isolate");
+  assert.ok(compare&&correction,code);
+  assert.ok(!flow.steps.some(s=>s.id==="functional_outletNox_first"),code);
+  assert.equal(compare.transitions[compare.choices[0]],"outletNox_isolate",code);
+  assert.deepEqual(stepBulletins(fault,vehicle,correction,flow).map(r=>r.id),["KC-2116"]);
   assert.deepEqual(stepBulletins(fault,vehicle,compare,flow).map(r=>r.id),["KC-2116"]);
   assert.deepEqual(stepBulletins({code:codes.find(c=>c!==code)},vehicle,compare,flow),[]);
   assert.deepEqual(stepBulletins(fault,{make:"Volvo"},compare,flow),[]);
@@ -234,7 +237,8 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
    assert.ok(!compare.choices.some(c=>c.includes("internal-failure direction")));
   }else{
    assert.match(compare.choices[0],/active or confirmed status documented/);
-   assert.match(first.instruction,/Only proceed with the authorized repair/);
+   assert.match(compare.instruction,/current applicable OEM direction authorizes repair/);
+   assert.match(correction.instruction,/current authorized outlet sensor repair/);
   }
  }
 }

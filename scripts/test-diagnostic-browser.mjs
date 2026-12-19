@@ -998,7 +998,14 @@ try{
    assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
    await dcc("Applicable definition and test procedure confirmed",/Run the applicable OEM outlet NOx evaluation/i);
    assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
+   const noxChart=page.locator(".ik-def-decision-flow");
+   assert.equal(await noxChart.evaluate(el=>el.open),false);
+   await noxChart.locator("summary").click();
+   assert.equal(await noxChart.locator('[data-next-step="functional_outletNox_isolate"]').count(),1);
+   assert.equal(await noxChart.locator('[data-next-step="functional_outletNox_second"]').count(),1);
+   await noxChart.locator("summary").click();
    await page.locator("#mackTestCondition").fill("Synthetic outlet NOx external circuit fixture");
+   await page.locator('[data-mack-reading="Related supply / communication evidence"]').fill("Synthetic related NOx network concern");
    await dcc("External supply or communication defect indicated",/Isolate the documented external circuit/i);
    await page.locator("[data-ik-focused-handoff]").click();
    await page.getByRole("button",{name:"Use transferred case details"}).click();

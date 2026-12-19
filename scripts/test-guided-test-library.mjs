@@ -363,3 +363,20 @@ import {getMackFunctionalFaultGuidance} from "../js/mack-functional-fault-guidan
  assert.match(renderDefDecisionFlowchart(plan.steps.find(s=>s.id==="functional_scrEfficiency_compare")),/functional_scrEfficiency_first/);
  assert.equal(renderDefDecisionFlowchart(getMackFunctionalFaultGuidance({code:"P103C00"},"Mack").steps[1]),"");
 }
+
+// One compact, optional, read-only NOx decision chart per stage.
+for(const code of ["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"]){
+ const plan=getMackFunctionalFaultGuidance({code},"Mack");
+ for(const step of plan.steps){
+  const chart=renderDefDecisionFlowchart(step);
+  assert.match(chart,/NOx diagnostic flowchart/);
+  assert.doesNotMatch(chart,/ik-def-decision-flow" open/);
+  assert.ok(renderStepActions(step).includes(chart));
+  assert.doesNotMatch(chart,/<(?:button|input|a)\b/);
+  for(const choice of step.choices)assert.ok(chart.includes(choice),choice);
+ }
+ const compare=plan.steps.find(s=>s.id==="functional_outletNox_compare");
+ assert.match(renderDefDecisionFlowchart(compare),/functional_outletNox_isolate/);
+ assert.match(renderDefDecisionFlowchart(compare),/functional_outletNox_second/);
+ assert.doesNotMatch(renderDefDecisionFlowchart(compare),/functional_outletNox_first/);
+}
