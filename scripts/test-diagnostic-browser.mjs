@@ -1146,7 +1146,14 @@ try{
    assert.ok(!(await page.locator(".case-faults").innerText()).includes("EXAMPLE"));
    await liveStatus.selectOption("active");
    await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   const defChart=page.locator(".ik-def-decision-flow");
+   assert.equal(await defChart.count(),1);
+   assert.match(await defChart.innerText(),/Pressure builds but cannot be maintained[\s\S]*Locate pressure loss/i);
+   assert.match(await defChart.innerText(),/Pressure meets OEM criteria · before correction[\s\S]*Keep investigation open/i);
+   assert.equal(await defChart.locator("[data-next-step=def_pressure_feedback]").count(),1);
    await dcc("Pressure builds but cannot be maintained",/Locate pressure loss/i);
+   assert.match(await defChart.innerText(),/External leak located and demonstrated[\s\S]*Test evidence and defect location required/i);
+   assert.match(await defChart.innerText(),/No external leak located; pressure loss persists[\s\S]*Check dosing & internal leakage/i);
    await dcc("External leak located and demonstrated",/Locate pressure loss/i);
    assert.match(await page.locator(".guard").filter({hasText:"supporting test evidence"}).innerText(),/supporting test evidence/i);
    await page.locator("#returnToCase").click();
