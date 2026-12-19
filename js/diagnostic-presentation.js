@@ -1,4 +1,5 @@
 import {escapeHtml as esc} from "./html-escape.js";
+import {defPressureInspectionActions,defPressureOperationActions} from "./fault-guidance-routing.js";
 // Shared presentation only; preserve every original sentence and all diagnostic semantics.
 
 export function actionSentences(value){
@@ -34,8 +35,6 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
- def_pressure_confirm:["Use the retained report and confirm the current scan status.","Check DEF fluid availability and related supply, temperature, electrical or dosing faults.","Confirm the exact fault suffix and applicable pressure or priming test for this build."],
- def_pressure_test:["Run the applicable approved DEF pressure test.","Record requested and actual pressure in the specified build and hold conditions.","Compare against the documented limits; record units and temperature."],
  functional_ecu_confirm:["Save controller, key state and event data.","Identify the actual ECU power and return paths.","If ACM voltage and smart-sensor communication faults coexist, check GDC21-001 applicability."],
  functional_ecu_battery:["Confirm battery configuration and condition.","Measure directly at the battery-bank posts under the specified load, including the event if safe.","Evaluate battery and charging condition against current service criteria."],
  functional_ecu_module:["Measure across documented ECU feed and return with the specified load present.","Record simultaneous battery-post voltage and ECU-reported voltage.","Use approved breakout tools and compare against the applicable limit."],
@@ -60,14 +59,58 @@ const legacyRepairActions={
  functional_soot_confirm:["Save soot estimate, pressure/temperature faults and regeneration history.","Check inhibit status, emissions, engine architecture and software.","Do not force regeneration or exceed OEM soot-load restrictions."],
  functional_soot_compare:["Use the applicable safe DPF assessment.","Record soot estimate, differential pressure, engine state and exhaust temperature.","Validate pressure feedback and sensing passages; check regeneration inhibit history."]
 };
+// Read-only visual projection of the existing result-to-test transitions.
+const defFlowFocus=new Set(["P202D00","P20E892","SPN4374FMI0","SPN5392FMI31"]);
+const defFlowDestinations={
+ def_pressure_supply:"Check supply & prime",
+ def_pressure_leak:"Locate pressure loss",
+ def_pressure_dosing:"Check dosing & internal leakage",
+ def_pressure_pump:"Check pump command, speed & delivery",
+ def_pressure_feedback:"Check pressure feedback",
+ def_pressure_isolate:"Document supported defect & correction",
+ def_pressure_test:"Repeat original DEF test",
+ def_pressure_verify:"Verify original fault & fresh scan",
+ hold:"Keep investigation open",
+ review:"Review repair evidence"
+};
+export function renderDefDecisionFlowchart(step={}){
+ const focused=defFlowFocus.has(step.defDeliveryFocus);
+ const branch=step.defDeliveryBranch===true&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ if(!Array.isArray(step.choices)||!step.choices.length)return "";
+ const rows=step.choices.flatMap(choice=>{
+  if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
+   const initial=step.defDeliveryFocus==="SPN4374FMI0"?"def_pressure_pump":step.defDeliveryFocus==="SPN5392FMI31"?"def_pressure_supply":"hold";
+   return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
+  }
+  let next=step.transitions?.[choice];
+  if(step.id==="def_pressure_isolate"&&choice==="Defect confirmed and corrected")next="def_pressure_test";
+  if(step.id==="def_pressure_verify"&&choice==="Cause and repair verified")next="review";
+  if(!Object.hasOwn(defFlowDestinations,next))next="hold";
+  const note=next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":"";
+  return [{choice,next,note}];
+ });
+ // Group identical destinations and conditions without rewriting the route.
+ const groups=new Map();
+ for(const row of rows){
+  const key=row.next+"|"+row.note;
+  const group=groups.get(key)||{...row,choices:[]};
+  group.choices.push(row.choice);groups.set(key,group);
+ }
+ const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
+ return '<details class="ik-step-reference ik-def-decision-flow" open><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="DEF diagnostic flowchart" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(defFlowDestinations[row.next])+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+}
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
- if(step.id==="def_pressure_confirm"&&short){
-  const focus=String(step.instruction||"").split("Do not proceed from the base-code or another suffix alone.")[1]?.trim();
-  if(focus)short=[...short,focus];
+ // Existing saved plans may retain earlier instruction text. Display the same
+ // basic recommendations without resetting previously recorded case evidence.
+ if(["def_pressure_confirm","def_pressure_test"].includes(step.id)){
+  const recommendations=step.id==="def_pressure_confirm"?defPressureInspectionActions:defPressureOperationActions;
+  const instruction=String(step.instruction||step.copy||"");
+  const missing=recommendations.filter(action=>!instruction.includes(action));
+  return renderActionList([instruction,...missing].filter(Boolean).join(" "))+renderDefDecisionFlowchart(step);
  }
- if(step.id==="def_pressure_test"&&step.defDeliveryFocus)return renderActionList(step.instruction);
- if(!short)return renderActionList(step.instruction??step.copy);
+ if(!short)return renderActionList(step.instruction??step.copy)+renderDefDecisionFlowchart(step);
  return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
 }
 
@@ -133,3 +176,4 @@ export function renderRecommendationEvidence(recommendation={},workspace="dcc"){
  const caution='<p class="'+(wiring?"notice":"small")+'">These are technician-recorded findings, not independently validated measurements. Confirm test conditions and OEM specifications before acting.</p>';
  return wiring?'<div class="similar-item"><b>FINDINGS USED IN THIS DECISION</b>'+trail+caution+'</div>':'<div class="caution" style="margin-top:12px"><b>FINDINGS USED IN THIS DECISION</b><div class="history">'+trail+'</div>'+caution+'</div>';
 }
+

@@ -271,6 +271,23 @@ assert.match(getMackFunctionalFaultGuidance({code:"P1140-00"},"Mack").sourceUrl,
 assert.match(getMackFunctionalFaultGuidance({code:"P106063"},"Mack").sourceUrl,/MC-10227191/);
 assert.match(getMackFunctionalFaultGuidance({code:"P105594"},"Mack").sourceUrl,/MC-10200806/);
 assert.match(getMackFunctionalFaultGuidance({code:"U041500"},"Mack").steps[1].instruction,/not necessarily a bus failure/);
+// Real scan-report shorthand is a received-data fault, not a physical wheel fault.
+{
+ const reported={code:"U041500",controller:"EMS",description:"Invalid ABS data"};
+ const route=classifyFaultGuidanceSystem(reported,"Mack");
+ assert.equal(route.system,"network");
+ assert.equal(route.conflict,false);
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const result=resolveExistingFaultGuidance(reported,{vehicle:{make:"Mack",year:"2019",engine:"MP7",emissions:"US17+OBD2018"}});
+ assert.equal(result.plan.steps[0].id,"functional_network_confirm");
+ assert.match(result.plan.steps[1].instruction,/not necessarily a bus failure/i);
+ for(const description of ["ABS wheel speed sensor circuit open","ABS brake pressure fault","Invalid ABS data; wheel speed sensor circuit open"]){
+  assert.equal(classifyFaultGuidanceSystem({...reported,description},"Mack").conflict,true,description);
+  assert.equal(getMackFunctionalFaultGuidance({...reported,description},"Mack"),null,description);
+ }
+ assert.equal(classifyFaultGuidanceSystem({...reported,code:"U010087"},"Mack").conflict,true);
+}
+
 assert.match(getMackFunctionalFaultGuidance({code:"SPN792FMI7"},"Mack").steps[1].instruction,/wheel end/);
 assert.match(getMackFunctionalFaultGuidance({code:"PSID201FMI9"},"Mack").steps[0].instruction,/MID alone does not prove CAN/);
 
@@ -1216,6 +1233,25 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   const plan=plans[i],fault=faults[i],confirm=e(conf,1);
   assert.equal(plan.routingVersion,4,fault.code);
   assert.equal(rec(plan,{def_pressure_confirm:confirm}).stepId,"def_pressure_test");
+  const preflight=step(plan,"def_pressure_confirm").instruction;
+  for(const check of [/actual DEF level/i,/freezing, contamination/i,/filler-neck screen/i,/debris/i,/tank pickup\/filter/i,/pump filter element/i,/inlet-line screen\/filter/i,/visible leakage/i,/depressurization/i])assert.match(preflight,check,fault.code);
+  const startup=step(plan,"def_pressure_test").instruction;
+  assert.match(startup,/startup \/ pressure build and hold test/);
+  assert.match(startup,/Test A where applicable/);
+  assert.match(startup,/dosing quantity test \(Test B where applicable\)/);
+  assert.match(startup,/collected volume, test duration and OEM criteria/);
+  assert.ok(plan.relatedSources.some(source=>source.url.includes("MC-10206068")));
+  for(const [choice,target] of [
+    ["Supply or fluid concern found during inspection","def_pressure_supply"],
+    ["Visible DEF leak found during inspection","def_pressure_leak"]
+  ]){
+    const result=rec(plan,{def_pressure_confirm:confirm,def_pressure_test:e(choice,2)});
+    assert.equal(result.stepId,target,fault.code+" "+choice);
+    assert.equal(result.state,"next");
+    const premature=rec(plan,{def_pressure_confirm:confirm,def_pressure_test:e(choice,2),[target]:e(Object.keys(step(plan,target).transitions).find(answer=>step(plan,target).transitions[answer]==="def_pressure_isolate"),3)});
+    assert.equal(premature.state,"hold","inspection alone cannot prove a correction");
+  }
+
   for(const [choice,target] of [["Pressure builds slowly or fails to build","def_pressure_supply"],["Pressure builds but cannot be maintained","def_pressure_leak"],["Pressure reading implausible","def_pressure_feedback"],["Prime or supply response abnormal","def_pressure_supply"],["Pump speed or command response abnormal","def_pressure_pump"],["Dosing test abnormal","def_pressure_dosing"]]){
    assert.equal(rec(plan,{def_pressure_confirm:confirm,def_pressure_test:e(choice,2)}).stepId,target,fault.code+" "+choice);
   }
@@ -1256,6 +1292,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(mutate(c=>c.entries[key(faults[0],"def_pressure_isolate")]=e("Defect confirmed and corrected",3)),[]);
  assert.deepEqual(mutate(c=>c.vehicle.emissions=""),[]);
  assert.deepEqual(mutate(c=>c.entries[key(faults[0],"def_pressure_test")].measurements.mackTestEvidence.values["Actual DEF pressure"]=""),[]);
+ for(const choice of ["Supply or fluid concern found during inspection","Visible DEF leak found during inspection"])assert.deepEqual(mutate(c=>c.entries[key(faults[0],"def_pressure_test")].choice=choice),[],"inspection is not reusable pressure-test evidence");
 }
 console.log("MACK DEF DELIVERY BRANCH AND REFERENCE REGRESSIONS PASSED");
 
