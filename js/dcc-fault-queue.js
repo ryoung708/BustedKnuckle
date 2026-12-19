@@ -354,10 +354,35 @@ const scrEvidenceStages={
  P103C00:{subsystem:"scr_efficiency",version:8,confirm:"functional_scrInducement_confirm",confirmChoice:"Applicable definition and test procedure confirmed",step:"functional_scrInducement_compare"},
  ...Object.fromEntries(outletScrCodes.map(code=>[code,{subsystem:"outlet_nox_sensor",version:7,confirm:"functional_outletNox_confirm",confirmChoice:"Applicable definition and test procedure confirmed",step:"functional_outletNox_compare",choices:code==="P225E00"?["Outlet NOx fails applicable evaluation; current repair direction confirmed","Outlet evaluation passes or only inlet fails","External supply or communication defect indicated"]:["Applicable OEM internal-failure direction and active or confirmed status documented","External supply or communication defect indicated"],required:["Applicable operation / service direction","NOx2 readiness / test conditions","Outlet evaluation verdict"],fields:["Applicable operation / service direction","NOx2 readiness / test conditions","Outlet evaluation verdict","Related supply / communication evidence"]}]))
 };
+// Same-case DEF pressure references: never copy a test into another fault,
+// never grant pass credit, and invalidate on interventions or independent findings.
+function defDeliveryReferences(record,step,rows,entries,flows){
+ const eligible=rows.flatMap(row=>{
+  const fault=row.fault,code=faultKey(fault.code),id=flowKey(fault),profile=defDeliveryOrder[code],plan=flows[id];
+  if(!profile||!fault.id||row.verified||!currentStatus(fault)||controllerKey(fault)!==profile[1]||rows.filter(r=>faultKey(r.fault.code)===code).length!==1||rows.filter(r=>flowKey(r.fault)===id).length!==1||!plan?.faultGuidance||plan.subsystem!=="def_pressure"||plan.routingVersion!==4)return [];
+  const test=plan.steps?.find(s=>s.id==="def_pressure_test"&&s.defDeliveryFocus===code),confirmation=entries[id+"::def_pressure_confirm"];
+  if(!test||confirmation?.skipped||confirmation?.choice!=="Definition and applicable test confirmed"||!Number.isFinite(liveEvidenceTime(confirmation)))return [];
+  return [{fault,id,test,confirmation}];
+ });
+ const target=eligible.find(x=>x.fault.id===record.activeFaultId&&x.id===record.workflowId&&JSON.stringify(x.test)===JSON.stringify(step));
+ if(!target||hasTargetFinding(entries[target.id+"::def_pressure_test"]))return [];
+ const required=["Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits"];
+ const refs=[];
+ for(const source of eligible){
+  if(source.id===target.id)continue;
+  const key=source.id+"::def_pressure_test",entry=entries[key],e=entry?.measurements?.mackTestEvidence,v=e?.values||{},time=liveEvidenceTime(entry);
+  if(!entry||entry.skipped||!source.test.choices.includes(entry.choice)||entry.choice==="Test incomplete"||!Number.isFinite(time)||time<liveEvidenceTime(source.confirmation)||!required.every(label=>fuelText(v[label])))continue;
+  const specification=fuelText(v["OEM procedure / specification reference"])||fuelText(e?.specification),condition=fuelText(v["Operating conditions / monitor readiness"])||fuelText(e?.condition);
+  if(!specification||!condition)continue;
+  refs.push({sourceCode:source.fault.code,controller:source.fault.controller,key,stage:source.test.title,recordedAt:entry.updatedAt||entry.recordedAt,condition,specification,readings:[...required,"Supply / prime test result","Requested pump speed","Actual pump speed","Pump command / enable state","Leakage test observation"].map(label=>[label,fuelText(v[label])]).filter(([,value])=>value)});
+ }
+ return refs.sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)).slice(0,3);
+}
 export function aftertreatmentReferences(record,step){
  if(!mackVehicle(record?.vehicle)||!record?.id||record.faultEvidenceVersion!==1||record.faultEvidenceReviewRequired||hasInterveningRepairOrRetest(record))return [];
  if(!["year","model","engine","emissions"].every(k=>fuelText(String(record.vehicle[k]??""))))return [];
  const entries=record.entries||{},rows=collectCaseFaults(record),flows=record.guidedFaultFlows||{};
+ if(step?.id==="def_pressure_test"&&step.defDeliveryFocus)return defDeliveryReferences(record,step,rows,entries,flows);
  const eligible=rows.flatMap(row=>{
   const fault=row.fault,code=faultKey(fault.code),id=flowKey(fault),plan=flows[id],config=scrEvidenceStages[code];
   if(!Object.hasOwn(scrEvidenceStages,code)||!fault.id||row.verified||!currentStatus(fault)||controllerKey(fault)!=="EMS"||rows.filter(r=>faultKey(r.fault.code)===code).length!==1||rows.filter(r=>flowKey(r.fault)===id).length!==1)return [];

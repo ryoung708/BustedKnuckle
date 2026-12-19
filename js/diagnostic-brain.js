@@ -329,6 +329,22 @@ function shutdownRecommendation(record, steps) {
   }
   return hold("The unexpected-shutdown workflow step is not recognized.","Return to the active shutdown step and verify that the correct workflow version is loaded.");
 }
+// A finding can justify a correction only if it documents the actual test,
+// observed defect, conditions and current procedure. A choice alone is not proof.
+const defBranchEvidence=(branch,finding)=>{
+ const e=finding?.measurements?.mackTestEvidence,v=e?.values||{};
+ return !finding?.skipped&&branch.transitions?.[finding?.choice]==="def_pressure_isolate"&&
+  (clean(e?.condition)||clean(v["Operating conditions / monitor readiness"]))&&
+  (clean(e?.specification)||clean(v["OEM procedure / specification reference"]))&&
+  branch.defEvidence?.every(label=>clean(v[label]));
+};
+const defSupportedCorrection=(steps,entries,correction)=>{
+ const confirm=entries.def_pressure_confirm,t0=recordedEvidenceTime(confirm),t1=recordedEvidenceTime(correction),vals=correction?.measurements?.mackTestEvidence?.values||{};
+ return confirm?.choice==="Definition and applicable test confirmed"&&!confirm?.skipped&&!correction?.skipped&&
+  Number.isFinite(t0)&&Number.isFinite(t1)&&Boolean(clean(vals["Confirmed defect / location"])&&clean(vals["Actual correction performed"]))&&
+  steps.some(branch=>{const finding=entries[branch.id],time=recordedEvidenceTime(finding);return branch.defDeliveryBranch&&Number.isFinite(time)&&time>=t0&&time<=t1&&defBranchEvidence(branch,finding);});
+};
+const defRepeatEvidence=entry=>{const e=entry?.measurements?.mackTestEvidence,v=e?.values||{};return !entry?.skipped&&(clean(e?.condition)||clean(v["Operating conditions / monitor readiness"]))&&(clean(e?.specification)||clean(v["OEM procedure / specification reference"]))&&["Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits","Original fault-specific repeat result"].every(label=>clean(v[label]));};
 function powertrainRecommendation(record, steps) {
   if (!Array.isArray(steps) || !steps.length) return null;
   const entries = record.entries || {};
@@ -376,6 +392,24 @@ function powertrainRecommendation(record, steps) {
       if(conflict)return hold("Recorded DEF pressure conflicts with the selected observation.",conflict);
     }
     if(step.id==="def_pressure_confirm"&&choice==="definition and applicable test confirmed")return go(target("def_pressure_test"),"Applicable DEF pressure procedure confirmed.","Compare requested and actual DEF pressure.");
+    if(step.defDeliveryFocus==="SPN4374FMI0"&&step.id==="def_pressure_test"&&choice==="pressure meets oem criteria"&&lower(entries.def_pressure_isolate?.choice)!=="defect confirmed and corrected")return go(target("def_pressure_pump"),"Pressure alone does not evaluate excessive pump speed.","Compare the original speed and command response before identifying a cause.");
+    if(step.defDeliveryFocus==="SPN5392FMI31"&&step.id==="def_pressure_test"&&choice==="pressure meets oem criteria"&&lower(entries.def_pressure_isolate?.choice)!=="defect confirmed and corrected")return go(target("def_pressure_supply"),"Pressure alone does not verify priming behavior.","Review the approved priming and supply test under the original conditions.");
+    if(step.defDeliveryBranch||(step.id==="def_pressure_test"&&step.defDeliveryFocus)){
+      const nextId=Object.entries(step.transitions||{}).find(([answer])=>lower(answer)===choice)?.[1];
+      if(nextId&&target(nextId)){
+        if(nextId==="def_pressure_isolate"){
+          if(!defBranchEvidence(step,entry))return hold("The selected defect needs supporting test evidence.","Record the applicable test result, confirmed defect/location, test conditions and OEM reference in the reading panel before proceeding to repair.");
+        }
+        return go(target(nextId),"Next focused test selected from the recorded observation.",nextId==="def_pressure_isolate"?"Record the supported defect and applicable correction.":target(nextId).title+". Verify the installed design and applicable procedure.");
+      }
+      if(step.defDeliveryBranch)return hold("This branch has no supported defect or next test result yet.","Review original event evidence and current OEM pinpoint guidance; preserve the unresolved investigation.");
+    }
+    if(step.id==="def_pressure_isolate"&&step.defDeliveryFocus&&choice==="defect confirmed and corrected"){
+      if(!defSupportedCorrection(steps,entries,entry))return hold("A supported isolation result and recorded correction are required.","Return to the focused branch, document the test-supported defect and record the actual repair before retesting.");
+    }
+    if(step.id==="def_pressure_test"&&step.defDeliveryFocus&&choice==="pressure meets oem criteria"&&lower(entries.def_pressure_isolate?.choice)==="defect confirmed and corrected"){
+      if(!defSupportedCorrection(steps,entries,entries.def_pressure_isolate)||!defRepeatEvidence(entry)||recordedEvidenceTime(entry)<recordedEvidenceTime(entries.def_pressure_isolate))return hold("The original DEF delivery condition has not been documented on the repeat test.","Record requested/actual pressure, build/hold duration, applicable limits and the original fault-specific repeat observation before verification.");
+    }
     if(step.id==="def_pressure_test"&&["pressure builds slowly or fails to build","pressure builds but cannot be maintained","pressure reading implausible"].includes(choice))return go(target("def_pressure_isolate"),"DEF pressure response is abnormal.","Isolate DEF delivery or pressure feedback using the applicable OEM procedure.");
     if(step.id==="def_pressure_isolate"&&choice==="defect confirmed and corrected")return go(target("def_pressure_test"),"Correction recorded.","Repeat the original DEF pressure test.");
     if(step.id==="def_pressure_test"&&choice==="pressure meets oem criteria"){if(lower(entries.def_pressure_isolate?.choice)==="defect confirmed and corrected")return go(target("def_pressure_verify"),"DEF pressure meets criteria after reported correction.","Repeat original fault conditions and verify repair.");return hold("DEF pressure meets criteria but no cause has been confirmed.","Review event data, intermittent conditions and related faults using the applicable OEM procedure.");}
@@ -385,6 +419,10 @@ function powertrainRecommendation(record, steps) {
       if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
         const conflict=guMeasurementConflict("def_pressure_test",repeat.choice,repeat.measurements);
         if(conflict)return {stepId:"def_pressure_test",state:"hold",reason:"Recorded DEF pressure retest conflicts with the selected pass.",action:conflict};
+      }
+      if(step.defDeliveryFocus){
+        const verify=entry.measurements?.mackTestEvidence?.values||{};
+        if(!defSupportedCorrection(steps,entries,correction)||!defRepeatEvidence(repeat)||entry.skipped||!clean(verify["Fresh scan / monitor status"])||!clean(verify["Original fault verification result"]))return hold("The specific defect, repeat test or fresh fault verification is incomplete.","Document the supported branch, correction, repeat pressure and original code-specific result, and actual fresh scan before closing the investigation.");
       }
       return {stepId:step.id,state:"review",reason:"Correction and repeat-test observations recorded.",action:"Document physical cause, repair and before/after evidence."};
     }

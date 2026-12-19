@@ -1144,6 +1144,11 @@ try{
    await liveStatus.selectOption("unknown");
    assert.equal(await liveStatus.inputValue(),"unknown");
    assert.ok(!(await page.locator(".case-faults").innerText()).includes("EXAMPLE"));
+   await liveStatus.selectOption("active");
+   await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   await dcc("Pressure builds but cannot be maintained",/Locate pressure loss/i);
+   await dcc("External leak located and demonstrated",/Locate pressure loss/i);
+   assert.match(await page.locator(".guard").filter({hasText:"supporting test evidence"}).innerText(),/supporting test evidence/i);
    await page.locator("#returnToCase").click();
    await page.locator("#showFaultQueue").click();
    assert.equal(await page.locator(".case-fault-row").count(),11);
