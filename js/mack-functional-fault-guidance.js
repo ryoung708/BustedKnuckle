@@ -561,11 +561,11 @@ const outletNox={
  first:"Confirm the exact current outlet-sensor service instruction and applicable fault status. Only proceed with the authorized repair if those conditions are established. Do not replace the inlet sensor based on this fault.",
  secondResult:"External supply or communication defect indicated",
  secondTitle:"Isolate the documented external circuit",
- second:"Use the applicable smart-sensor power, return and data-link procedure. Do not ohm-test internal sensing or heater elements, apply external power, or assume a generic bus termination value.",
- repair:"Correct the supported external circuit defect or carry out the current authorized outlet sensor repair. Preserve the evidence and required configuration or installation information.",
+ second:"Inspect the documented outlet connector and harness for heat, chafe, contamination and terminal damage. Use the applicable smart-sensor power, return and data-link procedure; localize the actual failed external boundary. Do not ohm-test internal sensing or heater elements, apply external power, or assume a generic bus termination value.",
+ repair:"Correct the supported external circuit defect or carry out the current authorized outlet sensor repair. Record the affected assembly or localized external defect and the correction actually performed. Confirm required configuration or installation information.",
  retestTitle:"Repeat applicable outlet NOx evaluation",
- retest:"Record outlet NOx readiness and current fault status, repeat the applicable OEM check under the prescribed conditions, and save the fresh scan. A cleared or unready sensor is not a pass.",
- verify:"Confirm the original outlet fault is resolved with the prescribed completed verification. Keep other sensor, catalyst and communication faults independent."
+ retest:"Repeat the original applicable OEM evaluation or the failed external-circuit check under the prescribed conditions. Record readiness and the original test outcome. A cleared or unready sensor is not a pass.",
+ verify:"Confirm the original outlet fault is resolved with the prescribed completed verification. Record a fresh scan and original fault/complaint outcome. Keep other sensor, catalyst and communication faults independent."
 };
 addProfile(["P22FE00","P229E13","P220F93","P22A600","P22A313"],outletNox,"outletNox","Outlet NOx · internal-failure category");
 addProfile(["P225E00"],{...outletNox,
@@ -579,7 +579,23 @@ addProfile(["P225E00"],{...outletNox,
  secondResult:"External supply or communication defect indicated",
  extraCompareFindings:{"Outlet evaluation passes or only inlet fails":stop("Preserve the outlet result and review the current fault conditions. Investigate inlet concerns independently; do not replace the outlet sensor from this result."),"Applicable evaluation unavailable":stop("Confirm the current VIN-specific OEM or eService direction. Do not infer sensor failure from an unavailable test.")}
 },"outletNox","Outlet NOx · potential sensor failure");
-for(const code of ["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"])nextProfiles[code].category="Aftertreatment · outlet NOx";
+for(const code of ["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"]){
+ const p=nextProfiles[code],potential=code==="P225E00";
+ const prefix="outletNox_";
+ // The compare stage already establishes the applicable sensor repair direction.
+ // Do not repeat that decision in a redundant authorization step.
+ p.steps=p.steps.filter(s=>s.id!=="functional_"+prefix+"first").map(s=>{
+  const stage={...s,outletNoxFocus:code};
+  if(s.id==="functional_"+prefix+"compare"){
+   stage.instruction=potential?s.instruction+" Record current active/Confirmed status and any related power or communication concerns. Inactive-only records do not authorize replacement.":s.instruction+" If the current applicable OEM direction authorizes repair from active or Confirmed status, document that direction and actual scan status; an artificial internal-element test is not required.";
+   stage.transitions={...s.transitions,[p.firstResult]:prefix+"isolate","Inactive only or current repair direction not established":stop("Record the current fault status and applicable OEM direction. Review intermittent conditions or contact OEM support; do not replace from an inactive-only event.")};
+   stage.choices=Object.keys(stage.transitions);
+  }
+  return stage;
+ });
+ p.category="Aftertreatment · outlet NOx";
+ p.routingVersion=8;
+}
 // Exact LR engine-protection and performance candidates. Historical service
 // publications remain advisory until the current VIN-specific procedure is confirmed.
 const overtemp=candidate("cooling","coolant_overtemperature","ect_reference_test","cooling system","coolant temperature",{
@@ -846,6 +862,34 @@ export function functionalFaultRecommendation(record,steps,step,choice){
   if(route==="review-repair"||route==="review-condition"){
    if(!repeat||(route==="review-repair"?!repaired:!normal)||!complete("verify",["Fresh scan / monitor status","Original warning / level indication"])||time("verify")<time("retest"))return hold("Document the original comparison, actual refill or supported correction, repeat readings and fresh warning/scan evidence before closing.");
   }
+ }
+ // Exact NOx2: current OEM internal-failure direction and a measured
+ // performance or external-circuit failure are different evidence paths.
+ if(step.outletNoxFocus){
+  const prefix="outletNox_",saved=phase=>entries["functional_"+prefix+phase]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  const has=value=>typeof value==="string"&&Boolean(value.trim());
+  const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
+  const complete=(phase,labels=[])=>!saved(phase).skipped&&Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
+  const measured=(phase,labels=[])=>complete(phase,labels)&&has(saved(phase).measurements?.mackTestEvidence?.condition)&&has(saved(phase).measurements?.mackTestEvidence?.specification);
+  const selected=phase=>steps.find(s=>s.id==="functional_"+prefix+phase)?.transitions?.[saved(phase).choice];
+  const confirmed=saved("confirm").choice==="Applicable definition and test procedure confirmed"&&complete("confirm");
+  const currentCompare=confirmed&&complete("compare")&&time("compare")>=time("confirm");
+  const potential=step.outletNoxFocus==="P225E00";
+  const direction=["Applicable operation / service direction","Active / OEM Confirmed status"];
+  const sensor=currentCompare&&selected("compare")===prefix+"isolate"&&complete("compare",potential?[...direction,"NOx2 readiness / test conditions","Outlet evaluation verdict"]:direction);
+  const external=currentCompare&&selected("compare")===prefix+"second"&&complete("compare",["Related supply / communication evidence"]);
+  const externalReading=["Documented supply / return reading","Outlet sensor communication","Applicable network check"].some(label=>value("second",label));
+  const localized=external&&selected("second")===prefix+"isolate"&&time("second")>=time("compare")&&externalReading&&measured("second",["Confirmed defect / location"]);
+  const repairBoundary=sensor||localized;
+  const corrected=repairBoundary&&selected("isolate")===prefix+"retest"&&complete("isolate",["Confirmed cause / affected assembly","Actual correction performed"])&&time("isolate")>=Math.max(sensor?time("compare"):-Infinity,localized?time("second"):-Infinity);
+  const repeated=corrected&&selected("retest")===prefix+"verify"&&measured("retest",["Outlet readiness","Repeat outlet evaluation / fault status"])&&time("retest")>=time("isolate");
+  if(step.id==="functional_"+prefix+"compare"&&route===prefix+"isolate"&&!sensor)return hold(potential?"Record the actual outlet test verdict, readiness, current fault status and applicable service direction.":"Record current active or Confirmed status and the applicable OEM internal-failure direction.");
+  if(route===prefix+"second"&&!external)return hold("Record the related supply or communication observation that directs the external circuit check.");
+  if(route===prefix+"isolate"&&!repairBoundary)return hold("Record the actual failed external test, applicable conditions/reference and localized defect.");
+  if(route===prefix+"retest"&&!corrected)return hold("Record the authorized sensor correction or supported external defect and actual repair.");
+  if(route===prefix+"verify"&&!repeated)return hold("Record the repeat original check and outlet readiness under applicable conditions after the documented correction.");
+  if(route==="review-repair"&&(!repeated||!complete("verify",["Fresh scan / original fault status","Completed verification / complaint outcome"])||time("verify")<time("retest")))return hold("Record fresh scan and completed original fault verification after the repeat test.");
+  if(route==="review-condition")return hold("No supported repair is documented. Preserve the event and related faults for review.");
  }
  // SCR efficiency: the first abnormal boundary determines the next test.
  // Do not demand an SCR monitor result before an abnormal DEF supply is fixed.
