@@ -1,5 +1,6 @@
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {recordedEvidenceTime} from "./fault-evidence-scope.js";
+import {mackProcedureController} from "./oem-fault-guidance.js";
 import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE} from "./fault-guidance-routing.js";
 import {guMeasurementConflict,MACK_PRELIMINARY_REVIEW} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
@@ -148,6 +149,68 @@ addProfile(["P114000"],vcb,"vcb","Compression brake oil-temperature condition");
 addProfile(["P106063"],clutch,"clutch","Clutch load protection event");
 addProfile(["P105594"],brake,"brake","Brake input / shift authorization");
 
+
+// Historical public service leads, not VIN-verified OEM pinpoint procedures.
+// The same functional engine owns both paths; DEF delivery faults keep their
+// existing pressure investigation and independent evidence.
+const thermalProfiles={
+ P24FF00:{
+  prefix:"defHot",title:"DEF temperature too high",visual:"def_thermal",
+  confirmTitle:"Confirm the DEF overtemperature fault",
+  confirm:"Confirm exact ACM P24FF-00, current versus retained status, event temperature, coolant temperature, installed tank heating and sensing design, and current applicable OEM procedure. Do not open a hot or pressurized cooling system.",
+  checkTitle:"Is the DEF actually too hot?",
+  check:"Compare reported DEF temperature with an approved independent reference at comparable conditions. Record coolant and ambient temperature, units and current criteria. An implausible reading and genuine overheating require different tests.",
+  firstResult:"Actual DEF temperature excessive; reference confirms scan",
+  firstTitle:"Check unintended heat transfer",
+  first:"On a confirmed coolant-heated tank design, evaluate heating command, valve function and coolant flow against current service information. If the valve checks out but the fluid is truly hot, verify hose routing and directional valve installation against the documented layout (K21901510 review lead). Do not reverse a valve or hoses merely because the code is present. Allow cooling and use OEM isolation before handling coolant lines.",
+  secondResult:"Reported temperature high; independent reference disagrees",
+  secondTitle:"Check misleading temperature feedback",
+  second:"Verify the reference measurement and the installed temperature-sensing architecture. Follow the applicable sensor, connector, supply/return and data-path test. Smart tank sensors are not universal passive resistors. The related UQLS article excludes P24FF00 from its sensor replacement diagnostic steps.",
+  retestTitle:"Repeat DEF temperature and heating response",
+  retest:"Repeat the original approved temperature evaluation under comparable conditions. Confirm actual and indicated DEF temperature agree, and the applicable heating control/flow response meets criteria. Do not deliberately overheat the fluid.",
+  verify:"Record the fresh ACM scan, temperature/monitor status and original fault outcome. This does not verify a separate heater, pump or pressure fault.",
+  sourceTitle:"K21901510 · P24FF-00 high DEF temperature (historical service article)",
+  sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10200964-0001.pdf",
+  sourceReference:"2021 public service article: actual overheating with valve functioning requires checking directional installation.",
+  relatedSources:[{title:"2022 UQLS diagnostic article · P24FF00 exclusion",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10208602-0001.pdf",note:"P24FF00 alone is not eligibility for the listed UQLS replacement diagnostic steps. Review coolant routing and current Guided Diagnostics."}],
+  compareFields:["Reported DEF temperature / units","Reference DEF temperature / units","Coolant and ambient temperatures / units"],
+  firstFields:["Heating command / valve or flow result","Confirmed defect / location"],
+  secondFields:["Temperature feedback test result","Confirmed defect / location"],
+  repeatFields:["Reported DEF temperature / units","Reference DEF temperature / units","Heating control / flow result","Original fault-specific repeat result"]
+ },
+ P20BA00:{
+  prefix:"defHeater",title:"DEF heater A control performance",visual:"def_thermal",
+  confirmTitle:"Confirm the DEF heater-performance fault",
+  confirm:"Confirm ACM P20BA-00, current scan and any preserved historic/healed event, installed heating design, fluid availability, related delivery faults and applicable OEM test conditions. Review K44837354: on applicable designs the heater-performance monitor can be associated with pressure build failure. Do not condemn a heater from the label.",
+  checkTitle:"Compare pressure build and heating response",
+  check:"Use the authorized DEF pressure test and review tank temperature, coolant temperature, available heat command and available feedback under the specified conditions. If fluid is frozen, follow the approved thaw procedure before judging pump response. Distinguish a delivery problem with plausible temperature from evidence of inadequate heating.",
+  firstResult:"DEF pressure build abnormal; heating evidence plausible",
+  firstTitle:"Review the proven DEF delivery fault boundary",
+  first:"If an exact DEF delivery fault is attached, open its existing DCC investigation for the appropriate supply/prime, leakage, pump or feedback test; otherwise use the current authorized pressure-specific test. Review fluid availability, supply routing, restrictions and leakage in that procedure. Record the actual applicable failed test and localized defect here; do not copy a pass or infer a common cause. Return to heating if the temperature evidence supports it.",
+  secondResult:"Heating response abnormal or DEF remains frozen",
+  secondTitle:"Determine why heating response is inadequate",
+  second:"Confirm installed heating architecture and required conditions. For a coolant-heated tank, evaluate available heat, valve command/response, restriction and correct line routing as specified. For an electric heater, follow its documented enabled, loaded circuit checks. If temperature feedback is implausible, confirm it independently before judging actual heat transfer. Never energize an unknown heater or open a hot cooling system.",
+  retestTitle:"Repeat pressure build AND heating evaluation",
+  retest:"Repeat the approved pressure build/retention assessment and original heater monitor or heating response under comparable conditions. Record fluid state, reported temperatures, applicable commands and limits. A normal pressure reading alone does not verify heating performance.",
+  verify:"Record fresh ACM scan and completion of the applicable original heater monitor. Do not mark separate delivery or temperature faults repaired solely from this result.",
+  sourceTitle:"K44837354 · P20BA-00 and related P20E8-92 (historical service article)",
+  sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10203983-0001.pdf",
+  sourceReference:"2021 public Mack/Volvo service article relates this monitor to inability to build DEF pressure and potential heating-related freezing.",
+  compareFields:["Requested / actual DEF pressure and units","Tank / coolant temperatures and units","Heating command / response or fluid state"],
+  firstFields:["Applicable delivery test and failed result","Confirmed defect / location"],
+  secondFields:["Heating or temperature feedback test result","Confirmed defect / location"],
+  repeatFields:["Requested / actual DEF pressure and units","Tank / coolant temperatures and units","Heating response / monitor result","Original fault-specific repeat result"]
+ }
+};
+for(const [code,t] of Object.entries(thermalProfiles)){
+ const {prefix,...definition}=t;
+ const p={...definition,system:"aftertreatment",subsystem:code==="P24FF00"?"def_temperature":"def_heating",category:"Aftertreatment · DEF temperature and heating",repairLabel:"DEF temperature or delivery",verifyLabel:"original DEF fault",applicability:"Historical service information, not VIN eligibility. Confirm exact ACM code, build, installed heating design and current procedure before testing. No transferred limits or universal component diagnosis.",repair:"Correct only the defect established by the documented applicable test. Obtain the current repair method and safety requirements. Keep the related fault queue independent and save the failed test evidence.",extraCompareFindings:{...(code==="P20BA00"?{"Temperature feedback implausible; verify independent reference":prefix+"_second"}:{}),"Fault inactive / not reproduced; preserve event evidence":stop("Keep this historical fault open for review. Do not replace a part or call it repaired without a reproduced defect and verification.")}};
+ const labels={compare:t.compareFields,first:t.firstFields,second:t.secondFields,isolate:["Confirmed defect / location","Actual correction performed"],retest:t.repeatFields,verify:["Fresh scan / monitor status","Original fault verification result"]};
+ nextProfiles[code]={...p,routingVersion:2,steps:focused(prefix,p).map(s=>{
+  const phase=s.id.split("_").at(-1);
+  return {...s,thermalCode:code,thermalEvidence:labels[phase]||[]};
+ })};
+}
 
 // Remaining case-derived Mack profiles. Controller and exact definition must be
 // confirmed from the current scan; historical case wording is not universal.
@@ -711,6 +774,7 @@ export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const review=getCaseDefinitionReviewGuidance(fault,manufacturer);
  if(review)return review;
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
+ if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
  return {...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions}}))};
@@ -719,6 +783,39 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const entries=record.entries||{},key=step.choices.find(x=>norm(x)===norm(choice)),route=key?step.transitions?.[key]:null;
  const hold=reason=>({stepId:step.id,state:"hold",reason,action:reason});
  if(!route||typeof route==="object")return hold(route?.hold||missing);
+
+ // Thermal paths require a measured boundary, a supported correction, and
+ // chronological original-condition verification. Historical status and an
+ // attached pressure fault cannot substitute for this fault's own findings.
+ if(step.thermalCode){
+  const prefix=step.id.slice(0,step.id.lastIndexOf("_")),find=phase=>steps.find(s=>s.id===prefix+"_"+phase);
+  const saved=phase=>entries[find(phase)?.id]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  const hasText=x=>typeof x==="string"&&Boolean(x.trim());
+  const complete=phase=>{
+   const stage=find(phase),e=saved(phase),m=e.measurements?.mackTestEvidence;
+   return !!stage&&!e.skipped&&Number.isFinite(time(phase))&&hasText(m?.condition)&&hasText(m?.specification)&&stage.thermalEvidence.every(label=>hasText(m?.values?.[label]));
+  };
+  const confirmed=!saved("confirm").skipped&&saved("confirm").choice==="Applicable definition and test procedure confirmed"&&Number.isFinite(time("confirm"));
+  const compareRoute=find("compare")?.transitions?.[saved("compare").choice];
+  const first=prefix.replace(/^functional_/,"")+"_first",second=prefix.replace(/^functional_/,"")+"_second";
+  const selected=compareRoute===first?"first":compareRoute===second?"second":"";
+  const firstEntry=saved("first"),firstMeasurement=firstEntry.measurements?.mackTestEvidence;
+  const firstBoundaryComplete=!firstEntry.skipped&&Number.isFinite(time("first"))&&hasText(firstMeasurement?.condition)&&hasText(firstMeasurement?.specification)&&hasText(firstMeasurement?.values?.[find("first").thermalEvidence[0]]);
+  const contrast=selected==="first"&&find("first")?.transitions?.[saved("first").choice]===second&&firstBoundaryComplete&&time("first")>=time("compare")?"second":selected;
+  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm")&&!!selected;
+  const branch=baseline&&!!contrast&&complete(contrast)&&time(contrast)>=time("compare")&&(contrast!=="second"||selected!=="first"||time("second")>=time("first"))&&saved(contrast).choice==="Defect identified by applicable tests";
+  const corrected=branch&&complete("isolate")&&saved("isolate").choice==="Defect confirmed and corrected"&&time("isolate")>=time(contrast);
+  const repeated=corrected&&complete("retest")&&saved("retest").choice==="Original condition meets applicable criteria"&&time("retest")>=time("isolate");
+  // A hold on a selected finding names the evidence needed; ordinary
+  // unresolved and incomplete observations continue to use existing holds.
+  if(step.id===find("compare").id&&[first,second].includes(route)&&!baseline)return hold("Record the actual baseline readings, comparable test conditions and applicable procedure before choosing a thermal or delivery branch.");
+  if(route===prefix.replace(/^functional_/,"")+"_isolate"&&!branch)return hold("Document the selected boundary test, applicable procedure, conditions and localized defect before correction.");
+  if(step.id===find("first").id&&route===second&&(!baseline||!firstBoundaryComplete||time("first")<time("compare")))return hold("Record the applicable first-boundary test and its result before switching to the other boundary.");
+  if(route===prefix.replace(/^functional_/,"")+"_retest"&&!corrected)return hold("Record the supported defect and actual correction with applicable test conditions and procedure.");
+  if(route===prefix.replace(/^functional_/,"")+"_verify"&&!repeated)return hold("Record the original fault-specific repeat readings and test conditions after the documented correction.");
+  if(route==="review-repair"&&(!repeated||!complete("verify")||time("verify")<time("retest")))return hold("Record a fresh scan and original fault outcome after the documented repeat test; a cleared code alone is not verification.");
+  if(route==="review-condition")return hold("No documented repair is established. Preserve the historical fault for independent review.");
+ }
  const conflict=guMeasurementConflict(step.id,key,entries[step.id]?.measurements);
  if(conflict)return hold(conflict);
  const entry=id=>entries["functional_"+id]||{};
@@ -753,3 +850,4 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const target=steps.find(s=>s.id==="functional_"+route);
  return target?{stepId:target.id,state:"next",reason:"Recorded observation directs the next focused test.",action:target.instruction}:hold("The next applicable test is unavailable.");
 }
+

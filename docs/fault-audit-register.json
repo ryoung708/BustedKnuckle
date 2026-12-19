@@ -2800,25 +2800,25 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 153,
       "code": "P24FF00",
-      "definitionFingerprint": "9191b572",
-      "status": "triaged",
+      "definitionFingerprint": "367ec2ee",
+      "status": "implementation-tested",
       "componentCandidate": "Reductant temperature too high",
-      "failureModeCandidate": "Reported temperature or heater performance, cause unconfirmed",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "failureModeCandidate": "Actual high reductant temperature versus implausible feedback",
+      "workflowTarget": "Existing functional evidence engine · DEF temperature comparison and isolation",
       "priority": "P1",
-      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+      "testEvidence": "Targeted synthetic routing, measurement, chronology and bulletin tests passed locally; full CI/browser required. Historical public reference candidate; technical and field verification outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 154,
       "code": "P20BA00",
-      "definitionFingerprint": "2b449db9",
-      "status": "triaged",
+      "definitionFingerprint": "99a90683",
+      "status": "implementation-tested",
       "componentCandidate": "Reductant heater A control performance",
-      "failureModeCandidate": "Reported temperature or heater performance, cause unconfirmed",
-      "workflowTarget": "Existing definition-review / applicable complaint workflow",
+      "failureModeCandidate": "Heating response versus DEF delivery performance",
+      "workflowTarget": "Existing functional evidence engine · DEF heater / delivery comparison and isolation",
       "priority": "P1",
-      "testEvidence": "Pending CI and technical/field review; de-identified report and synthetic regression, not proof of component failure."
+      "testEvidence": "Targeted synthetic routing, measurement, chronology and bulletin tests passed locally; full CI/browser required. Historical public reference candidate; technical and field verification outstanding."
     }
   ]
 }

@@ -6,8 +6,6 @@ import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
 // Evidence collection only: these case-derived definitions have no verified
 // exact repair procedure. Do not infer pinouts, limits or a completed test.
 export const MACK_PRELIMINARY_REVIEW=Object.freeze({
- P24FF00:{title:"Capture reductant temperature evidence",instruction:"Confirm exact ACM code and whether it is currently present. Record ambient and DEF temperature readings, event conditions and related temperature, heater and supply faults. Use the applicable OEM temperature procedure; do not condemn the sensor or heater from this historic code.",fields:["Ambient / reported DEF temperature and units","Related heater / temperature codes","Applicable temperature test evidence"]},
- P20BA00:{title:"Capture reductant heater performance evidence",instruction:"Confirm reporting ACM and current status; the source diagnostic report marked this fault healed. Identify the installed heater architecture, command, temperature and supply feedback using the applicable OEM procedure. Do not infer a heater pinout, resistance or component failure from this code.",fields:["Installed heater / documented procedure","Heater command and temperature feedback","Related supply / heater faults"]},
  SID231FMI2:{"title":"Capture network fault evidence","instruction":"Report identifies MID 223 as reporting controller. Identify the actual network segment and reporting ECU from authorized information. Save the fresh scan and available network status, module availability and documented supply/return evidence. Determine whether the complaint changes with an OEM-authorized stationary isolation test; do not infer a termination value, pinout or failed module.","fields":["Reporting ECU / documented network segment","Current module availability / scan","Documented supply, return or network test evidence"]},
  PSID205FMI9:{"title":"Capture missing-message evidence","instruction":"Report identifies MID 223 as reporting controller. Identify the reporting ECU, documented message source and actual network. Compare available source and receiver data under equivalent conditions. If many messages are absent, investigate shared supply and communication first; missing data is not proof of a failed named sensor or component.","fields":["Reporting ECU / documented message source","Available source / receiver data","Related network faults / event conditions"]},
  PSID211FMI9:{"title":"Capture missing-message evidence","instruction":"Report identifies MID 216 as reporting controller. Identify the reporting ECU, documented message source and actual network. Compare available source and receiver data under equivalent conditions. If many messages are absent, investigate shared supply and communication first; missing data is not proof of a failed named sensor or component.","fields":["Reporting ECU / documented message source","Available source / receiver data","Related network faults / event conditions"]},
@@ -119,6 +117,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P102600":"injectorOffset",
   "P010800":"mapHigh",
   "P011700":"ectLow",
+  "P24FF00":"defThermal", "P20BA00":"defThermal",
   "P20E800":"defPressure",
   "P202D00":"defPressure", "P20E892":"defPressure", "SPN4374FMI0":"defPressure", "SPN5392FMI31":"defPressure",
   "P20EE00":"scrEfficiency",
@@ -205,8 +204,10 @@ const profiles={
  egr:{functional_egr_compare:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response"),functional_egr_retest:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response")}
 };
 export function mackMeasurementFields(fault,vehicle,step){
- if(String(vehicle?.make||"").trim().toLowerCase()!=="mack")return [];
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(/^mack(?: trucks)?$/.test(make)&&step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];
+ if(make!=="mack")return [];
  if(!code&&step?.id==="hard_start_fuel")return fields(...supplyContext,"Time parked / temperature","First crank / subsequent attempt","Time to build supply pressure");
  if(!code&&["fuel","fuel_retest"].includes(step?.id))return supplyContext;
  if(!code&&step?.id==="airfuel")return fields(...railContext,"Engine speed / load");
@@ -466,3 +467,4 @@ export function readMackMeasurements(root,manual,fault,vehicle,step){
  const comparison=config?{sameCondition,...(result||{}),...readDifferenceLimit(panel,result)}:undefined;
  return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(individualLimit(panel)?{individualAssessment:individualLimit(panel)}:{}),...(comparison?{comparison}:{}),...(resistanceAssessment(panel,resistanceLabel(fault,vehicle,step))?{resistanceAssessment:resistanceAssessment(panel,resistanceLabel(fault,vehicle,step)),resistanceReference:"Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician"}:{})}};
 }
+

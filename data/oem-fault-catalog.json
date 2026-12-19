@@ -2871,8 +2871,7 @@
       "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
       "source_url": "",
       "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
-      "report_status": "inactive",
-      "guidance_state": "definition-review"
+      "report_status": "inactive"
     },
     {
       "code": "P20BA00",
@@ -2885,8 +2884,7 @@
       "source_title": "De-identified technician-supplied Mack LR diagnostic report (2026-12-18)",
       "source_url": "",
       "caution": "Report status is a historical snapshot. Confirm exact reporting controller, current scan and applicable service procedure. No failed component or repair has been established.",
-      "report_status": "inactive healed",
-      "guidance_state": "definition-review"
+      "report_status": "inactive healed"
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",
@@ -2917,3 +2915,4 @@
     }
   ]
 }
+

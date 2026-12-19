@@ -1671,9 +1671,9 @@
       "controller": "ACM",
       "description": "Reductant temperature too high",
       "definitionConfidence": "case-derived-unverified",
-      "measurementProfile": "caseDefinitionReview",
-      "implementation": "definition-review-only-pending-technical-procedure",
-      "visualReview": "Existing definition-review visual; no component-specific procedure represented",
+      "measurementProfile": "defThermal",
+      "implementation": "source-referenced-functional-candidate-pending-ci",
+      "visualReview": "Conceptual heating, temperature feedback and pressure delivery; verify installed design",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
@@ -1683,9 +1683,9 @@
       "controller": "ACM",
       "description": "Reductant heater A control performance",
       "definitionConfidence": "case-derived-unverified",
-      "measurementProfile": "caseDefinitionReview",
-      "implementation": "definition-review-only-pending-technical-procedure",
-      "visualReview": "Existing definition-review visual; no component-specific procedure represented",
+      "measurementProfile": "defThermal",
+      "implementation": "source-referenced-functional-candidate-pending-ci",
+      "visualReview": "Conceptual heating, temperature feedback and pressure delivery; verify installed design",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     }

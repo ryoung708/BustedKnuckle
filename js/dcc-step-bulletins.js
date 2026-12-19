@@ -7,6 +7,19 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ // Exact thermal candidates: keep these leads at the decision they inform.
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&["P24FF00","P20BA00"].includes(key)&&step.thermalCode===key&&flow.steps?.[0]?.thermalCode===key&&flow.steps.some(s=>s.id===step.id)){
+  const hot=key==="P24FF00",phase=step.id.split("_").at(-1);
+  if(["confirm","compare","first",...(hot?[]:["second"])].includes(phase)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
+   rows.push({id:hot?"K21901510":"K44837354",title:flow.sourceTitle,scope:flow.applicability,action:hot?"Confirm actual fluid temperature and valve operation before reviewing hose routing and directional installation. Do not reverse components without a verified mismatch and current repair direction.":"On applicable builds, evaluate pressure build and fluid temperature; inadequate heat or a delivery defect can produce this monitor. Do not replace a heater from the DTC label.",url:flow.sourceUrl});
+  }
+  if(hot&&phase==="second"){
+   const related=flow.relatedSources?.find(r=>r.url==="https://static.nhtsa.gov/odi/tsbs/2022/MC-10208602-0001.pdf");
+   if(related)rows.push({id:"UQLS diagnostic reference",title:related.title,scope:flow.applicability,action:"This historical article excludes P24FF00 from its listed UQLS sensor replacement diagnostic steps. Verify the installed sensor and applicable feedback procedure.",url:related.url});
+  }
+  return rows;
+ }
+
  if(/\bmack\b/i.test(vehicle?.make||"")&&key==="P20EE00"){
   if(["functional_scrEfficiency_confirm","functional_scrEfficiency_compare"].includes(step.id)){
    const year=String(vehicle?.year??"").trim();
@@ -157,3 +170,4 @@ export function renderStepBulletins(fault,vehicle,step,flow){
  if(!rows.length)return "";
  return '<details class="ik-step-bulletins" open><summary>Service bulletin guidance · '+rows.length+' reference'+(rows.length===1?"":"s")+'</summary><p class="small">Relevant published guidance — applicability not confirmed. No campaign or repair authorization inferred.</p>'+rows.map(r=>'<article><strong>'+esc(r.id)+' · '+esc(r.title)+'</strong><p>'+esc(r.action)+'</p><details><summary class="small">Applicability &amp; original source</summary><p class="small">'+esc(r.scope)+'</p><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">Open original source ↗</a></details></article>').join("")+'</details>';
 }
+
