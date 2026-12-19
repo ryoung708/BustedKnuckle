@@ -865,6 +865,17 @@ try{
     await dcc("Applicable definition and test procedure confirmed",heading);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     await page.locator("#mackReading0").fill("Synthetic "+code);
+    if(code==="P20EE00"){
+     const chart=page.locator(".ik-def-decision-flow");
+     assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.equal(await chart.locator('[data-next-step="functional_scrEfficiency_first"]').count(),1);
+     assert.equal(await chart.locator('[data-next-step="functional_scrEfficiency_second"]').count(),1);
+     await chart.locator("summary").click();
+     await page.locator('[data-mack-reading="DEF quality / concentration"]').fill("Synthetic "+code);
+     await page.locator("#mackTestCondition").fill("Synthetic approved test condition");
+     await page.locator("#mackTestSpec").fill("Synthetic applicable reference");
+    }
     await screen("dcc-"+code,".ik-mack-readings");
     await dcc(choice,next);
     const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));

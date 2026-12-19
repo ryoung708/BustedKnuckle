@@ -45,7 +45,12 @@ const legacyRepairActions={
  functional_ectLow_first:["Use the documented circuit and safe isolation sequence.","Check for short to return, connector damage, shared return or input fault.","Do not bridge terminals or apply external power."],
  functional_ectLow_second:["Compare sensor response at a known temperature using the applicable procedure.","Test passive resistance only after safe isolation; use the documented signal method for powered sensors.","Prove sensor or wiring defect before replacement."],
  functional_scrEfficiency_confirm:["Save the scan and active/confirmed status.","Check applicable campaigns, emissions and EATS layout; address upstream and DEF/NOx prerequisites.","Secure the truck; no forced regeneration without authorization."],
- functional_scrEfficiency_compare:["Check DEF quality and approved dosing quantity first (PTT 2589-08-03-05 where applicable).","Check both NOx sensors, readiness and upstream concerns before the SCR assessment.","Use the emissions/turbo-specific OEM verdict; record NOx, temperature and DEF evidence."],
+ functional_scrEfficiency_compare:["Check level, frozen/contaminated fluid, leaks and applicable tank/pump/inlet screens and filters.","Test DEF quality and approved dosing quantity; inspect deposits safely.","If DEF passes, assess NOx readiness and use the applicable SCR test. Record the actual finding."],
+ functional_scrEfficiency_first:["Use the approved DEF quality, dosing and deposit checks.","Locate the abnormality; consult the applicable crystallization bulletin if needed.","Record the failed test and defect, or the passing boundary result."],
+ functional_scrEfficiency_second:["Validate NOx sensor identity, readiness, temperature and exhaust integrity.","Run the applicable SCR assessment after prerequisites are satisfied.","Record the test verdict; do not condemn a catalyst from transient ppm readings."],
+ functional_scrEfficiency_isolate:["Correct only the demonstrated defect using the applicable procedure.","Record the defect location and actual correction."],
+ functional_scrEfficiency_retest:["Repeat the original test under comparable required conditions.","Record the original failed test’s repeat result and SCR verdict."],
+ functional_scrEfficiency_verify:["Record a fresh scan and verify the original complaint/inducement.","Keep incomplete monitors and returning or independent faults open."],
  functional_mapHigh_confirm:["Save the EMS scan and related reference-voltage faults.","Identify the actual pressure sensor and its supply, return and signal architecture.","Secure the truck and use approved test points."],
  functional_mapHigh_compare:["At the specified engine-off condition, compare MAP with barometric pressure in matching absolute units.","For a documented analog sensor, record supply, return and signal readings.","High signal does not establish excessive boost."],
  functional_ectLow_confirm:["Save fault and related temperature/supply codes.","Identify sensor technology and circuit.","Cool the engine; never open a hot pressurized system."],
@@ -84,6 +89,13 @@ const defFlowDestinations={
  circuit_isolate:"Localize and correct supported defect",
  circuit_retest:"Repeat failed circuit measurement",
  circuit_verify:"Verify dosing operation & fresh scan",
+ functional_scrEfficiency_confirm:"Confirm SCR scope & prerequisite faults",
+ functional_scrEfficiency_compare:"Check DEF delivery & SCR evidence",
+ functional_scrEfficiency_first:"Isolate DEF delivery or deposits",
+ functional_scrEfficiency_second:"Validate NOx & SCR assessment",
+ functional_scrEfficiency_isolate:"Document and correct proven defect",
+ functional_scrEfficiency_retest:"Repeat original test",
+ functional_scrEfficiency_verify:"Verify complaint & fresh scan",
  hold:"Keep investigation open",
  review:"Review repair evidence",
  normal_review:"Review normal quantity restoration"
@@ -93,7 +105,8 @@ export function renderDefDecisionFlowchart(step={}){
  const branch=step.defDeliveryBranch===true&&Object.hasOwn(defFlowDestinations,step.id);
  const level=step.id?.startsWith("functional_level_")&&Object.hasOwn(defFlowDestinations,step.id);
  const doser=step.defDoserFocus==="P204713"&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
- if(!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ const scr=step.id?.startsWith("functional_scrEfficiency_")&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -101,15 +114,15 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
-  if(level&&typeof next==="string"){
-   if(next==="review-condition")next="normal_review";
+  if((level||scr)&&typeof next==="string"){
+   if(next==="review-condition")next=scr?"hold":"normal_review";
    else if(next==="review-repair")next="review";
    else next="functional_"+next;
   }
   if(step.id==="def_pressure_isolate"&&choice==="Defect confirmed and corrected")next="def_pressure_test";
   if(step.id==="def_pressure_verify"&&choice==="Cause and repair verified")next="review";
   if(!Object.hasOwn(defFlowDestinations,next))next="hold";
-  const note=next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
+  const note=next==="functional_scrEfficiency_isolate"?"Record the actual test and localized defect.":next==="functional_scrEfficiency_retest"?"Record the actual correction.":next==="functional_scrEfficiency_verify"?"Record repeat test and applicable SCR verdict.":next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
   return [{choice,next,note}];
  });
  // Group identical destinations and conditions without rewriting the route.
@@ -120,7 +133,7 @@ export function renderDefDecisionFlowchart(step={}){
   group.choices.push(row.choice);groups.set(key,group);
  }
  const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
- return '<details class="ik-step-reference ik-def-decision-flow" open><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="DEF diagnostic flowchart" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(defFlowDestinations[row.next])+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+ return '<details class="ik-step-reference ik-def-decision-flow"'+(scr?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(scr?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(defFlowDestinations[row.next])+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
@@ -133,7 +146,7 @@ export function renderStepActions(step={}){
   return renderActionList([instruction,...missing].filter(Boolean).join(" "))+renderDefDecisionFlowchart(step);
  }
  if(!short)return renderActionList(step.instruction??step.copy)+renderDefDecisionFlowchart(step);
- return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
+ return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>'+renderDefDecisionFlowchart(step);
 }
 
 const egtFields=[["ambient","Ambient reference"],["sensor1","EGT sensor 1"],["comparison","Comparison EGT sensor"]];
