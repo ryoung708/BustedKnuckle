@@ -286,6 +286,18 @@ assert.match(getMackFunctionalFaultGuidance({code:"U041500"},"Mack").steps[1].in
   assert.equal(getMackFunctionalFaultGuidance({...reported,description},"Mack"),null,description);
  }
  assert.equal(classifyFaultGuidanceSystem({...reported,code:"U010087"},"Mack").conflict,true);
+ for(const [code,channel] of [["SPN790FMI9","1 right"],["SPN791FMI9","2 left"],["SPN792FMI9","2 right"]]){
+  const wheel={code,controller:"SA 11",description:"Wheel sensor axle "+channel};
+  assert.equal(classifyFaultGuidanceSystem(wheel,"Mack").conflict,false,code);
+  const result=resolveExistingFaultGuidance(wheel,{vehicle:{make:"Mack"}});
+  assert.equal(result.plan.steps[0].id,"functional_wheel_confirm",code);
+  const incorrect=channel.endsWith("right")?channel.replace("right","left"):channel.replace("left","right");
+  for(const description of ["Wheel sensor axle "+incorrect,"Wheel speed axle "+incorrect]){
+   assert.equal(classifyFaultGuidanceSystem({...wheel,description},"Mack").conflict,true,code+" "+description);
+   assert.equal(getMackFunctionalFaultGuidance({...wheel,description},"Mack"),null);
+  }
+ }
+
 }
 
 assert.match(getMackFunctionalFaultGuidance({code:"SPN792FMI7"},"Mack").steps[1].instruction,/wheel end/);

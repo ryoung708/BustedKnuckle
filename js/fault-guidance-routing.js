@@ -29,11 +29,18 @@ export function classifyFaultGuidanceSystem(fault={},manufacturer=""){
  // Reconcile only this exact code/description pair against the network catalog,
  // not arbitrary ABS fault text or contradictory wheel/electrical descriptions.
  const invalidAbsShorthand=/^mack(?: trucks)?$/i.test(String(manufacturer).trim())&&code.toUpperCase().replace(/[^A-Z0-9]/g,"")==="U041500"&&catalogSystem==="network"&&/^invalid\s+abs\s+data[.!]?$/i.test(String(fault.description||"").trim());
- const suppliedSystem=invalidAbsShorthand?"network":classifyDescription(fault.description);
+ // These report labels omit "speed" and sometimes "ABS". Match axle and
+ // side explicitly rather than collapsing all wheel sensor descriptions.
+ const wheelChannels={SPN790FMI9:"1 right",SPN791FMI9:"2 left",SPN792FMI9:"2 right"};
+ const wheelChannel= /^mack(?: trucks)?$/i.test(String(manufacturer).trim())&&wheelChannels[code.toUpperCase().replace(/[^A-Z0-9]/g,"")];
+ const wheelLabel=wheelChannel&&/^wheel\s+(?:sensor|speed(?:\s+sensor)?)(?:\s+abs)?\s+axle\s+(\d+)\s+(left|right)[.!]?$/i.exec(String(fault.description||"").trim());
+ const wheelMismatch=Boolean(wheelLabel&&wheelChannel!==wheelLabel[1]+" "+wheelLabel[2].toLowerCase());
+ const wheelShorthand=wheelLabel&&!wheelMismatch&&["wheel_speed","braking"].includes(catalogSystem);
+ const suppliedSystem=invalidAbsShorthand?"network":wheelShorthand?catalogSystem:classifyDescription(fault.description);
  const knownDefPressure=/^P20E8(?:[-_ ]?00)?$/i.test(code)||(/\bmack\b/i.test(manufacturer)&&/^(?:P202D00|P20E892|SPN4374FMI0|SPN5392FMI31)$/.test(code.toUpperCase().replace(/[^A-Z0-9]/g,""))&&(!fault.controller||String(fault.controller).trim().toUpperCase()===(/^SPN/i.test(code)?"SA 61":"ACM")));
  const knownNetwork=/^(?:SPN\s*63[89](?:\s|$|\/)|U0[0-9A-F]{3}(?:[-_ ]?[0-9A-F]{2})?$)/i.test(code);
  let system=knownDefPressure?"aftertreatment":catalogSystem!=="general"?catalogSystem:suppliedSystem!=="general"?suppliedSystem:knownNetwork?"network":"general";
- const conflict=(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
+ const conflict=wheelMismatch||(knownDefPressure&&[catalogSystem,suppliedSystem].some(x=>x!=="general"&&x!=="aftertreatment"))||(!knownDefPressure&&catalogSystem!=="general"&&suppliedSystem!=="general"&&catalogSystem!==suppliedSystem);
  if(conflict)system="general";
  const failureMode=/\b(?:open circuit|circuit open|circuit\/open|short circuit|short to (?:ground|power|battery)|circuit (?:low|high)|voltage (?:low|high|below|above))\b/i.test(definition)?"electrical":/\b(?:lost communication|data link|message timeout|abnormal update rate)\b/i.test(definition)?"communication":/\b(?:implausible|erratic|range[\/ ](?:or )?performance|rationality)\b/i.test(definition)?"plausibility":/\bcircuit\b/i.test(definition)?"electrical":"unconfirmed";
  return {system,description:catalog.description,confidence:catalog.confidence||"unverified",conflict,failureMode,fuelArchitecture:system==="fuel_supply"?(/\b(?:common rail|fuel rail|rail pressure)\b/i.test(definition)?"rail":/\b(?:low[ -]pressure fuel|fuel delivery pressure|fuel supply pressure)\b/i.test(definition)?"low_side":"unknown"):"",subsystem:system==="aftertreatment"&&(knownDefPressure||(/\b(?:reductant|def|diesel exhaust fluid)(?: (?:supply|delivery|pump))? pressure\b/i.test(description)&&!/\b(?:sensor|circuit|air[ -]pressure)\b/i.test(description)))?"def_pressure":""};
