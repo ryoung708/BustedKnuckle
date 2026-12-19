@@ -288,6 +288,12 @@ for(const [code,controller,normal] of [
  const plan=getDefPressureGuidance({code,controller},"Mack");
  assert.ok(plan,code);
  const test=plan.steps.find(step=>step.id==="def_pressure_test");
+ const preflight=renderStepActions(plan.steps.find(step=>step.id==="def_pressure_confirm"));
+ for(const check of [/actual DEF level/i,/freezing, contamination/i,/filler-neck screen/i,/debris/i,/pump filter element/i,/inlet-line screen/i,/visible leakage/i])assert.match(preflight,check,code);
+ assert.equal((preflight.match(/filler-neck screen/g)||[]).length,1,"do not duplicate recommendations");
+ assert.match(renderStepActions(test),/startup \/ pressure build and hold test/);
+ assert.match(renderStepActions(test),/dosing quantity test/);
+
  const chart=renderDefDecisionFlowchart(test);
  assert.match(chart,/Diagnostic flowchart · result → next step/);
  assert.match(chart,new RegExp('Pressure meets OEM criteria · before correction[\\s\\S]*?data-next-step="'+normal+'"'));
@@ -310,3 +316,7 @@ assert.match(hostileDef,/&lt;script&gt;/);
 assert.match(hostileDef,/data-next-step="hold"/);
 assert.doesNotMatch(hostileDef,/<script>|<img/);
 console.log("Exact DEF decision flowchart tests passed.");
+
+// Saved plans receive the new visible recommendations without reclassifying or erasing prior evidence.
+assert.match(renderStepActions({id:"def_pressure_confirm",instruction:"Earlier confirmation."}),/filler-neck screen/);
+assert.match(renderStepActions({id:"def_pressure_test",instruction:"Earlier pressure test."}),/dosing quantity test/);

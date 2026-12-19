@@ -1,4 +1,5 @@
 import {escapeHtml as esc} from "./html-escape.js";
+import {defPressureInspectionActions,defPressureOperationActions} from "./fault-guidance-routing.js";
 // Shared presentation only; preserve every original sentence and all diagnostic semantics.
 
 export function actionSentences(value){
@@ -34,8 +35,6 @@ const egtActions={
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
- def_pressure_confirm:["Use the retained report and confirm the current scan status.","Check DEF fluid availability and related supply, temperature, electrical or dosing faults.","Confirm the exact fault suffix and applicable pressure or priming test for this build."],
- def_pressure_test:["Run the applicable approved DEF pressure test.","Record requested and actual pressure in the specified build and hold conditions.","Compare against the documented limits; record units and temperature."],
  functional_ecu_confirm:["Save controller, key state and event data.","Identify the actual ECU power and return paths.","If ACM voltage and smart-sensor communication faults coexist, check GDC21-001 applicability."],
  functional_ecu_battery:["Confirm battery configuration and condition.","Measure directly at the battery-bank posts under the specified load, including the event if safe.","Evaluate battery and charging condition against current service criteria."],
  functional_ecu_module:["Measure across documented ECU feed and return with the specified load present.","Record simultaneous battery-post voltage and ECU-reported voltage.","Use approved breakout tools and compare against the applicable limit."],
@@ -103,11 +102,14 @@ export function renderDefDecisionFlowchart(step={}){
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
- if(step.id==="def_pressure_confirm"&&short){
-  const focus=String(step.instruction||"").split("Do not proceed from the base-code or another suffix alone.")[1]?.trim();
-  if(focus)short=[...short,focus];
+ // Existing saved plans may retain earlier instruction text. Display the same
+ // basic recommendations without resetting previously recorded case evidence.
+ if(["def_pressure_confirm","def_pressure_test"].includes(step.id)){
+  const recommendations=step.id==="def_pressure_confirm"?defPressureInspectionActions:defPressureOperationActions;
+  const instruction=String(step.instruction||step.copy||"");
+  const missing=recommendations.filter(action=>!instruction.includes(action));
+  return renderActionList([instruction,...missing].filter(Boolean).join(" "))+renderDefDecisionFlowchart(step);
  }
- if(step.id==="def_pressure_test"&&step.defDeliveryFocus)return renderActionList(step.instruction)+renderDefDecisionFlowchart(step);
  if(!short)return renderActionList(step.instruction??step.copy)+renderDefDecisionFlowchart(step);
  return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
 }
