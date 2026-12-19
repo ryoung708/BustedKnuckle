@@ -61,7 +61,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(flow.steps?.[0]?.id==="functional_outletNox_confirm"&&flow.subsystem==="outlet_nox_sensor"){
   const supported=["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"];
   if(!/\bmack\b/i.test(vehicle?.make||"")||!supported.includes(key)||!flow.title?.startsWith("Diagnose "+key+" ·")||!flow.steps.some(s=>s.id===step.id))return rows;
-  if(["functional_outletNox_confirm","functional_outletNox_compare","functional_outletNox_first"].includes(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
+  if(["functional_outletNox_confirm","functional_outletNox_compare","functional_outletNox_isolate"].includes(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
    rows.push({id:"KC-2116",title:flow.sourceTitle,scope:flow.applicability,action:key==="P225E00"?"Potential sensor failure: verify the applicable outlet evaluation and current service direction; an inlet-only failure does not justify replacing the outlet.":"Internal-failure category: confirm current OEM applicability and active or Confirmed status; historical inactive codes alone do not justify replacement.",url:flow.sourceUrl});
   }
   return rows;
