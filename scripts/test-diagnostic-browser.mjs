@@ -1152,6 +1152,37 @@ try{
    await page.locator("#returnToCase").click();
    await page.locator("#showFaultQueue").click();
    assert.equal(await page.locator(".case-fault-row").count(),11);
+   // Previously definition-only thermal codes now open independent, guarded paths.
+   await openFault("P24FF00");
+   await title(".step-focus:not(#fault-research) h2",/Confirm the DEF overtemperature fault/i);
+   assert.equal(await page.locator("#ikLiveScanStatus").inputValue(),"unknown");
+   assert.match(await page.locator(".ik-scan-evidence").innerText(),/Reported status[\s\S]*inactive/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/K21901510/);
+   assert.equal(await page.locator("[data-illustration=def-thermal]").count(),1);
+   await dcc("Applicable definition and test procedure confirmed",/Is the DEF actually too hot/i);
+   await dcc("Reported temperature high; independent reference disagrees",/Is the DEF actually too hot/i);
+   assert.match(await page.locator(".guard").innerText(),/actual baseline readings/i);
+   for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic observed reading");
+   await page.locator("#mackTestCondition").fill("Synthetic comparable conditions");
+   await page.locator("#mackTestSpec").fill("Synthetic applicable procedure");
+   await dcc("Reported temperature high; independent reference disagrees",/Check misleading temperature feedback/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/UQLS diagnostic reference/);
+   await page.locator("#returnToCase").click();
+   await openFault("P20BA00");
+   await title(".step-focus:not(#fault-research) h2",/Confirm the DEF heater-performance fault/i);
+   assert.equal(await page.locator("#ikLiveScanStatus").inputValue(),"unknown");
+   assert.match(await page.locator(".ik-scan-evidence").innerText(),/inactive healed/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/K44837354/);
+   await dcc("Applicable definition and test procedure confirmed",/Compare pressure build and heating response/i);
+   for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic observed reading");
+   await page.locator("#mackTestCondition").fill("Synthetic comparable conditions");
+   await page.locator("#mackTestSpec").fill("Synthetic applicable procedure");
+   await dcc("DEF pressure build abnormal; heating evidence plausible",/Review the proven DEF delivery fault boundary/i);
+   await dcc("Defect identified by applicable tests",/Review the proven DEF delivery fault boundary/i);
+   assert.match(await page.locator(".guard").innerText(),/localized defect before correction/i);
+   await page.locator("#returnToCase").click();
+   await page.locator("#showFaultQueue").click();
+   assert.equal(await page.locator(".case-fault-row").count(),11);
    // A repeated import is excluded across the entire case, not only its current step.
    const importFile=page.locator("#faultReportFile");
    await importFile.locator("xpath=ancestor::details[1]/summary").click();
@@ -2320,3 +2351,4 @@ try{
   finally{await context.close();}
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}
+

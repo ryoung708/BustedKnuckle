@@ -1258,3 +1258,63 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.deepEqual(mutate(c=>c.entries[key(faults[0],"def_pressure_test")].measurements.mackTestEvidence.values["Actual DEF pressure"]=""),[]);
 }
 console.log("MACK DEF DELIVERY BRANCH AND REFERENCE REGRESSIONS PASSED");
+
+
+// Exact report-derived temperature / heating candidates use the same functional
+// route and measurement capture, but cannot close from selection alone.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {getCaseDefinitionReviewGuidance,getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const vehicle={make:"Mack",model:"LR",year:"2019",engine:"MP7",emissions:"US17+OBD2018"};
+ const e=(choice,second,values,documented=true)=>({choice,recordedAt:new Date(Date.UTC(2026,11,18,12,0,second)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:documented?"Synthetic test condition":"",specification:documented?"Synthetic procedure":""}}}:{})});
+ for(const [code,prefix,article] of [["P24FF00","defHot","MC-10200964"],["P20BA00","defHeater","MC-10203983"]]){
+  const fault={code,controller:"ACM",status:"unknown",reportEvidence:{status:"inactive healed"}},result=resolveExistingFaultGuidance(fault,{vehicle}),plan=result.plan;
+  assert.equal(result.route,"functional");assert.equal(result.mapping.oemVerified,false);assert.equal(result.procedureConfidence,"source-referenced");
+  assert.match(plan.sourceUrl,new RegExp(article));assert.equal(getCaseDefinitionReviewGuidance(fault,"Mack"),null);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"EMS"},{vehicle}).route,"controller-review");
+  assert.equal(getMackFunctionalFaultGuidance(fault,"Volvo"),null);
+  assert.equal(getMackFunctionalFaultGuidance({...fault,code:code.slice(0,-2)},"Mack"),null);
+  assert.equal(getMackFunctionalFaultGuidance({...fault,description:"Engine oil pressure low"},"Mack"),null);
+  const id=phase=>"functional_"+prefix+"_"+phase;
+  const step=phase=>plan.steps.find(s=>s.id===id(phase));
+  const fields=phase=>Object.fromEntries(mackMeasurementFields(fault,vehicle,step(phase)).map(label=>[label,"Synthetic observed "+label]));
+  const rec=entries=>analyzeDiagnosticCase({workflowId:"fault_guidance_thermal",vehicle,entries},plan.steps).recommendation;
+  assert.match(renderTestVisual(step("compare")),/data-illustration="def-thermal"/);
+  assert.match(stepBulletins(fault,vehicle,step("compare"),plan)[0].url,new RegExp(article));
+  assert.equal(stepBulletins({...fault,code:"P20BA"},vehicle,step("compare"),plan).length,0);
+  assert.equal(stepBulletins(fault,{make:"Volvo"},step("compare"),plan).length,0);
+  if(code==="P24FF00")assert.match(stepBulletins(fault,vehicle,step("second"),plan)[0].url,/MC-10208602/);
+  const confirmation={ [id("confirm")]:e("Applicable definition and test procedure confirmed",1) };
+  assert.equal(rec(confirmation).stepId,id("compare"));
+  assert.equal(rec({...confirmation,[id("compare")]:e("Fault inactive / not reproduced; preserve event evidence",2)}).state,"hold");
+  for(const phase of ["first","second"]){
+   const compareChoice=step("compare").choices.find(c=>step("compare").transitions[c]===prefix+"_"+phase);
+   assert.equal(rec({...confirmation,[id("compare")]:e(compareChoice,2)}).state,"hold");
+   const baseline={...confirmation,[id("compare")]:e(compareChoice,2,fields("compare"))};
+   assert.equal(rec(baseline).stepId,id(phase));
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(phase)),step(phase).thermalEvidence);
+   assert.equal(rec({...baseline,[id(phase)]:e("Defect identified by applicable tests",3)}).state,"hold");
+   assert.equal(rec({...baseline,[id(phase)]:e("Defect identified by applicable tests",3,fields(phase),false)}).state,"hold");
+   const diagnosed={...baseline,[id(phase)]:e("Defect identified by applicable tests",3,fields(phase))};
+   assert.equal(rec(diagnosed).stepId,id("isolate"));
+   assert.equal(rec({...diagnosed,[id("isolate")]:e("Defect confirmed and corrected",4)}).state,"hold");
+   const corrected={...diagnosed,[id("isolate")]:e("Defect confirmed and corrected",4,fields("isolate"))};
+   assert.equal(rec(corrected).stepId,id("retest"));
+   const repeat=fields("retest");
+   const incomplete={...repeat};delete incomplete["Original fault-specific repeat result"];
+   assert.equal(rec({...corrected,[id("retest")]:e("Original condition meets applicable criteria",5,incomplete)}).state,"hold");
+   const rechecked={...corrected,[id("retest")]:e("Original condition meets applicable criteria",5,repeat)};
+   assert.equal(rec(rechecked).stepId,id("verify"));
+   assert.equal(rec({...rechecked,[id("verify")]:e("Repair and original test verified",6)}).state,"hold");
+   const finished={...rechecked,[id("verify")]:e("Repair and original test verified",6,fields("verify"))};
+   assert.equal(rec(finished).state,"review");
+   assert.equal(rec({...finished,[id(phase)]:e("Defect identified by applicable tests",3)}).state,"hold");
+   assert.equal(rec({...finished,[id("compare")]:e(compareChoice,4,fields("compare"))}).state,"hold");
+   assert.equal(rec({...finished,[id("retest")]:e("Original abnormality remains",5,repeat)}).state,"hold");
+  }
+ }
+}
+console.log("MACK DEF TEMPERATURE AND HEATER EVIDENCE REGRESSIONS PASSED");
