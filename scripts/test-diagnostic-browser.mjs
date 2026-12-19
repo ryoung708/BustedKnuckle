@@ -544,6 +544,15 @@ try{
     await dcc("Applicable circuit and procedure confirmed",/Inspect .* connector and harness/i);
     await dcc("No visible defect; continue circuit test",/Test .* circuit/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),visual);
+    if(code==="P220513"){
+     const chart=page.locator(".ik-def-decision-flow");
+     assert.equal(await chart.evaluate(el=>el.open),false);
+     await dcc("Current OEM internal-failure direction established; revisit confirmation",/Identify inlet NOx sensor 1 circuit/i);
+     await page.locator('[data-mack-reading="Active / OEM Confirmed status"]').fill("Synthetic active");
+     await page.locator('[data-mack-reading="Current applicable OEM sensor direction"]').fill("Synthetic current applicable direction");
+     await dcc("Current OEM internal-failure direction confirmed; active or confirmed fault documented",/Localize and correct the proven circuit defect/i);
+     assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
+    }
    }
    for(const code of ["P203F00","P114500"]){
     await openFault(code);await dcc("Definition and level-check procedure confirmed",/Compare actual DEF level/i);

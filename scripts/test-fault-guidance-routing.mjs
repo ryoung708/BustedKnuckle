@@ -197,13 +197,13 @@ assert.equal(classifyFaultGuidanceSystem({code:"P2038"},"").failureMode,"plausib
 assert.equal(getCircuitFaultGuidance({code:"P2038"},""),null);
 
 for(const [code,subsystem,pattern] of [["P245213","dpf_pressure_sensor_circuit",/pressure\/voltage relationship/],["P242A15","egt_sensor_circuit",/resistance at a known temperature/],["P220013","inlet_nox_sensor",/smart-sensor/],["P220513","inlet_nox_sensor",/smart-sensor/]]){
- const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
+ const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,subsystem==="inlet_nox_sensor"?6:5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
  const generic=getCircuitFaultGuidance({code,description:code.startsWith("P22")?"NOx sensor circuit open":"Sensor circuit open"},"Other");assert.notEqual(generic?.subsystem,subsystem);
  const brain=choice=>analyzeDiagnosticCase({entries:{circuit_confirm:{choice}}},plan.steps).recommendation;
  assert.equal(brain("Fault inactive or intermittent; capture conditions").state,"hold");
  assert.equal(brain("Applicable circuit and procedure confirmed").stepId,"circuit_inspect");
  const direct=brain("Current OEM internal-failure direction confirmed; active or confirmed fault documented");
- assert.equal(direct.stepId,subsystem==="inlet_nox_sensor"?"circuit_isolate":"circuit_confirm");
+ assert.equal(direct.stepId,"circuit_confirm");assert.equal(direct.state,"hold");
  if(subsystem==="inlet_nox_sensor"){assert.match(plan.sourceUrl,/MC-10238787/);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,/Do not ohm-test/);}
 }
 
@@ -1594,3 +1594,52 @@ console.log("ABS SOURCE DATA RELATIONSHIP REGRESSIONS PASSED");
  }
 }
 console.log("EXACT OUTLET NOX EVIDENCE REGRESSIONS PASSED");
+
+// Exact Mack inlet NOx1: distinguish OEM-directed internal fault from
+// documented external circuit tests, preserve both original fault identities.
+{
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const vehicle={make:"Mack",year:"2019",model:"Anthem",engine:"MP8",emissions:"US17+OBD18"};
+ const e=(choice,minute,values,measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,19,15,minute)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic conditions",specification:"Synthetic current procedure"}:{})}}}:{})});
+ for(const code of ["P220013","P220513"]){
+  const plan=getCircuitFaultGuidance({code},"Mack");
+  const step=phase=>plan.steps.find(s=>s.id==="circuit_"+phase);
+  assert.ok(plan.steps.every(s=>s.inletNoxFocus),code);
+  assert.equal(focusedWiringTarget(vehicle,{code},step("isolate")),null,code);
+  for(const phase of ["inspect","test"])assert.equal(focusedWiringTarget(vehicle,{code},step(phase))?.workflow,"smart_sensor",code);
+  const direct="Current OEM internal-failure direction confirmed; active or confirmed fault documented";
+  const entries={circuit_confirm:e(direct,0)};
+  const analyze=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+  assert.equal(analyze().state,"hold",code);
+  entries.circuit_confirm=e(direct,0,{"Active / OEM Confirmed status":"Synthetic active","Current applicable OEM sensor direction":"Synthetic confirmed current authorized direction"});
+  assert.equal(analyze().stepId,"circuit_isolate",code);
+  entries.circuit_isolate=e("Defect confirmed and corrected",1);
+  assert.equal(analyze().state,"hold",code);
+  entries.circuit_isolate=e("Defect confirmed and corrected",1,{"Confirmed cause / affected assembly":"Synthetic NOx1","Actual correction performed":"Synthetic authorized sensor correction"});
+  assert.equal(analyze().stepId,"circuit_retest",code);
+  entries.circuit_retest=e("Original failed test now meets OEM criteria",2,{"Sensor readiness":"Synthetic ready","Original applicable repeat result":"Synthetic directed repeat pass"},true);
+  assert.equal(analyze().stepId,"circuit_verify",code);
+  entries.circuit_verify=e("Cause and repair verified",3);
+  assert.equal(analyze().state,"hold",code);
+  entries.circuit_verify=e("Cause and repair verified",3,{"Fresh scan / original fault status":"Synthetic scan","Completed verification / complaint outcome":"Synthetic completed"});
+  assert.equal(analyze().state,"review",code);
+  entries.circuit_confirm=e("Applicable circuit and procedure confirmed",4);
+  assert.equal(analyze().stepId,"circuit_inspect",code);
+  entries.circuit_inspect=e("Connector or harness defect identified",5);
+  assert.equal(analyze().state,"hold",code);
+  entries.circuit_inspect=e("Connector or harness defect identified",5,{"Connector / harness finding and location":"Synthetic visible damaged terminal"});
+  assert.equal(analyze().stepId,"circuit_isolate",code);
+  entries.circuit_inspect=e("No visible defect; continue circuit test",5);
+  assert.equal(analyze().stepId,"circuit_test",code);
+  entries.circuit_test=e("Harness or connector fails applicable test",6,{"Confirmed defect / location":"Synthetic connector"},true);
+  assert.equal(analyze().state,"hold",code);
+  entries.circuit_test=e("Harness or connector fails applicable test",6,{"Applicable network test result":"Synthetic failed external check","Confirmed defect / location":"Synthetic connector"},true);
+  assert.equal(analyze().stepId,"circuit_isolate",code);
+  entries.circuit_isolate=e("Defect confirmed and corrected",7,{"Confirmed cause / affected assembly":"Synthetic connector","Actual correction performed":"Synthetic terminal correction"});
+  assert.equal(analyze().stepId,"circuit_retest",code);
+  entries.circuit_verify=e("Cause and repair verified",8,{"Fresh scan / original fault status":"Synthetic scan","Completed verification / complaint outcome":"Synthetic completed"});
+  assert.equal(analyze().state,"hold",code);
+  assert.ok(!step("test").choices.includes("Component fails applicable isolated test"),code);
+ }
+}
+console.log("EXACT INLET NOX EVIDENCE REGRESSIONS PASSED");

@@ -227,6 +227,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(/^mack(?: trucks)?$/.test(make)&&["P220013","P220513"].includes(code)&&step?.inletNoxFocus&&step.inletEvidence?.length)return fields(...step.inletEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P204713"&&step?.defDoserFocus===code&&step.doserEvidence?.length)return fields(...step.doserEvidence,...aftertreatmentContext);
  if(/^mack(?: trucks)?$/.test(make)&&step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];
  if(make!=="mack")return [];

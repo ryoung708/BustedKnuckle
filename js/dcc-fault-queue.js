@@ -373,16 +373,17 @@ export function sharedInspectionReference(record,step){
  if(!source?.id||flowKey(source)===record.workflowId||controllerKey(source)!==controllerKey(target.fault))return null;
  const sourceId=flowKey(source),targetId=record.workflowId,flows=record.guidedFaultFlows||{},entries=record.entries||{};
  const a=flows[sourceId],b=flows[targetId],prior=a?.steps?.find(s=>s.id===step.id);
- if(!a?.faultGuidance||!b?.faultGuidance||a.subsystem!=="inlet_nox_sensor"||b.subsystem!==a.subsystem||a.routingVersion!==5||b.routingVersion!==5||!prior||JSON.stringify(prior)!==JSON.stringify(step)||!b.steps.some(s=>JSON.stringify(s)===JSON.stringify(step)))return null;
+ if(!a?.faultGuidance||!b?.faultGuidance||a.subsystem!=="inlet_nox_sensor"||b.subsystem!==a.subsystem||a.routingVersion!==6||b.routingVersion!==6||!prior||JSON.stringify(prior)!==JSON.stringify(step)||!b.steps.some(s=>JSON.stringify(s)===JSON.stringify(step)))return null;
  const targetEntry=entries[targetId+"::"+step.id];
  if(hasTargetFinding(targetEntry))return null;
  if(Object.entries(entries).some(([key,e])=>isDirectFaultEntry(key)&&/::(?:circuit_isolate|circuit_retest|circuit_verify)$/.test(key)&&e?.choice&&!e.skipped))return null;
- const validConfirm=e=>e&&!e.skipped&&["Applicable circuit and procedure confirmed","Current OEM internal-failure direction confirmed; active or confirmed fault documented"].includes(e.choice);
+ const validConfirm=e=>e&&!e.skipped&&e.choice==="Applicable circuit and procedure confirmed";
  const sourceConfirm=entries[sourceId+"::circuit_confirm"],targetConfirm=entries[targetId+"::circuit_confirm"];
  if(!validConfirm(sourceConfirm)||!validConfirm(targetConfirm)||!Number.isFinite(liveEvidenceTime(targetConfirm)))return null;
  const entry=entries[sourceId+"::"+step.id],when=liveEvidenceTime(entry),confirmedAt=liveEvidenceTime(sourceConfirm);
- if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!fuelText(entry.notes)||!Number.isFinite(when)||!Number.isFinite(confirmedAt)||confirmedAt>when)return null;
- return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:entry.notes,recordedAt:entry.updatedAt||entry.recordedAt};
+ const inspection=fuelText(entry?.measurements?.mackTestEvidence?.values?.["Connector / harness finding and location"])||fuelText(entry?.notes);
+ if(!entry||entry.skipped||!["No visible defect; continue circuit test","Connector or harness defect identified"].includes(entry.choice)||!inspection||!Number.isFinite(when)||!Number.isFinite(confirmedAt)||confirmedAt>when)return null;
+ return {sourceCode:source.code,controller:source.controller,observation:entry.choice,notes:inspection,recordedAt:entry.updatedAt||entry.recordedAt};
 }
 
 // Read-only aftertreatment evidence. Each source remains a distinct test,
