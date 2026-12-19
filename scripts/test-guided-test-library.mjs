@@ -131,6 +131,10 @@ const inspect=bPlan.steps.find(s=>s.id==="circuit_inspect");
 const refCase={id:"shared-inspection-fixture",vehicle:{make:"Mack"},faultEvidenceVersion:1,activeFaultId:"b",workflowId:"fault_guidance_b",guidedFaultFlows:{fault_guidance_a:aPlan,fault_guidance_b:bPlan},entries:{scan:{faultCodes:pairFaults}, "fault_guidance_a::circuit_confirm":{choice:"Applicable circuit and procedure confirmed",recordedAt:"2026-11-30T11:45:00Z"}, "fault_guidance_b::circuit_confirm":{choice:"Applicable circuit and procedure confirmed",recordedAt:"2026-11-30T12:05:00Z"}, "fault_guidance_a::circuit_inspect":{choice:"No visible defect; continue circuit test",notes:"Inspected inlet sensor connector and identified harness; no visible damage.",recordedAt:"2026-11-30T12:00:00Z"}}};
 const snapshot=JSON.stringify(refCase);
 assert.equal(sharedInspectionReference(refCase,inspect)?.sourceCode,"P220013");
+const measuredRef=structuredClone(refCase);
+delete measuredRef.entries["fault_guidance_a::circuit_inspect"].notes;
+measuredRef.entries["fault_guidance_a::circuit_inspect"].measurements={mackTestEvidence:{values:{"Connector / harness finding and location":"Synthetic inlet harness inspection"}}};
+assert.equal(sharedInspectionReference(measuredRef,inspect)?.notes,"Synthetic inlet harness inspection");
 assert.equal(JSON.stringify(refCase),snapshot);
 assert.equal(sharedInspectionReference(refCase,bPlan.steps.find(s=>s.id==="circuit_test")),null);
 assert.equal(sharedInspectionReference({...refCase,faultEvidenceReviewRequired:true},inspect),null);
@@ -379,4 +383,16 @@ for(const code of ["P22FE00","P229E13","P220F93","P22A600","P22A313","P225E00"])
  assert.match(renderDefDecisionFlowchart(compare),/functional_outletNox_isolate/);
  assert.match(renderDefDecisionFlowchart(compare),/functional_outletNox_second/);
  assert.doesNotMatch(renderDefDecisionFlowchart(compare),/functional_outletNox_first/);
+}
+
+for(const code of ["P220013","P220513"]){
+ const plan=correlationCircuitPlan({code},"Mack");
+ for(const step of plan.steps){
+  const chart=renderDefDecisionFlowchart(step);
+  assert.match(chart,/NOx diagnostic flowchart/);
+  assert.doesNotMatch(chart,/ik-def-decision-flow" open/);
+  assert.ok(renderStepActions(step).includes(chart));
+  assert.doesNotMatch(chart,/valve circuit|dosing operation|<button/);
+  for(const choice of step.choices)assert.ok(chart.includes(choice),choice);
+ }
 }
