@@ -530,9 +530,23 @@ try{
     await openFault(code);await dcc("Definition and level-check procedure confirmed",/Compare actual DEF level/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),/physical DEF tank quantity/i);
     await screen("dcc-"+code,["P008A00","P008700"].includes(code)?'[data-illustration="fuel-system"]':".ik-test-visual");
+    const levelChart=page.locator(".ik-def-decision-flow");
+    assert.match(await levelChart.innerText(),/Restore DEF quantity; inspect for loss/i);
+    assert.match(await levelChart.innerText(),/Test level feedback/i);
+    const recordLevelEvidence=async()=>{
+     for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic observed evidence");
+     await page.locator("#mackTestCondition").fill("Synthetic comparable conditions");
+     await page.locator("#mackTestSpec").fill("Synthetic applicable procedure");
+    };
+    await dcc("Actual level low and reported level agrees",/Compare actual DEF level/i);
+    assert.match(await page.locator('section.guard[role="status"]').innerText(),/actual quantity, reported level/i);
+    await recordLevelEvidence();
     await dcc("Actual level low and reported level agrees",/Restore DEF quantity/i);
+    await recordLevelEvidence();
     await dcc("Normal low quantity corrected; no leak found",/Repeat physical level/i);
+    await recordLevelEvidence();
     await dcc("Level agrees and original warning condition resolved",/Verify DEF level/i);
+    await recordLevelEvidence();
     await dcc("Original condition resolved; no component defect established",/Verify DEF level/i);
    }
    await openFault("P056200");await dcc("Reporting ECU and applicable voltage test confirmed",/Check voltage at battery posts/i);

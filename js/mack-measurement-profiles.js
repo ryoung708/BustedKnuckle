@@ -187,7 +187,14 @@ const profiles={
  speed:{functional_wheel_compare:fields("Vehicle-speed parameter","ABS source wheel-speed data","Receiving ECU vehicle-speed data"),functional_wheel_retest:fields("Vehicle-speed parameter","Repeat ABS source data","Receiving ECU data")},
  network:{functional_network_compare:fields("Source controller / local parameter","Receiver controller / received value","Message status / timestamp"),functional_network_retest:fields("Source local parameter","Received value","Fresh message status")},
  turbo:{functional_turbo_compare:fields("Commanded actuator position","Actual actuator position","Boost reading"),functional_turbo_retest:fields("Commanded actuator position","Actual actuator position","Boost reading")},
- level:{functional_level_compare:fields("Actual DEF quantity / level","Reported DEF level"),functional_level_retest:fields("Actual DEF quantity / level","Reported DEF level")},
+ level:{
+  functional_level_compare:fields("Actual DEF quantity / level","Reported DEF level"),
+  functional_level_fill:fields("DEF quantity restored / final level","Leak / abnormal consumption inspection"),
+  functional_level_feedback:fields("Level feedback test result","Confirmed defect / location"),
+  functional_level_isolate:fields("Confirmed defect / location","Actual correction performed"),
+  functional_level_retest:fields("Actual DEF quantity / level","Reported DEF level","Original warning / monitor observation"),
+  functional_level_verify:fields("Fresh scan / monitor status","Original warning / level indication")
+ },
  vcb:{functional_vcb_compare:fields("Oil temperature","Engine-brake request","Enable / inhibit status","Event status / applicable informational article"),functional_vcb_retest:fields("Oil temperature","Engine-brake request","Enable / inhibit status")},
  coolant:{functional_coolant_compare:fields("Actual cold coolant level","Reported coolant level status","Coolant temperature"),functional_coolant_retest:fields("Actual cold coolant level","Reported coolant level status")},
  idle:{functional_idle_compare:fields("Requested idle (rpm)","Actual idle (rpm)","Pedal / PTO / remote-idle request"),functional_idle_retest:fields("Requested idle (rpm)","Actual idle (rpm)")},

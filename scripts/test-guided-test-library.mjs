@@ -320,3 +320,14 @@ console.log("Exact DEF decision flowchart tests passed.");
 // Saved plans receive the new visible recommendations without reclassifying or erasing prior evidence.
 assert.match(renderStepActions({id:"def_pressure_confirm",instruction:"Earlier confirmation."}),/filler-neck screen/);
 assert.match(renderStepActions({id:"def_pressure_test",instruction:"Earlier pressure test."}),/dosing quantity test/);
+
+// Project the existing low-level decision routes, without creating new diagnostic controls.
+const levelPlan=(await import("../js/mack-functional-fault-guidance.js")).getMackFunctionalFaultGuidance({code:"P203F00"},"Mack");
+for(const stage of levelPlan.steps){
+ const markup=renderDefDecisionFlowchart(stage);
+ assert.ok(markup);
+ for(const choice of stage.choices)assert.ok(markup.includes(choice));
+ assert.match(markup,/data-next-step="hold"/);
+ assert.doesNotMatch(markup,/<(?:button|input|a)\b/);
+}
+assert.match(renderDefDecisionFlowchart(levelPlan.steps.at(-1)),/not a component repair/);

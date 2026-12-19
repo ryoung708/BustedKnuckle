@@ -181,15 +181,57 @@ for(const [code,subsystem,prefix,focus] of functionalCases){
  }
 }
 const outcome=(code,rows)=>{const p=getMackFunctionalFaultGuidance({code},"Mack");const entries=Object.fromEntries(rows.map(([id,choice],i)=>["functional_"+id,{choice,recordedAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()}]));return analyzeDiagnosticCase({workflowId:"fault_guidance_test",entries},p.steps).recommendation;};
-assert.equal(outcome("P203F00",[["level_compare","Actual level low and reported level agrees"]]).stepId,"functional_level_fill");
-assert.equal(outcome("P114500",[["level_compare","Actual level adequate but reported level low or invalid"]]).stepId,"functional_level_feedback");
+assert.equal(outcome("P203F00",[["level_compare","Actual level low and reported level agrees"]]).state,"hold");
+assert.equal(outcome("P114500",[["level_compare","Actual level adequate but reported level low or invalid"]]).state,"hold");
+{
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",year:"2024",engine:"MP8",emissions:"US21"};
+ const at=(choice,second,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,18,0,0,second)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:"Synthetic safe and comparable conditions",specification:"Synthetic procedure"}}}:{})});
+ const reading={"Actual DEF quantity / level":"Observed quantity","Reported DEF level":"Observed reported amount"};
+ const repeat={...reading,"Original warning / monitor observation":"Observed original warning response"};
+ const verification={"Fresh scan / monitor status":"Observed fresh scan","Original warning / level indication":"Observed warning and level indication"};
+ for(const code of ["P203F00","P114500"]){
+  const plan=getMackFunctionalFaultGuidance({code},"Mack");
+  const run=entries=>analyzeDiagnosticCase({workflowId:"fault_guidance_level",vehicle,entries},plan.steps).recommendation;
+  const confirmed={functional_level_confirm:at("Definition and level-check procedure confirmed",1)};
+  const low={...confirmed,functional_level_compare:at("Actual level low and reported level agrees",2,reading)};
+  assert.equal(run(low).stepId,"functional_level_fill");
+  const discrepancy={...confirmed,functional_level_compare:at("Actual level adequate but reported level low or invalid",2,reading)};
+  assert.equal(run(discrepancy).stepId,"functional_level_feedback");
+  assert.equal(run({...low,functional_level_fill:at("Normal low quantity corrected; no leak found",3)}).state,"hold");
+  const filled={...low,functional_level_fill:at("Normal low quantity corrected; no leak found",3,{"DEF quantity restored / final level":"Observed refill and level","Leak / abnormal consumption inspection":"Observed no external loss"})};
+  assert.equal(run(filled).stepId,"functional_level_retest");
+  assert.equal(run({...filled,functional_level_retest:at("Level agrees and original warning condition resolved",4,reading)}).state,"hold","monitor result required");
+  const repeated={...filled,functional_level_retest:at("Level agrees and original warning condition resolved",4,repeat)};
+  assert.equal(run(repeated).stepId,"functional_level_verify");
+  assert.equal(run({...repeated,functional_level_verify:at("Original condition resolved; no component defect established",5)}).state,"hold");
+  const resolved=run({...repeated,functional_level_verify:at("Original condition resolved; no component defect established",5,verification)});
+  assert.equal(resolved.state,"review");assert.equal(resolved.verificationEligible,false);
+  assert.equal(run({...repeated,functional_level_verify:at("Repair and original test verified",5,verification)}).state,"hold","normal refill is not component repair");
+  assert.equal(run({...discrepancy,functional_level_feedback:at("Defect identified by applicable tests",3)}).state,"hold");
+  const located={...discrepancy,functional_level_feedback:at("Defect identified by applicable tests",3,{"Level feedback test result":"Observed signal mismatch","Confirmed defect / location":"Observed connector defect"})};
+  assert.equal(run(located).stepId,"functional_level_isolate");
+  assert.equal(run({...located,functional_level_isolate:at("Defect confirmed and corrected",4)}).state,"hold");
+  const fixed={...located,functional_level_isolate:at("Defect confirmed and corrected",4,{"Confirmed defect / location":"Observed connector","Actual correction performed":"Recorded connector repair"})};
+  const retested={...fixed,functional_level_retest:at("Level agrees and original warning condition resolved",5,repeat)};
+  assert.equal(run({...retested,functional_level_verify:at("Repair and original test verified",6,verification)}).verificationEligible,true);
+  assert.equal(run({...retested,functional_level_compare:at("Actual level adequate but reported level low or invalid",7,reading),functional_level_verify:at("Repair and original test verified",8,verification)}).state,"hold","new discrepancy invalidates stale repair");
+  const loss={...low,functional_level_fill:at("Leak or abnormal consumption confirmed",3,{"Leak / abnormal consumption inspection":"Observed loss; quantity not restored yet"})};
+  assert.equal(run(loss).stepId,"functional_level_isolate");
+  for(const [phase,labels] of Object.entries({compare:Object.keys(reading),fill:["DEF quantity restored / final level","Leak / abnormal consumption inspection"],feedback:["Level feedback test result","Confirmed defect / location"],isolate:["Confirmed defect / location","Actual correction performed"],retest:Object.keys(repeat),verify:Object.keys(verification)})){
+   const step=plan.steps.find(s=>s.id==="functional_level_"+phase);
+   assert.ok(labels.every(label=>mackMeasurementFields({code},vehicle,step).includes(label)),code+" "+phase);
+  }
+ }
+}
+
 assert.equal(outcome("P056200",[["ecu_module","Effective ECU voltage low with battery supply acceptable"]]).stepId,"functional_ecu_supply_drop");
 assert.equal(outcome("P056200",[["ecu_supply_drop","Positive feed drop acceptable"]]).stepId,"functional_ecu_return_drop");
 assert.equal(outcome("P117900",[["pto_compare","PTO legitimately active; start inhibited"]]).stepId,"functional_pto_release");
 assert.equal(outcome("P117900",[["pto_compare","PTO commanded off but controller reports active"]]).stepId,"functional_pto_input");
 assert.equal(outcome("P117900",[["pto_compare","PTO inactive and start enabled; no-crank still present"]]).stepId,"functional_pto_handoff");
 const levelResolved=outcome("P203F00",[["level_fill","Normal low quantity corrected; no leak found"],["level_retest","Level agrees and original warning condition resolved"],["level_verify","Original condition resolved; no component defect established"]]);
-assert.equal(levelResolved.state,"review");assert.equal(levelResolved.verificationEligible,false);
+assert.equal(levelResolved.state,"hold","Selections alone do not establish level restoration.");
 assert.equal(outcome("P203F00",[["level_fill","Normal low quantity corrected; no leak found"],["level_retest","Level agrees and original warning condition resolved"],["level_verify","Repair and original test verified"]]).state,"hold");
 const repaired=outcome("P056200",[["ecu_isolate","Defect confirmed and corrected"],["ecu_retest","Original voltage fault corrected; loaded tests pass"],["ecu_verify","Repair and original test verified"]]);
 assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible,true);
