@@ -109,6 +109,33 @@ const MACK_SENSOR_PROFILES={
  P220013:{component:"Inlet NOx sensor 1",subsystem:"inlet_nox_sensor",nox:true},
  P220513:{component:"Inlet NOx sensor 1",subsystem:"inlet_nox_sensor",nox:true}
 };
+// Exact Mack P2047-13: result routes are projected by the same DEF flowchart.
+const doserRoutes={
+ confirm:{"Applicable circuit confirmed; no related sensor / communication pattern":"circuit_inspect","Applicable circuit confirmed; related DEF sensor / communication pattern present":"circuit_related"},
+ related:{"Related circuit defect corrected":"circuit_retest","Related circuit tested; no defect found":"circuit_inspect"},
+ inspect:{"Connector or harness defect identified":"circuit_isolate","No visible defect; continue circuit test":"circuit_test"},
+ test:{"Component fails applicable isolated test":"circuit_isolate","Harness or connector fails applicable test":"circuit_isolate","Supply or control output fails applicable test":"circuit_isolate"},
+ isolate:{"Defect confirmed and corrected":"circuit_retest"},
+ retest:{"Original failed test now meets OEM criteria":"circuit_verify","Original failure remains":"circuit_inspect"},
+ verify:{"Cause and repair verified":"review","Fault remains or returns":"circuit_inspect"}
+};
+const doserEvidenceFields={
+ related:["Related DEF sensor / communication test result","Confirmed defect / location","Actual correction performed"],
+ inspect:["Connector / harness finding and location"],
+ test:["Authorized circuit measurement","Actual valve circuit response","Documented circuit test points / applicable limit"],
+ isolate:["Confirmed defect / location","Actual correction performed","Controller enable / feed / return and circuit integrity result"],
+ retest:["Original failed measurement","Repeat measurement"],
+ verify:["Applicable dosing operation / verification result","Fresh scan / original fault status"]
+};
+const doserInstructions={
+ confirm:"Save exact reporting ECU, code and current scan status. Check other DEF sensor, pump, temperature and communication faults before assuming an open valve. Identify the installed dosing-valve circuit and obtain the current VIN-specific diagram and test procedure. Secure the truck and cool the exhaust. Review GDC17-014 applicability; it lists connector, harness and valve candidates, not a complete diagnostic tree.",
+ related:"When the scan also shows pump or temperature-sensor communication issues, inspect the applicable DEF sensor circuit and connectors for chafing, terminal damage and contamination. Check ACM availability and documented feeds/returns as applicable; review K25735323. Locate and record a proven related defect or record the actual test that ruled it out. Do not claim a shared cause merely because both faults are present.",
+ inspect:"With the system cooled and safely isolated per the OEM procedure, locate the dosing-valve electrical connector and trace its documented harness toward the reporting controller or intermediate connections. Inspect for DEF intrusion, corrosion, terminal retention, rubbing, melted insulation and broken wiring. Record a visible defect and its location; a clean connector does not prove the circuit is good.",
+ test:"Identify the installed valve technology and wiring from the current diagram. For a documented passive coil, isolate it, verify absence of voltage, and compare measured resistance at the specified terminals against the applicable OEM criteria. Use the designated test instead for integrated electronics. Check isolated harness continuity and shorts only as specified; perform any required loaded supply, control and return tests with approved equipment. Record the actual measurement, test points, conditions and applicable limits. Do not supply external power or jumper an unknown output.",
+ isolate:"Localize and document the actual failed valve, terminal, harness, related supply or control boundary before repair. If output is suspected, first prove controller enable, feeds/returns and circuit integrity using the current procedure. Secure and isolate electrical and any hot/pressurized fluid and coolant circuits before repair. Do not replace a valve or controller from P2047-13 alone.",
+ retest:"Repeat the actual failed electrical or related-circuit test after the documented correction under comparable conditions. Record before/after measurements and criteria. If the failure remains, return to the physical circuit investigation.",
+ verify:"After circuit integrity is confirmed, perform the approved applicable DEF dosing operation or original fault-specific verification where safe. Confirm the original fault outcome and a fresh scan; do not force regeneration or treat a cleared code as a passed functional test."
+};
 // Circuit-specific guidance preserves the subsystem; never infer pinout or topology.
 export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
@@ -120,13 +147,14 @@ export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const component=dosing?"DEF dosing valve":profile?.component||"Indicated component";
  const nox=!!profile?.nox;
  const related=code==="P204713"&&/mack|volvo/i.test(manufacturer);
+ const exactDoser=code==="P204713"&&/^mack(?: trucks)?$/i.test(String(manufacturer).trim());
  const family=profile?"Aftertreatment · "+component:dosing?"Aftertreatment · DEF dosing valve circuit":({aftertreatment:"Aftertreatment",fuel_supply:"Fuel system",cooling:"Cooling",lubrication:"Lubrication",drivetrain:"Drivetrain",braking:"Braking",wheel_speed:"Wheel speed",air_boost:"Air / boost",electrical:"Electrical"})[route.system]||"Electrical";
- const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction,choices,...(profile?{visualType:profile.subsystem}:{}),...extra});
- return {title:"Diagnose "+fault.code+" · "+(dosing?(code==="P204713"?"DEF dosing valve open circuit":"DEF dosing valve circuit fault"):family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:profile?.subsystem||(dosing?"def_doser_circuit":"component_circuit"),routingVersion:profile?5:4,faultGuidance:true,
+ const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction:exactDoser?doserInstructions[id]:instruction,choices,...(profile?{visualType:profile.subsystem}:{}),...(exactDoser?{visualType:"def_doser_circuit",defDoserFocus:code,transitions:{...doserRoutes[id]},doserEvidence:[...(doserEvidenceFields[id]||[])]}:{}),...extra});
+ return {title:"Diagnose "+fault.code+" · "+(dosing?(code==="P204713"?"DEF dosing valve open circuit":"DEF dosing valve circuit fault"):family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:profile?.subsystem||(dosing?"def_doser_circuit":"component_circuit"),routingVersion:exactDoser?6:profile?5:4,faultGuidance:true,
  caution:"Use the exact wiring diagram, shutdown procedure and OEM test limits. No guessed pins, resistance values, external power or bypasses. For hot or pressurized systems, follow safe shutdown and isolation. Do not road-test an unsafe vehicle.",
  ...(profile?.sourceTitle?{sourceTitle:profile.sourceTitle,sourceUrl:profile.sourceUrl,sourceReference:profile.sourceReference,applicability:profile.applicability}:{}),
  ...(nox?{sourceTitle:"Mack NOx sensor troubleshooting guide",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238787-0001.pdf",sourceReference:"July 2023 public copy; inlet sensor failure category distinguishes internal faults from supply and data-link faults.",applicability:"US10+OBD13 and newer per historical guide; confirm exact vehicle and current service direction."}:{}),
- ...(related?{sourceTitle:"DEF dosing valve circuit — public service references",sourceReference:"K25735323; Volvo RD17-040 (applicability confirmation required)"}:{}),
+ ...(exactDoser?{sourceTitle:"Mack GDC17-014 · P2047-13 (US13–US20)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173153-0001.pdf",sourceReference:"Historical Mack bulletin lists connector, harness and dosing valve candidates and a replacement procedure; not a complete fault tree.",applicability:"Confirm current VIN, emissions, reporting ECU and approved electrical procedure. No transferred resistance or pinout."}:related?{sourceTitle:"DEF dosing valve circuit — public service references",sourceReference:"K25735323; Volvo RD17-040 (applicability confirmation required)"}:{}),
  relatedSources:related?[{title:"K25735323 · DEF sensor circuit may generate P204713",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10200965-0001.pdf",note:"Public 2021 service article; confirm applicability. Related sensor circuit issues can disrupt ACM communication and DEF pump operation."},{title:"Volvo RD17-040 · P2047-13 (US13–US20)",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173492-0001.pdf",note:"Volvo reference, not a Mack repair authorization. Connector, harness and dosing valve are possible causes; verify exact build."}]:(profile?.relatedSources||[]),
  steps:[
  step("confirm","Identify "+component.toLowerCase()+" circuit",nox?"Save exact NOx1 DTC status including the OEM Confirmed flag. Confirm inlet identity, emissions, current service direction and related supply or data-link codes. The public Mack guide describes smart sensors with unique network identities; do not swap inlet/outlet sensors or cut their integral harness.":profile?.confirm||"Confirm the reporting controller, fault status, applicable component, wiring diagram and circuit architecture. Capture related faults and event data. Do not assume a simple coil or ground-switched output.",nox?["Current OEM internal-failure direction confirmed; active or confirmed fault documented","Applicable circuit and procedure confirmed","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]:related?["Applicable circuit confirmed; no related sensor / communication pattern","Applicable circuit confirmed; related DEF sensor / communication pattern present","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]:["Applicable circuit and procedure confirmed","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]),
@@ -143,6 +171,46 @@ export function circuitFaultRecommendation(record,steps,step,choice){
  const hold=(reason,action)=>({stepId:step.id,state:"hold",reason,action});
  const go=(id,reason)=>{const target=steps.find(s=>s.id==="circuit_"+id);return target?{stepId:target.id,state:"next",reason,action:target.instruction}:hold("Required step missing","Restore the applicable plan.");};
  const c=norm(choice);
+ if(step.defDoserFocus==="P204713"){
+  const selected=step.choices.find(answer=>norm(answer)===c),route=step.transitions?.[selected];
+  const entry=phase=>entries["circuit_"+phase]||{},time=phase=>entry(phase).skipped?NaN:recordedEvidenceTime(entry(phase));
+  const picked=(phase,answer)=>norm(entry(phase).choice)===norm(answer);
+  const has=value=>typeof value==="string"&&Boolean(value.trim());
+  const measured=(phase,labels)=>{
+   const m=entry(phase).measurements?.mackTestEvidence;
+   return Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));
+  };
+  const confirmed=Number.isFinite(time("confirm"))&&["Applicable circuit confirmed; no related sensor / communication pattern","Applicable circuit confirmed; related DEF sensor / communication pattern present"].some(answer=>picked("confirm",answer));
+  const relatedRequired=picked("confirm","Applicable circuit confirmed; related DEF sensor / communication pattern present");
+  const relatedChecked=confirmed&&relatedRequired&&time("related")>=time("confirm")&&measured("related",["Related DEF sensor / communication test result"]);
+  const relatedFixed=relatedChecked&&picked("related","Related circuit defect corrected")&&measured("related",["Confirmed defect / location","Actual correction performed"]);
+  const inspectReady=confirmed&&(!relatedRequired||(relatedChecked&&picked("related","Related circuit tested; no defect found")));
+  const inspectCurrent=inspectReady&&Number.isFinite(time("inspect"))&&time("inspect")>=Math.max(time("confirm"),relatedRequired?time("related"):-Infinity);
+  const visible=inspectCurrent&&picked("inspect","Connector or harness defect identified")&&measured("inspect",["Connector / harness finding and location"]);
+  const testCurrent=inspectCurrent&&picked("inspect","No visible defect; continue circuit test")&&time("test")>=time("inspect");
+  const failedTest=testCurrent&&["Component fails applicable isolated test","Harness or connector fails applicable test","Supply or control output fails applicable test"].some(answer=>picked("test",answer))&&measured("test",["Authorized circuit measurement","Documented circuit test points / applicable limit"]);
+  const boundary=visible||failedTest;
+  const driverBoundary=failedTest&&picked("test","Supply or control output fails applicable test");
+  const correctionFields=["Confirmed defect / location","Actual correction performed",...(driverBoundary?["Controller enable / feed / return and circuit integrity result"]:[])];
+  const localFixed=boundary&&picked("isolate","Defect confirmed and corrected")&&measured("isolate",correctionFields)&&time("isolate")>=Math.max(visible?time("inspect"):-Infinity,failedTest?time("test"):-Infinity);
+  const correctionTime=Math.max(relatedFixed?time("related"):-Infinity,localFixed?time("isolate"):-Infinity);
+  const newestInvestigation=Math.max(-Infinity,...["confirm","related","inspect","test","isolate"].map(time).filter(Number.isFinite));
+  const corrected=Number.isFinite(correctionTime)&&correctionTime>=newestInvestigation;
+  const repeated=corrected&&picked("retest","Original failed test now meets OEM criteria")&&measured("retest",["Original failed measurement","Repeat measurement"])&&time("retest")>=correctionTime;
+  const stop=reason=>hold(reason,reason);
+  if(!route)return c==="all applicable circuit tests pass"?stop("Circuit tests pass; review intermittent conditions, terminal fit and related controller evidence. Keep the diagnosis open."):stop("Record the applicable finding or resolve the missing procedure/unsafe condition. The diagnosis remains open.");
+  if(step.id==="circuit_related"&&!relatedChecked)return stop("Record the actual related DEF sensor or communication test, condition and procedure before continuing.");
+  if(step.id==="circuit_inspect"&&route==="circuit_test"&&!inspectCurrent)return stop("Confirm the applicable circuit and complete any indicated related-circuit check before testing.");
+  if(step.id==="circuit_inspect"&&route==="circuit_isolate"&&!visible)return stop("Record the connector or harness defect and location under the applicable inspection conditions.");
+  if(step.id==="circuit_test"&&route==="circuit_isolate"&&!failedTest)return stop("Record the failed circuit measurement, documented test points, applicable criteria and conditions before correction.");
+  if(route==="circuit_retest"&&!corrected)return stop(driverBoundary?"Document the controller enable, feeds/returns and circuit integrity as well as the localized defect and actual correction.":"Document the test-supported defect and actual correction before repeating the original test.");
+  if(route==="circuit_verify"&&!repeated)return stop("Record the original failed and repeat measurement under comparable conditions after the supported correction.");
+  if(route==="review"){
+   if(!repeated||!measured("verify",["Applicable dosing operation / verification result","Fresh scan / original fault status"])||time("verify")<time("retest"))return stop("Record original fault-specific verification and a fresh scan after the documented repeat test; a cleared code alone is not proof.");
+   return {stepId:step.id,state:"review",reason:"Supported electrical correction and original verification recorded.",action:"Review the actual cause, applicable test evidence, repair and fresh scan before closing."};
+  }
+  return go(route.replace(/^circuit_/,""),"Recorded observation directs the next applicable circuit test.");
+ }
  if(step.id==="circuit_confirm"){
   if(c==="current oem internal-failure direction confirmed; active or confirmed fault documented"&&step.choices.includes("Current OEM internal-failure direction confirmed; active or confirmed fault documented"))return go("isolate","Technician confirmed the current applicable OEM internal-failure direction and fault status; record the authorized repair.");
   if(c==="applicable circuit confirmed; related def sensor / communication pattern present")return go("related","Related DEF sensor or communication evidence requires review first.");

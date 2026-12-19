@@ -331,3 +331,20 @@ for(const stage of levelPlan.steps){
  assert.doesNotMatch(markup,/<(?:button|input|a)\b/);
 }
 assert.match(renderDefDecisionFlowchart(levelPlan.steps.at(-1)),/not a component repair/);
+
+// The exact Mack doser circuit uses the existing read-only DEF decision chart.
+const doserPlan=(await import("../js/fault-guidance-routing.js")).getCircuitFaultGuidance({code:"P204713"},"Mack");
+for(const stage of doserPlan.steps){
+ const markup=renderDefDecisionFlowchart(stage);
+ assert.ok(markup,stage.id);
+ for(const choice of stage.choices)assert.ok(markup.includes(choice),stage.id+" "+choice);
+ for(const target of Object.values(stage.transitions))assert.ok(markup.includes('data-next-step="'+target+'"'),stage.id+" "+target);
+ assert.doesNotMatch(markup,/<(?:button|input|a)\b/);
+}
+assert.match(renderTestVisual(doserPlan.steps.find(s=>s.id==="circuit_test")),/DEF dosing valve/);
+
+const doserStep=doserPlan.steps.find(s=>s.id==="circuit_related");
+assert.deepEqual(stepBulletins({code:"P204713"},{make:"Mack"},doserStep,doserPlan).map(x=>x.id),["K25735323"]);
+assert.deepEqual(stepBulletins({code:"P204713"},{make:"Mack"},doserPlan.steps[0],doserPlan).map(x=>x.id),["GDC17-014","K25735323"]);
+assert.deepEqual(stepBulletins({code:"P204713"},{make:"Volvo"},doserStep,doserPlan),[]);
+assert.deepEqual(stepBulletins({code:"P204713"},{make:"Mack"},doserStep,{}),[]);

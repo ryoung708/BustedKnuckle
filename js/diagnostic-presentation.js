@@ -77,6 +77,13 @@ const defFlowDestinations={
  functional_level_isolate:"Localize supported defect & correct",
  functional_level_retest:"Repeat physical and scan comparison",
  functional_level_verify:"Verify level, warnings & fresh scan",
+ circuit_confirm:"Confirm fault and valve circuit",
+ circuit_related:"Check related DEF sensor circuit",
+ circuit_inspect:"Inspect valve connector and harness",
+ circuit_test:"Measure applicable valve circuit",
+ circuit_isolate:"Localize and correct supported defect",
+ circuit_retest:"Repeat failed circuit measurement",
+ circuit_verify:"Verify dosing operation & fresh scan",
  hold:"Keep investigation open",
  review:"Review repair evidence",
  normal_review:"Review normal quantity restoration"
@@ -85,7 +92,8 @@ export function renderDefDecisionFlowchart(step={}){
  const focused=defFlowFocus.has(step.defDeliveryFocus);
  const branch=step.defDeliveryBranch===true&&Object.hasOwn(defFlowDestinations,step.id);
  const level=step.id?.startsWith("functional_level_")&&Object.hasOwn(defFlowDestinations,step.id);
- if(!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ const doser=step.defDoserFocus==="P204713"&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -101,7 +109,7 @@ export function renderDefDecisionFlowchart(step={}){
   if(step.id==="def_pressure_isolate"&&choice==="Defect confirmed and corrected")next="def_pressure_test";
   if(step.id==="def_pressure_verify"&&choice==="Cause and repair verified")next="review";
   if(!Object.hasOwn(defFlowDestinations,next))next="hold";
-  const note=next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":"";
+  const note=next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
   return [{choice,next,note}];
  });
  // Group identical destinations and conditions without rewriting the route.
