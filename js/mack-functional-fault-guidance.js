@@ -384,7 +384,7 @@ const pmTip=candidate("aftertreatment","pm_tip","pm_sensor_tip","PM sensor","PM 
  checkTitle:"Review software status and PM sensor evidence",
  check:"For the applicable KC-274 configuration, check current applicability of PI0883 first; if not applicable, review FSB 284-067. Record EMS/ACM calibration, active and confirmed status, related faults and sensor readiness. If software is current or outside that scope, use the current PM sensor troubleshooting procedure. Resolve relevant supply or communication faults separately.",
  firstResult:"Applicable software correction required",firstTitle:"Complete the authorized software direction",
- first:"Have qualified personnel perform only current applicable OEM programming with approved equipment and stable power. Save programming evidence and fresh scan. Continue separate diagnosis if other issues remain.",
+ first:"Confirm which authorized software correction is required, the affected module and programming prerequisites. Record the applicable direction and pre-programming status. Perform the actual programming once in the correction step with approved equipment and stable power.",
  secondResult:"Software direction resolved; PM fault or related evidence requires testing",secondTitle:"Inspect PM sensor installation and supporting circuits",
  second:"With exhaust cool, inspect mounting/orientation and connector/harness condition. For repeated failures, review applicable water-ingress service direction. Use documented smart-sensor supply and communication tests for related faults. Do not probe internal sensing elements or cut the harness. Apply the current OEM active/confirmed replacement direction only after software and applicability checks.",
  repair:"Complete only supported software, installation, wiring or OEM-directed sensor repair. Handle the fragile sensor carefully; use correct orientation and approved procedure. Do not lubricate tip or threads.",
@@ -693,7 +693,7 @@ const pmRegen={...pmTip,subsystem:"pm_sensor_regeneration",
  check:"Review current OEM PM sensor diagnostic category, calibration, readiness and applicable fault status. The historical guide lists P24D1-00 among sensor replacement candidates when active or confirmed. Check for related supply or communication concerns and applicable contamination bulletin scope before selecting a repair. A historical inactive code alone is not a replacement decision.",
  firstResult:"Current applicable sensor repair direction and active or Confirmed status documented",
  firstTitle:"Confirm authorized PM sensor repair",
- first:"Record the current applicable OEM repair direction and exact sensor status. Confirm that applicable contamination guidance and relevant external electrical faults have been evaluated. If authorized, use the correct sensor installation procedure; handle the element carefully, preserve the harness and keep the sensing tip and threads free of lubricant.",
+ first:"Confirm that current sensor repair direction applies to the actual fault status. Record the relevant external circuit and contamination review outcome (or why not applicable). Do not replace the sensor here; carry out an authorized correction in the correction step.",
  secondResult:"External supply or communication defect indicated",
  secondTitle:"Isolate documented smart-sensor external circuits",
  second:"Follow the applicable external supply, return and data interface procedure for the actual sensor. Record related fault evidence. Do not probe internal sensing/heater elements, apply external power or assume a universal pinout. A separate DPF efficiency fault needs its own investigation.",
@@ -779,6 +779,19 @@ for(const [code,refinement] of Object.entries(guRefinements)){
  const sootPlan=nextProfiles.P24A400;
  sootPlan.steps=sootPlan.steps.map(s=>({...s,aftertreatmentFocus:"P24A400"}));
  sootPlan.routingVersion=10;
+}
+// Preserve the existing PM routes and bulletin stages. A software action,
+ // current OEM sensor direction, external circuit failure and contamination
+ // finding are distinct boundaries; none implies a DPF service regeneration.
+for(const [code,prefix] of [["P103100","pmTip"],["P24D100","pmRegen"]]){
+ const p=nextProfiles[code];
+ p.steps=p.steps.map(s=>{
+  const next={...s,pmFocus:code};
+  if(s.id==="functional_"+prefix+"_isolate")next.title="Carry out supported PM sensor correction";
+  if(s.id==="functional_"+prefix+"_retest")next.instruction+=" Record the applicable completed PM monitor and actual repeat result, not just a cleared DTC.";
+  return next;
+ });
+ p.routingVersion++;
 }
 // Case-derived catalog definitions share one review-only stage. A scan does
 // not establish the current vehicle's procedure or authorize a repair.
@@ -920,6 +933,40 @@ export function functionalFaultRecommendation(record,steps,step,choice){
    const eligible=route==="review-repair"?corrected:normal;
    if(!eligible||!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest"))return hold("Record the fresh scan and original complaint/monitor outcome after the current documented repeat assessment.");
   }
+ }
+ // PM sensor monitor: document the selected direction, not a guessed
+ // internal resistance test. A conditional inspection is safe to enter
+ // without a confirmed defect; it cannot authorize repair on its own.
+ if(step.pmFocus){
+  const tip=step.pmFocus==="P103100",prefix=tip?"pmTip_":"pmRegen_";
+  const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  const has=v=>typeof v==="string"&&Boolean(v.trim());
+  const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
+  const complete=(phase,labels=[])=>!saved(phase).skipped&&Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
+  const measured=(phase,labels=[])=>complete(phase,labels)&&has(saved(phase).measurements?.mackTestEvidence?.condition)&&has(saved(phase).measurements?.mackTestEvidence?.specification);
+  const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
+  const confirmed=complete("confirm")&&saved("confirm").choice==="Applicable definition and test procedure confirmed";
+  const baseline=confirmed&&complete("compare",["Active / Confirmed PM DTC"])&&time("compare")>=time("confirm");
+  const first=baseline&&selected("compare")===prefix+"first"&&(tip?complete("compare",["Applicable campaign / bulletin status"])&&["EMS calibration","ACM calibration"].some(l=>value("compare",l)):complete("compare",["Current applicable service direction"]));
+  const second=baseline&&selected("compare")===prefix+"second"&&complete("compare",[tip?"Related codes / sensor readiness":"Related power / communication faults"]);
+  const branchPass=first&&selected("first")===prefix+"second"&&complete("first",["Review / prerequisite outcome"])&&time("first")>=time("compare");
+  const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first",["Review / prerequisite outcome","Authorized correction / affected module or sensor"])&&time("first")>=time("compare");
+  const extCurrent=(second||branchPass)&&time("second")>=Math.max(time("compare"),branchPass?time("first"):-Infinity)&&selected("second")===prefix+"isolate";
+  const extReading=["Documented supply reading","Return reading","Actual interface check","Installation / harness finding"].some(l=>value("second",l));
+  const sensorDirection=tip&&complete("second",["Current applicable sensor repair direction","Confirmed defect / location"])&&value("compare","Applicable campaign / bulletin status");
+  const external=extCurrent&&(sensorDirection||(extReading&&measured("second",["Confirmed defect / location"])));
+  const contam=!tip&&baseline&&selected("compare")===prefix+"contamination"&&selected("contamination")===prefix+"isolate"&&complete("contamination",["Actual build date / one-box EATS","Exhaust routing / modifications","Existing pipe / clamp configuration","Contamination inspection result","Current applicable service direction"])&&time("contamination")>=time("compare");
+  const defect=firstDefect||external||contam;
+  const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate",["Supported cause / affected assembly","Actual correction performed"])&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,external?time("second"):-Infinity,contam?time("contamination"):-Infinity);
+  const repeated=corrected&&selected("retest")===prefix+"verify"&&measured("retest",["Fresh PM fault status","Sensor readiness","Monitor completion"])&&time("retest")>=time("isolate");
+  if(step.id===id("compare")&&route===prefix+"first"&&!first)return hold(tip?"Record the active/Confirmed fault status, applicable software direction and affected calibration.":"Record the active/Confirmed fault status and current applicable sensor repair direction.");
+  if(step.id===id("compare")&&route===prefix+"second"&&!second)return hold("Record current PM status and the actual related sensor or circuit concern before selecting this path.");
+  if(step.id===id("first")&&route===prefix+"second"&&!branchPass)return hold("Record the result of the first-boundary review before moving to the external checks.");
+  if(route===prefix+"isolate"&&!defect)return hold("Record the supported current service direction, actual localized defect or applicable contamination inspection before correction.");
+  if(route===prefix+"retest"&&!corrected)return hold("Record the actual authorized correction and affected assembly before retesting.");
+  if(route===prefix+"verify"&&!repeated)return hold("Record fresh PM status, sensor readiness and completed original PM monitor after correction, with applicable test conditions.");
+  if(route==="review-repair"&&(!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest")))return hold("Record the fresh scan and original PM concern after the current repeat assessment.");
+  if(route==="review-condition")return hold("No supported correction is documented; preserve the historical fault for review.");
  }
  // Exact NOx2: current OEM internal-failure direction and a measured
  // performance or external-circuit failure are different evidence paths.

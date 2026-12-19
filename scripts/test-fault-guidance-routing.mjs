@@ -462,7 +462,7 @@ assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64",description:"Fuel r
 
 for(const [code,subsystem,first] of [["P228F00","regulator_learning","Low-side delivery or applicable filter/vent defect established"],["P24A400","dpf_soot","Valid pressure/soot evidence indicates restriction or excessive soot"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;if(code==="P24A400")assert.equal(result.state,"hold");else assert.equal(result.stepId,step.id.replace("_compare","_first"));}
 
-for(const [code,subsystem,first] of [["P103100","pm_tip","Applicable software correction required"],["P102600","injector_offset","Conditions valid; cylinder 5 contribution remains abnormal"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const target=first.startsWith("Applicable software")?"_first":"_second";assert.equal(analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation.stepId,step.id.replace("_compare",target));}
+for(const [code,subsystem,first] of [["P103100","pm_tip","Applicable software correction required"],["P102600","injector_offset","Conditions valid; cylinder 5 contribution remains abnormal"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const target=first.startsWith("Applicable software")?"_first":"_second";const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;if(code==="P103100")assert.equal(result.state,"hold");else assert.equal(result.stepId,step.id.replace("_compare",target));}
 for(const code of ["P226E00","P149600","P102A00"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
 
 for(const [code,subsystem,choice,target] of [["P010800","map_signal_high","Supply, return or shared reference abnormal","first"],["P011700","ect_signal_low","Circuit supply/return conditions valid; temperature or sensor response implausible","second"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(choice));assert.match(renderTestVisual(step),/role="img"/);assert.equal(analyzeDiagnosticCase({entries:{[step.id]:{choice}}},plan.steps).recommendation.stepId,step.id.replace("_compare","_"+target));}
@@ -1719,3 +1719,52 @@ console.log("EXACT INLET NOX EVIDENCE REGRESSIONS PASSED");
  assert.equal(analyze().state,"hold");
 }
 console.log("SCR INDUCEMENT AND DPF PRESSURE/SOOT EVIDENCE REGRESSIONS PASSED");
+
+
+// PM sensor workflows require the selected current boundary, supported
+// correction, completed original monitor and current fresh scan.
+{
+ const {renderDefDecisionFlowchart}=await import("../js/diagnostic-presentation.js");
+ const e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,19,15,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic authorized test state",specification:"Synthetic applicable procedure"}:{})}}});
+ for(const code of ["P103100","P24D100"]){
+  const tip=code==="P103100",plan=getMackFunctionalFaultGuidance({code},"Mack"),id=phase=>"functional_"+(tip?"pmTip_":"pmRegen_")+phase;
+  const entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)};
+  const analyze=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+  const compare=plan.steps.find(s=>s.id===id("compare")),chart=renderDefDecisionFlowchart(compare);
+  assert.match(chart,/PM sensor diagnostic flowchart/);assert.ok(chart.includes('data-next-step="'+id("first")+'"'));assert.ok(chart.includes('data-next-step="'+id("second")+'"'));
+  const choice=tip?"Applicable software correction required":"Current applicable sensor repair direction and active or Confirmed status documented";
+  entries[id("compare")]=e(choice,1);assert.equal(analyze().state,"hold",code);
+  entries[id("compare")]=e(choice,1,tip?{"Active / Confirmed PM DTC":"Synthetic current status","EMS calibration":"Synthetic affected calibration","Applicable campaign / bulletin status":"Synthetic applicable software direction"}:{"Active / Confirmed PM DTC":"Synthetic confirmed status","Current applicable service direction":"Synthetic authorized sensor direction"});
+  assert.equal(analyze().stepId,id("first"),code);
+  entries[id("first")]=e("Defect identified by applicable tests",2);assert.equal(analyze().state,"hold",code);
+  entries[id("first")]=e("Defect identified by applicable tests",2,{"Review / prerequisite outcome":"Synthetic applicable checks reviewed","Authorized correction / affected module or sensor":"Synthetic authorized correction"});
+  assert.equal(analyze().stepId,id("isolate"),code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",3);assert.equal(analyze().state,"hold",code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",3,{"Supported cause / affected assembly":"Synthetic supported cause","Actual correction performed":"Synthetic completed authorized action"});
+  assert.equal(analyze().stepId,id("retest"),code);
+  entries[id("retest")]=e("Original condition meets applicable criteria",4,{"Fresh PM fault status":"Synthetic fresh status","Sensor readiness":"Synthetic ready"},true);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("retest")].measurements.mackTestEvidence.values["Monitor completion"]="Synthetic original monitor complete/pass";
+  assert.equal(analyze().stepId,id("verify"),code);
+  entries[id("verify")]=e("Repair and original test verified",5);assert.equal(analyze().state,"hold",code);
+  entries[id("verify")]=e("Repair and original test verified",5,{"Fresh scan / original fault status":"Synthetic fresh scan","Original complaint / monitor outcome":"Synthetic verified outcome"});
+  assert.equal(analyze().verificationEligible,true,code);
+  entries[id("compare")]=e(tip?"Software direction resolved; PM fault or related evidence requires testing":"External supply or communication defect indicated",6,{"Active / Confirmed PM DTC":"Synthetic current status",[tip?"Related codes / sensor readiness":"Related power / communication faults"]:"Synthetic external issue"});
+  assert.equal(analyze().stepId,id("second"),code);
+  entries[id("second")]=e("Defect identified by applicable tests",7,{"Confirmed defect / location":"Synthetic claimed cause"});
+  assert.equal(analyze().state,"hold",code);
+  entries[id("second")]=e("Defect identified by applicable tests",7,{"Documented supply reading":"Synthetic failed supply test","Confirmed defect / location":"Synthetic localized defect"},true);
+  assert.equal(analyze().stepId,id("isolate"),code);
+  if(!tip){
+   entries[id("compare")]=e("Repeat failures or applicable exhaust contamination concern",8,{"Active / Confirmed PM DTC":"Synthetic current status"});
+   assert.equal(analyze().stepId,id("contamination"));
+   entries[id("contamination")]=e("Applicable contamination defect and current repair direction established",9,{"Contamination inspection result":"Synthetic observed defect"});
+   assert.equal(analyze().state,"hold");
+   entries[id("contamination")]=e("Applicable contamination defect and current repair direction established",9,{"Actual build date / one-box EATS":"Synthetic applicable build","Exhaust routing / modifications":"Synthetic applicable layout","Existing pipe / clamp configuration":"Synthetic documented configuration","Contamination inspection result":"Synthetic localized contamination defect","Current applicable service direction":"Synthetic applicable correction"});
+   assert.equal(analyze().stepId,id("isolate"));
+   assert.ok(chart.includes('data-next-step="'+id("contamination")+'"'));
+   entries[id("verify")]=e("Repair and original test verified",10,{"Fresh scan / original fault status":"Synthetic fresh status","Original complaint / monitor outcome":"Synthetic verified outcome"});
+   assert.equal(analyze().state,"hold","Prior correction cannot verify a later contamination boundary");
+  }
+ }
+}
