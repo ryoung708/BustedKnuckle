@@ -274,3 +274,49 @@ for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_syst
  assert.match(renderTestVisual({id:"network_signal"},"j1939_network"),/Illustration only/);
  assert.equal(electricalReadingFields("j1939_network",{id:"network_signal"}).find(f=>f.id==="scopeDominant").unit,"V");
 }
+
+
+// Every exact DEF delivery flowchart is a read-only projection of the live choices.
+import {renderDefDecisionFlowchart} from "../js/diagnostic-presentation.js";
+import {getDefPressureGuidance} from "../js/fault-guidance-routing.js";
+for(const [code,controller,normal] of [
+ ["P202D00","ACM","hold"],
+ ["P20E892","ACM","hold"],
+ ["SPN4374FMI0","SA 61","def_pressure_pump"],
+ ["SPN5392FMI31","SA 61","def_pressure_supply"]
+]){
+ const plan=getDefPressureGuidance({code,controller},"Mack");
+ assert.ok(plan,code);
+ const test=plan.steps.find(step=>step.id==="def_pressure_test");
+ const preflight=renderStepActions(plan.steps.find(step=>step.id==="def_pressure_confirm"));
+ for(const check of [/actual DEF level/i,/freezing, contamination/i,/filler-neck screen/i,/debris/i,/pump filter element/i,/inlet-line screen/i,/visible leakage/i])assert.match(preflight,check,code);
+ assert.equal((preflight.match(/filler-neck screen/g)||[]).length,1,"do not duplicate recommendations");
+ assert.match(renderStepActions(test),/startup \/ pressure build and hold test/);
+ assert.match(renderStepActions(test),/dosing quantity test/);
+
+ const chart=renderDefDecisionFlowchart(test);
+ assert.match(chart,/Diagnostic flowchart · result → next step/);
+ assert.match(chart,new RegExp('Pressure meets OEM criteria · before correction[\\s\\S]*?data-next-step="'+normal+'"'));
+ assert.match(chart,/Pressure meets OEM criteria · after supported correction[\s\S]*?data-next-step="def_pressure_verify"/);
+ for(const step of plan.steps.filter(s=>s.defDeliveryBranch||["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(s.id))){
+  const markup=renderDefDecisionFlowchart(step);
+  assert.ok(markup,step.id);
+  for(const choice of step.choices)assert.ok(markup.includes(choice),step.id+" missing "+choice);
+  for(const next of Object.values(step.transitions||{}))assert.ok(markup.includes('data-next-step="'+next+'"'),step.id+" missing "+next);
+  assert.match(markup,/data-next-step="hold"/);
+  assert.doesNotMatch(markup,/<(?:button|input|a)\b/);
+  assert.ok(renderStepActions(step).includes(markup));
+ }
+}
+const genericDef=getDefPressureGuidance({code:"P20E800"},"Mack");
+assert.equal(renderDefDecisionFlowchart(genericDef.steps.find(s=>s.id==="def_pressure_test")),"");
+assert.equal(renderDefDecisionFlowchart({id:"generic",choices:["Generic"]}),"");
+const hostileDef=renderDefDecisionFlowchart({id:"def_pressure_leak",defDeliveryBranch:true,choices:["<script>"],transitions:{"<script>":"<img src=x>"}});
+assert.match(hostileDef,/&lt;script&gt;/);
+assert.match(hostileDef,/data-next-step="hold"/);
+assert.doesNotMatch(hostileDef,/<script>|<img/);
+console.log("Exact DEF decision flowchart tests passed.");
+
+// Saved plans receive the new visible recommendations without reclassifying or erasing prior evidence.
+assert.match(renderStepActions({id:"def_pressure_confirm",instruction:"Earlier confirmation."}),/filler-neck screen/);
+assert.match(renderStepActions({id:"def_pressure_test",instruction:"Earlier pressure test."}),/dosing quantity test/);

@@ -371,7 +371,7 @@ function defDeliveryReferences(record,step,rows,entries,flows){
  for(const source of eligible){
   if(source.id===target.id)continue;
   const key=source.id+"::def_pressure_test",entry=entries[key],e=entry?.measurements?.mackTestEvidence,v=e?.values||{},time=liveEvidenceTime(entry);
-  if(!entry||entry.skipped||!source.test.choices.includes(entry.choice)||entry.choice==="Test incomplete"||!Number.isFinite(time)||time<liveEvidenceTime(source.confirmation)||!required.every(label=>fuelText(v[label])))continue;
+  if(!entry||entry.skipped||!source.test.choices.includes(entry.choice)||["Test incomplete","Supply or fluid concern found during inspection","Visible DEF leak found during inspection"].includes(entry.choice)||!Number.isFinite(time)||time<liveEvidenceTime(source.confirmation)||!required.every(label=>fuelText(v[label])))continue;
   const specification=fuelText(v["OEM procedure / specification reference"])||fuelText(e?.specification),condition=fuelText(v["Operating conditions / monitor readiness"])||fuelText(e?.condition);
   if(!specification||!condition)continue;
   refs.push({sourceCode:source.fault.code,controller:source.fault.controller,key,stage:source.test.title,recordedAt:entry.updatedAt||entry.recordedAt,condition,specification,readings:[...required,"Supply / prime test result","Requested pump speed","Actual pump speed","Pump command / enable state","Leakage test observation"].map(label=>[label,fuelText(v[label])]).filter(([,value])=>value)});
