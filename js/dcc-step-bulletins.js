@@ -40,6 +40,11 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(step.id==="functional_scrEfficiency_first")rows.push({id:"M-258-041A",title:"Check crystallization bulletin",scope:"Mack one-box builds Nov 2018–Dec 2020 with substantial deposits.",action:"Use current applicable OEM service direction; do not extrapolate to another layout.",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10215321-0001.pdf#page=3"});
   return rows;
  }
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&key==="P103C00"&&flow.steps?.[0]?.id==="functional_scrInducement_confirm"&&flow.title?.startsWith("Diagnose P103C00 ·")&&flow.steps.some(s=>s.id===step.id)){
+  const source=flow.relatedSources?.find(s=>s.title?.startsWith("Mack SCR troubleshooting guide · P103C-00"));
+  if(source&&["functional_scrInducement_confirm","functional_scrInducement_compare","functional_scrInducement_first"].includes(step.id)&&/^https:\/\//i.test(source.url||""))rows.push({id:"SCR troubleshooting guide",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  return rows;
+ }
  // PM sensor regeneration and DPF service regeneration are different.
  if(flow.steps?.[0]?.id==="functional_pmRegen_confirm"&&flow.subsystem==="pm_sensor_regeneration"){
   if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P24D100"||!flow.title?.startsWith("Diagnose P24D100 ·")||!flow.steps.some(s=>s.id===step.id))return rows;

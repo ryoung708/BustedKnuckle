@@ -364,9 +364,9 @@ const soot=candidate("aftertreatment","dpf_soot","dpf_soot_compare","DPF soot ca
  confirmTitle:"Check DPF soot status and regeneration restrictions",
  confirm:"Secure truck in an approved area. Save EMS/ACM scan, soot estimate, pressure/temperature faults, regeneration history and inhibit status. Confirm emissions, VGT or turbo-compound architecture and applicable software. Do not force regeneration or operate beyond OEM soot-load restrictions.",
  checkTitle:"Compare soot estimate with DPF pressure evidence",
- check:"Use the current OEM DPF assessment at the specified safe conditions. Record soot estimate, differential pressure, exhaust flow/engine state, temperature, regeneration history and inhibit reason. Validate pressure feedback and sensing passages before interpreting restriction. Use current soot service limits, not generic thresholds.",
+ check:"Use the current OEM DPF assessment at the specified safe conditions. Record soot estimate, differential pressure, exhaust flow/engine state, temperature, regeneration history and inhibit reason. Inspect cooled, safely isolated sensing tubes and ports for incorrect routing, blockage, leaks, kinks or condensate; validate the pressure sensor before interpreting restriction. Use current soot service limits, not generic thresholds.",
  firstResult:"Valid pressure/soot evidence indicates restriction or excessive soot",firstTitle:"Find the cause of excessive soot or failed regeneration",first:"Review failed regeneration reasons, air-management faults, exhaust leakage and applicable software. Follow current OEM soot-load service direction; approved off-vehicle service may be required. Do not command regeneration until the OEM procedure explicitly permits it.",
- secondResult:"Pressure feedback, soot estimate or event evidence inconsistent",secondTitle:"Validate DPF pressure and soot-monitor inputs",second:"Verify pressure sensor reference, sensing passages and temperature data using the approved safe checks. Review the applicable software, including historical intake-throttle icing concerns in CBR-126 only for matching configurations. Do not condemn the PM sensor or DPF from this code alone.",
+ secondResult:"Pressure feedback, soot estimate or event evidence inconsistent",secondTitle:"Validate DPF pressure and soot-monitor inputs",second:"Verify pressure sensor reference and applicable sensor response. With exhaust cooled and isolated, inspect tubes and ports for soot blockage, leaks, kinks, condensate or incorrect routing; use the approved cleaning/test method and never direct pressure into the sensor. Verify temperature data. Review the applicable software, including historical intake-throttle icing concerns in CBR-126 only for matching configurations. Do not condemn the PM sensor or DPF from this code alone.",
  repair:"Correct only the supported cause and follow the OEM soot-load service procedure; never bypass emissions controls or reset soot estimates without authorized completed service.",
  retestTitle:"Repeat the applicable DPF assessment",retest:"Record fresh pressure, soot estimate, inhibit and fault status after authorized correction under comparable approved conditions.",
  verify:"Confirm soot monitor and original complaint resolved under approved conditions. Do not return an unsafe truck to service; keep incomplete monitors open.",
@@ -757,6 +757,29 @@ for(const [code,refinement] of Object.entries(guRefinements)){
  nextProfiles[code]={...updated,steps:focused(prefix,updated)};
 }
 
+// Exact SCR inducement and DPF soot paths reuse the focused engine and
+// keep the fault-specific evidence distinct from related reference findings.
+{
+ const p=nextProfiles.P103C00;
+ p.relatedSources=[{title:"Mack SCR troubleshooting guide · P103C-00",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238786-0001.pdf#page=15",scope:"Historical published guide includes exact P103C-00 in SCR/NOx investigations. Confirm actual VIN, emissions and current recovery requirements.",note:"Supports preliminary DEF/NOx/SCR investigation; does not establish a complete inducement recovery procedure."}];
+ p.steps=p.steps.map(s=>{
+  const next={...s,aftertreatmentFocus:"P103C00"};
+  if(s.id==="functional_scrInducement_compare")next.instruction+=" Record the actual current warning/derate and related SCR finding or applicable completed verdict. Use same-case SCR results as reference if still applicable; do not repeat a valid test merely because another fault is attached.";
+  if(s.id==="functional_scrInducement_first")next.instruction+=" If the underlying SCR investigation already established a cause, reference its actual test and correction rather than repeating a completed repair. Keep the inducement result separate.";
+  if(s.id==="functional_scrInducement_second"){
+   next.instruction+=" If the authorized recovery procedure completes without a component defect, record the actual recovery result separately from a repair.";
+   next.transitions={...s.transitions,"Normal operating condition confirmed; no defect found":"scrInducement_retest","Recovery pending or criteria not met":stop("Keep inducement open; follow the current applicable recovery procedure. Do not bypass or clear as proof.")};
+   next.choices=Object.keys(next.transitions);
+  }
+  if(s.id==="functional_scrInducement_isolate")next.instruction+=" Document the actual underlying correction, including a same-case supported repair already completed; do not repeat a component replacement.";
+  if(s.id==="functional_scrInducement_verify")next.instruction+=" Record a fresh scan and warning/derate outcome. Authorized recovery without a component defect is not a component repair.";
+  return next;
+ });
+ p.routingVersion=9;
+ const sootPlan=nextProfiles.P24A400;
+ sootPlan.steps=sootPlan.steps.map(s=>({...s,aftertreatmentFocus:"P24A400"}));
+ sootPlan.routingVersion=10;
+}
 // Case-derived catalog definitions share one review-only stage. A scan does
 // not establish the current vehicle's procedure or authorize a repair.
 // Volvo report-derived entries: safe evidence collection, not new OEM fault
@@ -861,6 +884,41 @@ export function functionalFaultRecommendation(record,steps,step,choice){
   if(route==="level_verify"&&!repeat)return hold("Record both repeat level readings and the original warning/monitor response after the refill or correction.");
   if(route==="review-repair"||route==="review-condition"){
    if(!repeat||(route==="review-repair"?!repaired:!normal)||!complete("verify",["Fresh scan / monitor status","Original warning / level indication"])||time("verify")<time("retest"))return hold("Document the original comparison, actual refill or supported correction, repeat readings and fresh warning/scan evidence before closing.");
+  }
+ }
+ // Inducement is a condition, not a replacement instruction. DPF soot
+ // evidence is meaningful only after validating the pressure sensing boundary.
+ if(["P103C00","P24A400"].includes(step.aftertreatmentFocus)){
+  const induce=step.aftertreatmentFocus==="P103C00",prefix=induce?"scrInducement_":"soot_";
+  const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  const has=value=>typeof value==="string"&&Boolean(value.trim());
+  const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
+  const complete=(phase,labels=[])=>!saved(phase).skipped&&Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
+  const measured=(phase,labels=[])=>complete(phase,labels)&&has(saved(phase).measurements?.mackTestEvidence?.condition)&&has(saved(phase).measurements?.mackTestEvidence?.specification);
+  const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
+  const confirmed=saved("confirm").choice==="Applicable definition and test procedure confirmed"&&complete("confirm");
+  const compare=confirmed&&complete("compare")&&time("compare")>=time("confirm");
+  const dp=["Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Pressure feedback / sensing passage finding"];
+  const first=compare&&selected("compare")===prefix+"first"&&(induce?value("compare","Inducement status")&&["SCR monitor status / verdict","Related SCR fault / monitor finding"].some(label=>value("compare",label)):measured("compare",dp));
+  const second=compare&&selected("compare")===prefix+"second"&&(induce?measured("compare",["SCR monitor status / verdict","Inducement status"]):measured("compare")&&["Estimated soot load","DPF differential pressure","Pressure feedback / sensing passage finding"].some(label=>value("compare",label)));
+  const boundary=["Applicable investigation / actual result","Supported cause / location"];
+  const firstPass=first&&selected("first")===prefix+"second"&&measured("first",[boundary[0]])&&time("first")>=time("compare");
+  const firstDefect=first&&selected("first")===prefix+"isolate"&&measured("first",boundary)&&time("first")>=time("compare");
+  const secondCurrent=(second||firstPass)&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
+  const secondDefect=secondCurrent&&selected("second")===prefix+"isolate"&&measured("second",boundary);
+  const normal=induce&&secondCurrent&&selected("second")===prefix+"retest"&&saved("second").choice==="Normal operating condition confirmed; no defect found"&&measured("second",["Applicable investigation / actual result","Authorized recovery completed / observed outcome"]);
+  const defect=firstDefect||secondDefect;
+  const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate",["Supported cause / location","Actual correction performed"])&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
+  const repeated=(corrected||normal)&&selected("retest")===prefix+"verify"&&measured("retest",induce?["Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement warning / derate result"]:["Estimated soot load","DPF differential pressure","Original monitor / inhibit outcome"])&&time("retest")>=Math.max(corrected?time("isolate"):-Infinity,normal?time("second"):-Infinity);
+  if(step.id===id("compare")&&route===prefix+"first"&&!first)return hold(induce?"Record the current inducement warning and actual related SCR fault or monitor finding.":"Record soot load, differential pressure, engine/flow conditions and validated pressure-sensing evidence against the applicable procedure.");
+  if(step.id===id("compare")&&route===prefix+"second"&&!second)return hold(induce?"Record the applicable completed SCR verdict, remaining inducement status and test reference.":"Record the inconsistent pressure, soot or sensing-passage finding and applicable test conditions.");
+  if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual applicable first-boundary result before evaluating the other boundary.");
+  if(route===prefix+"isolate"&&!defect)return hold("Record the applicable investigation result and supported cause before correction.");
+  if(route===prefix+"retest"&&!(corrected||normal))return hold("Record the supported actual correction or, for inducement, completed authorized recovery without component failure.");
+  if(route===prefix+"verify"&&!repeated)return hold("Record the original repeat assessment and actual monitor/recovery outcome after the correction.");
+  if(route==="review-repair"||route==="review-condition"){
+   const eligible=route==="review-repair"?corrected:normal;
+   if(!eligible||!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest"))return hold("Record the fresh scan and original complaint/monitor outcome after the current documented repeat assessment.");
   }
  }
  // Exact NOx2: current OEM internal-failure direction and a measured

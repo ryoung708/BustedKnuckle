@@ -89,6 +89,20 @@ const defFlowDestinations={
  circuit_isolate:"Localize and correct supported defect",
  circuit_retest:"Repeat failed circuit measurement",
  circuit_verify:"Verify dosing operation & fresh scan",
+ functional_scrInducement_confirm:"Confirm SCR fault & inducement status",
+ functional_scrInducement_compare:"Review SCR monitor and warning",
+ functional_scrInducement_first:"Investigate related SCR efficiency",
+ functional_scrInducement_second:"Review remaining recovery conditions",
+ functional_scrInducement_isolate:"Record supported underlying correction",
+ functional_scrInducement_retest:"Repeat SCR monitor & recovery assessment",
+ functional_scrInducement_verify:"Verify warning, derate & fresh scan",
+ functional_soot_confirm:"Confirm DPF soot & safe service conditions",
+ functional_soot_compare:"Compare validated pressure & soot evidence",
+ functional_soot_first:"Investigate excessive soot / failed regen",
+ functional_soot_second:"Validate sensing tubes & pressure feedback",
+ functional_soot_isolate:"Correct supported cause",
+ functional_soot_retest:"Repeat approved DPF assessment",
+ functional_soot_verify:"Verify monitor & fresh scan",
  functional_outletNox_confirm:"Confirm downstream sensor & code",
  functional_outletNox_compare:"Check applicable NOx2 diagnosis",
  functional_outletNox_second:"Test external power, return & network",
@@ -104,7 +118,8 @@ const defFlowDestinations={
  functional_scrEfficiency_verify:"Verify complaint & fresh scan",
  hold:"Keep investigation open",
  review:"Review repair evidence",
- normal_review:"Review normal quantity restoration"
+ normal_review:"Review normal quantity restoration",
+ normal_recovery:"Review authorized recovery (no part defect)"
 };
 export function renderDefDecisionFlowchart(step={}){
  const focused=defFlowFocus.has(step.defDeliveryFocus);
@@ -114,7 +129,10 @@ export function renderDefDecisionFlowchart(step={}){
  const scr=step.id?.startsWith("functional_scrEfficiency_")&&Object.hasOwn(defFlowDestinations,step.id);
  const outlet=!!step.outletNoxFocus&&step.id?.startsWith("functional_outletNox_")&&Object.hasOwn(defFlowDestinations,step.id);
  const inlet=step.inletNoxFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
- if(!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ const dpf=step.dpfPressureFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
+ const induce=step.aftertreatmentFocus==="P103C00"&&Object.hasOwn(defFlowDestinations,step.id);
+ const soot=step.aftertreatmentFocus==="P24A400"&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -122,20 +140,21 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
-  if((level||scr||outlet)&&typeof next==="string"){
-   if(next==="review-condition")next=scr||outlet?"hold":"normal_review";
+  if((level||scr||outlet||induce||soot)&&typeof next==="string"){
+   if(next==="review-condition")next=induce?"normal_recovery":scr||outlet||soot?"hold":"normal_review";
    else if(next==="review-repair")next="review";
    else next="functional_"+next;
   }
   if(step.id==="def_pressure_isolate"&&choice==="Defect confirmed and corrected")next="def_pressure_test";
   if(step.id==="def_pressure_verify"&&choice==="Cause and repair verified")next="review";
   if(!Object.hasOwn(defFlowDestinations,next))next="hold";
-  const note=inlet&&next==="circuit_isolate"?"Applicable service direction or localized circuit defect required.":inlet&&next==="circuit_retest"?"Record the actual correction.":inlet&&next==="circuit_verify"?"Record the original repeat result and readiness.":next==="functional_outletNox_isolate"?"Applicable sensor direction or localized circuit defect required.":next==="functional_outletNox_retest"?"Record the actual correction.":next==="functional_outletNox_verify"?"Record the original repeat result and readiness.":next==="functional_scrEfficiency_isolate"?"Record the actual test and localized defect.":next==="functional_scrEfficiency_retest"?"Record the actual correction.":next==="functional_scrEfficiency_verify"?"Record repeat test and applicable SCR verdict.":next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
+  const note=next==="normal_recovery"?"Authorized completed recovery and fresh verification; not a component repair.":dpf&&next==="circuit_isolate"?"Document the electrical defect; tube blockage alone is not proof.":dpf&&next==="circuit_retest"?"Record supported correction.":dpf&&next==="circuit_verify"?"Record before/after electrical evidence.":next==="functional_scrInducement_isolate"||next==="functional_soot_isolate"?"Record applicable investigation and supported cause.":next==="functional_scrInducement_retest"?"Record actual correction or authorized normal recovery.":next==="functional_soot_retest"?"Record supported correction.":inlet&&next==="circuit_isolate"?"Applicable service direction or localized circuit defect required.":inlet&&next==="circuit_retest"?"Record the actual correction.":inlet&&next==="circuit_verify"?"Record the original repeat result and readiness.":next==="functional_outletNox_isolate"?"Applicable sensor direction or localized circuit defect required.":next==="functional_outletNox_retest"?"Record the actual correction.":next==="functional_outletNox_verify"?"Record the original repeat result and readiness.":next==="functional_scrEfficiency_isolate"?"Record the actual test and localized defect.":next==="functional_scrEfficiency_retest"?"Record the actual correction.":next==="functional_scrEfficiency_verify"?"Record repeat test and applicable SCR verdict.":next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
   return [{choice,next,note}];
  });
  // Group identical destinations and conditions without rewriting the route.
  const inletDestinations={circuit_confirm:"Confirm NOx1 status & service direction",circuit_inspect:"Inspect inlet connector and harness",circuit_test:"Test external power, return & network",circuit_isolate:"Carry out supported correction",circuit_retest:"Repeat original applicable check",circuit_verify:"Verify readiness & fresh scan"};
- const destination=next=>inlet&&inletDestinations[next]?inletDestinations[next]:defFlowDestinations[next];
+ const dpfDestinations={circuit_confirm:"Confirm DPF pressure sensor & circuit",circuit_inspect:"Inspect connector and harness",circuit_test:"Test actual pressure sensor circuit",circuit_isolate:"Correct proven electrical defect",circuit_retest:"Repeat failed electrical measurement",circuit_verify:"Verify pressure feedback & fresh scan"};
+ const destination=next=>dpf&&dpfDestinations[next]?dpfDestinations[next]:inlet&&inletDestinations[next]?inletDestinations[next]:defFlowDestinations[next];
  const groups=new Map();
  for(const row of rows){
   const key=row.next+"|"+row.note;
@@ -143,10 +162,40 @@ export function renderDefDecisionFlowchart(step={}){
   group.choices.push(row.choice);groups.set(key,group);
  }
  const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
- return '<details class="ik-step-reference ik-def-decision-flow"'+(scr||outlet||inlet?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(outlet||inlet?"NOx diagnostic flowchart":scr?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+ return '<details class="ik-step-reference ik-def-decision-flow"'+(scr||outlet||inlet||dpf||induce||soot?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.dpfPressureFocus){
+  const actions={
+   circuit_confirm:["Confirm exact sensor location, reporting controller and circuit diagram.","Save pressure reading and related reference/temperature faults.","An electrical open does not establish DPF restriction."],
+   circuit_inspect:["Cool and safely isolate exhaust as required.","Inspect connector and harness for heat, chafe, corrosion and loose terminals."],
+   circuit_test:["Use applicable supply, return, signal and approved sensor tests.","If pressure is suspect, inspect cooled sensing tubes and ports for blockage, leaks, kinks or incorrect routing.","Record the actual failed electrical test; a plugged tube alone does not establish an open."],
+   circuit_isolate:["Localize the supported electrical defect and record actual correction.","Prove feed, return and circuit integrity before considering controller failure."],
+   circuit_retest:["Repeat the failed electrical test under comparable conditions.","Record before/after results and valid pressure feedback."],
+   circuit_verify:["Verify pressure feedback and fresh scan.","Assess soot/restriction separately if indicated; do not force regeneration."]
+  };
+  short=actions[step.id]||short;
+ }
+ if(step.aftertreatmentFocus==="P103C00"||step.aftertreatmentFocus==="P24A400"){
+  const actions={
+   functional_scrInducement_confirm:["Save current SCR faults and warning/derate.","Confirm installed emissions system and current procedure."],
+   functional_scrInducement_compare:["Record actual SCR monitor evidence and inducement status.","If related SCR faults remain, review their applicable tests; reuse still-current findings as reference."],
+   functional_scrInducement_first:["Use the existing SCR efficiency investigation; check DEF delivery, NOx and monitor conditions.","Record the supported cause; do not repeat a completed repair."],
+   functional_scrInducement_second:["Check remaining active faults, monitor completion and OEM recovery criteria.","Record the actual recovery result; no bypass or replacement from pending recovery alone."],
+   functional_scrInducement_isolate:["Record the supported underlying correction already performed or make the applicable repair.","Do not replace parts solely to remove inducement."],
+   functional_scrInducement_retest:["Repeat applicable SCR monitor and authorized recovery assessment.","Record the actual warning/derate outcome."],
+   functional_scrInducement_verify:["Record fresh scan and original warning/derate status.","Normal recovery is not a component repair."],
+   functional_soot_confirm:["Save soot estimate, pressure/temperature faults and regeneration inhibit/history.","Confirm OEM safe service limits; do not force regeneration."],
+   functional_soot_compare:["Check soot estimate and DPF differential pressure at the approved operating conditions.","Validate pressure sensor and cooled sensing tubes before judging restriction.","Record observed pressure, soot and test conditions."],
+   functional_soot_first:["Investigate regeneration inhibit, air management, exhaust and applicable software.","Follow current soot-load service direction; never force regeneration without authorization."],
+   functional_soot_second:["Check pressure sensor reference and approved response.","Inspect cooled tubes/ports for blockage, leakage, kinks, condensate and routing.","Verify temperature and soot-monitor inputs before condemning the DPF."],
+   functional_soot_isolate:["Correct only the supported cause under OEM soot-service direction.","Do not reset soot history without authorized completed service."],
+   functional_soot_retest:["Repeat the applicable DPF assessment under comparable approved conditions.","Record soot, pressure and monitor outcome."],
+   functional_soot_verify:["Record fresh scan and original complaint/monitor outcome.","Keep unsafe or incomplete cases open."]
+  };
+  short=actions[step.id]||short;
+ }
  if(step.inletNoxFocus){
   const actions={
    circuit_confirm:["Save exact NOx1 status including Active/Confirmed.","Confirm inlet sensor identity and applicable OEM direction.","If current internal-failure direction applies, document it; otherwise inspect the external circuit."],

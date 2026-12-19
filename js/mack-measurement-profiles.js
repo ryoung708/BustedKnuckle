@@ -161,7 +161,14 @@ const profiles={
  parkBrakeDual:{functional_parkBrakeDual_confirm:fields("Current reporting controller / exact code","Emissions / VECU / schematic reference","Dual input identity / safe setup"),functional_parkBrakeDual_compare:fields("Applied switch state","Released switch state","Applied sensor signal (V)","Released sensor signal (V)","Applied actual air pressure","Released actual air pressure","VECU input agreement / transition timing","EMS reported state"),functional_parkBrakeDual_first:fields("Documented switch circuit","Applied continuity","Released continuity","Diode forward reading","Diode reverse reading"),functional_parkBrakeDual_second:fields("Documented sensor feed / return / signal","Supply voltage (V)","Return reading","Signal voltage (V)","Actual air pressure / applicable OEM relationship"),functional_parkBrakeDual_retest:fields("Applied and released switch / sensor readings","Actual air pressure","VECU agreement / EMS state","Relevant interlock operation","Fresh scan")},
  caseDefinitionReview:{functional_legacy_definition:fields("Current reporting controller / exact code","Current status / observed scan data","Applicable OEM definition / procedure reference","Observed test result if authorized")},
  oilThermostatHigh:{functional_oilThermostatHigh_compare:fields("Isolated solenoid resistance (ohms)","Test temperature","Confirmed connector view / reference"),functional_oilThermostatHigh_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_oilThermostatHigh_second:fields("Battery voltage (V)","Pin 2 supply voltage (V)","Pin 1 control voltage (V)","Command and connector state"),functional_oilThermostatHigh_retest:fields("Repeat original measurement","Comparable connector / key / command state","Commanded operation / fresh fault status")},
- scrInducement:{functional_scrInducement_compare:fields("SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures","Inducement status"),functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement status / fresh scan")},
+ scrInducement:{
+  functional_scrInducement_compare:fields("Inducement status","Related SCR fault / monitor finding","SCR monitor status / verdict","Inlet NOx (ppm)","Outlet NOx (ppm)","NOx readiness","DEF delivery evidence","Exhaust temperatures"),
+  functional_scrInducement_first:fields("Applicable investigation / actual result","Supported cause / location"),
+  functional_scrInducement_second:fields("Applicable investigation / actual result","Supported cause / location","Authorized recovery completed / observed outcome"),
+  functional_scrInducement_isolate:fields("Supported cause / location","Actual correction performed"),
+  functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement warning / derate result"),
+  functional_scrInducement_verify:fields("Fresh scan / original fault status","Original complaint / monitor outcome")
+ },
  ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit","Test prerequisites / command issued"),functional_ahiPurge_retest:fields("Repeat purge command and response","Documented air supply pressure / applicable limit","Fresh EMS status")},
  parkBrakeLow:{functional_parkBrakeLow_compare:fields("Physical park brake state","Source controller parameter","EMS received state","Hardwired signal voltage if applicable","Input architecture / expected state in both positions"),functional_parkBrakeLow_retest:fields("Application / release response","Interlock verification / fresh scan")},
  oilThermostat:{functional_load_compare:fields("Isolated solenoid resistance (ohms)"),functional_load_first:fields("Repeat isolated solenoid resistance (ohms)"),functional_load_second:fields("Fuse supply voltage (V)","Solenoid supply voltage (V)","Isolated control wire continuity"),functional_load_retest:fields("Repeat original measurement","Commanded operation / fresh fault status")},
@@ -190,7 +197,14 @@ const profiles={
  pmTip:{functional_pmTip_compare:fields("EMS calibration","ACM calibration","Applicable campaign / bulletin status","Active / Confirmed PM DTC","Related codes / sensor readiness"),functional_pmTip_retest:fields("Fresh PM fault status","Sensor readiness","Monitor completion")},
  injectorOffset:{functional_injectorOffset_compare:fields("Cylinder 5 learning offset","Comparison cylinder readings","Engine speed / temperature","Soak duration","PTO/load state"),functional_injectorOffset_retest:fields("Cylinder 5 learning offset","Comparison cylinder readings","Monitor completion / conditions")},
  regulator:{functional_regulator_compare:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint),functional_regulator_retest:fields("Low-side fuel pressure",...rail,"Regulator learning / command","Applicable low-side pressure limit",...fuelConditions,lowSidePoint)},
- soot:{functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Regeneration history / inhibit"),functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Regeneration inhibit / monitor status")},
+ soot:{
+  functional_soot_compare:fields("Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Exhaust temperature","Pressure feedback / sensing passage finding","Regeneration history / inhibit"),
+  functional_soot_first:fields("Applicable investigation / actual result","Supported cause / location"),
+  functional_soot_second:fields("Applicable investigation / actual result","Supported cause / location"),
+  functional_soot_isolate:fields("Supported cause / location","Actual correction performed"),
+  functional_soot_retest:fields("Estimated soot load","DPF differential pressure","Original monitor / inhibit outcome"),
+  functional_soot_verify:fields("Fresh scan / original fault status","Original complaint / monitor outcome")
+ },
  uqls:{p205b_quality:fields("DEF concentration (%)","Refractometer / instrument"),p205b_fill:fields("Actual tank quantity / level","Scan-tool reported DEF level"),p205b_cycle:fields("First high-idle RPM and duration","Key-off duration","Second high-idle RPM and duration","Fresh yellow-code statuses")},
  ecu:{functional_ecu_battery:fields("Battery-post voltage (V)"),functional_ecu_module:voltage,functional_ecu_supply_drop:fields("Loaded positive-side voltage drop (V)"),functional_ecu_return_drop:fields("Loaded return-side voltage drop (V)"),functional_ecu_retest:fields(...voltage,"Loaded positive-side voltage drop (V)","Loaded return-side voltage drop (V)")},
  dpf:{circuit_test:fields("Documented supply voltage (V)","Documented return reading","Signal reading","Applied reference pressure, if specified"),circuit_retest:fields("Original failed check","Repeat measurement")},
@@ -227,6 +241,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(/^mack(?: trucks)?$/.test(make)&&code==="P245213"&&step?.dpfPressureFocus&&step.dpfEvidence?.length)return fields(...step.dpfEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&["P220013","P220513"].includes(code)&&step?.inletNoxFocus&&step.inletEvidence?.length)return fields(...step.inletEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P204713"&&step?.defDoserFocus===code&&step.doserEvidence?.length)return fields(...step.doserEvidence,...aftertreatmentContext);
  if(/^mack(?: trucks)?$/.test(make)&&step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];

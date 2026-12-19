@@ -544,6 +544,12 @@ try{
     await dcc("Applicable circuit and procedure confirmed",/Inspect .* connector and harness/i);
     await dcc("No visible defect; continue circuit test",/Test .* circuit/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),visual);
+    if(code==="P245213"){
+     const chart=page.locator(".ik-def-decision-flow");assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.match(await chart.innerText(),/tube blockage alone is not proof/i);
+     await chart.locator("summary").click();
+    }
     if(code==="P220513"){
      const chart=page.locator(".ik-def-decision-flow");
      assert.equal(await chart.evaluate(el=>el.open),false);
@@ -847,6 +853,12 @@ try{
     await dcc("Applicable definition and test procedure confirmed",heading);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     await page.locator("#mackReading0").fill("Synthetic reading");
+    if(code==="P24A400"){
+     await page.locator('[data-mack-reading="Pressure feedback / sensing passage finding"]').fill("Synthetic inconsistent pressure signal");
+     await page.locator("#mackTestCondition").fill("Synthetic approved DPF test conditions");
+     await page.locator("#mackTestSpec").fill("Synthetic applicable procedure");
+     assert.equal(await page.locator(".ik-def-decision-flow").evaluate(el=>el.open),false);
+    }
     await screen("dcc-"+code,".ik-mack-readings");
     await dcc(choice,next);
     const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
@@ -874,6 +886,10 @@ try{
     await dcc("Applicable definition and test procedure confirmed",heading);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     await page.locator("#mackReading0").fill("Synthetic "+code);
+    if(code==="P103C00"){
+     await page.locator('[data-mack-reading="Related SCR fault / monitor finding"]').fill("Synthetic current SCR efficiency fault");
+     assert.equal(await page.locator(".ik-def-decision-flow").evaluate(el=>el.open),false);
+    }
     if(code==="P20EE00"){
      const chart=page.locator(".ik-def-decision-flow");
      assert.equal(await chart.evaluate(el=>el.open),false);
