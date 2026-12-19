@@ -66,6 +66,7 @@ export function renderStepActions(step={}){
   const focus=String(step.instruction||"").split("Do not proceed from the base-code or another suffix alone.")[1]?.trim();
   if(focus)short=[...short,focus];
  }
+ if(step.id==="def_pressure_test"&&step.defDeliveryFocus)return renderActionList(step.instruction);
  if(!short)return renderActionList(step.instruction??step.copy);
  return '<ol class="ik-action-list" aria-label="What to do">'+short.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><details class="ik-step-reference"><summary>Full test instructions &amp; applicability</summary>'+renderActionList(step.instruction)+'</details>';
 }

@@ -1198,3 +1198,63 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   for(const transition of Object.values(plan.steps[0].transitions))assert.ok(transition.hold);
  }
 }
+
+
+// Mack field-report DEF delivery family: differentiated paths, real findings
+// before correction, and original-code repeat evidence before verification.
+{
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {aftertreatmentReferences}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack",model:"LR",year:"2019",engine:"MP7",emissions:"US17+OBD2018"};
+ const faults=[["P202D00","ACM"],["SPN 5392 FMI 31","SA 61"],["P20E892","ACM"],["SPN 4374 FMI 0","SA 61"]].map(([code,controller],i)=>({id:"def"+i,code,controller,status:"active"}));
+ const plans=faults.map(f=>getDefPressureGuidance(f,"Mack"));
+ const conf="Definition and applicable test confirmed";
+ const e=(choice,second,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,18,12,0,second)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:"Synthetic test condition",specification:"Synthetic applicable procedure"}}}:{})});
+ const step=(plan,id)=>plan.steps.find(s=>s.id===id);
+ const rec=(p,entries)=>analyzeDiagnosticCase({workflowId:"fault_guidance_def",vehicle,entries},p.steps).recommendation;
+ for(let i=0;i<plans.length;i++){
+  const plan=plans[i],fault=faults[i],confirm=e(conf,1);
+  assert.equal(plan.routingVersion,4,fault.code);
+  assert.equal(rec(plan,{def_pressure_confirm:confirm}).stepId,"def_pressure_test");
+  for(const [choice,target] of [["Pressure builds slowly or fails to build","def_pressure_supply"],["Pressure builds but cannot be maintained","def_pressure_leak"],["Pressure reading implausible","def_pressure_feedback"],["Prime or supply response abnormal","def_pressure_supply"],["Pump speed or command response abnormal","def_pressure_pump"],["Dosing test abnormal","def_pressure_dosing"]]){
+   assert.equal(rec(plan,{def_pressure_confirm:confirm,def_pressure_test:e(choice,2)}).stepId,target,fault.code+" "+choice);
+  }
+  for(const branch of plan.steps.filter(s=>s.defDeliveryBranch)){
+   assert.equal(branch.optional,true);
+   const defectChoice=Object.keys(branch.transitions).find(choice=>branch.transitions[choice]==="def_pressure_isolate");
+   const missing={def_pressure_confirm:confirm,[branch.id]:e(defectChoice,3)};
+   assert.equal(rec(plan,missing).state,"hold",branch.id);
+   const labels=mackMeasurementFields(fault,vehicle,branch);
+   assert.ok(branch.defEvidence.every(label=>labels.includes(label)),branch.id);
+   const findings=Object.fromEntries(branch.defEvidence.map(label=>[label,"Synthetic recorded test result"]));
+   assert.equal(rec(plan,{...missing,[branch.id]:e(defectChoice,3,findings)}).stepId,"def_pressure_isolate",branch.id);
+  }
+  assert.equal(rec(plan,{def_pressure_confirm:confirm,def_pressure_isolate:e("Defect confirmed and corrected",4)}).state,"hold");
+ }
+ assert.match(plans[0].sourceUrl,/MC-10240202/);
+ assert.match(plans[2].sourceUrl,/MC-10199704/);
+ assert.equal(rec(plans[1],{def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",2)}).stepId,"def_pressure_supply");
+ assert.equal(rec(plans[3],{def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",2)}).stepId,"def_pressure_pump");
+ const p=plans[0],pressure={"Requested DEF pressure":"Fixture requested","Actual DEF pressure":"Fixture actual","Build / hold duration":"Fixture duration","Fluid temperature":"Fixture temperature","Applicable pressure / duration limits":"Fixture limits"},repeat={...pressure,"Original fault-specific repeat result":"Fixture original condition verified"};
+ const entries={def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",5,repeat),def_pressure_leak:e("External leak located and demonstrated",3,{"Pressure retention test result":"Synthetic observed loss","Confirmed defect / location":"Synthetic fitting defect"}),def_pressure_isolate:e("Defect confirmed and corrected",4,{"Confirmed defect / location":"Synthetic fitting defect","Actual correction performed":"Synthetic repair"})};
+ assert.equal(rec(p,entries).stepId,"def_pressure_verify");
+ assert.equal(rec(p,{...entries,def_pressure_test:e("Pressure meets OEM criteria",5,pressure)}).state,"hold");
+ assert.equal(rec(p,{...entries,def_pressure_verify:e("Cause and repair verified",6)}).state,"hold");
+ const finished={...entries,def_pressure_verify:e("Cause and repair verified",6,{"Fresh scan / monitor status":"Synthetic scan","Original fault verification result":"Synthetic repeat result"})};
+ assert.equal(rec(p,finished).state,"review");
+ assert.equal(rec(p,{...finished,def_pressure_leak:e("External leak located and demonstrated",3)}).state,"hold");
+ const flowId=f=>"fault_guidance_"+f.id, key=(f,id)=>flowId(f)+"::"+id;
+ const caseEntries={scan:{faultCodes:faults},[key(faults[0],"def_pressure_confirm")]:e(conf,1),[key(faults[1],"def_pressure_confirm")]:e(conf,1),[key(faults[0],"def_pressure_test")]:e("Pressure builds but cannot be maintained",2,pressure)};
+ const record={id:"synthetic-def-case",vehicle,workflowId:flowId(faults[1]),activeFaultId:faults[1].id,faultEvidenceVersion:1,guidedFaultFlows:Object.fromEntries(faults.map((f,i)=>[flowId(f),plans[i]])),entries:caseEntries};
+ const target=step(plans[1],"def_pressure_test"),snapshot=JSON.stringify(record);
+ assert.deepEqual(aftertreatmentReferences(record,target).map(ref=>ref.sourceCode),["P202D00"]);
+ assert.equal(JSON.stringify(record),snapshot,"Reference must not copy any findings");
+ const mutate=fn=>{const copy=structuredClone(record);fn(copy);return aftertreatmentReferences(copy,target);};
+ assert.deepEqual(mutate(c=>c.entries.scan.faultCodes[0].status="inactive"),[]);
+ assert.deepEqual(mutate(c=>c.entries.scan.faultCodes[0].controller="EMS"),[]);
+ assert.deepEqual(mutate(c=>c.entries[key(faults[1],"def_pressure_test")]={notes:"Own result"}),[]);
+ assert.deepEqual(mutate(c=>c.entries[key(faults[0],"def_pressure_isolate")]=e("Defect confirmed and corrected",3)),[]);
+ assert.deepEqual(mutate(c=>c.vehicle.emissions=""),[]);
+ assert.deepEqual(mutate(c=>c.entries[key(faults[0],"def_pressure_test")].measurements.mackTestEvidence.values["Actual DEF pressure"]=""),[]);
+}
+console.log("MACK DEF DELIVERY BRANCH AND REFERENCE REGRESSIONS PASSED");
