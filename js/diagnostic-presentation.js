@@ -70,13 +70,22 @@ const defFlowDestinations={
  def_pressure_isolate:"Document supported defect & correction",
  def_pressure_test:"Repeat original DEF test",
  def_pressure_verify:"Verify original fault & fresh scan",
+ functional_level_confirm:"Confirm fault and level procedure",
+ functional_level_compare:"Compare actual and reported level",
+ functional_level_fill:"Restore DEF quantity; inspect for loss",
+ functional_level_feedback:"Test level feedback",
+ functional_level_isolate:"Localize supported defect & correct",
+ functional_level_retest:"Repeat physical and scan comparison",
+ functional_level_verify:"Verify level, warnings & fresh scan",
  hold:"Keep investigation open",
- review:"Review repair evidence"
+ review:"Review repair evidence",
+ normal_review:"Review normal quantity restoration"
 };
 export function renderDefDecisionFlowchart(step={}){
  const focused=defFlowFocus.has(step.defDeliveryFocus);
  const branch=step.defDeliveryBranch===true&&Object.hasOwn(defFlowDestinations,step.id);
- if(!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ const level=step.id?.startsWith("functional_level_")&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -84,10 +93,15 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
+  if(level&&typeof next==="string"){
+   if(next==="review-condition")next="normal_review";
+   else if(next==="review-repair")next="review";
+   else next="functional_"+next;
+  }
   if(step.id==="def_pressure_isolate"&&choice==="Defect confirmed and corrected")next="def_pressure_test";
   if(step.id==="def_pressure_verify"&&choice==="Cause and repair verified")next="review";
   if(!Object.hasOwn(defFlowDestinations,next))next="hold";
-  const note=next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":"";
+  const note=next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":"";
   return [{choice,next,note}];
  });
  // Group identical destinations and conditions without rewriting the route.

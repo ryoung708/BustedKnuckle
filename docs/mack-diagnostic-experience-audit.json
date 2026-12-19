@@ -282,8 +282,8 @@
       "description": "Reductant level low",
       "definitionConfidence": "case-derived-unverified",
       "measurementProfile": "level",
-      "implementation": "measurement-capture-added-pending-ci",
-      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "implementation": "evidence-gated-level-flowchart-pending-ci",
+      "visualReview": "existing conceptual level visual retained; shared result-to-next-step flowchart tested locally; browser and field review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
@@ -294,8 +294,8 @@
       "description": "Reductant level moderately low",
       "definitionConfidence": "case-derived-unverified",
       "measurementProfile": "level",
-      "implementation": "measurement-capture-added-pending-ci",
-      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "implementation": "evidence-gated-level-flowchart-pending-ci",
+      "visualReview": "existing conceptual level visual retained; shared result-to-next-step flowchart tested locally; browser and field review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },

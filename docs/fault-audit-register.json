@@ -276,7 +276,7 @@
       "failureModeCandidate": "low level",
       "workflowTarget": "actual fluid level versus reported value",
       "priority": "P0",
-      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
+      "testEvidence": "Existing level fault workflow: practical inspection, actual versus scan level, distinct refill/repair, result-to-next-step flowchart and chronological evidence-gated verification. Local routing and guided-test regressions; release requires quality and browser checks. OEM applicability and field validation outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -288,7 +288,7 @@
       "failureModeCandidate": "moderately low",
       "workflowTarget": "actual fluid level versus reported value",
       "priority": "P0",
-      "testEvidence": "scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs; release conditional on passing both CI gates"
+      "testEvidence": "Existing level fault workflow: practical inspection, actual versus scan level, distinct refill/repair, result-to-next-step flowchart and chronological evidence-gated verification. Local routing and guided-test regressions; release requires quality and browser checks. OEM applicability and field validation outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
