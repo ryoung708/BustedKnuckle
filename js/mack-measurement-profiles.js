@@ -213,6 +213,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(/^mack(?: trucks)?$/.test(make)&&code==="P204713"&&step?.defDoserFocus===code&&step.doserEvidence?.length)return fields(...step.doserEvidence,...aftertreatmentContext);
  if(/^mack(?: trucks)?$/.test(make)&&step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];
  if(make!=="mack")return [];
  if(!code&&step?.id==="hard_start_fuel")return fields(...supplyContext,"Time parked / temperature","First crank / subsequent attempt","Time to build supply pressure");

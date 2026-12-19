@@ -498,9 +498,11 @@ try{
    assert.equal(errors.length,0,errors.join("\\n"));
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
-   assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"related-reference-only");
+   assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"primary-reference");
    await page.locator(".ik-source-details > summary").click();
    const doserReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
+   assert.match(await doserReferences.innerText(),/GDC17-014/);
+   assert.equal(await doserReferences.getByRole("link",{name:/Open original reference/}).getAttribute("href"),"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173153-0001.pdf");
    for(const [title,url] of [
     ["K25735323","https://static.nhtsa.gov/odi/tsbs/2021/MC-10200965-0001.pdf"],
     ["Volvo RD17-040","https://static.nhtsa.gov/odi/tsbs/2020/MC-10173492-0001.pdf"]
@@ -509,15 +511,32 @@ try{
     assert.ok(await link.isVisible(),title);
     assert.equal(await link.getAttribute("href"),url);
    }
-   assert.equal(await doserReferences.locator("a").count(),2);
+   assert.equal(await doserReferences.locator("a").count(),3);
    await page.locator(".ik-source-details > summary").click();
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/GDC17-014/);
    await dcc("Applicable circuit confirmed; related DEF sensor / communication pattern present",/Check related DEF sensor circuit/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/K25735323/);
+   const recordDoserEvidence=async()=>{
+    for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic observed test evidence");
+    await page.locator("#mackTestCondition").fill("Synthetic comparable conditions");
+    await page.locator("#mackTestSpec").fill("Synthetic applicable procedure");
+   };
+   await dcc("Related circuit tested; no defect found",/Check related DEF sensor circuit/i);
+   assert.match(await page.locator('section.guard[role="status"]').innerText(),/actual related DEF sensor/i);
+   await recordDoserEvidence();
    await dcc("Related circuit tested; no defect found",/Inspect DEF dosing valve connector and harness/i);
    await dcc("No visible defect; continue circuit test",/Test DEF dosing valve circuit/i);
+   assert.match(await page.locator(".ik-def-decision-flow").innerText(),/Record the observed location or failed measurement/i);
    await screen("dcc-doser-circuit",".choice-list");
+   await dcc("Harness or connector fails applicable test",/Test DEF dosing valve circuit/i);
+   assert.match(await page.locator('section.guard[role="status"]').innerText(),/failed circuit measurement/i);
+   await recordDoserEvidence();
    await dcc("Harness or connector fails applicable test",/Localize and correct/i);
+   await recordDoserEvidence();
    await dcc("Defect confirmed and corrected",/Repeat failed circuit test/i);
+   await recordDoserEvidence();
    await dcc("Original failed test now meets OEM criteria",/Verify circuit operation and rescan/i);
+   await recordDoserEvidence();
    await dcc("Cause and repair verified",/Verify circuit operation and rescan/i);
    assert.equal(errors.length,0,errors.join("\\n"));
    for(const [code,heading,visual] of [["P245213",/Identify DPF pressure sensor A circuit/i,/Reference \/ return/],["P242A15",/Identify EGT bank 1 sensor 3 circuit/i,/EGT sensor/],["P220013",/Identify inlet NOx sensor 1 circuit/i,/NOx sensing unit/],["P220513",/Identify inlet NOx sensor 1 circuit/i,/NOx sensing unit/]]){

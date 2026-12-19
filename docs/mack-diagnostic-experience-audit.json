@@ -162,8 +162,8 @@
       "description": "Reductant injection valve control circuit open",
       "definitionConfidence": "case-derived-unverified",
       "measurementProfile": "doser",
-      "implementation": "measurement-capture-added-pending-ci",
-      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "implementation": "evidence-gated-doser-circuit-flowchart-pending-ci",
+      "visualReview": "shared decision flow and conceptual circuit boundary; local tests passed, browser and field review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },

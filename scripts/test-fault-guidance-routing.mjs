@@ -135,10 +135,60 @@ const transitions=[
 ["circuit_retest","Original failed test now meets OEM criteria","hold","circuit_retest"],
 ["circuit_verify","Cause and repair verified","hold","circuit_verify"],
 ["circuit_verify","Fault remains or returns","next","circuit_inspect"]];
-for(const [id,choice,state,stepId] of transitions){const rec=analyzeDiagnosticCase({workflowId:"fault_guidance_doser",entries:{[id]:{choice}}},doser.steps).recommendation;assert.equal(rec.state,state,choice);assert.equal(rec.stepId,stepId,choice);}
+const genericDoser=getCircuitFaultGuidance({code:"P204713",description:"Reductant injection valve control circuit open"},"Volvo");
+for(const [id,choice,state,stepId] of transitions){const rec=analyzeDiagnosticCase({workflowId:"fault_guidance_doser",entries:{[id]:{choice}}},genericDoser.steps).recommendation;assert.equal(rec.state,state,choice);assert.equal(rec.stepId,stepId,choice);}
 const completedCircuit={circuit_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:00:00Z"},circuit_retest:{choice:"Original failed test now meets OEM criteria",recordedAt:"2026-01-01T00:01:00Z"}};
-assert.equal(analyzeDiagnosticCase({entries:completedCircuit},doser.steps).recommendation.stepId,"circuit_verify");
-assert.equal(analyzeDiagnosticCase({entries:{...completedCircuit,circuit_verify:{choice:"Cause and repair verified",recordedAt:"2026-01-01T00:02:00Z"}}},doser.steps).recommendation.state,"review");
+assert.equal(analyzeDiagnosticCase({entries:completedCircuit},genericDoser.steps).recommendation.stepId,"circuit_verify");
+assert.equal(analyzeDiagnosticCase({entries:{...completedCircuit,circuit_verify:{choice:"Cause and repair verified",recordedAt:"2026-01-01T00:02:00Z"}}},genericDoser.steps).recommendation.state,"review");
+assert.equal(analyzeDiagnosticCase({entries:completedCircuit},doser.steps).recommendation.state,"hold");
+{
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",year:"2019",emissions:"US17",engine:"MP8"};
+ const run=entries=>analyzeDiagnosticCase({workflowId:"fault_guidance_doser",vehicle,entries},doser.steps).recommendation;
+ const e=(choice,second,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,18,0,0,second)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:"Synthetic condition",specification:"Synthetic applicable procedure"}}}:{})});
+ const direct={circuit_confirm:e("Applicable circuit confirmed; no related sensor / communication pattern",1)};
+ const pending={...direct,circuit_inspect:e("No visible defect; continue circuit test",2)};
+ const repair={"Confirmed defect / location":"Synthetic harness defect","Actual correction performed":"Synthetic harness correction"};
+ const measurements={"Authorized circuit measurement":"Synthetic failed reading","Documented circuit test points / applicable limit":"Synthetic test location and criteria"};
+ const retest={"Original failed measurement":"Synthetic failed result","Repeat measurement":"Synthetic passing result"};
+ const verify={"Applicable dosing operation / verification result":"Synthetic observed result","Fresh scan / original fault status":"Synthetic fresh scan"};
+ assert.match(doser.sourceUrl,/MC-10173153/);
+ assert.equal(doser.routingVersion,6);
+ assert.equal(genericDoser.steps[0].defDoserFocus,undefined);
+ assert.equal(run(direct).stepId,"circuit_inspect");
+ assert.equal(run(pending).stepId,"circuit_test");
+ assert.equal(run({...direct,circuit_inspect:e("Connector or harness defect identified",2)}).state,"hold");
+ assert.equal(run({...direct,circuit_inspect:e("Connector or harness defect identified",2,{"Connector / harness finding and location":"Observed physical damage"})}).stepId,"circuit_isolate");
+ for(const choice of ["Component fails applicable isolated test","Harness or connector fails applicable test","Supply or control output fails applicable test"]){
+  assert.equal(run({...pending,circuit_test:e(choice,3)}).state,"hold");
+  const failed={...pending,circuit_test:e(choice,3,measurements)};
+  assert.equal(run(failed).stepId,"circuit_isolate");
+  assert.equal(run({...failed,circuit_isolate:e("Defect confirmed and corrected",4)}).state,"hold");
+  const isDriver=choice.startsWith("Supply");
+  if(isDriver)assert.equal(run({...failed,circuit_isolate:e("Defect confirmed and corrected",4,repair)}).state,"hold");
+  const fixed={...failed,circuit_isolate:e("Defect confirmed and corrected",4,{...repair,...(isDriver?{"Controller enable / feed / return and circuit integrity result":"Synthetic confirmed prerequisites"}:{})})};
+  assert.equal(run(fixed).stepId,"circuit_retest");
+  assert.equal(run({...fixed,circuit_retest:e("Original failed test now meets OEM criteria",5)}).state,"hold");
+  const repeated={...fixed,circuit_retest:e("Original failed test now meets OEM criteria",5,retest)};
+  assert.equal(run(repeated).stepId,"circuit_verify");
+  assert.equal(run({...repeated,circuit_verify:e("Cause and repair verified",6)}).state,"hold");
+  assert.equal(run({...repeated,circuit_verify:e("Cause and repair verified",6,verify)}).state,"review");
+  assert.equal(run({...repeated,circuit_test:e(choice,7,measurements),circuit_verify:e("Cause and repair verified",8,verify)}).state,"hold");
+ }
+ const related={circuit_confirm:e("Applicable circuit confirmed; related DEF sensor / communication pattern present",1)};
+ assert.equal(run(related).stepId,"circuit_related");
+ assert.equal(run({...related,circuit_related:e("Related circuit tested; no defect found",2)}).state,"hold");
+ const observation={"Related DEF sensor / communication test result":"Synthetic related-circuit test"};
+ assert.equal(run({...related,circuit_related:e("Related circuit tested; no defect found",2,observation)}).stepId,"circuit_inspect");
+ assert.equal(run({...related,circuit_related:e("Related circuit defect corrected",2,observation)}).state,"hold");
+ const repaired={...related,circuit_related:e("Related circuit defect corrected",2,{...observation,...repair})};
+ assert.equal(run(repaired).stepId,"circuit_retest");
+ const repeatedRelated={...repaired,circuit_retest:e("Original failed test now meets OEM criteria",3,retest),circuit_verify:e("Cause and repair verified",4,verify)};
+ assert.equal(run(repeatedRelated).state,"review");
+ assert.equal(run({...repeatedRelated,circuit_related:{...repaired.circuit_related,skipped:true}}).state,"hold");
+ for(const step of doser.steps)if(step.doserEvidence.length)assert.ok(step.doserEvidence.every(label=>mackMeasurementFields({code:"P204713"},vehicle,step).includes(label)));
+}
+
 
 for(const code of ["P2037","P2038","P2039","P2040","P2041"])assert.equal(getDefPressureGuidance({code},""),null,code+" is not a DEF liquid pressure fault");
 for(const code of ["P2037","P2039","P2040","P2041","P2042","P2059","P2062","P0090","P0200"])assert.ok(getCircuitFaultGuidance({code},""),code+" should select an architecture-gated circuit path");
@@ -906,7 +956,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  const timestamp=n=>new Date(Date.UTC(2026,0,1,0,n)).toISOString();
  const observation=(choice,n)=>({choice,recordedAt:timestamp(n)});
  const base={circuit_isolate:observation("Defect confirmed and corrected",1),circuit_retest:observation("Original failed test now meets OEM criteria",2),circuit_verify:observation("Cause and repair verified",3)};
- const review=entries=>analyzeDiagnosticCase({entries},doser.steps).recommendation;
+ const review=entries=>analyzeDiagnosticCase({entries},genericDoser.steps).recommendation;
  assert.equal(review(base).state,"review");
  assert.equal(review({...base,circuit_isolate:observation("Defect confirmed and corrected",4),circuit_verify:observation("Cause and repair verified",5)}).state,"hold");
  assert.equal(review({...base,circuit_test:observation("Harness or connector fails applicable test",4),circuit_verify:observation("Cause and repair verified",5)}).state,"hold");
