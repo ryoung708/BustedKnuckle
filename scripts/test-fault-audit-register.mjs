@@ -104,8 +104,10 @@ console.log("Mack procedure source review queue:",JSON.stringify(sourceReviewQue
   assert.equal(evidence.status,"no-procedure-reference");
  }
  const dosing=resolveExistingFaultGuidance({code:"P204713"},{vehicle:{make:"Mack"}});
- assert.equal(dosing.sourceEvidence.status,"related-reference-only");
- assert.equal(dosing.procedureConfidence,"unverified");
+ assert.equal(dosing.sourceEvidence.status,"primary-reference");
+ assert.equal(dosing.procedureConfidence,"source-referenced");
+ assert.match(dosing.sourceEvidence.primary.url,/MC-10173153/);
+ assert.equal(dosing.applicability,"unconfirmed");
 }
 
 const match=(code,make="Mack")=>resolveExistingFaultGuidance({code},{vehicle:{make}});

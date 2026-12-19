@@ -156,7 +156,7 @@
       "failureModeCandidate": "open circuit",
       "workflowTarget": "dosing circuit with related fault branch",
       "priority": "P0",
-      "testEvidence": "Merged PR #333 or #335; scripts/test-fault-guidance-routing.mjs and scripts/test-diagnostic-browser.mjs"
+      "testEvidence": "Exact Mack GDC17-014 (US13–US20, repair information only) and related K25735323; circuit-specific visual branching and supported defect/correction, repeat and fresh verification evidence. Local regressions, release requires both quality gates; VIN applicability and field review outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",

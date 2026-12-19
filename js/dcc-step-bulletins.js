@@ -7,6 +7,15 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&key==="P204713"&&step.defDoserFocus===key&&flow.steps?.[0]?.defDoserFocus===key&&flow.steps.some(s=>s.id===step.id)){
+  if(["circuit_confirm","circuit_inspect","circuit_test","circuit_isolate"].includes(step.id)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2020/MC-10173153-0001.pdf")
+   rows.push({id:"GDC17-014",title:flow.sourceTitle,scope:"Historical Mack US13–US20; verify current vehicle and procedure.",action:"Review connector, harness and valve candidates. Use current electrical diagnosis to establish the failed boundary; the historical repair instructions do not prove a faulty valve.",url:flow.sourceUrl});
+  if(["circuit_confirm","circuit_related"].includes(step.id)){
+   const related=flow.relatedSources?.find(r=>r.url==="https://static.nhtsa.gov/odi/tsbs/2021/MC-10200965-0001.pdf");
+   if(related)rows.push({id:"K25735323",title:related.title,scope:"Related fault pattern; verify current circuit and application.",action:"If pump or temperature communication is also abnormal, inspect the related DEF sensor circuit and verify ACM availability before condemning the valve.",url:related.url});
+  }
+  return rows;
+ }
  // Exact thermal candidates: keep these leads at the decision they inform.
  if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&["P24FF00","P20BA00"].includes(key)&&step.thermalCode===key&&flow.steps?.[0]?.thermalCode===key&&flow.steps.some(s=>s.id===step.id)){
   const hot=key==="P24FF00",phase=step.id.split("_").at(-1);
