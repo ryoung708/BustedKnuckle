@@ -452,7 +452,7 @@ const scrEfficiency=candidate("aftertreatment","scr_efficiency","scr_efficiency_
  confirmTitle:"Check SCR monitor status and related faults",
  confirm:"Save the full scan, event conditions and active/confirmed status. Identify EATS layout, emissions and build date. Check applicable current recall/campaign direction and one-box crystallization bulletin before proceeding. Address relevant upstream EGR, fuel/AHI, turbo, DPF and temperature faults, DEF dosing and NOx concerns first. Secure vehicle; no forced regeneration or emissions bypass.",
  checkTitle:"Compare SCR conversion and DEF delivery evidence",
- check:"Confirm current OEM bulletin and campaign direction. Evaluate DEF quality and approved dosing quantity (PTT 2589-08-03-05 subsections 1–3 where applicable), including deposit inspection after safe isolation. Evaluate NOx sensor condition, readiness and related faults before the applicable emissions/turbo-specific SCR assessment. Record inlet/outlet NOx, temperature, DEF evidence and OEM test verdict. Transient ppm values alone do not establish catalyst efficiency.",
+ check:"Check DEF level, frozen or contaminated fluid, visible leaks and applicable tank/pump/inlet screens and filters. Follow current OEM bulletin and campaign direction. Evaluate DEF quality and approved dosing quantity (PTT 2589-08-03-05 subsections 1–3 where applicable), including deposit inspection after safe isolation. If DEF checks fail, record the abnormal finding and isolate that boundary first. If DEF passes, evaluate NOx sensor condition, readiness and related faults before the applicable emissions/turbo-specific SCR assessment. Record relevant readings and the applicable test verdict. Transient ppm values alone do not establish catalyst efficiency.",
  firstResult:"DEF quality, delivery or deposit evidence abnormal",firstTitle:"Isolate DEF delivery or crystallization",
  first:"Use the applicable DEF sample and dosing quantity test; inspect for leakage or deposits after safe cooldown and isolation. For substantial deposits in a confirmed one-box build from November 2018 through December 2020, check current applicability of M-258-041A. Do not apply its repair to other configurations. Do not force regeneration without current authorization.",
  secondResult:"DEF supply meets criteria; NOx or conversion evidence abnormal",secondTitle:"Validate NOx data and SCR monitor inputs",
@@ -468,7 +468,7 @@ const scrEfficiency=candidate("aftertreatment","scr_efficiency","scr_efficiency_
 });
 addProfile(["P20EE00"],scrEfficiency,"scrEfficiency","SCR NOx conversion efficiency below threshold");
 nextProfiles.P20EE00.category="Aftertreatment · SCR efficiency";
-nextProfiles.P20EE00.routingVersion=12;
+nextProfiles.P20EE00.routingVersion=13;
 
 const guSource={sourceTitle:"Technician-supplied 2016 Mack GU EMS scan, 2026-12-10",sourceReference:"Case-derived definition; OEM procedure not independently verified.",applicability:"Confirm EMS, engine, emissions and installed configuration; report clock unreliable."};
 addProfile(["P05E400"],{...brakeSource,...guSource,confirmTitle:"Identify park brake input circuit",confirm:"Chock wheels and secure vehicle before changing park brake state. Confirm EMS P05E400 definition and whether the installed input is hardwired or received over a network.",checkTitle:"Compare park brake state and scan input",check:"With vehicle secured, use the approved stationary application/release test. Record physical park brake state, source controller parameter and EMS received state. If hardwired, record signal voltage in both states at the documented test point.",firstResult:"Source input remains low or disagrees with brake state",firstTitle:"Isolate source switch or signal circuit",first:"Identify documented supply, return and signal. Check supply and return under applicable load and signal response in both states. Isolate power before resistance testing; never bypass brake interlocks.",secondResult:"Source state correct but EMS state incorrect",secondTitle:"Trace receiving input or message",second:"Confirm actual signal route and compare source and EMS values. For network input check message availability and configuration; for hardwired input check documented harness boundary.",repair:"Correct only proven source, wiring or receiving input defect.",retest:"Repeat secured stationary application/release comparison and fresh scan.",verify:"Verify park brake indication and applicable interlocks before return to service."},"parkBrakeLow","Park brake sensor/switch circuit low");
@@ -846,6 +846,41 @@ export function functionalFaultRecommendation(record,steps,step,choice){
   if(route==="review-repair"||route==="review-condition"){
    if(!repeat||(route==="review-repair"?!repaired:!normal)||!complete("verify",["Fresh scan / monitor status","Original warning / level indication"])||time("verify")<time("retest"))return hold("Document the original comparison, actual refill or supported correction, repeat readings and fresh warning/scan evidence before closing.");
   }
+ }
+ // SCR efficiency: the first abnormal boundary determines the next test.
+ // Do not demand an SCR monitor result before an abnormal DEF supply is fixed.
+ if(step.id.startsWith("functional_scrEfficiency_")){
+  const prefix="scrEfficiency_",saved=phase=>entries["functional_"+prefix+phase]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  const answer=(phase,value)=>saved(phase).choice===value;
+  const has=value=>typeof value==="string"&&Boolean(value.trim());
+  const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
+  const complete=(phase,labels=[])=>{
+   const e=saved(phase),m=e.measurements?.mackTestEvidence;
+   return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>value(phase,label));
+  };
+  const selected=phase=>steps.find(s=>s.id==="functional_"+prefix+phase)?.transitions?.[saved(phase).choice];
+  const confirmed=answer("confirm","Applicable definition and test procedure confirmed")&&!saved("confirm").skipped&&Number.isFinite(time("confirm"));
+  const delivery=["DEF quality / concentration","Commanded dosing / actual approved delivery result"];
+  const defFinding=[...delivery,"Deposit / leak inspection"].some(label=>value("compare",label));
+  const noxFinding=["SCR monitor status / verdict","NOx readiness / stability"].some(label=>value("compare",label));
+  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm");
+  const first=baseline&&selected("compare")===prefix+"first"&&defFinding;
+  const second=baseline&&selected("compare")===prefix+"second"&&delivery.every(label=>value("compare",label))&&noxFinding;
+  const boundary=["Applicable boundary test / actual result","Confirmed defect / location"];
+  const firstPass=first&&selected("first")===prefix+"second"&&complete("first",[boundary[0]])&&time("first")>=time("compare");
+  const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first",boundary)&&time("first")>=time("compare");
+  const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&complete("second",boundary)&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
+  const defect=firstDefect||secondDefect;
+  const repaired=defect&&selected("isolate")===prefix+"retest"&&complete("isolate",["Confirmed defect / location","Actual correction performed"])&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
+  const repeated=repaired&&selected("retest")===prefix+"verify"&&complete("retest",["Original failed test / repeat result","SCR monitor status / verdict"])&&time("retest")>=time("isolate");
+  if(step.id==="functional_"+prefix+"compare"&&route===prefix+"first"&&!first)return hold("Record the abnormal DEF quality, delivery or deposit/leak finding and applicable test reference.");
+  if(step.id==="functional_"+prefix+"compare"&&route===prefix+"second"&&!second)return hold("Record DEF quality and delivery results, the observed NOx or SCR concern and applicable test reference.");
+  if(step.id==="functional_"+prefix+"first"&&route===prefix+"second"&&!firstPass)return hold("Record the actual DEF boundary test and its passing result before moving to NOx/SCR assessment.");
+  if(route===prefix+"isolate"&&!defect)return hold("Record the actual boundary test and localized defect before correction.");
+  if(route===prefix+"retest"&&!repaired)return hold("Record the supported defect and actual correction before retesting.");
+  if(route===prefix+"verify"&&!repeated)return hold("Record the original repeat test and applicable SCR verdict after correction.");
+  if(route==="review-repair"&&(!repeated||!complete("verify",["Fresh scan / monitor status","Original complaint / inducement status"])||time("verify")<time("retest")))return hold("Record the fresh scan and original complaint/inducement status after the repeat assessment.");
+  if(route==="review-condition")return hold("No supported correction is documented; retain the historical event for review.");
  }
  const conflict=guMeasurementConflict(step.id,key,entries[step.id]?.measurements);
  if(conflict)return hold(conflict);

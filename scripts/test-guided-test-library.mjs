@@ -348,3 +348,18 @@ assert.deepEqual(stepBulletins({code:"P204713"},{make:"Mack"},doserStep,doserPla
 assert.deepEqual(stepBulletins({code:"P204713"},{make:"Mack"},doserPlan.steps[0],doserPlan).map(x=>x.id),["GDC17-014","K25735323"]);
 assert.deepEqual(stepBulletins({code:"P204713"},{make:"Volvo"},doserStep,doserPlan),[]);
 assert.deepEqual(stepBulletins({code:"P204713"},{make:"Mack"},doserStep,{}),[]);
+
+// SCR projects existing transitions into one optional chart, not a second workflow.
+import {getMackFunctionalFaultGuidance} from "../js/mack-functional-fault-guidance.js";
+{
+ const plan=getMackFunctionalFaultGuidance({code:"P20EE00"},"Mack");
+ for(const step of plan.steps){
+  const chart=renderDefDecisionFlowchart(step);
+  assert.match(chart,/SCR diagnostic flowchart/);
+  assert.doesNotMatch(chart,/ik-def-decision-flow" open/);
+  assert.ok(renderStepActions(step).includes(chart));
+ }
+ assert.match(renderStepActions(plan.steps.find(s=>s.id==="functional_scrEfficiency_compare")),/screens and filters/);
+ assert.match(renderDefDecisionFlowchart(plan.steps.find(s=>s.id==="functional_scrEfficiency_compare")),/functional_scrEfficiency_first/);
+ assert.equal(renderDefDecisionFlowchart(getMackFunctionalFaultGuidance({code:"P103C00"},"Mack").steps[1]),"");
+}

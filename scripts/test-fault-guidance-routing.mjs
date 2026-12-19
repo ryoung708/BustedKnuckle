@@ -474,8 +474,46 @@ assert.equal(scrPlan.subsystem,"scr_efficiency");
 assert.equal(getMackFunctionalFaultGuidance({code:"P20EE-00"},"Volvo"),null);
 const scrCompare=scrPlan.steps.find(s=>s.id==="functional_scrEfficiency_compare");
 assert.match(renderTestVisual(scrCompare),/Inlet NOx/);
-for(const [choice,target] of [["DEF quality, delivery or deposit evidence abnormal","first"],["DEF supply meets criteria; NOx or conversion evidence abnormal","second"]]){
- assert.equal(analyzeDiagnosticCase({entries:{[scrCompare.id]:{choice}}},scrPlan.steps).recommendation.stepId,"functional_scrEfficiency_"+target);
+{
+ const id=phase=>"functional_scrEfficiency_"+phase;
+ const e=(choice,minute,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,19,12,minute)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,condition:"Synthetic fixture conditions",specification:"Synthetic applicable procedure"}}}:{})});
+ const entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)};
+ const result=()=>analyzeDiagnosticCase({entries},scrPlan.steps).recommendation;
+ for(const [choice,target,values] of [
+  ["DEF quality, delivery or deposit evidence abnormal","first",{"DEF quality / concentration":"Synthetic failed sample"}],
+  ["DEF supply meets criteria; NOx or conversion evidence abnormal","second",{"DEF quality / concentration":"Synthetic pass","Commanded dosing / actual approved delivery result":"Synthetic delivery pass","NOx readiness / stability":"Synthetic abnormal response"}]
+ ]){
+  entries[id("compare")]=e(choice,1);
+  assert.equal(result().state,"hold");
+  entries[id("compare")]=e(choice,1,values);
+  assert.equal(result().stepId,id(target));
+ }
+ entries[id("second")]=e("Defect identified by applicable tests",2);
+ assert.equal(result().state,"hold");
+ entries[id("second")]=e("Defect identified by applicable tests",2,{"Applicable boundary test / actual result":"Synthetic specific assessment defect","Confirmed defect / location":"Synthetic localized fault"});
+ assert.equal(result().stepId,id("isolate"));
+ entries[id("isolate")]=e("Defect confirmed and corrected",3);
+ assert.equal(result().state,"hold");
+ entries[id("isolate")]=e("Defect confirmed and corrected",3,{"Confirmed defect / location":"Synthetic localized fault","Actual correction performed":"Synthetic correction"});
+ assert.equal(result().stepId,id("retest"));
+ entries[id("retest")]=e("Original condition meets applicable criteria",4);
+ assert.equal(result().state,"hold");
+ entries[id("retest")]=e("Original condition meets applicable criteria",4,{"Original failed test / repeat result":"Synthetic approved repeat pass","SCR monitor status / verdict":"Synthetic complete/pass"});
+ assert.equal(result().stepId,id("verify"));
+ entries[id("verify")]=e("Repair and original test verified",5);
+ assert.equal(result().state,"hold");
+ entries[id("verify")]=e("Repair and original test verified",5,{"Fresh scan / monitor status":"Synthetic scan after repeat","Original complaint / inducement status":"Synthetic resolved"});
+ assert.equal(result().state,"review");
+ assert.equal(result().verificationEligible,true);
+ entries[id("compare")]=e("DEF quality, delivery or deposit evidence abnormal",6,{"Deposit / leak inspection":"Synthetic deposits"});
+ assert.equal(result().stepId,id("first"));
+ delete entries[id("second")];delete entries[id("isolate")];delete entries[id("retest")];delete entries[id("verify")];
+ entries[id("first")]=e("First boundary passes; second boundary needs testing",7);
+ assert.equal(result().state,"hold");
+ entries[id("first")]=e("First boundary passes; second boundary needs testing",7,{"Applicable boundary test / actual result":"Synthetic subsequent approved delivery/quality pass"});
+ assert.equal(result().stepId,id("second"));
+ entries[id("first")]=e("Defect identified by applicable tests",7,{"Applicable boundary test / actual result":"Synthetic confirmed deposit issue","Confirmed defect / location":"Synthetic doser deposit"});
+ assert.equal(result().stepId,id("isolate"));
 }
 for(const code of ["P208000","SPN4364FMI18"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
 assert.equal(getMackFunctionalFaultGuidance({code:"P208064"},"Mack").subsystem,"egt1_plausibility");
@@ -517,7 +555,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 {const {mackMeasurementFields,mackComparisonConfig,compareMackReadings}=await import("../js/mack-measurement-profiles.js");const vehicle={make:"Mack"};for(const [code,id] of [["P008A00","functional_fuel_compare"],["P008700","functional_fuel_compare"],["P228F00","functional_regulator_compare"],["P016F00","p016f_low_side"]]){const labels=mackMeasurementFields({code},vehicle,{id});assert.ok(labels.includes("Applicable low-side pressure limit"));assert.ok(labels.includes("Engine operating state / test conditions"));assert.ok(labels.includes("OEM procedure / specification reference"));assert.equal(new Set(labels).size,labels.length);}const config=mackComparisonConfig({code:"P008700"},vehicle,{id:"functional_fuel_compare"});assert.deepEqual(compareMackReadings(config,{"Requested rail pressure":"100 bar","Actual rail pressure":"90 bar"},true),{difference:10,unit:"bar"});assert.equal(compareMackReadings(config,{"Requested rail pressure":"100 bar","Actual rail pressure":"90 bar"},false),null);assert.deepEqual(mackMeasurementFields({code:"P008700"},{make:"Volvo"},{id:"functional_fuel_compare"}),[]);}
 
 // Aftertreatment evidence captures applicability without introducing thresholds.
-{const {mackMeasurementFields,mackComparisonConfig,compareMackReadings}=await import("../js/mack-measurement-profiles.js");const vehicle={make:"Mack"};for(const [code,id] of [["P204713","circuit_test"],["P220013","circuit_test"],["P220513","circuit_test"],["P20E800","def_pressure_test"],["P20EE00","functional_scrEfficiency_compare"]]){const labels=mackMeasurementFields({code},vehicle,{id});assert.ok(labels.includes("OEM procedure / specification reference"));assert.ok(labels.includes("Operating conditions / monitor readiness"));assert.equal(new Set(labels).size,labels.length);assert.deepEqual(mackMeasurementFields({code},{make:"Volvo"},{id}),[]);}const config=mackComparisonConfig({code:"P20E800"},vehicle,{id:"def_pressure_test"});assert.deepEqual(compareMackReadings(config,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"480 kPa"},true),{difference:20,unit:"kpa"});assert.equal(compareMackReadings(config,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"4.8 bar"},true),null);}
+{const {mackMeasurementFields,mackComparisonConfig,compareMackReadings,renderMackMeasurements}=await import("../js/mack-measurement-profiles.js");const vehicle={make:"Mack"};for(const [code,id] of [["P204713","circuit_test"],["P220013","circuit_test"],["P220513","circuit_test"],["P20E800","def_pressure_test"],["P20EE00","functional_scrEfficiency_compare"]]){const labels=mackMeasurementFields({code},vehicle,{id});if(code==="P20EE00"){const markup=renderMackMeasurements({code},vehicle,{id});assert.match(markup,/id="mackTestSpec"/);assert.match(markup,/id="mackTestCondition"/);assert.equal(labels[0],"DEF quality / concentration");assert.ok(!labels.includes("OEM procedure / specification reference"));assert.ok(!labels.includes("Operating conditions / monitor readiness"));}else{assert.ok(labels.includes("OEM procedure / specification reference"));assert.ok(labels.includes("Operating conditions / monitor readiness"));}assert.equal(new Set(labels).size,labels.length);assert.deepEqual(mackMeasurementFields({code},{make:"Volvo"},{id}),[]);}const config=mackComparisonConfig({code:"P20E800"},vehicle,{id:"def_pressure_test"});assert.deepEqual(compareMackReadings(config,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"480 kPa"},true),{difference:20,unit:"kpa"});assert.equal(compareMackReadings(config,{"Requested DEF pressure":"500 kPa","Actual DEF pressure":"4.8 bar"},true),null);}
 
  
 // Corrected code/controller identities cannot inherit another fault's evidence.
@@ -580,7 +618,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   ["P113712","oilThermostatHigh","Reference, connector orientation or test conditions not confirmed",/connector orientation/i,"Test temperature"],
   ["P05E400","parkBrakeLow","Both states agree; historical event not reproduced",/do not bypass interlocks/i,"Input architecture / expected state in both positions"],
   ["P24F700","ahiPurge","Purge command absent or test prerequisites unmet",/do not condemn the valve/i,"Test prerequisites / command issued"],
-  ["P20EE00","scrEfficiency","Applicable SCR monitor incomplete or test conditions invalid",/transient NOx/i,"Operating conditions / monitor readiness"],
+  ["P20EE00","scrEfficiency","Applicable SCR monitor incomplete or test conditions invalid",/transient NOx/i,"NOx readiness / stability"],
   ["P103C00","scrInducement","Related efficiency review incomplete",/inducement fault independently/i,"SCR monitor status / verdict"],
   ["P114000","vcb","Inactive informational applicability not confirmed",/confirm the article applies/i,"Event status / applicable informational article"]
  ];
