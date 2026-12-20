@@ -2819,6 +2819,18 @@
       "workflowTarget": "Existing functional evidence engine · DEF heater / delivery comparison and isolation",
       "priority": "P1",
       "testEvidence": "Targeted synthetic routing, measurement, chronology and bulletin tests passed locally; full CI/browser required. Historical public reference candidate; technical and field verification outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 155,
+      "code": "P24F700",
+      "definitionFingerprint": "3af0c2fc",
+      "status": "triaged",
+      "componentCandidate": "AHI purge air supply and module",
+      "failureModeCandidate": "stuck closed",
+      "workflowTarget": "ahiPurge focused evidence and retest",
+      "priority": "P0",
+      "testEvidence": "Published exact historical definition and scoped candidate guidance. Routing and source regressions added; CI, technical and field validation outstanding."
     }
   ]
 }
