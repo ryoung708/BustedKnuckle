@@ -3377,6 +3377,54 @@
       "source_title": "Mack/Volvo K52535491 · EGR function test (May 2019)",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
       "caution": "Distinguish actual excessive flow/valve sealing or air-path concern from incorrect differential pressure or temperature feedback. Current OEM procedure required. No sensor replacement from the code."
+    },
+    {
+      "code": "P029900",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Turbocharger/Supercharger Underboost Condition",
+      "vehicle_scope": "Historical Mack/Volvo US13 and newer emissions; confirm exact build, engine rating, architecture, calibration and current OEM procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K95928350 · low boost complaints (December 2021)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10206241-0001.pdf",
+      "caution": "Compare credible actual and estimated pressure in the same units and pressure basis; use current limits. Do not condemn a turbo, sensor or software from the code alone; do not intentionally induce unsafe pressure."
+    },
+    {
+      "code": "P029900",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Turbocharger/Supercharger Underboost Condition",
+      "vehicle_scope": "Historical Mack/Volvo US13 and newer emissions; confirm exact build, engine rating, architecture, calibration and current OEM procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K95928350 · low boost complaints (December 2021)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10206241-0001.pdf",
+      "caution": "Compare credible actual and estimated pressure in the same units and pressure basis; use current limits. Do not condemn a turbo, sensor or software from the code alone; do not intentionally induce unsafe pressure."
+    },
+    {
+      "code": "P023400",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Turbocharger/Supercharger Overboost Condition",
+      "vehicle_scope": "Historical listed Mack/Volvo MY2024 VGT/TC software improvements; confirm actual calibration, installed architecture and current applicable OEM procedure. Other builds require their own guidance.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo MY2024 EMS software improvements (December 2023)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf",
+      "caution": "Compare credible actual and estimated pressure in the same units and pressure basis; use current limits. Do not condemn a turbo, sensor or software from the code alone; do not intentionally induce unsafe pressure."
+    },
+    {
+      "code": "P023400",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Turbocharger/Supercharger Overboost Condition",
+      "vehicle_scope": "Historical listed Mack/Volvo MY2024 VGT/TC software improvements; confirm actual calibration, installed architecture and current applicable OEM procedure. Other builds require their own guidance.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo MY2024 EMS software improvements (December 2023)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf",
+      "caution": "Compare credible actual and estimated pressure in the same units and pressure basis; use current limits. Do not condemn a turbo, sensor or software from the code alone; do not intentionally induce unsafe pressure."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

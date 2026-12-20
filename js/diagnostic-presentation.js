@@ -68,6 +68,14 @@ const legacyRepairActions={
 // Read-only visual projection of the existing result-to-test transitions.
 const defFlowFocus=new Set(["P202D00","P20E892","SPN4374FMI0","SPN5392FMI31"]);
 const defFlowDestinations={
+ functional_boost_confirm:"Confirm exact fault and applicable procedure",
+ functional_boost_compare:"Compare credible actual and estimated pressure",
+ functional_boost_first:"Test air path / turbo response",
+ functional_boost_second:"Test pressure feedback / control",
+ functional_boost_isolate:"Document proven defect and correction",
+ functional_boost_retest:"Repeat original pressure comparison",
+ functional_boost_verify:"Verify monitor and fresh scan",
+
  def_pressure_supply:"Check supply & prime",
  def_pressure_leak:"Locate pressure loss",
  def_pressure_dosing:"Check dosing & internal leakage",
@@ -183,7 +191,8 @@ export function renderDefDecisionFlowchart(step={}){
  const egtCircuit=step.egtCircuitFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahi=(["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(step.ahiFocus)||step.ahiPressureFocus==="P20DE00")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahiCircuit=!!step.ahiCircuitFocus&&!!step.ahiCircuitMake&&Object.hasOwn(defFlowDestinations,step.id);
- if(!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ const boost=!!step.boostFocus&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!boost&&!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -191,8 +200,8 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
-  if((level||scr||outlet||induce||soot||pm||egt||ahi)&&typeof next==="string"){
-   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":scr||outlet||soot||pm||ahi?"hold":"normal_review";
+  if((level||scr||outlet||induce||soot||pm||egt||ahi||boost)&&typeof next==="string"){
+   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":boost||scr||outlet||soot||pm||ahi?"hold":"normal_review";
    else if(next==="review-repair")next="review";
    else next="functional_"+next;
   }
@@ -215,10 +224,21 @@ export function renderDefDecisionFlowchart(step={}){
   group.choices.push(row.choice);groups.set(key,group);
  }
  const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
- return '<details class="ik-step-reference ik-def-decision-flow"'+(scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit||ahi||ahiCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(ahi||ahiCircuit?"AHI diagnostic flowchart":egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+ return '<details class="ik-step-reference ik-def-decision-flow"'+(boost||scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit||ahi||ahiCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(boost?"Boost diagnostic flowchart":ahi||ahiCircuit?"AHI diagnostic flowchart":egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.boostFocus){
+  short={
+   functional_boost_confirm:["Save exact ECU/code, events and engine/turbo configuration.","Confirm current OEM procedure and safe setup; a gauge reading alone does not prove underboost."],
+   functional_boost_compare:["Record estimated and actual pressure in matching units and the same absolute or gauge basis.","Record load, speed, monitor status and feedback credibility."],
+   functional_boost_first:[step.boostFocus==="P029900"?"Inspect intake/charge-air and exhaust path; test applicable turbo response.":"Evaluate the installed turbo-control architecture and commanded versus actual response without inducing overboost.","Prove the localized defect under the applicable test."],
+   functional_boost_second:["Compare approved pressure reference with scan feedback.","Check documented sensor/control circuit and relevant software as indicated."],
+   functional_boost_isolate:["Record proven defect and actual correction.","Follow current installation, calibration and safety requirements."],
+   functional_boost_retest:["Repeat the approved original comparison under safe conditions.","Record actual pressure pair, basis and monitor result."],
+   functional_boost_verify:["Save fresh scan, original monitor and complaint outcome.",step.boostFocus==="P029900"?"Record applicable downstream DPF risk disposition; keep independent faults open.":"Keep independent faults open."]
+  }[step.id]||short;
+ }
  if(step.egrFocus){
   short={
    functional_egr_confirm:["Save exact ECU/code, scan, engine and turbo architecture.","Confirm applicable OEM operation and safe setup; review related temperature/boost/pressure faults."],

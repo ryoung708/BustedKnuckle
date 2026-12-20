@@ -2374,3 +2374,59 @@ console.log("MACK / VOLVO PTT ERROR 43 PREREQUISITE AND RETEST REGRESSIONS PASSE
  }
 }
 console.log("MACK / VOLVO EGR FLOW PREREQUISITE AND INDEPENDENT VERIFICATION REGRESSIONS PASSED");
+
+// Exact boost comparison: actual deviation vs questionable feedback and independent repeat verification.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {correlateFaults}=await import("../js/dcc-fault-queue.js");
+ for(const make of ["Mack","Volvo"])for(const code of ["P029900","P023400"]){
+  const low=code==="P029900",vehicle={make,engine:make==="Mack"?"MP8":"D13",emissions:"US21+OBD22"},fault={code,controller:"EMS",status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  assert.equal(plan.subsystem,low?"boost_pressure_low":"boost_pressure_high");
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  const id=phase=>"functional_boost_"+phase,step=phase=>plan.steps.find(s=>s.id===id(phase));
+  const r={vehicle,entries:{},workflowId:"fault_guidance_boost"};
+  const all=phase=>Object.fromEntries(step(phase).boostEvidence.map(k=>[k,"Synthetic documented result"]));
+  const values=(phase,actual=low?"100 kPa":"200 kPa",estimated="150 kPa",basis="absolute")=>({...all(phase),"Estimated boost pressure":estimated,"Actual boost pressure":actual,"Pressure basis for both readings":basis});
+  const entry=(phase,choice,v={})=>{
+   const t=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(r.entries).map(x=>Date.parse(x.updatedAt)||0))+1000).toISOString();
+   r.entries[id(phase)]={choice,updatedAt:t,measurements:{mackTestEvidence:{values:v,specification:"Synthetic current reference",condition:"Synthetic approved condition"}}};
+  };
+  const expect=(phase,state)=>{const rec=analyzeDiagnosticCase(r,plan.steps).recommendation;assert.equal(rec.stepId,id(phase));assert.equal(rec.state,state);return rec;};
+  for(const phase of ["confirm","compare","first","second","isolate","retest","verify"]){
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(phase)),step(phase).boostEvidence);
+   assert.deepEqual(mackMeasurementFields({...fault,controller:"ABS"},vehicle,step(phase)),[]);
+   assert.deepEqual(stepBulletins({...fault,controller:"ABS"},vehicle,step(phase),plan),[]);
+   assert.match(renderStepActions(step(phase)),/Boost diagnostic flowchart/);
+  }
+  assert.match(renderTestVisual(step("first")),/data-boost-focus="air-path"/);
+  assert.match(renderTestVisual(step("second")),/data-boost-focus="feedback"/);
+  assert.match(renderTestVisual(step("compare")),/data-boost-focus="comparison"/);
+  assert.equal(stepBulletins(fault,vehicle,step("confirm"),plan)[0].id,low?"K95928350":"MY2024 EMS software");
+  assert.equal(stepBulletins(fault,vehicle,step("confirm"),plan).length,low?2:1);
+  assert.equal(stepBulletins(fault,{...vehicle,emissions:"US24"},step("confirm"),plan).length,1);
+  assert.equal(stepBulletins(fault,vehicle,step("verify"),plan).some(x=>x.id==="Upstream DPF assessment"),low);
+  entry("confirm",step("confirm").choices[0]);expect("confirm","hold");
+  entry("confirm",step("confirm").choices[0],all("confirm"));expect("compare","next");
+  entry("compare",step("compare").choices[0],values("compare",low?"200 kPa":"100 kPa"));expect("compare","hold");
+  entry("compare",step("compare").choices[0],values("compare",low?"100 psi":"200 psi"));expect("compare","hold");
+  entry("compare",step("compare").choices[0],values("compare",undefined,undefined,"unknown"));expect("compare","hold");
+  entry("compare",step("compare").choices[0],values("compare"));expect("first","next");
+  entry("first",step("first").choices[1],{"Applicable boundary test / actual result":"Synthetic boundary passed"});expect("second","next");
+  entry("second",step("second").choices[0],all("second"));expect("isolate","next");
+  entry("isolate",step("isolate").choices[0]);expect("isolate","hold");
+  entry("isolate",step("isolate").choices[0],all("isolate"));expect("retest","next");
+  entry("retest",step("retest").choices[0],values("retest","150 psi"));expect("retest","hold");
+  entry("retest",step("retest").choices[0],values("retest","150 kPa"));expect("verify","next");
+  entry("verify","Repair and original test verified",all("verify"));assert.equal(expect("verify","review").verificationEligible,true);
+  entry("compare",step("compare").choices[1],all("compare"));expect("second","next");
+  entry("verify","Repair and original test verified",all("verify"));expect("verify","hold");
+  const pair=[{fault},{fault:{code:"P040100",controller:"EMS",status:"active"}}];
+  assert.equal(correlateFaults(pair,vehicle).filter(x=>x.boostReview).length,1);
+  assert.equal(correlateFaults([pair[0],{fault:{...pair[1].fault,controller:"ABS"}}],vehicle).filter(x=>x.boostReview).length,0);
+ }
+}
+console.log("MACK / VOLVO EXACT BOOST COMPARISON, VISUAL, SOURCE AND REPAIR EVIDENCE REGRESSIONS PASSED");

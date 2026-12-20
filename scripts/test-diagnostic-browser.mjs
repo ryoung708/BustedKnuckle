@@ -830,6 +830,37 @@ try{
     await fillEgr();await dcc("Original condition meets applicable criteria",/Verify .*EGR/i);
     if(make==="Mack"){const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));assert.ok(readings.some(r=>r.values["Commanded EGR valve position"]==="35%"&&r.condition==="Synthetic stationary test"));}
    }
+   // Exact boost paths share the stage-specific visual and evidence gate.
+   for(const [make,code] of [["Mack","P029900"],["Volvo","P023400"]]){
+    const low=code==="P029900";
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill(code);
+    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+    await openFault(code);
+    const fillBoost=async(actual,estimated="150 kPa")=>{
+     for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic documented result");
+     await page.locator("#mackTestCondition").fill("Synthetic approved test");await page.locator("#mackTestSpec").fill("Synthetic current procedure");
+     if(actual!==undefined){await page.locator('[data-mack-reading="Estimated boost pressure"]').fill(estimated);await page.locator('[data-mack-reading="Actual boost pressure"]').fill(actual);await page.locator('[data-mack-reading="Pressure basis for both readings"]').fill("absolute");}
+    };
+    await fillBoost();
+    await dcc("Applicable definition and test procedure confirmed",/Compare estimated and actual boost pressure/i);
+    assert.equal(await page.locator('[data-illustration="boost-air-path"]').getAttribute("data-boost-focus"),"comparison");
+    assert.equal(await page.locator('figure[aria-label="Boost diagnostic flowchart"]').count(),1);
+    await fillBoost(low?"200 kPa":"100 kPa");
+    await dcc("Actual pressure deviation supported; feedback plausible",/Compare estimated and actual boost pressure/i);
+    await fillBoost(low?"100 kPa":"200 kPa");
+    await dcc("Actual pressure deviation supported; feedback plausible",low?/Trace the low-boost air and control path/i:/Trace the excessive-boost control path/i);
+    assert.equal(await page.locator('[data-illustration="boost-air-path"]').getAttribute("data-boost-focus"),"air-path");
+    if(low)await screen("dcc-boost-air-path",".ik-test-visual");
+    await fillBoost();await dcc("Defect identified by applicable tests",/Correct the proven boost-pressure defect/i);
+    await fillBoost();await dcc("Defect confirmed and corrected",/Repeat the original boost monitor test/i);
+    await fillBoost("150 psi");await dcc("Original condition meets applicable criteria",/Repeat the original boost monitor test/i);
+    await fillBoost("150 kPa");await dcc("Original condition meets applicable criteria",/Verify .*boost monitor/i);
+   }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
