@@ -112,6 +112,8 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "PSID230FMI9": "shutdown",
   "P040100": "egr",
   "P040200": "egr",
+  "P029900": "boost",
+  "P023400": "boost",
   "P208064": "egt",
   "P228F00": "regulator",
   "P24A400": "soot",
@@ -272,6 +274,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(step?.boostFocus)return ahiMake(vehicle?.make)===step.boostMake&&code===step.boostFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.boostEvidence):[];
  if(step?.egrFocus)return ahiMake(vehicle?.make)===step.egrMake&&code===step.egrFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.egrEvidence):[];
  if(!fault&&ahiMake(vehicle?.make)&&step?.regen43Evidence)return fields(...step.regen43Evidence);
  if(!fault&&ahiMake(vehicle?.make)&&step?.id?.startsWith("after_ahi_"))return fields(...(step.ahiSymptomEvidence||[]));
@@ -329,6 +332,7 @@ const comparisons={
  p016f_high_side:pressurePair,p016f_high_side_isolate:pressurePair,p016f_verify:pressurePair,
  functional_regulator_compare:pressurePair,functional_regulator_retest:pressurePair,
  functional_egr_compare:egrPair,functional_egr_retest:egrPair,
+ functional_boost_retest:pair("Estimated boost pressure","Actual boost pressure","Boost pressure difference",pressureUnits),
  functional_turbo_compare:turboPair,functional_turbo_retest:turboPair,
  def_pressure_test:pair("Requested DEF pressure","Actual DEF pressure","DEF pressure difference",pressureUnits),
  def_pressure_verify:pair("Repeat requested DEF pressure","Repeat actual DEF pressure","DEF pressure difference",pressureUnits),
@@ -406,6 +410,7 @@ const differencePassChoices=Object.freeze({
  functional_egr_compare:"Valve and physical flow response normal; feedback implausible",
  functional_turbo_retest:"Original condition meets applicable criteria",
  functional_egr_retest:"Original condition meets applicable criteria",
+ functional_boost_retest:"Original condition meets applicable criteria",
  functional_mapHigh_retest:"Original condition meets applicable criteria",
  functional_ectLow_retest:"Original condition meets applicable criteria",
  functional_idle_retest:"Original condition meets applicable criteria",

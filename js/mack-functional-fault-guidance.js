@@ -131,7 +131,7 @@ const brake={
 };
 const nextProfiles={};
 function addProfile(codes,p,prefix,title,overrides={}){
- for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure",egr:"Engine · EGR flow",egt:"Aftertreatment · EGT plausibility"})[prefix],routingVersion:7};}
+ for(const code of codes){const specific={...p,...(overrides[code]||{})};nextProfiles[code]={...specific,title:typeof title==="function"?title(code):title,steps:focused(prefix,specific),category:({wheel:"Braking · wheel speed",network:"Electrical · message integrity",turbo:"Engine · boost control",boost:"Engine · boost pressure",vcb:"Engine · compression brake",clutch:"Transmission · clutch load",brake:"Transmission · brake input",coolant:"Engine · cooling",idle:"Engine · idle control",input:"Electrical · driver input",load:"Electrical · load circuit",brakeSource:"Braking · source correlation",shutdown:"Electrical · ECU shutdown",fuel:"Engine · fuel pressure",egr:"Engine · EGR flow",egt:"Aftertreatment · EGT plausibility"})[prefix],routingVersion:7};}
 }
 addProfile(["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI9","SPN792FMI10","SPN792FMI7"],wheel,"wheel",code=>"ABS "+code+" · verify controller-specific wheel channel",{
  SPN792FMI7:{checkTitle:"Inspect wheel-end response and compare wheel-speed data",check:"Confirm exact ECU-specific FMI 7 definition; inspect the indicated wheel end, tone ring, sensor seating and bearing condition using approved procedures. Compare signal under safely supported test conditions. Do not infer a network fault or universal gap."}
@@ -353,6 +353,45 @@ const egrEvidence={
 for(const code of egrExactCodes){
  const p=nextProfiles[code];p.routingVersion=8;
  p.steps=p.steps.map(s=>({...s,egrFocus:code,egrEvidence:egrEvidence[s.id.split("_").at(-1)]}));
+}
+// Exact boost-monitor cases share the existing focused functional sequence.
+const boostExactCodes=["P029900","P023400"];
+const lowBoostReference={sourceTitle:"Mack/Volvo K95928350 · low boost complaints (December 2021)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206241-0001.pdf",sourceReference:"Historical US13 and newer; exact P0299 / P0299-00, MID128 EMS.",applicability:"Historical Mack/Volvo US13 and newer emissions. Confirm exact VIN/build, engine rating, current calibration, architecture and current procedure. Low gauge reading alone does not establish a defect."};
+const highBoostReference={sourceTitle:"Mack/Volvo MY2024 EMS software improvements (December 2023)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf",sourceReference:"Historical MY2024 October 2023 VGT/TC software change list identifies exact P0234-00.",applicability:"Historical listed MY2024 Mack/Volvo vehicles; confirm current calibration and applicable OEM direction. Other builds need their own procedure; no universal monitor limit."};
+const lowBoostSoftware={title:"October 2022 EMS improvement list · P0299-00",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225680-0001.pdf",scope:"Historical US21+OBD22 13L VGT/TC and US17+OBD22 11L only; verify actual software.",note:"Review the relevant software revision and current authorized direction before attributing a fault to hardware."};
+const upstreamDpfReference={title:"January 2023 · DPF assessment following upstream repairs",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10230951-0001.pdf",scope:"Mack/Volvo article for a component failure capable of compromising the DPF; lists P0299 or significant boost leakage as examples.",note:"After correcting the upstream problem, review actual damage/contamination risk and current OEM DPF inspection direction. If applicable, document authorized outlet-smoke assessment and follow-up inspection disposition before EATS disassembly. Do not assume DPF failure or force regeneration."};
+const boost=candidate("air_boost","boost_pressure_low","boost_air_path","boost-pressure","underboost monitor",{
+ ...lowBoostReference,
+ confirmTitle:"Confirm underboost fault and applicable procedure",
+ confirm:"Save actual EMS code/status, counts, event data, engine rating, turbo control architecture and calibration. Confirm genuine low power or P0299 active/repeated history; the historical article does not justify diagnosing a low gauge reading alone when there is no P0299 history or other complaint. Review related boost, pressure-sensor, EGR and turbo-control faults; establish current OEM direction and safe setup.",
+ checkTitle:"Compare estimated and actual boost pressure",
+ check:"Use the current OEM monitor/test data under comparable approved conditions. Record estimated/target and actual boost in matching units and the same pressure basis (absolute or gauge), load, engine speed, monitor status and feedback plausibility. Do not compare dash peaks between engines or deliberately reproduce unsafe conditions. If sensor data are invalid, diagnose feedback first.",
+ firstResult:"Actual pressure deviation supported; feedback plausible",
+ firstTitle:"Trace the low-boost air and control path",
+ first:"Review intake restriction, charge-air hoses/clamps and cooler leakage, exhaust leakage/restriction, EGR operation and applicable turbo command/actual response. Use the approved air-path leak and control tests only. Distinguish absent command from failure to respond; never force vanes or linkage. Prove the defect rather than replacing a turbo from P0299 alone.",
+ secondResult:"Pressure feedback or control signal implausible",
+ secondTitle:"Isolate pressure feedback or control signal",
+ second:"Compare actual pressure with approved reference and related sensors under the prescribed conditions. Verify sensor identity, external connector and supply/return/signal or documented communication; review relevant command/enable evidence and current software. Do not assume a universal sensor pinout or test limit.",
+ repair:"Record and correct only the proven air-path, control, mechanical, pressure-feedback or calibration issue. Use OEM installation, calibration and leak-test requirements; never bypass emissions or engine protections.",
+ retestTitle:"Repeat the original boost monitor test",
+ retest:"Repeat the approved original comparison under safe comparable conditions. Record actual values and the original monitor result using current criteria. For underboost with potential upstream DPF damage, review the applicable post-repair inspection guidance and actual disposition before release; do not force regeneration or dismantle EATS from this DTC alone.",
+ verify:"Save a fresh scan and completed original boost monitor and complaint status after repair. Keep independent faults open; document applicable DPF risk disposition."
+});
+addProfile(boostExactCodes,boost,"boost",code=>code==="P029900"?"Turbocharger underboost":"Turbocharger overboost",{
+ P023400:{...highBoostReference,subsystem:"boost_pressure_high",verifyLabel:"overboost monitor",confirmTitle:"Confirm overboost fault and applicable procedure",confirm:"Save actual EMS DTC/status, event data, installed turbo architecture and calibration. Review current software applicability; the MY2024 change list is evidence of a historical software improvement, not proof a given fault is software. Review related feedback, EGR and control faults. Do not deliberately reproduce an unsafe overboost or drive with an unresolved safety concern.",firstTitle:"Trace the excessive-boost control path",first:"When actual pressure is excessive and feedback credible, use approved stationary/controlled checks for the installed VGT, wastegate or other control architecture, command/actual response, linkage or applicable pneumatic/electrical controls. Evaluate air/EGR/exhaust path as indicated. Never adjust stops, manually force an actuator or deliberately induce overboost. Correct only the documented cause.",retest:"Repeat the original approved monitor/test only under safe conditions; use approved alternative verification if the original conditions are unsafe. Record actual pressure comparison and applicable original-monitor result; keep incomplete verification open.",verify:"Save fresh exact DTC/monitor status and original complaint result after the documented repeat test. Independently evaluate other faults."}
+});
+const boostEvidence={
+ confirm:["Exact reporting ECU / DTC and status","Installed engine / turbo architecture and applicability"],
+ compare:["Estimated boost pressure","Actual boost pressure","Pressure basis for both readings","Load / speed and monitor status","Pressure feedback / control finding"],
+ first:["Applicable boundary test / actual result","Confirmed defect / location"],
+ second:["Applicable boundary test / actual result","Confirmed defect / location","Pressure reference / circuit or control finding"],
+ isolate:["Confirmed defect / location","Actual correction performed"],
+ retest:["Estimated boost pressure","Actual boost pressure","Pressure basis for both readings","Original failed test / repeat result"],
+ verify:["Fresh exact DTC status / monitor result","Original complaint outcome"]
+};
+for(const code of boostExactCodes){
+ const p=nextProfiles[code];p.routingVersion=8;
+ p.steps=p.steps.map(s=>{const phase=s.id.split("_").at(-1);return {...s,boostFocus:code,boostEvidence:[...boostEvidence[phase],...(code==="P029900"&&phase==="verify"?["Potential DPF damage / current OEM disposition"]:[])]};});
 }
 const egt1=candidate("aftertreatment","egt1_plausibility","egt1_plausibility","EGT plausibility","EGT sensor 1 operation",{
  confirmTitle:"Confirm EGT sensor 1 and fault applicability",
@@ -989,18 +1028,19 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
 }
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),make=ahiMake(manufacturer);
- if(exactEgr&&(!make||mackProcedureController(fault).status==="conflict"))return null;
+ const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),exactBoost=boostExactCodes.includes(code),make=ahiMake(manufacturer);
+ if((exactEgr||exactBoost)&&(!make||mackProcedureController(fault).status==="conflict"))return null;
  if(ahi&&(!make||ahiControllerScope(fault,make).status==="conflict"))return null;
  if(dpf&&(!make||dpfControllerScope(fault,make).status==="conflict"))return null;
- if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf||exactEgr)&&make==="volvo"))return null;
+ if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf||exactEgr||exactBoost)&&make==="volvo"))return null;
  const review=getCaseDefinitionReviewGuidance(fault,manufacturer);
  if(review)return review;
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{})}))};
+ const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{}),...(exactBoost?{boostMake:make}:{})}))};
+ if(exactBoost)plan.relatedSources=code==="P029900"?[lowBoostSoftware,upstreamDpfReference]:[];
  if(exactEgr)plan.relatedSources=code==="P040100"?[egrTempReference,egrSoftwareReference]:make==="mack"?[egrMackExcessReference]:[];
  if(dpf)plan.relatedSources=make==="mack"&&code==="P246300"?dpfRelatedMack:[];
  if(ahi&&make==="volvo"){
@@ -1025,31 +1065,40 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const hold=reason=>({stepId:step.id,state:"hold",reason,action:reason});
  if(!route||typeof route==="object")return hold(route?.hold||missing);
 
- // Exact EGR flow paths use the existing focused steps but require the
+ // Exact EGR and boost monitor paths use the existing focused steps but require the
  // current test scope, actual flow/feedback evidence and chronological retest.
- if(step.egrFocus){
-  const make=ahiMake(record.vehicle?.make),scan=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")===step.egrFocus);
+ if(step.egrFocus||step.boostFocus){
+  const isBoost=Boolean(step.boostFocus),focus=step.boostFocus||step.egrFocus,prefix=isBoost?"boost_":"egr_";
+  const make=ahiMake(record.vehicle?.make),scan=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")===focus);
   const active=record.activeFaultId?scan.find(f=>f.id===record.activeFaultId):scan.length===1?scan[0]:null;
-  const id=phase=>"functional_egr_"+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
-  if(!make||make!==step.egrMake||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
+  const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  if(!make||make!==(step.boostMake||step.egrMake)||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
   const has=x=>typeof x==="string"&&!!x.trim();
   const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
-  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.egrEvidence||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
-  const confirmed=complete("confirm")&&selected("confirm")==="egr_compare";
+  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.[isBoost?"boostEvidence":"egrEvidence"]||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
+  const confirmed=complete("confirm")&&selected("confirm")===prefix+"compare";
   const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm");
-  const first=baseline&&selected("compare")==="egr_first",second=baseline&&selected("compare")==="egr_second";
-  const firstPass=first&&selected("first")==="egr_second"&&complete("first",["Applicable boundary test / actual result"])&&time("first")>=time("compare");
-  const firstDefect=first&&selected("first")==="egr_isolate"&&complete("first")&&time("first")>=time("compare");
-  const secondDefect=(second||firstPass)&&selected("second")==="egr_isolate"&&complete("second")&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
+  const pressurePair=phase=>{
+   const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(kpa|psi|bar|mpa)$/i.exec(String(x||"").trim());
+   const a=parse(v["Actual boost pressure"]),b=parse(v["Estimated boost pressure"]),basis=String(v["Pressure basis for both readings"]||"").trim().toLowerCase();
+   return a&&b&&a[2].toLowerCase()===b[2].toLowerCase()&&["absolute","gauge"].includes(basis)&&Number.isFinite(Number(a[1]))&&Number.isFinite(Number(b[1]))&&(basis!=="absolute"||(Number(a[1])>=0&&Number(b[1])>=0))?Number(a[1])-Number(b[1]):null;
+  };
+  const delta=isBoost?pressurePair("compare"):null;
+  const directionMatches=!isBoost||(delta!==null&&(focus==="P029900"?delta<0:delta>0));
+  const first=baseline&&directionMatches&&selected("compare")===prefix+"first",second=baseline&&selected("compare")===prefix+"second";
+  const firstPass=first&&selected("first")===prefix+"second"&&complete("first",["Applicable boundary test / actual result"])&&time("first")>=time("compare");
+  const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first")&&time("first")>=time("compare");
+  const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&complete("second")&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
   const defect=firstDefect||secondDefect;
-  const corrected=defect&&selected("isolate")==="egr_retest"&&complete("isolate")&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
-  const repeated=corrected&&selected("retest")==="egr_verify"&&complete("retest")&&time("retest")>=time("isolate");
-  if(step.id===id("confirm")&&route==="egr_compare"&&!confirmed)return hold("Record the exact reporting ECU, installed engine/turbo architecture, current applicable procedure and test conditions.");
-  if(step.id===id("compare")&&["egr_first","egr_second"].includes(route)&&!baseline)return hold("Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
-  if(step.id===id("first")&&route==="egr_second"&&!firstPass)return hold("Record the actual first-boundary test before switching to feedback.");
-  if(route==="egr_isolate"&&!defect)return hold("Document the applicable localized defect and test result before correction.");
-  if(route==="egr_retest"&&!corrected)return hold("Record the supported cause and actual correction before repeating the test.");
-  if(route==="egr_verify"&&!repeated)return hold("Record the original repeat test and actual readings after the documented correction.");
+  const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate")&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
+  const repeated=corrected&&(!isBoost||pressurePair("retest")!==null)&&selected("retest")===prefix+"verify"&&complete("retest")&&time("retest")>=time("isolate");
+  if(step.id===id("confirm")&&route===prefix+"compare"&&!confirmed)return hold("Record the exact reporting ECU, installed engine/turbo architecture, current applicable procedure and test conditions.");
+  if(step.id===id("compare")&&[prefix+"first",prefix+"second"].includes(route)&&!baseline)return hold(isBoost?"Record actual and estimated pressure, common basis, load/monitor and feedback findings, and current reference.":"Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
+  if(isBoost&&step.id===id("compare")&&route===prefix+"first"&&!directionMatches)return hold("Enter comparable numeric actual and estimated pressures with matching units, and identify both as absolute or gauge. Reconcile the direction of the actual deviation with this exact underboost or overboost fault.");
+  if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual first-boundary test before switching to feedback.");
+  if(route===prefix+"isolate"&&!defect)return hold("Document the applicable localized defect and test result before correction.");
+  if(route===prefix+"retest"&&!corrected)return hold("Record the supported cause and actual correction before repeating the test.");
+  if(route===prefix+"verify"&&!repeated)return hold("Record the original repeat test and actual readings after the documented correction.");
   if(route==="review-repair"&&(!repeated||!complete("verify")||time("verify")<time("retest")))return hold("Record current original-monitor result, fresh exact DTC status and complaint after the repeat assessment.");
   if(route==="review-condition")return hold("No documented repair is established. Keep the event available for independent diagnosis.");
  }

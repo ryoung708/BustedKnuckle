@@ -24,6 +24,21 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(step.boostFocus){
+  const primary=key==="P029900"?"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206241-0001.pdf":key==="P023400"?"https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf":"";
+  if(!primary||!make||step.boostMake!==make||key!==step.boostFocus||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.boostFocus!==key||flow.steps?.[0]?.boostMake!==make||!flow.steps.some(s=>s.id===step.id)||flow.sourceUrl!==primary)return rows;
+  const phase=step.id.split("_").at(-1);
+  if(["confirm","compare","second"].includes(phase))rows.push({id:key==="P029900"?"K95928350":"MY2024 EMS software",title:flow.sourceTitle,scope:flow.applicability,action:key==="P029900"?"Low gauge reading alone does not establish underboost. Compare credible pressures using the current OEM procedure.":"Review current VIN-specific calibration; the historical improvement does not establish a software defect.",url:primary});
+  if(key==="P029900"){
+   const em=String(vehicle?.emissions||vehicle?.emissionsFamily||"").replace(/\s/g,"").toUpperCase();
+   const engine=String(vehicle?.engine||vehicle?.engineFamily||"");
+   const software=flow.relatedSources?.find(x=>x.url.endsWith("MC-10225680-0001.pdf"));
+   if(software&&["confirm","second"].includes(phase)&&((em==="US21+OBD22"&&/13l|mp8|d13/i.test(engine))||(em==="US17+OBD22"&&/11l|mp7|d11/i.test(engine))))rows.push({id:"October 2022 EMS",title:software.title,scope:software.scope,action:software.note,url:software.url});
+   const dpf=flow.relatedSources?.find(x=>x.url.endsWith("MC-10230951-0001.pdf"));
+   if(dpf&&["retest","verify"].includes(phase))rows.push({id:"Upstream DPF assessment",title:dpf.title,scope:dpf.scope,action:dpf.note,url:dpf.url});
+  }
+  return rows;
+ }
  if(step.egrFocus){
   if(!make||step.egrMake!==make||key!==step.egrFocus||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.egrFocus!==key||flow.steps?.[0]?.egrMake!==make||!flow.steps.some(s=>s.id===step.id)||flow.sourceUrl!=="https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf")return rows;
   const actions={functional_egr_confirm:"Confirm historical VGT scope and current VIN-specific procedure.",functional_egr_compare:"Compare actual closed and activated valve/flow response under matching conditions; do not transfer historical limits to another architecture.",functional_egr_first:"Distinguish valve response/sealing from cooler or air-path concerns using actual test evidence.",functional_egr_second:"When flow response is credible, evaluate pressure and temperature feedback and sensing paths."};

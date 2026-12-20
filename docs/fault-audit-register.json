@@ -3313,6 +3313,54 @@
       "workflowTarget": "Shared EGR function test, valve/sealing and feedback isolation, original-monitor verification",
       "priority": "P0",
       "testEvidence": "Historical source and synthetic decision/browser regressions; full CI and independent technical/field review required."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 196,
+      "code": "P029900",
+      "definitionFingerprint": "cf417dc6",
+      "status": "triaged",
+      "componentCandidate": "Turbo / charge-air and pressure feedback",
+      "failureModeCandidate": "underboost",
+      "workflowTarget": "Exact boost comparison, air-path/control and sensing boundaries, repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 197,
+      "code": "P029900",
+      "definitionFingerprint": "9a43729c",
+      "status": "triaged",
+      "componentCandidate": "Turbo / charge-air and pressure feedback",
+      "failureModeCandidate": "underboost",
+      "workflowTarget": "Exact boost comparison, air-path/control and sensing boundaries, repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 198,
+      "code": "P023400",
+      "definitionFingerprint": "79a12520",
+      "status": "triaged",
+      "componentCandidate": "Turbo / charge-air and pressure feedback",
+      "failureModeCandidate": "overboost",
+      "workflowTarget": "Exact boost comparison, air-path/control and sensing boundaries, repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 199,
+      "code": "P023400",
+      "definitionFingerprint": "591a8cc4",
+      "status": "triaged",
+      "componentCandidate": "Turbo / charge-air and pressure feedback",
+      "failureModeCandidate": "overboost",
+      "workflowTarget": "Exact boost comparison, air-path/control and sensing boundaries, repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source; independent technical and field review outstanding."
     }
   ]
 }

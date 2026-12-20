@@ -76,6 +76,7 @@ const correlationRules=[
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
  {codes:["P008A00","P20DC00"],kind:"prerequisite",emsOnly:true,title:"Review low-side fuel supply before AHI fuel control",reason:"Confirm installed AHI fuel supply architecture and the actual pressure test point before interpreting the fuel-control complaint. Reuse only still-applicable equivalent evidence; low-side and AHI test points are not automatically interchangeable. Verify both faults independently."},
+ ...["P029900","P023400"].flatMap(boost=>["P040100","P040200"].map(egr=>({codes:[boost,egr],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,boostReview:true,title:"Review shared air-path and turbo response",reason:"The EGR function test uses applicable turbo and flow response. Review installed architecture, compatible event conditions and actual air-path evidence once when applicable. Preserve each exact pressure/flow comparison, defect and original monitor; no common cause or shared pass is established."}))),
  {codes:["P20DC00","P24F700"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review AHI fuel and purge-air supply together",reason:"The historical AHI guide identifies separate fuel and purge-air boundaries at the module. Review shared contamination history and installed configuration once where applicable. Preserve separate pressure, command/response and monitor results; no common cause, module failure or shared pass is established."},
  {codes:["P24F600","P24F700"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review common purge-air supply once",reason:"Confirm the installed air supply, nozzle type and contamination history once. Opposite expected valve states need separate command/response and monitor evidence; do not assume a common failure."},
  {codes:["P20CF7A","P20D000"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review fuel supply and injector control together",reason:"Compare current fuel supply, contamination and installed AHI architecture. Stuck open requires actual shutoff evidence; stuck closed requires actual delivery evidence. Stop testing if uncontrolled fuel delivery is suspected. Neither test automatically verifies the other fault."},
@@ -205,7 +206,7 @@ export function correlateFaults(items,vehicle={}){
  if(!mack&&make!=="volvo")return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
  const pairs=correlationRules.flatMap(rule=>{
-  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite&&!rule.dpfPrerequisite)return [];
+  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite&&!rule.dpfPrerequisite&&!rule.boostReview)return [];
   const ctrl=f=>rule.dpfPrerequisite?dpfControllerScope(f,make).controller:rule.commonAhi||rule.ahiPrerequisite?ahiControllerScope(f,make).controller:controllerKey(f);
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
@@ -242,6 +243,10 @@ export function correlateFaults(items,vehicle={}){
   // require matching known controller identities; cross-controller cases
   // remain advisory until applicability is established.
   if((rule.commonAhi||rule.ahiPrerequisite)&&[a,b].some(f=>ahiControllerScope(f,make).status==="not-assessed"))return [];
+  if(rule.boostReview){
+   const batches=[a,b].map(f=>f.reportEvidence?.reportBatchId||"");
+   if(batches.some(Boolean)&&batches[0]!==batches[1])return [];
+  }
   if(rule.dpfPrerequisite){
    if([a,b].some(f=>dpfControllerScope(f,make).status==="conflict"))return [];
    const batches=[a,b].map(f=>f.reportEvidence?.reportBatchId||"");

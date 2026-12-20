@@ -1940,6 +1940,30 @@
       "visualReview": "existing visual retained; component/test-point quality review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 196,
+      "code": "P029900",
+      "controller": "Engine control module (EMS)",
+      "description": "Turbocharger/Supercharger Underboost Condition",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "boost",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-highlighted air-path graphic; field and exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 198,
+      "code": "P023400",
+      "controller": "Engine control module (EMS)",
+      "description": "Turbocharger/Supercharger Overboost Condition",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "boost",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-highlighted air-path graphic; field and exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
