@@ -197,7 +197,7 @@ assert.equal(classifyFaultGuidanceSystem({code:"P2038"},"").failureMode,"plausib
 assert.equal(getCircuitFaultGuidance({code:"P2038"},""),null);
 
 for(const [code,subsystem,pattern] of [["P245213","dpf_pressure_sensor_circuit",/pressure\/voltage relationship/],["P242A15","egt_sensor_circuit",/resistance at a known temperature/],["P220013","inlet_nox_sensor",/smart-sensor/],["P220513","inlet_nox_sensor",/smart-sensor/]]){
- const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,subsystem==="inlet_nox_sensor"||subsystem==="dpf_pressure_sensor_circuit"?6:5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
+ const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,subsystem==="inlet_nox_sensor"||subsystem==="dpf_pressure_sensor_circuit"||subsystem==="egt_sensor_circuit"?6:5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
  const generic=getCircuitFaultGuidance({code,description:code.startsWith("P22")?"NOx sensor circuit open":"Sensor circuit open"},"Other");assert.notEqual(generic?.subsystem,subsystem);
  const brain=choice=>analyzeDiagnosticCase({entries:{circuit_confirm:{choice}}},plan.steps).recommendation;
  assert.equal(brain("Fault inactive or intermittent; capture conditions").state,"hold");
@@ -447,12 +447,12 @@ for(const code of ["P208064","P2080-64","P2080_64","P2080 64"]){
  for(const step of plan.steps)assert.match(renderTestVisual(step),/role="img"/);
  const decide=(id,choice)=>analyzeDiagnosticCase({entries:{[id]:{choice}}},plan.steps).recommendation;
  assert.equal(decide("functional_egt_confirm","Applicable definition and test procedure confirmed").stepId,"functional_egt_compare");
- assert.equal(decide("functional_egt_compare","Applicable software or soak-time issue identified").stepId,"functional_egt_first");
- assert.equal(decide("functional_egt_compare","Confirmed fault or abnormal EGT response requires physical testing").stepId,"functional_egt_second");
+ assert.equal(decide("functional_egt_compare","Applicable software or soak-time issue identified").state,"hold");
+ assert.equal(decide("functional_egt_compare","Confirmed fault or abnormal EGT response requires physical testing").state,"hold");
  assert.equal(decide("functional_egt_compare","No abnormality established").state,"hold");
  assert.equal(decide("functional_egt_verify","Repair and original test verified").state,"hold");
  const evidence={functional_egt_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},functional_egt_retest:{choice:"Original condition meets applicable criteria",recordedAt:"2026-01-01T00:02:00Z"},functional_egt_verify:{choice:"Repair and original test verified",recordedAt:"2026-01-01T00:03:00Z"}};
- assert.equal(analyzeDiagnosticCase({entries:evidence},plan.steps).recommendation.state,"review");
+ assert.equal(analyzeDiagnosticCase({entries:evidence},plan.steps).recommendation.state,"hold");
 }
 assert.notEqual(interpretEgt("Mack P2080-00").status,"source-referenced");
 assert.equal(interpretEgt("P2080").status,"standardized-obd");
@@ -1768,3 +1768,78 @@ console.log("SCR INDUCEMENT AND DPF PRESSURE/SOOT EVIDENCE REGRESSIONS PASSED");
   }
  }
 }
+
+
+// EGT temperature plausibility and actual sensor 3 electrical failure
+// are distinct faults. Do not invent a universal temperature or resistance.
+{
+ const {renderDefDecisionFlowchart}=await import("../js/diagnostic-presentation.js");
+ const {mackMeasurementFields,renderMackMeasurements}=await import("../js/mack-measurement-profiles.js");
+ const t={unit:"C",ambient:20,sensor1:31,comparison:21,comparisonSensor:"Synthetic sensor 2",referenceCondition:"Synthetic applicable reference conditions"};
+ const e=(choice,minute,values={},measured=false,temps)=>({choice,recordedAt:new Date(Date.UTC(2026,11,19,15,minute)).toISOString(),measurements:{...(temps?{temperatureComparison:temps}:{}),mackTestEvidence:{values,...(measured?{condition:"Synthetic authorized point and conditions",specification:"Synthetic current procedure"}:{})}}});
+ const plan=getMackFunctionalFaultGuidance({code:"P208064"},"Mack"),id=phase=>"functional_egt_"+phase;
+ const entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)};
+ const analyze=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+ const physical="Confirmed fault or abnormal EGT response requires physical testing";
+ const compare=plan.steps.find(s=>s.id===id("compare")),chart=renderDefDecisionFlowchart(compare);
+ assert.match(chart,/EGT diagnostic flowchart/);for(const phase of ["first","second","condition"])assert.ok(chart.includes('data-next-step="'+id(phase)+'"'));
+ assert.match(plan.sourceReference,/GDC21-011 lists exact P2080-64/);assert.doesNotMatch(plan.sourceReference,/GDC17-016/);
+ assert.ok(mackMeasurementFields({code:"P208064"},{make:"Mack"},compare).includes("Active / OEM Confirmed status"));
+ assert.doesNotMatch(renderMackMeasurements({code:"P208064"},{make:"Mack"},compare),/id="mackTestCondition"/);
+ entries[id("compare")]=e(physical,1,{"Active / OEM Confirmed status":"Synthetic current status"},false,{...t,referenceCondition:""});
+ assert.equal(analyze().state,"hold");
+ entries[id("compare")]=e(physical,1,{"Active / OEM Confirmed status":"Synthetic current status"},false,t);assert.equal(analyze().stepId,id("second"));
+ entries[id("second")]=e("Defect identified by applicable tests",2,{"Supported cause / location":"Synthetic claimed cause"});
+ assert.equal(analyze().state,"hold");
+ entries[id("second")]=e("Defect identified by applicable tests",2,{"Installation / exhaust / harness finding":"Synthetic incorrect location observed","Supported cause / location":"Synthetic documented installation defect"});
+ assert.equal(analyze().stepId,id("isolate"));
+ entries[id("isolate")]=e("Defect confirmed and corrected",3);assert.equal(analyze().state,"hold");
+ entries[id("isolate")]=e("Defect confirmed and corrected",3,{"Supported cause / location":"Synthetic defect","Actual correction performed":"Synthetic installation corrected"});
+ assert.equal(analyze().stepId,id("retest"));
+ entries[id("retest")]=e("Original condition meets applicable criteria",4,{"Fresh fault status":"Synthetic fresh fault status","Original EGT assessment / verdict":"Synthetic test pass"});assert.equal(analyze().state,"hold");
+ entries[id("retest")]=e("Original condition meets applicable criteria",4,{"Fresh fault status":"Synthetic fresh fault status","Original EGT assessment / verdict":"Synthetic OEM verdict"},false,{...t,sensor1:20});
+ assert.equal(analyze().stepId,id("verify"));
+ entries[id("verify")]=e("Repair and original test verified",5);assert.equal(analyze().state,"hold");
+ entries[id("verify")]=e("Repair and original test verified",5,{"Fresh scan / original fault status":"Synthetic fresh scan","Original complaint / monitor outcome":"Synthetic original check verified"});assert.equal(analyze().verificationEligible,true);
+ // New software attempt cannot rely on prior physical correction/retest.
+ const software="Applicable software or soak-time issue identified";
+ entries[id("compare")]=e(software,6,{"Active / OEM Confirmed status":"Synthetic current status"},false,t);assert.equal(analyze().state,"hold");
+ entries[id("compare")]=e(software,6,{"Active / OEM Confirmed status":"Synthetic status","Current calibration / applicability":"Synthetic affected calibration","Current applicable EGT direction":"Synthetic applicable software update"});
+ assert.equal(analyze().stepId,id("first"));
+ entries[id("first")]=e("Defect identified by applicable tests",7,{"Review / programming prerequisite outcome":"Synthetic verified prerequisites","Authorized correction / affected calibration":"Synthetic current required update"});assert.equal(analyze().stepId,id("isolate"));
+ entries[id("isolate")]=e("Defect confirmed and corrected",8,{"Supported cause / location":"Synthetic software applicability","Actual correction performed":"Synthetic completed authorized update"});assert.equal(analyze().stepId,id("retest"));
+ entries[id("retest")]=e("Original condition meets applicable criteria",9,{"Fresh fault status":"Synthetic fresh status","Original EGT assessment / verdict":"Synthetic current required post-programming check completed"});assert.equal(analyze().stepId,id("verify"));
+ // No-repair path for the specifically applicable software/status direction.
+ entries[id("compare")]=e("Current software; applicable non-confirmed event needs no repair",10,{"Active / OEM Confirmed status":"Synthetic non-confirmed historical event","Current calibration / applicability":"Synthetic current calibration and matching emissions","Current applicable EGT direction":"Synthetic applicable no-repair direction"});assert.equal(analyze().stepId,id("condition"));
+ entries[id("condition")]=e("Normal operating condition confirmed; no defect found",11);assert.equal(analyze().state,"hold");
+ entries[id("condition")]=e("Normal operating condition confirmed; no defect found",11,{"Current OEM no-repair disposition / status":"Synthetic no-repair disposition confirmed","Independent complaint / remaining faults":"Synthetic other faults tracked independently"});assert.equal(analyze().stepId,id("retest"));
+ entries[id("retest")]=e("Original condition meets applicable criteria",12,{"Fresh fault status":"Synthetic fresh non-confirmed status","Original EGT assessment / verdict":"Synthetic applicable status evaluation complete"});assert.equal(analyze().stepId,id("verify"));
+ entries[id("verify")]=e("Repair and original test verified",13,{"Fresh scan / original fault status":"Synthetic fresh status","Original complaint / monitor outcome":"Synthetic no-part disposition"});assert.equal(analyze().state,"hold");
+ entries[id("verify")].choice="Original condition resolved; no component defect established";assert.equal(analyze().state,"review");assert.equal(analyze().verificationEligible,false);
+ const circuit=getCircuitFaultGuidance({code:"P242A15"},"Mack"),ce={circuit_confirm:e("Applicable circuit and procedure confirmed",0),circuit_inspect:e("No visible defect; continue circuit test",1)};
+ const result=()=>analyzeDiagnosticCase({entries:ce},circuit.steps).recommendation;
+ assert.equal(result().stepId,"circuit_test");
+ assert.match(renderDefDecisionFlowchart(circuit.steps.find(s=>s.id==="circuit_test")),/EGT diagnostic flowchart/);
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P242A15"},{id:"circuit_test"})?.workflow,"general_electrical");
+ assert.equal(focusedWiringTarget({make:"Volvo"},{code:"P242A15"},{id:"circuit_test"}),null);
+ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P242A"},{id:"circuit_test"}),null);
+ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P242A15"},{id:"circuit_verify"}),null);
+
+ ce.circuit_test=e("Component fails applicable isolated test",2,{"EGT sensor 3 temperature":"Synthetic abnormal temperature","Confirmed defect / location":"Synthetic claimed sensor failure"},true);
+ assert.equal(result().state,"hold");
+ ce.circuit_test=e("Component fails applicable isolated test",2,{"Isolated sensor resistance or authorized response":"Synthetic sensor test","Applicable sensor test / verdict":"Synthetic OEM verdict","Confirmed defect / location":"Synthetic sensor location"},true);
+ assert.equal(result().state,"hold");
+ ce.circuit_test.measurements.mackTestEvidence.values["Circuit integrity / boundary result"]="Synthetic external circuit verified";assert.equal(result().stepId,"circuit_isolate");
+ ce.circuit_test=e("Controller-side feed, return or input check fails",3,{"Controller feed / return / signal result":"Synthetic input concern","Confirmed defect / location":"Synthetic claimed input failure"},true);assert.equal(result().state,"hold");
+ ce.circuit_test.measurements.mackTestEvidence.values["Circuit integrity / boundary result"]="Synthetic confirmed electrical boundary";assert.equal(result().stepId,"circuit_isolate");
+ ce.circuit_test=e("Harness or connector fails applicable test",3,{"Isolated sensor resistance or authorized response":"Synthetic sensor test","Confirmed defect / location":"Synthetic claimed harness"},true);assert.equal(result().state,"hold");
+ ce.circuit_test=e("Harness or connector fails applicable test",3,{"Signal / return open or short-to-supply result":"Synthetic localized open","Confirmed defect / location":"Synthetic harness location"},true);assert.equal(result().stepId,"circuit_isolate");
+ ce.circuit_isolate=e("Defect confirmed and corrected",4);assert.equal(result().state,"hold");
+ ce.circuit_isolate=e("Defect confirmed and corrected",4,{"Confirmed cause / affected assembly":"Synthetic harness open","Actual correction performed":"Synthetic wiring correction"});assert.equal(result().stepId,"circuit_retest");
+ ce.circuit_retest=e("Original failed test now meets OEM criteria",5,{"Original failed check":"Synthetic original check","Repeat measurement":"Synthetic passing repeat measurement"},true);assert.equal(result().stepId,"circuit_verify");
+ ce.circuit_verify=e("Cause and repair verified",6,{"Fresh scan / original fault status":"Synthetic fresh scan"});assert.equal(result().state,"hold");
+ ce.circuit_verify.measurements.mackTestEvidence.values["Completed EGT feedback verification"]="Synthetic completed EGT operation check";assert.equal(result().state,"review");
+ ce.circuit_inspect=e("No visible defect; continue circuit test",7);assert.equal(result().stepId,"circuit_test");
+}
+console.log("EXACT EGT PLAUSIBILITY AND SENSOR CIRCUIT REGRESSIONS PASSED");

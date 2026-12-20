@@ -159,12 +159,23 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(action&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:"CBR 2107-22",title:flow.sourceTitle,scope:flow.applicability||"Confirm current vehicle-specific applicability.",action,url:flow.sourceUrl});
   return rows;
  }
+ // Exact EGT references stay with their relevant decisions. The older
+ // software article is not interchangeable with the sensor 3 circuit TSB.
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&key==="P208064"&&step.egtFocus===key&&flow.steps?.[0]?.egtFocus===key&&flow.steps.some(s=>s.id===step.id)){
+  if(["functional_egt_confirm","functional_egt_compare","functional_egt_second"].includes(step.id)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2021/MC-10206166-0001.pdf")rows.push({id:"GDC21-011",title:flow.sourceTitle,scope:flow.applicability,action:"Review applicable sensor location, leakage, connector, harness and calibration guidance. Confirm current test direction; this source does not establish a failed sensor.",url:flow.sourceUrl});
+  const software=flow.relatedSources?.find(s=>s.url==="https://static.nhtsa.gov/odi/tsbs/2018/MC-10143853-9999.pdf");
+  if(software&&flow.sourceUrl&&["functional_egt_compare","functional_egt_first","functional_egt_condition"].includes(step.id))rows.push({id:"K10136130",title:software.title,scope:software.scope,action:software.note,url:software.url});
+  return rows;
+ }
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&key==="P242A15"&&step.egtCircuitFocus&&flow.steps?.[0]?.egtCircuitFocus&&flow.steps.some(s=>s.id===step.id)){
+  if(["circuit_confirm","circuit_inspect","circuit_test"].includes(step.id)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2020/MC-10173157-0001.pdf")rows.push({id:"GDC17-016",title:flow.sourceTitle,scope:flow.applicability,action:"Review the open/short-to-supply candidates for sensor 3. Localize the actual electrical defect using the current procedure before replacing a component.",url:flow.sourceUrl});
+  return rows;
+ }
  // Extend already-curated procedure references to the relevant test, not
  // every stage. The exact code, manufacturer and owning plan must all match.
  // Do not convert a historical source into a required repair or a new test.
  const scopedStages={
   P040100:{first:"functional_egr_confirm",stages:{functional_egr_compare:"Review the applicable EGR analysis, engine architecture and software reference before interpreting commanded/actual flow."}},
-  P208064:{first:"functional_egt_confirm",stages:{functional_egt_compare:"Review historical EGT/software direction only for matching emissions and sensor location; use the current applicable comparison procedure."}},
   P228F00:{first:"functional_regulator_confirm",stages:{functional_regulator_compare:"Check current common-rail procedure and applicable code combination before using historical filter/vent guidance or interpreting pressure and learning data."}},
   P24A400:{first:"functional_soot_confirm",stages:{functional_soot_compare:"Review the current soot-load procedure and documented historical software scope before interpreting restriction. This source does not authorize regeneration.",functional_soot_second:"Check applicable software and pressure/temperature input guidance; do not apply a historical software fix to another configuration."}},
   P103100:{first:"functional_pmTip_confirm",stages:{functional_pmTip_compare:"Review the existing PM sensor/software reference for the confirmed emissions and SCR architecture before judging sensor condition.",functional_pmTip_second:"Review the applicable smart-sensor and water-ingress guidance only where the current OEM procedure supports it."}}

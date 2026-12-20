@@ -28,10 +28,11 @@ const egrActions={
 const egtActions={
  functional_egt_confirm:["Save the scan and related EGT codes. Identify sensor 1 from the applicable exhaust layout.","Check emissions and software applicability in OEM references.","Secure the truck. Do not force regeneration."],
  functional_egt_compare:["Check applicable software and Confirmed DTC status first.","When physical diagnosis is appropriate, cold-soak as specified and record temperatures below.","Compare against the applicable OEM limits; hot exhaust readings need not agree."],
- functional_egt_first:["Confirm the exact calibration and current OEM software direction.","If directed, have authorized personnel perform the update. Do not replace a sensor for a software issue.","If OEM directs no repair, retain the scan and investigate the actual complaint."],
+ functional_egt_first:["Confirm authorized software action and programming prerequisites.","Perform programming once at the correction step; no sensor replacement from software alone."],
+ functional_egt_condition:["Confirm current software and applicable non-confirmed status.","Record the OEM no-repair disposition; investigate separate complaints independently."],
  functional_egt_second:["Let the exhaust cool. Confirm sensor identity, placement and connector routing.","Inspect for leakage, terminal damage, heat or chafing.","Use the documented sensor technology and test points. Never resistance-test an energized circuit."],
- functional_egt_isolate:["Correct only the demonstrated calibration, installation, leakage, harness or sensor defect.","Follow the applicable OEM repair procedure."],
- functional_egt_retest:["Repeat the approved original test under comparable conditions.","Record fresh temperatures, fault status and any software evidence. Do not force regeneration."],
+ functional_egt_isolate:["Carry out the supported software, installation, leak, harness or sensor correction once.","Record the actual work performed."],
+ functional_egt_retest:["Repeat the original temperature test after a physical correction; otherwise follow the applicable software/no-repair evaluation.","Record actual verdict and fresh scan status. No forced regeneration."],
  functional_egt_verify:["Confirm original monitor conditions, fresh scan and applicable Confirmed DTC status.","Keep an incomplete monitor or returning fault open."]
 };
 const legacyRepairActions={
@@ -89,6 +90,14 @@ const defFlowDestinations={
  circuit_isolate:"Localize and correct supported defect",
  circuit_retest:"Repeat failed circuit measurement",
  circuit_verify:"Verify dosing operation & fresh scan",
+ functional_egt_confirm:"Confirm sensor 1, code & scope",
+ functional_egt_compare:"Review software & compare temperatures",
+ functional_egt_first:"Confirm authorized software direction",
+ functional_egt_second:"Inspect installation, leaks & signal path",
+ functional_egt_condition:"Confirm applicable no-repair disposition",
+ functional_egt_isolate:"Carry out supported correction",
+ functional_egt_retest:"Repeat applicable EGT evaluation",
+ functional_egt_verify:"Verify original condition & fresh scan",
  functional_pmTip_confirm:"Confirm code & software scope",
  functional_pmTip_compare:"Review software & sensor evidence",
  functional_pmTip_first:"Confirm required software direction",
@@ -134,7 +143,8 @@ const defFlowDestinations={
  hold:"Keep investigation open",
  review:"Review repair evidence",
  normal_review:"Review normal quantity restoration",
- normal_recovery:"Review authorized recovery (no part defect)"
+ normal_recovery:"Review authorized recovery (no part defect)",
+ egt_no_repair:"Review applicable no-repair disposition"
 };
 export function renderDefDecisionFlowchart(step={}){
  const focused=defFlowFocus.has(step.defDeliveryFocus);
@@ -148,7 +158,9 @@ export function renderDefDecisionFlowchart(step={}){
  const induce=step.aftertreatmentFocus==="P103C00"&&Object.hasOwn(defFlowDestinations,step.id);
  const soot=step.aftertreatmentFocus==="P24A400"&&Object.hasOwn(defFlowDestinations,step.id);
  const pm=["P103100","P24D100"].includes(step.pmFocus)&&Object.hasOwn(defFlowDestinations,step.id);
- if(!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ const egt=step.egtFocus==="P208064"&&Object.hasOwn(defFlowDestinations,step.id);
+ const egtCircuit=step.egtCircuitFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
+ if(!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -156,21 +168,22 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
-  if((level||scr||outlet||induce||soot||pm)&&typeof next==="string"){
-   if(next==="review-condition")next=induce?"normal_recovery":scr||outlet||soot||pm?"hold":"normal_review";
+  if((level||scr||outlet||induce||soot||pm||egt)&&typeof next==="string"){
+   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":scr||outlet||soot||pm?"hold":"normal_review";
    else if(next==="review-repair")next="review";
    else next="functional_"+next;
   }
   if(step.id==="def_pressure_isolate"&&choice==="Defect confirmed and corrected")next="def_pressure_test";
   if(step.id==="def_pressure_verify"&&choice==="Cause and repair verified")next="review";
   if(!Object.hasOwn(defFlowDestinations,next))next="hold";
-  const note=pm&&next.endsWith("_isolate")?"Record the applicable direction or localized defect.":pm&&next.endsWith("_retest")?"Record actual correction.":pm&&next.endsWith("_verify")?"Record completed PM monitor and repeat result.":next==="normal_recovery"?"Authorized completed recovery and fresh verification; not a component repair.":dpf&&next==="circuit_isolate"?"Document the electrical defect; tube blockage alone is not proof.":dpf&&next==="circuit_retest"?"Record supported correction.":dpf&&next==="circuit_verify"?"Record before/after electrical evidence.":next==="functional_scrInducement_isolate"||next==="functional_soot_isolate"?"Record applicable investigation and supported cause.":next==="functional_scrInducement_retest"?"Record actual correction or authorized normal recovery.":next==="functional_soot_retest"?"Record supported correction.":inlet&&next==="circuit_isolate"?"Applicable service direction or localized circuit defect required.":inlet&&next==="circuit_retest"?"Record the actual correction.":inlet&&next==="circuit_verify"?"Record the original repeat result and readiness.":next==="functional_outletNox_isolate"?"Applicable sensor direction or localized circuit defect required.":next==="functional_outletNox_retest"?"Record the actual correction.":next==="functional_outletNox_verify"?"Record the original repeat result and readiness.":next==="functional_scrEfficiency_isolate"?"Record the actual test and localized defect.":next==="functional_scrEfficiency_retest"?"Record the actual correction.":next==="functional_scrEfficiency_verify"?"Record repeat test and applicable SCR verdict.":next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
+  const note=next==="egt_no_repair"?"Applicable current no-repair direction and fresh verification; not a component repair.":egt&&next.endsWith("_isolate")?"Record applicable software direction or localized physical defect.":egt&&next.endsWith("_retest")?"Record actual correction or authorized no-repair disposition.":egt&&next.endsWith("_verify")?"Record actual original evaluation and fresh status.":egtCircuit&&next==="circuit_isolate"?"Localize the electrical open or short; temperature deviation alone is not proof.":egtCircuit&&next==="circuit_retest"?"Record actual supported correction.":egtCircuit&&next==="circuit_verify"?"Record repeat electrical evidence.":pm&&next.endsWith("_isolate")?"Record the applicable direction or localized defect.":pm&&next.endsWith("_retest")?"Record actual correction.":pm&&next.endsWith("_verify")?"Record completed PM monitor and repeat result.":next==="normal_recovery"?"Authorized completed recovery and fresh verification; not a component repair.":dpf&&next==="circuit_isolate"?"Document the electrical defect; tube blockage alone is not proof.":dpf&&next==="circuit_retest"?"Record supported correction.":dpf&&next==="circuit_verify"?"Record before/after electrical evidence.":next==="functional_scrInducement_isolate"||next==="functional_soot_isolate"?"Record applicable investigation and supported cause.":next==="functional_scrInducement_retest"?"Record actual correction or authorized normal recovery.":next==="functional_soot_retest"?"Record supported correction.":inlet&&next==="circuit_isolate"?"Applicable service direction or localized circuit defect required.":inlet&&next==="circuit_retest"?"Record the actual correction.":inlet&&next==="circuit_verify"?"Record the original repeat result and readiness.":next==="functional_outletNox_isolate"?"Applicable sensor direction or localized circuit defect required.":next==="functional_outletNox_retest"?"Record the actual correction.":next==="functional_outletNox_verify"?"Record the original repeat result and readiness.":next==="functional_scrEfficiency_isolate"?"Record the actual test and localized defect.":next==="functional_scrEfficiency_retest"?"Record the actual correction.":next==="functional_scrEfficiency_verify"?"Record repeat test and applicable SCR verdict.":next==="def_pressure_isolate"?"Test evidence and defect location required.":next==="def_pressure_test"?"Supported defect and actual correction required.":next==="review"?"Document original test, repair and fresh scan; review before closing.":next==="normal_review"?"Document quantity, repeat readings and fresh scan; not a component repair.":next==="functional_level_retest"?"Record refill or supported correction first.":next==="functional_level_isolate"?"Record the observed loss or supported feedback defect.":next==="circuit_isolate"?"Record the observed location or failed measurement.":next==="circuit_retest"?"Supported defect and actual correction required.":next==="circuit_verify"?"Record the original and repeat measurement.":"";
   return [{choice,next,note}];
  });
  // Group identical destinations and conditions without rewriting the route.
  const inletDestinations={circuit_confirm:"Confirm NOx1 status & service direction",circuit_inspect:"Inspect inlet connector and harness",circuit_test:"Test external power, return & network",circuit_isolate:"Carry out supported correction",circuit_retest:"Repeat original applicable check",circuit_verify:"Verify readiness & fresh scan"};
  const dpfDestinations={circuit_confirm:"Confirm DPF pressure sensor & circuit",circuit_inspect:"Inspect connector and harness",circuit_test:"Test actual pressure sensor circuit",circuit_isolate:"Correct proven electrical defect",circuit_retest:"Repeat failed electrical measurement",circuit_verify:"Verify pressure feedback & fresh scan"};
- const destination=next=>dpf&&dpfDestinations[next]?dpfDestinations[next]:inlet&&inletDestinations[next]?inletDestinations[next]:defFlowDestinations[next];
+ const egtDestinations={circuit_confirm:"Confirm sensor 3 circuit and exact code",circuit_inspect:"Inspect sensor connector and harness",circuit_test:"Test applicable EGT sensor 3 circuit",circuit_isolate:"Correct localized electrical defect",circuit_retest:"Repeat failed electrical measurement",circuit_verify:"Verify EGT feedback & fresh scan"};
+ const destination=next=>egtCircuit&&egtDestinations[next]?egtDestinations[next]:dpf&&dpfDestinations[next]?dpfDestinations[next]:inlet&&inletDestinations[next]?inletDestinations[next]:defFlowDestinations[next];
  const groups=new Map();
  for(const row of rows){
   const key=row.next+"|"+row.note;
@@ -178,10 +191,21 @@ export function renderDefDecisionFlowchart(step={}){
   group.choices.push(row.choice);groups.set(key,group);
  }
  const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
- return '<details class="ik-step-reference ik-def-decision-flow"'+(scr||outlet||inlet||dpf||induce||soot||pm?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+ return '<details class="ik-step-reference ik-def-decision-flow"'+(scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.egtCircuitFocus){
+  const actions={
+   circuit_confirm:["Confirm installed sensor 3, exact code and relevant circuit diagram.","Save scan readings and related faults. This is open/short to supply, not a plausibility-only fault."],
+   circuit_inspect:["Cool and secure truck per the OEM procedure.","Inspect the connector and harness for terminal damage, corrosion, heat and chafing."],
+   circuit_test:["Use the applicable sensor test and isolated signal/return checks.","Check for open or short to supply at documented test points; never resistance-test an energized circuit.","Record the failed test and location."],
+   circuit_isolate:["Correct the localized sensor, connector or wiring defect.","Prove relevant controller feeds, grounds and circuit integrity before considering ACM replacement."],
+   circuit_retest:["Repeat the failed electrical measurement under comparable conditions.","Record before/after evidence and check valid temperature feedback."],
+   circuit_verify:["Confirm valid EGT feedback and fresh scan.","Keep independent faults open; no forced regeneration."]
+  };
+  short=actions[step.id]||short;
+ }
  if(step.dpfPressureFocus){
   const actions={
    circuit_confirm:["Confirm exact sensor location, reporting controller and circuit diagram.","Save pressure reading and related reference/temperature faults.","An electrical open does not establish DPF restriction."],
@@ -279,7 +303,7 @@ export function convertEgtReading(value,from,to){
 export function renderEgtMeasurementPanel(step={},measurements={}){
  if(step.visualType!=="egt1_plausibility"||!["functional_egt_compare","functional_egt_retest"].includes(step.id))return "";
  const data=measurements.temperatureComparison||{},unit=data.unit==="C"?"C":"F";
- return '<section class="ik-egt-readings" aria-label="EGT temperature readings"><h3>Record scan-tool temperatures</h3><p class="small">Use the applicable reference condition. Enter only readings you actually measured.</p><div class="ik-egt-unit"><label for="egtUnit">Temperature unit</label><select id="egtUnit"><option value="F" '+(unit==="F"?"selected":"")+'>°F</option><option value="C" '+(unit==="C"?"selected":"")+'>°C</option></select></div>'+egtFields.map(([id,label])=>'<div class="ik-egt-field"><label for="egt_'+id+'">'+label+'</label><input id="egt_'+id+'" type="number" step="any" inputmode="decimal" value="'+esc(finiteReading(data[id])??"")+'" placeholder="Not measured"></div>').join("")+'<div class="field"><label for="egtComparisonSensor">Comparison sensor ID / location</label><input id="egtComparisonSensor" value="'+esc(data.comparisonSensor||"")+'" placeholder="As shown in scan tool"></div><div class="field"><label for="egtReferenceCondition">Reference test condition / OEM specification used</label><input id="egtReferenceCondition" value="'+esc(data.referenceCondition||"")+'" placeholder="Cold soak duration, key state, tolerance reference"></div><div id="egtDifferences" class="ik-egt-differences" aria-live="polite"></div><p class="small">Differences are not an automatic pass/fail. Use the current OEM tolerance and test conditions.</p></section>';
+ return '<section class="ik-egt-readings" aria-label="EGT temperature readings"><h3>Record scan-tool temperatures</h3><p class="small">Enter actual temperatures when the applicable procedure calls for a comparison. Leave blank for an OEM-authorized software/status-only review.</p><div class="ik-egt-unit"><label for="egtUnit">Temperature unit</label><select id="egtUnit"><option value="F" '+(unit==="F"?"selected":"")+'>°F</option><option value="C" '+(unit==="C"?"selected":"")+'>°C</option></select></div>'+egtFields.map(([id,label])=>'<div class="ik-egt-field"><label for="egt_'+id+'">'+label+'</label><input id="egt_'+id+'" type="number" step="any" inputmode="decimal" value="'+esc(finiteReading(data[id])??"")+'" placeholder="Not measured"></div>').join("")+'<div class="field"><label for="egtComparisonSensor">Comparison sensor ID / location</label><input id="egtComparisonSensor" value="'+esc(data.comparisonSensor||"")+'" placeholder="As shown in scan tool"></div><div class="field"><label for="egtReferenceCondition">Reference test condition / OEM specification used</label><input id="egtReferenceCondition" value="'+esc(data.referenceCondition||"")+'" placeholder="Cold soak duration, key state, tolerance reference"></div><div id="egtDifferences" class="ik-egt-differences" aria-live="polite"></div><p class="small">Differences are not an automatic pass/fail. Use the current OEM tolerance and test conditions.</p></section>';
 }
 function getEgtValues(root){
  const unit=root.querySelector("#egtUnit");if(!unit)return null;

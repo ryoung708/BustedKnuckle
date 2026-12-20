@@ -117,7 +117,6 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
  const vehicle={make:"Mack"};
  for(const [code,stages] of [
   ["P040100",["functional_egr_compare"]],
-  ["P208064",["functional_egt_compare"]],
   ["P228F00",["functional_regulator_compare"]],
   ["P24A400",["functional_soot_compare","functional_soot_second"]],
   ["P103100",["functional_pmTip_compare","functional_pmTip_second"]]
@@ -310,4 +309,26 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
  assert.match(refs[0].action,/does not establish a complete inducement recovery procedure/);
  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
  assert.deepEqual(stepBulletins({code:"P103C"},vehicle,step,flow),[]);
+}
+
+{
+ const vehicle={make:"Mack"};
+ for(const code of ["P208064","P242A15"]){
+  const fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  const step=id=>flow.steps.find(s=>s.id===id),refs=id=>stepBulletins(fault,vehicle,step(id),flow);
+  if(code==="P208064"){
+   assert.deepEqual(refs("functional_egt_compare").map(r=>r.id),["GDC21-011","K10136130"]);
+   assert.match(refs("functional_egt_compare")[1].scope,/US14\+OBD13 and OBD15/);
+   assert.deepEqual(refs("functional_egt_condition").map(r=>r.id),["K10136130"]);
+   assert.deepEqual(refs("functional_egt_second").map(r=>r.id),["GDC21-011"]);
+   assert.deepEqual(refs("functional_egt_verify"),[]);
+  }else{
+   assert.deepEqual(refs("circuit_test").map(r=>r.id),["GDC17-016"]);assert.deepEqual(refs("circuit_verify"),[]);
+  }
+  const active=step(code==="P208064"?"functional_egt_compare":"circuit_test");
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},active,flow),[]);
+  assert.deepEqual(stepBulletins({code:code.slice(0,5)},vehicle,active,flow),[]);
+  assert.deepEqual(stepBulletins({code:code==="P208064"?"P242A15":"P208064"},vehicle,active,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,active,{...flow,sourceUrl:""}),[]);
+ }
 }

@@ -333,21 +333,29 @@ const egt1=candidate("aftertreatment","egt1_plausibility","egt1_plausibility","E
  checkTitle:"Review software and compare EGT temperature plausibility",
  check:"Review applicable software updates and PTT detailed Confirmed DTC status. If current OEM direction permits physical diagnosis, compare all applicable EGT and ambient readings under the prescribed cold-soak reference condition. Record actual readings, units and limits. Do not assume equal readings while the exhaust is hot.",
  firstResult:"Applicable software or soak-time issue identified",
- firstTitle:"Confirm and correct applicable software issue",
- first:"Use current OEM service information to verify the calibration and prescribed update for the exact chassis. Have authorized personnel perform any required programming. If applicable K10136130 directs no repair for a non-confirmed code with current software, preserve scan evidence and follow the actual complaint. Do not replace parts for a software-related code.",
+ firstTitle:"Confirm applicable software correction",
+ first:"Confirm the exact chassis, affected calibration and current authorized software action. Record the direction and programming prerequisites; perform the correction once in the correction step. If software is already current and the applicable OEM direction calls for no repair, return to the comparison and select the no-repair path. Do not replace parts for a software concern.",
+ normal:"Current software; applicable non-confirmed event needs no repair",normalTitle:"Confirm the applicable no-repair disposition",normalInstruction:"For a matching current OEM direction (historical K10136130 is restricted to specified emissions), verify calibration is current and the fault is not OEM Confirmed. Record the actual status and whether any independent complaint remains. Do not replace parts; follow any other symptoms or faults independently.",
  secondResult:"Confirmed fault or abnormal EGT response requires physical testing",
  secondTitle:"Isolate sensor location, exhaust leakage or signal error",
  second:"Allow exhaust to cool. Verify sensor 1 is in the documented position and its connector is correctly routed. Inspect exhaust integrity, relevant charge-air leakage where specified, terminals and heat/chafe damage. Use the OEM temperature-reference and sensor/circuit test for the installed technology. Never ohm-test an energized circuit. Prove the actual defect before replacement.",
- repair:"Record and correct only the confirmed calibration, sensor placement, leakage, harness or EGT sensor defect using the applicable procedure. A code by itself is not proof of a failed sensor.",
- retestTitle:"Repeat EGT plausibility check after correction",
- retest:"Repeat the original approved cold-soak or other OEM temperature plausibility test under comparable conditions. Record fresh EGT and ambient values, fault status and relevant software evidence. Do not force a regeneration to clear a plausibility fault.",
+ repair:"Carry out the supported calibration, sensor placement, leakage, harness or EGT sensor correction once using the applicable procedure. Record actual work, including authorized programming evidence where applicable. A code alone does not establish a sensor defect.",
+ retestTitle:"Recheck EGT plausibility or applicable software outcome",
+ retest:"For a physical correction, repeat the original approved temperature comparison under comparable conditions. For a software correction or applicable no-repair disposition, follow the current OEM post-action evaluation and record its result and fresh status; complete any comparison actually required. No forced regeneration to clear a fault.",
  verify:"Confirm the original monitor conditions and fresh fault status, including Confirmed DTC where applicable. Verify regeneration or dosing readiness only with the applicable safe OEM procedure. Keep an incomplete monitor or returning fault open.",
  sourceTitle:"Mack GDC21-011 · EGT plausibility (December 2021)",
  sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206166-0001.pdf",
- sourceReference:"GDC17-016 identifies P2080-64 as signal plausibility. K10136130 (https://static.nhtsa.gov/odi/tsbs/2018/MC-10143853-9999.pdf) documents a scoped soak-time software condition.",
- applicability:"GDC21-011 US13–US21 emissions. K10136130 only specified US14+OBD13 and OBD15 chassis. Confirm current VIN-specific direction; no historical numerical thresholds are assumed."
+ sourceReference:"GDC21-011 lists exact P2080-64 (bank 1 sensor 1). K10136130 (https://static.nhtsa.gov/odi/tsbs/2018/MC-10143853-9999.pdf) documents a scoped soak-time software condition.",
+ applicability:"GDC21-011 US13–US21 emissions. K10136130 only specified US14+OBD13 and OBD15 chassis. Confirm current VIN-specific direction; no historical numerical thresholds are assumed.",
+ relatedSources:[{title:"K10136130 · EGT soak-time software guidance",url:"https://static.nhtsa.gov/odi/tsbs/2018/MC-10143853-9999.pdf",scope:"Historical US14+OBD13 and OBD15 chassis only (commonly 2015 and 2016). Confirm actual emissions, current software and VIN-specific service direction.",note:"If current applicable direction matches, review calibration and detailed OEM Confirmed status. No component replacement for a non-confirmed historical event solely under this article; diagnose other symptoms independently."}]
 });
 addProfile(["P208064"],egt1,"egt","EGT bank 1 sensor 1 plausibility");
+{
+ const p=nextProfiles.P208064;
+ p.steps=p.steps.map(s=>({...s,egtFocus:"P208064"}));
+ p.routingVersion++;
+}
+
 const regulator=candidate("fuel_supply","regulator_learning","fuel_pressure_boundary","fuel-control","fuel pressure control",{
  confirmTitle:"Confirm common-rail regulator learning fault",
  confirm:"Save the EMS scan and event data. Identify common-rail MP7/MP8, VIN/build, emissions and current PTT. Check P0087-00 and P016F-00; if present with P228F-00, verify K01029637 applicability. A high learned correction does not mean actual rail pressure is high. Never open pressurized lines.",
@@ -932,6 +940,45 @@ export function functionalFaultRecommendation(record,steps,step,choice){
   if(route==="review-repair"||route==="review-condition"){
    const eligible=route==="review-repair"?corrected:normal;
    if(!eligible||!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest"))return hold("Record the fresh scan and original complaint/monitor outcome after the current documented repeat assessment.");
+  }
+ }
+ // EGT plausibility uses the existing structured temperature panel.
+ // Actual software and physical findings are separate; the historical
+ // non-confirmed software event can never mark a component repair verified.
+ if(step.egtFocus==="P208064"){
+  const prefix="egt_",id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  const has=v=>typeof v==="string"&&Boolean(v.trim());
+  const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
+  const complete=(phase,labels=[])=>!saved(phase).skipped&&Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
+  const measured=(phase,labels=[])=>complete(phase,labels)&&has(saved(phase).measurements?.mackTestEvidence?.condition)&&has(saved(phase).measurements?.mackTestEvidence?.specification);
+  const temperatures=phase=>{
+   const t=saved(phase).measurements?.temperatureComparison;
+   return !!t&&["C","F"].includes(t.unit)&&Number.isFinite(t.sensor1)&&has(t.referenceCondition)&&(Number.isFinite(t.ambient)||(Number.isFinite(t.comparison)&&has(t.comparisonSensor)));
+  };
+  const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
+  const current=complete("confirm")&&saved("confirm").choice==="Applicable definition and test procedure confirmed"&&complete("compare",["Active / OEM Confirmed status"])&&time("compare")>=time("confirm");
+  const direction=complete("compare",["Current calibration / applicability","Current applicable EGT direction"]);
+  const software=current&&direction&&selected("compare")===prefix+"first";
+  const physical=current&&selected("compare")===prefix+"second"&&(temperatures("compare")||value("compare","Current applicable EGT direction"));
+  const noRepair=current&&direction&&selected("compare")===prefix+"condition";
+  const first=software&&selected("first")===prefix+"isolate"&&complete("first",["Review / programming prerequisite outcome","Authorized correction / affected calibration"])&&time("first")>=time("compare");
+  const pass=software&&selected("first")===prefix+"second"&&complete("first",["Review / programming prerequisite outcome"])&&time("first")>=time("compare");
+  const physicalCurrent=(physical||pass)&&selected("second")===prefix+"isolate"&&time("second")>=Math.max(time("compare"),pass?time("first"):-Infinity);
+  const observed=value("second","Installation / exhaust / harness finding");
+  const electrical=value("second","Applicable sensor or circuit test result")&&measured("second");
+  const localized=physicalCurrent&&complete("second",["Supported cause / location"])&&(observed||electrical);
+  const normal=noRepair&&selected("condition")===prefix+"retest"&&complete("condition",["Current OEM no-repair disposition / status","Independent complaint / remaining faults"])&&time("condition")>=time("compare");
+  const corrected=(first||localized)&&selected("isolate")===prefix+"retest"&&complete("isolate",["Supported cause / location","Actual correction performed"])&&time("isolate")>=Math.max(first?time("first"):-Infinity,localized?time("second"):-Infinity);
+  const repeated=(corrected||normal)&&selected("retest")===prefix+"verify"&&complete("retest",["Fresh fault status","Original EGT assessment / verdict"])&&(!localized||temperatures("retest"))&&time("retest")>=Math.max(corrected?time("isolate"):-Infinity,normal?time("condition"):-Infinity);
+  if(step.id===id("compare")&&route===prefix+"first"&&!software)return hold("Record current exact fault status, applicable software direction and affected calibration.");
+  if(step.id===id("compare")&&route===prefix+"second"&&!physical)return hold("Record current fault status and either the applicable confirmed-fault service direction or actual temperatures with reference conditions.");
+  if(step.id===id("compare")&&route===prefix+"condition"&&!noRepair)return hold("Record current calibration, non-confirmed status and the applicable current no-repair direction.");
+  if(step.id===id("first")&&route===prefix+"second"&&!pass)return hold("Record the software review result before moving to physical diagnosis.");
+  if(route===prefix+"isolate"&&!(first||localized))return hold("Record the actual authorized software direction or localized physical defect before correction.");
+  if(route===prefix+"retest"&&!(corrected||normal))return hold("Record the supported actual correction or documented applicable no-repair disposition.");
+  if(route===prefix+"verify"&&!repeated)return hold(localized?"Record the repeat temperatures at the documented reference condition, fresh fault status and original test verdict.":"Record the current OEM-directed evaluation and fresh fault status.");
+  if(route==="review-repair"||route==="review-condition"){
+   if(!(route==="review-repair"?corrected:normal)||!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest"))return hold("Record the fresh scan and original fault outcome after the current evaluation. No-repair disposition is not a component repair.");
   }
  }
  // PM sensor monitor: document the selected direction, not a guessed
