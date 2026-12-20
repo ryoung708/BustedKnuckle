@@ -1,7 +1,7 @@
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
-import {recordedEvidenceTime} from "./fault-evidence-scope.js";
+import {currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
-import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,ahiFunctionalCodes,ahiMake,ahiControllerScope} from "./fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,ahiFunctionalCodes,ahiMake,ahiControllerScope,dpfFunctionalCodes,dpfControllerScope,DPF_ONE_BOX_REFERENCE} from "./fault-guidance-routing.js";
 import {guMeasurementConflict,MACK_PRELIMINARY_REVIEW} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
 const stage=(id,title,instruction,visualType,transitions,extra={})=>({id:"functional_"+id,title,instruction,visualType,choices:Object.keys(transitions),transitions,...extra});
@@ -386,6 +386,44 @@ nextProfiles.P228F00.category="Engine · fuel pressure control";
 nextProfiles.P24A400.category="Aftertreatment · DPF soot";
 nextProfiles.P228F00.routingVersion=9;
 nextProfiles.P24A400.routingVersion=9;
+// These exact codes share the existing soot evidence engine, but not the
+// P24A4-specific software references or a mandatory replacement direction.
+const dpfRelatedMack=[
+ {title:"Mack GDC17-016 · P2463-00 (August 18, 2018)",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10173173-0001.pdf",scope:"Published Mack US13–US20; check actual emissions, installed nozzle and current ECM/service direction.",note:"Lists failed or inhibited regeneration, exhaust fuel nozzle and catalyst as candidates. The historical nozzle repair instructions do not establish a failed component on this truck."},
+ {title:"Mack GDC25-001 · P2463-00 (September 29, 2025)",url:"https://static.nhtsa.gov/odi/tsbs/2025/MC-11023376-0001.pdf",scope:"Published Mack US24 and newer Product Class B2. Confirm exact product class and current OEM service direction.",note:"Review software status and potential AHI/regen/catalyst causes for matching B2 configurations. Do not infer a failed nozzle, authorize replacement or force regeneration from this code."}
+];
+const dpfCommon={...soot,...DPF_ONE_BOX_REFERENCE,repairLabel:"DPF pressure or soot",
+ sourceReference:"K18013154, April 2020: exact P2463-00/P2453-64, one-box pressure-tube fitting checks even when guided diagnosis finds no fault.",
+ confirmTitle:"Confirm exact DPF fault and pressure-sensing configuration",
+ confirm:"Save the exact reporting controller, code, fault status and event history. Identify installed DPF layout and actual pressure-sensing arrangement, emissions and safe soot-service limits. Check K18013154 applicability; if outside its scope, use current VIN-specific DPF procedure. Do not force a regeneration.",
+ checkTitle:"Compare validated DPF pressure and soot evidence",
+ check:"Review applicable PTT pressure assessment, soot estimate where available, exhaust flow/engine state, temperature and regeneration history. Separate actual restriction from unreliable pressure measurement. For applicable K18013154 one-box systems, after safe cooling and isolation inspect sensing-tube fitting leakage, condition including damaged/seized threads, and correct tightness using current torque/service instructions. A guided No Fault Found result does not complete these checks. For other layouts follow the current OEM sensing path; record actual findings.",
+ firstResult:"Validated pressure and soot evidence indicates restriction",
+ firstTitle:"Find the actual restriction or regeneration cause",
+ first:"Use applicable DPF assessment and current soot-service limits. Determine why regeneration is incomplete or inhibited: inspect documented permission/heat-response evidence (AHI exhaust fuel delivery, air management, EGT and DOC performance as applicable) and actual restriction evidence. Distinguish soot loading from other restriction causes. Never command an unsafe regeneration; follow approved service disposition.",
+ secondResult:"Pressure feedback or sensing-path discrepancy / unresolved",
+ secondTitle:"Isolate DPF pressure feedback and sensing fittings",
+ second:"Use current sensor/circuit evaluation to compare actual pressure and reported response. With exhaust safely cooled and isolated, inspect applicable tubes and ports for leakage, blockage, routing or condensate. In a matching K18013154 one-box system document fitting leaks, damaged/seized threads and specified tightness even after guided No Fault Found. No generic torque, pinout or direct pressure into the sensor. Isolate the actual failed boundary before repair.",
+ repair:"Correct only the established DPF pressure-sensing, restriction or supported regeneration defect using current OEM service direction. Never bypass emissions controls, reset soot estimates without completed authorized service or force regeneration.",
+ retestTitle:"Repeat the applicable DPF pressure and monitor assessment",
+ retest:"Repeat the original failed pressure/soot or signal test under comparable authorized conditions. Record pressure response, relevant soot estimate, fitting integrity and completed original monitor/inhibit outcome; no reset or cleared code alone is a pass.",
+ verify:"Verify the exact original fault independently with a fresh scan and completed applicable monitor. Reassess the other pressure or restriction code separately; keep unsafe or incomplete investigations open."
+};
+addProfile(dpfFunctionalCodes,dpfCommon,"soot",code=>code==="P245364"?"DPF pressure feedback plausibility":"DPF soot restriction",{P245364:{subsystem:"dpf_pressure_plausibility",verifyLabel:"DPF pressure-feedback monitor",confirmTitle:"Confirm DPF pressure feedback plausibility fault",checkTitle:"Compare DPF pressure feedback with actual restriction evidence",firstTitle:"Investigate actual restriction only after feedback is validated"}});
+for(const code of dpfFunctionalCodes){
+ const p=nextProfiles[code];
+ p.category="Aftertreatment · DPF pressure / soot";
+ p.routingVersion=1;
+ p.steps=p.steps.map(s=>{
+  const step={...s,aftertreatmentFocus:code};
+  if(step.id==="functional_soot_compare"){
+   step.transitions={...s.transitions,"PTT no fault found; pressure path still needs evaluation":"soot_second","No abnormality established":stop("Keep the original monitor open. Review actual pressure sensing path and applicable fitting checks; no fault found is not a completed diagnosis.")};
+   step.choices=Object.keys(step.transitions);
+  }
+  return step;
+ });
+}
+
 const pmTip=candidate("aftertreatment","pm_tip","pm_sensor_tip","PM sensor","PM sensor monitor",{
  confirmTitle:"Check PM sensor code and applicable software",
  confirm:"Save P1031-00 and related P24DA, supply, communication and DPF faults, including the Confirmed flag. Identify emissions and SCR layout. For vertical SCR common-rail US17+OBD16/18, review KC-274 before sensor replacement. Cool exhaust before handling.",
@@ -924,16 +962,18 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
 }
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const ahi=ahiFunctionalCodes.includes(code),make=ahiMake(manufacturer);
+ const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),make=ahiMake(manufacturer);
  if(ahi&&(!make||ahiControllerScope(fault,make).status==="conflict"))return null;
- if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!(ahi&&make==="volvo"))return null;
+ if(dpf&&(!make||dpfControllerScope(fault,make).status==="conflict"))return null;
+ if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf)&&make==="volvo"))return null;
  const review=getCaseDefinitionReviewGuidance(fault,manufacturer);
  if(review)return review;
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{})}))};
+ const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{})}))};
+ if(dpf)plan.relatedSources=make==="mack"&&code==="P246300"?dpfRelatedMack:[];
  if(ahi&&make==="volvo"){
   // Shared result/evidence engine, not a copy of the Mack source or service directions.
   const scope={
@@ -1021,32 +1061,39 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  }
  // Inducement is a condition, not a replacement instruction. DPF soot
  // evidence is meaningful only after validating the pressure sensing boundary.
- if(["P103C00","P24A400"].includes(step.aftertreatmentFocus)){
-  const induce=step.aftertreatmentFocus==="P103C00",prefix=induce?"scrInducement_":"soot_";
+ if(["P103C00","P24A400",...dpfFunctionalCodes].includes(step.aftertreatmentFocus)){
+  const induce=step.aftertreatmentFocus==="P103C00",dpf=dpfFunctionalCodes.includes(step.aftertreatmentFocus),prefix=induce?"scrInducement_":"soot_";
   const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
   const has=value=>typeof value==="string"&&Boolean(value.trim());
   const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
   const complete=(phase,labels=[])=>!saved(phase).skipped&&Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
   const measured=(phase,labels=[])=>complete(phase,labels)&&has(saved(phase).measurements?.mackTestEvidence?.condition)&&has(saved(phase).measurements?.mackTestEvidence?.specification);
   const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
-  const confirmed=saved("confirm").choice==="Applicable definition and test procedure confirmed"&&complete("confirm");
+  const confirmFields=["Exact reporting ECU / DTC and status","Installed EATS layout / actual applicability"];
+  if(dpf){
+   const scope=ahiMake(record.vehicle?.make),scan=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")===step.aftertreatmentFocus);
+   const active=record.activeFaultId?scan.find(f=>f.id===record.activeFaultId):scan.length===1?scan[0]:null;
+   if(!scope||step.dpfFunctionalMake!==scope||(active&&dpfControllerScope(active,scope).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Current reporting controller or make needs reconciliation.",action:"Confirm actual reporting ECU, installed system and current procedure before continuing this exact fault path."};
+  }
+  const confirmed=saved("confirm").choice==="Applicable definition and test procedure confirmed"&&(dpf?measured("confirm",confirmFields):complete("confirm"));
+  if(dpf&&step.id===id("confirm")&&route===prefix+"compare"&&!confirmed)return hold("Record the exact reporting ECU, fault status, installed EATS layout, current applicable procedure and test condition.");
   const compare=confirmed&&complete("compare")&&time("compare")>=time("confirm");
-  const dp=["Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Pressure feedback / sensing passage finding"];
+  const dp=["Estimated soot load","DPF differential pressure","Exhaust flow / engine state","Pressure feedback / sensing passage finding",...(dpf?["Applicable fitting / tube findings"]:[])];
   const first=compare&&selected("compare")===prefix+"first"&&(induce?value("compare","Inducement status")&&["SCR monitor status / verdict","Related SCR fault / monitor finding"].some(label=>value("compare",label)):measured("compare",dp));
-  const second=compare&&selected("compare")===prefix+"second"&&(induce?measured("compare",["SCR monitor status / verdict","Inducement status"]):measured("compare")&&["Estimated soot load","DPF differential pressure","Pressure feedback / sensing passage finding"].some(label=>value("compare",label)));
+  const second=compare&&selected("compare")===prefix+"second"&&(induce?measured("compare",["SCR monitor status / verdict","Inducement status"]):measured("compare",dpf?["Pressure feedback / sensing passage finding"]:[])&&["Estimated soot load","DPF differential pressure","Pressure feedback / sensing passage finding"].some(label=>value("compare",label)));
   const boundary=["Applicable investigation / actual result","Supported cause / location"];
   const firstPass=first&&selected("first")===prefix+"second"&&measured("first",[boundary[0]])&&time("first")>=time("compare");
   const firstDefect=first&&selected("first")===prefix+"isolate"&&measured("first",boundary)&&time("first")>=time("compare");
   const secondCurrent=(second||firstPass)&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
-  const secondDefect=secondCurrent&&selected("second")===prefix+"isolate"&&measured("second",boundary);
+  const secondDefect=secondCurrent&&selected("second")===prefix+"isolate"&&measured("second",[...boundary,...(dpf?["Applicable fitting / tube findings"]:[])]);
   const normal=induce&&secondCurrent&&selected("second")===prefix+"retest"&&saved("second").choice==="Normal operating condition confirmed; no defect found"&&measured("second",["Applicable investigation / actual result","Authorized recovery completed / observed outcome"]);
   const defect=firstDefect||secondDefect;
   const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate",["Supported cause / location","Actual correction performed"])&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
-  const repeated=(corrected||normal)&&selected("retest")===prefix+"verify"&&measured("retest",induce?["Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement warning / derate result"]:["Estimated soot load","DPF differential pressure","Original monitor / inhibit outcome"])&&time("retest")>=Math.max(corrected?time("isolate"):-Infinity,normal?time("second"):-Infinity);
+  const repeated=(corrected||normal)&&selected("retest")===prefix+"verify"&&measured("retest",induce?["Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement warning / derate result"]:[...(step.aftertreatmentFocus==="P245364"?[]:["Estimated soot load"]),"DPF differential pressure","Original monitor / inhibit outcome",...(dpf?["Repeat original pressure / sensing-path result"]:[])])&&time("retest")>=Math.max(corrected?time("isolate"):-Infinity,normal?time("second"):-Infinity);
   if(step.id===id("compare")&&route===prefix+"first"&&!first)return hold(induce?"Record the current inducement warning and actual related SCR fault or monitor finding.":"Record soot load, differential pressure, engine/flow conditions and validated pressure-sensing evidence against the applicable procedure.");
   if(step.id===id("compare")&&route===prefix+"second"&&!second)return hold(induce?"Record the applicable completed SCR verdict, remaining inducement status and test reference.":"Record the inconsistent pressure, soot or sensing-passage finding and applicable test conditions.");
   if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual applicable first-boundary result before evaluating the other boundary.");
-  if(route===prefix+"isolate"&&!defect)return hold("Record the applicable investigation result and supported cause before correction.");
+  if(route===prefix+"isolate"&&!defect)return hold(dpf?"Record the applicable investigation, localized defect and actual fitting/sensing-path findings for the pressure boundary. Use current OEM procedure for other layouts.":"Record the applicable investigation result and supported cause before correction.");
   if(route===prefix+"retest"&&!(corrected||normal))return hold("Record the supported actual correction or, for inducement, completed authorized recovery without component failure.");
   if(route===prefix+"verify"&&!repeated)return hold("Record the original repeat assessment and actual monitor/recovery outcome after the correction.");
   if(route==="review-repair"||route==="review-condition"){

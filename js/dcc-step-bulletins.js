@@ -1,4 +1,4 @@
-import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE} from "./fault-guidance-routing.js";
+import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE} from "./fault-guidance-routing.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
@@ -20,6 +20,18 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(flow.steps?.[0]?.id==="functional_soot_confirm"&&step?.dpfFunctionalMake){
+  if(!matchesDpfFunctionalStep(fault,vehicle,step)||!flow.title?.startsWith("Diagnose "+key+" ·")||flow.sourceUrl!==DPF_ONE_BOX_REFERENCE.sourceUrl||!flow.steps.some(s=>s.id===step.id&&s.dpfFunctionalMake===make))return rows;
+  const action={functional_soot_confirm:"Confirm actual one-box layout, build/emissions and current OEM procedure.",functional_soot_compare:"A guided No Fault Found is not the end of pressure-path evaluation. On matching chassis record cooled fitting leakage, damage/thread condition and specified tightness checks.",functional_soot_second:"Use current authorized sensing-path tests and document fitting integrity even when the sensor/circuit evaluation passes."}[step.id];
+  if(action)rows.push({id:"K18013154",title:flow.sourceTitle,scope:flow.applicability,action,url:flow.sourceUrl});
+  if(make==="mack"&&key==="P246300"&&["functional_soot_confirm","functional_soot_first"].includes(step.id)){
+   const emissions=String(vehicle?.emissions||vehicle?.emissionsFamily||"").toUpperCase(),match=emissions.match(/\bUS(\d{2})\b/),year=match?Number(match[1]):null;
+   const source=flow.relatedSources?.find(s=>year!==null&&((year>=13&&year<=20&&s.title.startsWith("Mack GDC17-016"))||(year>=24&&s.title.startsWith("Mack GDC25-001"))));
+   if(source)rows.push({id:source.title.includes("GDC25-001")?"GDC25-001":"GDC17-016",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  }
+  return rows;
+ }
+
  if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&key==="P204713"&&step.defDoserFocus===key&&flow.steps?.[0]?.defDoserFocus===key&&flow.steps.some(s=>s.id===step.id)){
   if(["circuit_confirm","circuit_inspect","circuit_test","circuit_isolate"].includes(step.id)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2020/MC-10173153-0001.pdf")
    rows.push({id:"GDC17-014",title:flow.sourceTitle,scope:"Historical Mack US13–US20; verify current vehicle and procedure.",action:"Review connector, harness and valve candidates. Use current electrical diagnosis to establish the failed boundary; the historical repair instructions do not prove a faulty valve.",url:flow.sourceUrl});

@@ -1,4 +1,4 @@
-import {ahiControllerScope,ahiMake} from "./fault-guidance-routing.js";
+import {ahiControllerScope,ahiMake,dpfControllerScope} from "./fault-guidance-routing.js";
 import {interpretFaultCode} from "./fault-interpreter.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {lowSideMeasurementConflict,mackMeasurementFields} from "./mack-measurement-profiles.js";
@@ -35,6 +35,8 @@ export function rankFaults(items,vehicle={}){
  const absReceiverFaults=new Set(absSourcePairs.flatMap(pair=>pair.faults.filter(f=>faultKey(f.code)==="U041500")));
  const ahiPairs=pairs.filter(pair=>pair.ahiPrerequisite&&pair.status==="current");
  const ahiUpstream=new Set(ahiPairs.map(pair=>pair.faults[0])),ahiTargets=new Set(ahiPairs.map(pair=>pair.faults[1]));
+ const dpfPairs=pairs.filter(pair=>pair.dpfPrerequisite&&pair.status==="current");
+ const dpfUpstream=new Set(dpfPairs.map(pair=>pair.faults[0])),dpfTargets=new Set(dpfPairs.map(pair=>pair.faults[1]));
  const fuelPrerequisites=new Set(pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])).map(pair=>pair.faults[0]));
  return items.map((item,index)=>{
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
@@ -49,6 +51,8 @@ export function rankFaults(items,vehicle={}){
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
   else if(ahiUpstream.has(f)){priority=9;reason="Review current applicable AHI circuit evidence before relying on functional response; keep independent faults open.";}
   else if(ahiTargets.has(f)){priority=30;reason="Review related electrical control or feedback before assessing functional response; verify this fault separately.";}
+  else if(dpfUpstream.has(f)){priority=9;reason="Review the exact DPF pressure-feedback and sensing-path evidence before interpreting the related soot restriction. Verify both faults independently.";}
+  else if(dpfTargets.has(f)){priority=30;reason="Review applicable pressure-feedback evidence before assessing actual soot restriction. This is advisory; an independent restriction remains possible.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
   if(inducementTargets.has(f)){priority=Math.max(priority,35);reason="Review the related SCR efficiency investigation before assessing inducement; verify both independently.";}
@@ -105,6 +109,7 @@ const correlationRules=[
  // and catalyst diagnoses independent; ranking is not a mandatory gate.
  ...["P22FE00","P229E13","P220F93","P225E00","P22A600","P22A313"].map(code=>({codes:[code,"P20EE00"],kind:"prerequisite",emsOnly:true,title:"Outlet NOx evidence before SCR assessment",reason:"Confirm installed NOx2 identity, readiness and the applicable internal-failure or potential-failure evaluation before interpreting SCR conversion. A sensor fault does not establish a failed catalyst; an independent catalyst defect remains possible."})),
  {codes:["P20E800","P20EE00"],kind:"prerequisite",title:"DEF pressure evidence before SCR assessment",reason:"Check the applicable DEF delivery pressure fault and commanded versus actual evidence before interpreting SCR efficiency. Confirm system configuration and fault relevance; independent catalyst or sensor faults remain possible."},
+ {codes:["P245364","P246300"],kind:"prerequisite",dpfPrerequisite:true,title:"Validate DPF pressure feedback before judging soot restriction",reason:"K18013154 identifies both exact faults on listed one-box configurations. Confirm actual sensing layout, fitting integrity and pressure response; neither fault proves the other. Verify both monitors independently."},
  {codes:["P245213","P20EE00"],kind:"prerequisite",title:"DPF pressure feedback before SCR assessment",reason:"Establish the differential-pressure circuit evidence and applicable aftertreatment operating conditions before assessing conversion. A pressure-sensor circuit fault does not prove DPF restriction or SCR failure."},
  {codes:["P242A15","P20EE00"],kind:"prerequisite",title:"Exhaust temperature feedback before SCR assessment",reason:"Validate the applicable exhaust temperature circuit and monitor conditions before judging SCR conversion. Confirm installed sensor identity and independent fault outcomes."}
 ];
@@ -200,8 +205,8 @@ export function correlateFaults(items,vehicle={}){
  if(!mack&&make!=="volvo")return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
  const pairs=correlationRules.flatMap(rule=>{
-  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite)return [];
-  const ctrl=f=>rule.commonAhi||rule.ahiPrerequisite?ahiControllerScope(f,make).controller:controllerKey(f);
+  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite&&!rule.dpfPrerequisite)return [];
+  const ctrl=f=>rule.dpfPrerequisite?dpfControllerScope(f,make).controller:rule.commonAhi||rule.ahiPrerequisite?ahiControllerScope(f,make).controller:controllerKey(f);
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(!first.length||!second.length)return [];
@@ -237,6 +242,11 @@ export function correlateFaults(items,vehicle={}){
   // require matching known controller identities; cross-controller cases
   // remain advisory until applicability is established.
   if((rule.commonAhi||rule.ahiPrerequisite)&&[a,b].some(f=>ahiControllerScope(f,make).status==="not-assessed"))return [];
+  if(rule.dpfPrerequisite){
+   if([a,b].some(f=>dpfControllerScope(f,make).status==="conflict"))return [];
+   const batches=[a,b].map(f=>f.reportEvidence?.reportBatchId||"");
+   if(batches.some(Boolean)&&batches[0]!==batches[1])return [];
+  }
   const ca=ctrl(a),cb=ctrl(b);
   if(rule.strictEmsScope&&[ca,cb].some(c=>c&&c!=="EMS"))return [];
   const identityConfirmed=rule.emsOnly||(rule.kind==="prerequisite"&&rule.codes[0]==="P008A00")

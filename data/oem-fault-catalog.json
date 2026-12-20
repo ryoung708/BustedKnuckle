@@ -3305,6 +3305,54 @@
       "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, page 4",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
       "caution": "Historical exact-code and electrical boundary reference. The historical table does not establish high, low or open. Confirm the actual current failure mode. Engine ECU is a candidate reporting identity. Confirm current VIN-specific procedure; no guessed pinout, limits or automatic replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P246300",
+      "manufacturer": "Mack",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "engine_family": "11L / 13L (verify current actual engine)",
+      "description": "Particulate filter restriction from soot accumulation, bank 1",
+      "vehicle_scope": "K18013154: historical US17/GHG17 one-box systems, listed Mack/Volvo models and US17+OBD16/18; verify exact build, layout, ECU and current procedure. Other configurations require applicable current OEM information.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K18013154 (April 27, 2020) · exact P2453-64 and P2463-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10174627-0001.pdf",
+      "caution": "Do not infer a failed DPF, sensor or nozzle from the code. Review pressure sensing and actual restriction as separate boundaries. Where K18013154 matches, review fitting leakage, damage and current torque procedure even when guided diagnosis finds no fault. No forced regeneration or guessed limits."
+    },
+    {
+      "code": "P245364",
+      "manufacturer": "Mack",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "engine_family": "11L / 13L (verify current actual engine)",
+      "description": "Diesel particulate filter pressure sensor A range/performance (signal plausibility)",
+      "vehicle_scope": "K18013154: historical US17/GHG17 one-box systems, listed Mack/Volvo models and US17+OBD16/18; verify exact build, layout, ECU and current procedure. Other configurations require applicable current OEM information.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K18013154 (April 27, 2020) · exact P2453-64 and P2463-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10174627-0001.pdf",
+      "caution": "Do not infer a failed DPF, sensor or nozzle from the code. Review pressure sensing and actual restriction as separate boundaries. Where K18013154 matches, review fitting leakage, damage and current torque procedure even when guided diagnosis finds no fault. No forced regeneration or guessed limits."
+    },
+    {
+      "code": "P246300",
+      "manufacturer": "Volvo",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "engine_family": "11L / 13L (verify current actual engine)",
+      "description": "Particulate filter restriction from soot accumulation, bank 1",
+      "vehicle_scope": "K18013154: historical US17/GHG17 one-box systems, listed Mack/Volvo models and US17+OBD16/18; verify exact build, layout, ECU and current procedure. Other configurations require applicable current OEM information.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K18013154 (April 27, 2020) · exact P2453-64 and P2463-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10174627-0001.pdf",
+      "caution": "Do not infer a failed DPF, sensor or nozzle from the code. Review pressure sensing and actual restriction as separate boundaries. Where K18013154 matches, review fitting leakage, damage and current torque procedure even when guided diagnosis finds no fault. No forced regeneration or guessed limits."
+    },
+    {
+      "code": "P245364",
+      "manufacturer": "Volvo",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "engine_family": "11L / 13L (verify current actual engine)",
+      "description": "Diesel particulate filter pressure sensor A range/performance (signal plausibility)",
+      "vehicle_scope": "K18013154: historical US17/GHG17 one-box systems, listed Mack/Volvo models and US17+OBD16/18; verify exact build, layout, ECU and current procedure. Other configurations require applicable current OEM information.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K18013154 (April 27, 2020) · exact P2453-64 and P2463-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10174627-0001.pdf",
+      "caution": "Do not infer a failed DPF, sensor or nozzle from the code. Review pressure sensing and actual restriction as separate boundaries. Where K18013154 matches, review fitting leakage, damage and current torque procedure even when guided diagnosis finds no fault. No forced regeneration or guessed limits."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

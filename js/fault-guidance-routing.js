@@ -209,6 +209,28 @@ export const ahiElectricalCodes=Object.freeze({
  P20E013:{component:"AHI fuel pressure sensor",mode:"fault",subsystem:"ahi_pressure_sensor_circuit",mackOnly:true,definitionConflict:true}
 });
 export const ahiMake=value=>/^mack(?: trucks)?$/i.test(String(value||"").trim())?"mack":/^volvo(?: trucks)?$/i.test(String(value||"").trim())?"volvo":"";
+// K18013154 identifies both exact DPF faults, but does not name the
+// reporting ECU. Treat engine/aftertreatment ECUs as candidates, not proof.
+export const dpfFunctionalCodes=Object.freeze(["P246300","P245364"]);
+export const DPF_ONE_BOX_REFERENCE=Object.freeze({
+ sourceTitle:"Mack/Volvo K18013154 · one-box DPF pressure-tube fittings (April 2020)",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10174627-0001.pdf",
+ applicability:"Historical listed Mack Pinnacle/Granite and Volvo VNL/VNM/VNR/VAH/VHD, US17/GHG17 one-box EATS, 11L/13L MP7/MP8, US17+OBD16/18. Confirm actual VIN, layout, current OEM wording and applicability. Do not assume MY alone."
+});
+export function dpfControllerScope(fault={},manufacturer=""){
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),make=ahiMake(manufacturer);
+ if(!make||!dpfFunctionalCodes.includes(code))return {status:"not-assessed",allowed:[],controller:""};
+ const raw=String(fault.controller||"").trim().toUpperCase().replace(/\s+/g," ");
+ const engine=["EMS","ECM","ENGINE CONTROL MODULE","ENGINE MANAGEMENT SYSTEM","ENGINE CONTROL MODULE (EMS)","MID 128","ENGINE ECU"];
+ const aft=["ACM","AFTERTREATMENT CONTROL MODULE","AFTER-TREATMENT CONTROL MODULE"];
+ const other=["VECU","VMCU","VEHICLE ECU","VEHICLE ECU (MID 144)","VEHICLE MASTER CONTROL UNIT","MID 144","TCM","TECU","TRANSMISSION ECU","TRANSMISSION ECU (TECU)","SA 3","ABS","BRAKE CONTROLLER","BRAKE CONTROLLER (SA 11)","SA 11","APM","CCIOM","LCM","MID 216","TGW","MID 140","MID 234","MID 223"];
+ const controller=engine.includes(raw)?"EMS":aft.includes(raw)?"ACM":other.includes(raw)?raw:"";
+ return {controller,allowed:[make==="volvo"?"ECM":"EMS","ACM"],basis:"catalog-candidate",status:!controller?"unconfirmed":["EMS","ACM"].includes(controller)?"candidate-match":"conflict"};
+}
+export function matchesDpfFunctionalStep(fault,vehicle,step){
+ const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),make=ahiMake(vehicle?.make);
+ return Boolean(make&&dpfFunctionalCodes.includes(code)&&step?.aftertreatmentFocus===code&&step.dpfFunctionalMake===make&&dpfControllerScope(fault,make).status!=="conflict");
+}
 export const ahiCircuitSupported=(code,make)=>Boolean(ahiMake(make)&&Object.hasOwn(ahiElectricalCodes,code)&&(!ahiElectricalCodes[code].mackOnly||ahiMake(make)==="mack"));
 export const ahiPressureSensorCode=code=>Object.hasOwn(ahiElectricalCodes,code)&&ahiElectricalCodes[code].subsystem==="ahi_pressure_sensor_circuit";
 // CBR-2157 page 5 specifically lists these two suffixed sensor rows with

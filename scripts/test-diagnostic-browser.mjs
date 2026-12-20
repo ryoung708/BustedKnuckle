@@ -1003,6 +1003,49 @@ try{
     assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_second"]').count(),1);
     await chart.locator("summary").click();
    }
+   // Exact DPF pressure/soot definitions use the same evidence engine but
+   // keep actual pressure restriction and fitting/feedback findings separate.
+   for(const make of ["Mack","Volvo"]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2019",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"DPF restriction and pressure feedback faults"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill("P246300,P245364");
+    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+    for(const code of ["P246300","P245364"]){
+     await openFault(code);
+     const heading=code==="P245364"?/Confirm DPF pressure feedback plausibility/i:/Confirm exact DPF fault and pressure-sensing configuration/i;
+     await title(".step-focus:not(#fault-research) h2",heading);
+     assert.equal(await page.locator('#work [data-mack-reading="Exact reporting ECU / DTC and status"]').inputValue(),"");
+     assert.equal(await page.locator('.ik-step-bulletins a[href*="MC-10174627"]').count(),1);
+     const fillDpf=async(ignore="")=>{
+      for(const field of await page.locator("#work [data-mack-reading]").all()){
+       if(await field.getAttribute("data-mack-reading")!==ignore)await field.fill("Synthetic actual applicable observation");
+      }
+      await page.locator("#mackTestCondition").fill("Synthetic approved condition");
+      await page.locator("#mackTestSpec").fill("Synthetic applicable OEM procedure");
+     };
+     await dcc("Applicable definition and test procedure confirmed",heading);
+     await fillDpf();
+     const compare=code==="P245364"?/Compare DPF pressure feedback with actual restriction/i:/Compare validated DPF pressure and soot evidence/i;
+     await dcc("Applicable definition and test procedure confirmed",compare);
+     await fillDpf("Applicable fitting / tube findings");
+     await dcc("Validated pressure and soot evidence indicates restriction",compare);
+     await dcc("PTT no fault found; pressure path still needs evaluation",/Isolate DPF pressure feedback and sensing fittings/i);
+     assert.equal(await page.locator('.ik-step-bulletins a[href*="MC-10174627"]').count(),1);
+     await fillDpf("Applicable fitting / tube findings");
+     await dcc("Defect identified by applicable tests",/Isolate DPF pressure feedback and sensing fittings/i);
+     await page.locator('[data-mack-reading="Applicable fitting / tube findings"]').fill("Synthetic localized fitting leak");
+     await dcc("Defect identified by applicable tests",/Correct the proven DPF pressure or soot defect/i);
+     await fillDpf();
+     await dcc("Defect confirmed and corrected",/Repeat the applicable DPF pressure and monitor assessment/i);
+     await fillDpf("Repeat original pressure / sensing-path result");
+     await dcc("Original condition meets applicable criteria",/Repeat the applicable DPF pressure and monitor assessment/i);
+     await page.locator('[data-mack-reading="Repeat original pressure / sensing-path result"]').fill("Synthetic repeat pressure-path assessment");
+     await dcc("Original condition meets applicable criteria",code==="P245364"?/Verify DPF pressure-feedback monitor/i:/Verify DPF soot monitor/i);
+    }
+   }
    // Actual symptom path, without fake DTCs: both OEM sources, measured
    // adaptive-factor comparison, ambiguity hold and independent verification.
    for(const make of ["Mack","Volvo"]){

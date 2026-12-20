@@ -1904,6 +1904,30 @@
       "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 190,
+      "code": "P246300",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Particulate filter restriction from soot accumulation, bank 1",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "soot",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Existing DPF pressure/soot visual and decision flow; verified layout and technical review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 191,
+      "code": "P245364",
+      "controller": "Aftertreatment Control Module / Engine Control Module (verify reporting controller)",
+      "description": "Diesel particulate filter pressure sensor A range/performance (signal plausibility)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "soot",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Existing DPF pressure/soot visual and decision flow; verified layout and technical review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

@@ -177,7 +177,7 @@ export function renderDefDecisionFlowchart(step={}){
  const inlet=step.inletNoxFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
  const dpf=step.dpfPressureFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
  const induce=step.aftertreatmentFocus==="P103C00"&&Object.hasOwn(defFlowDestinations,step.id);
- const soot=step.aftertreatmentFocus==="P24A400"&&Object.hasOwn(defFlowDestinations,step.id);
+ const soot=(step.aftertreatmentFocus==="P24A400"||Boolean(step.dpfFunctionalMake))&&Object.hasOwn(defFlowDestinations,step.id);
  const pm=["P103100","P24D100"].includes(step.pmFocus)&&Object.hasOwn(defFlowDestinations,step.id);
  const egt=step.egtFocus==="P208064"&&Object.hasOwn(defFlowDestinations,step.id);
  const egtCircuit=step.egtCircuitFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
@@ -289,7 +289,7 @@ export function renderStepActions(step={}){
   };
   short=actions[step.id]||short;
  }
- if(step.aftertreatmentFocus==="P103C00"||step.aftertreatmentFocus==="P24A400"){
+ if(step.aftertreatmentFocus==="P103C00"||step.aftertreatmentFocus==="P24A400"||step.dpfFunctionalMake){
   const actions={
    functional_scrInducement_confirm:["Save current SCR faults and warning/derate.","Confirm installed emissions system and current procedure."],
    functional_scrInducement_compare:["Record actual SCR monitor evidence and inducement status.","If related SCR faults remain, review their applicable tests; reuse still-current findings as reference."],
@@ -306,7 +306,15 @@ export function renderStepActions(step={}){
    functional_soot_retest:["Repeat the applicable DPF assessment under comparable approved conditions.","Record soot, pressure and monitor outcome."],
    functional_soot_verify:["Record fresh scan and original complaint/monitor outcome.","Keep unsafe or incomplete cases open."]
   };
-  short=actions[step.id]||short;
+  short=(step.dpfFunctionalMake?{
+   functional_soot_confirm:["Confirm the exact reporting ECU, installed pressure-sensing layout and current DPF procedure.","Review the applicable bulletin and safe soot-service restrictions."],
+   functional_soot_compare:["Compare pressure response, engine conditions and available soot data.","Review cooled pressure tubes and fitting integrity under applicable OEM directions; a guided No Fault Found is not verification."],
+   functional_soot_first:["Determine why restriction or soot loading exists; investigate regeneration permission and temperature response using current procedure.","Do not force regeneration or change parts from the code."],
+   functional_soot_second:["Use approved pressure-sensor and circuit tests; document sensing passage and fitting condition.","Where K18013154 applies, check leakage, thread damage and specified tightness even if guided diagnosis passed."],
+   functional_soot_isolate:["Correct only the localized sensing, restriction or regeneration defect.","Use current authorized procedures; never bypass emissions controls or reset soot without completed service."],
+   functional_soot_retest:["Repeat the original pressure or soot assessment under comparable approved conditions.","Record original monitor and repeat sensing-path result."],
+   functional_soot_verify:["Record fresh exact fault status and original monitor/complaint outcome.","Review the related pressure or soot code separately."]
+  }[step.id]:null)||actions[step.id]||short;
  }
  if(step.pmFocus){
   const actions={
