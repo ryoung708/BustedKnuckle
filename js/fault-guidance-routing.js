@@ -181,10 +181,50 @@ const egtCircuitEvidence={
  retest:["Original failed check","Repeat measurement"],
  verify:["Fresh scan / original fault status","Completed EGT feedback verification"]
 };
+export const MACK_AHI_REFERENCE=Object.freeze({
+ sourceTitle:"Mack CBR-2157 · AHI troubleshooting guide, version 20 (January 2025)",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf",
+ applicability:"Published January 7, 2025, MY2014 onward, US10+OBD13 and newer in the public copy. Confirm actual VIN, emissions, AHI configuration and latest OEM direction; historical public copy is not the current VIN-specific procedure."
+});
+// AHI circuit high/low are electrical monitor results, not hydraulic verdicts.
+const ahiElectricalCodes={
+ P20E000:{component:"AHI fuel pressure sensor",mode:"high",subsystem:"ahi_pressure_sensor_circuit"},
+ P20DA00:{component:"AHI fuel supply control",mode:"high",subsystem:"ahi_supply_control_circuit"},
+ P20D900:{component:"AHI fuel supply control",mode:"low",subsystem:"ahi_supply_control_circuit"}
+};
+function buildAhiCircuit(fault,code){
+ const {component,mode,subsystem}=ahiElectricalCodes[code],sensor=code==="P20E000";
+ const testRoutes={...electricalSensorRoutes.test,...(sensor?{"Current OEM sensor replacement direction confirmed after external checks":"circuit_isolate"}:{})};
+ const routes={...electricalSensorRoutes,test:testRoutes};
+ const evidence={
+  confirm:["Active / OEM Confirmed status","Applicable circuit / procedure reference"],
+  inspect:["Connector / harness finding and location"],
+  test:["Authorized circuit measurement / result","Documented test points / applicable limit","Confirmed defect / location","Component test / verdict","External circuit integrity / feed and return result",...(sensor?["Current OEM sensor service direction","External harness / connector check result"]:["Command / enable and actual circuit response","Upstream air / fuel contamination review"])],
+  isolate:["Confirmed cause / affected assembly","Actual correction performed"],
+  retest:["Original failed check","Repeat measurement"],
+  verify:["Fresh scan / original fault status","Completed AHI circuit / original monitor outcome"]
+ };
+ const step=(phase,title,instruction,choices,extra={})=>({id:"circuit_"+phase,title,instruction,choices,transitions:{...routes[phase]},ahiCircuitFocus:code,ahiCircuitEvidence:evidence[phase],visualType:subsystem,...extra});
+ return {title:"Diagnose "+fault.code+" · "+component+" circuit "+mode,category:"Aftertreatment · AHI electrical",system:"aftertreatment",subsystem,routingVersion:10,faultGuidance:true,...MACK_AHI_REFERENCE,
+ sourceReference:"CBR-2157 pages 4–5 distinguish the "+component+" circuit "+mode+" from supply/delivery faults."+(sensor?" The published sensor direction requires a checked harness and connector; confirm the current applicable direction before replacement.":" Inspect the module connector and harness; use the current approved circuit test."),
+ caution:"Exhaust diesel dosing, not DEF. Secure the vehicle, cool exhaust, safely isolate fuel/air and electrical energy; use documented test points only. Do not energize unknown outputs or assume pinouts.",
+ steps:[
+ step("confirm","Confirm "+component+" circuit "+mode,"Save exact reporting ECU and active/Confirmed status, event data and related faults. Identify actual "+component+" architecture, current diagram and approved test. A circuit "+mode+" code does not prove unexpected hydraulic pressure or a stuck valve. If inactive only, preserve history; investigate any separate active complaint.",["Applicable circuit and procedure confirmed","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]),
+ step("inspect","Inspect "+component+" wiring","Cool and secure the truck; follow the current safe isolation procedure. Inspect documented connectors, terminal retention, oil/moisture, chafing, corrosion, heat damage and broken wires. Record an actual connector or wiring defect and location. A clean visual check does not establish electrical integrity.",["Connector or harness defect identified","No visible defect; continue circuit test","Inspection incomplete"]),
+ step("test","Test "+component+" circuit "+mode,
+ sensor?"Compare the documented reference/supply, return and actual signal against the applicable procedure. Localize unintended high input, short to supply or return/signal integrity concern as specified; do not assume a three-wire design. If applicable current OEM direction specifies sensor service after harness and connector checks, record that direction, current fault status and actual external check result; do not invent a failed sensor measurement.":
+ "Confirm the installed control architecture and specified command state. Check the documented "+(mode==="high"?"unintended higher-than-expected circuit potential or open/return behavior":"lower-than-expected circuit potential, short to return or supply-loss behavior")+" using the approved loaded/isolated tests. Record actual command/enable and response. Do not assume driver polarity. Isolate and verify de-energized before resistance; never jumper an unknown output. Prove controller feed/return and external circuit integrity before module correction. For an internal module defect, select the component-test verdict and record upstream air/fuel contamination review.",
+ [...Object.keys(testRoutes),"All applicable circuit tests pass","Test incomplete or architecture uncertain"]),
+ step("isolate","Correct supported AHI circuit defect","Record the localized connector, wire, supply, component or documented OEM-authorized sensor correction. Follow applicable isolation, installation and verification instructions. Do not replace the whole AHI module based on fault text; observe current air/fuel contamination and nozzle/line service requirements when relevant.",["Defect confirmed and corrected","Defect confirmed; repair pending","Cause remains unresolved","Procedure unavailable"]),
+ step("retest","Repeat the original AHI circuit check","Repeat the applicable original failed or OEM-directed test after correction at comparable authorized conditions; record original and repeat readings/results. Do not force regeneration.",["Original failed test now meets OEM criteria","Original failure remains","Retest incomplete"]),
+ step("verify","Verify original AHI circuit fault","Record valid feedback or actual control response, completed applicable original monitor and fresh EMS scan. Keep other current faults open; clearing the fault alone does not verify the repair.",["Cause and repair verified","Fault remains or returns","Verification incomplete"],{terminal:true})
+ ]};
+}
 // Circuit-specific guidance preserves the subsystem; never infer pinout or topology.
 export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(/^mack(?: trucks)?$/i.test(String(manufacturer).trim())&&Object.hasOwn(ahiElectricalCodes,code)&&!route.conflict&&route.failureMode==="electrical")return buildAhiCircuit(fault,code);
  const dosing=code==="P204713"||/^(?:P204[789]|P205[012])$/.test(code);
  if(route.conflict||(!dosing&&route.failureMode!=="electrical"))return null;
  if(dosing&&route.system!=="aftertreatment")return null;
@@ -219,8 +259,8 @@ export function circuitFaultRecommendation(record,steps,step,choice){
  const hold=(reason,action)=>({stepId:step.id,state:"hold",reason,action});
  const go=(id,reason)=>{const target=steps.find(s=>s.id==="circuit_"+id);return target?{stepId:target.id,state:"next",reason,action:target.instruction}:hold("Required step missing","Restore the applicable plan.");};
  const c=norm(choice);
- if(step.inletNoxFocus||step.dpfPressureFocus||step.egtCircuitFocus){
-  const dpf=step.dpfPressureFocus===true,egt=step.egtCircuitFocus===true;
+ if(step.inletNoxFocus||step.dpfPressureFocus||step.egtCircuitFocus||step.ahiCircuitFocus){
+  const dpf=step.dpfPressureFocus===true,egt=step.egtCircuitFocus===true,ahi=Object.hasOwn(ahiElectricalCodes,step.ahiCircuitFocus),ahiSensor=step.ahiCircuitFocus==="P20E000";
   const selected=step.choices.find(answer=>norm(answer)===c),route=step.transitions?.[selected];
   const entry=phase=>entries["circuit_"+phase]||{},time=phase=>entry(phase).skipped?NaN:recordedEvidenceTime(entry(phase));
   const picked=(phase,answer)=>norm(entry(phase).choice)===norm(answer);
@@ -228,35 +268,38 @@ export function circuitFaultRecommendation(record,steps,step,choice){
   const value=(phase,label)=>has(entry(phase).measurements?.mackTestEvidence?.values?.[label]);
   const complete=(phase,labels=[])=>Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
   const measured=(phase,labels=[])=>complete(phase,labels)&&has(entry(phase).measurements?.mackTestEvidence?.condition)&&has(entry(phase).measurements?.mackTestEvidence?.specification);
-  const authorized=!dpf&&!egt&&complete("confirm",["Active / OEM Confirmed status","Current applicable OEM sensor direction"])&&picked("confirm","Current OEM internal-failure direction confirmed; active or confirmed fault documented");
-  const external=complete("confirm")&&picked("confirm","Applicable circuit and procedure confirmed");
+  const authorized=!dpf&&!egt&&!ahi&&complete("confirm",["Active / OEM Confirmed status","Current applicable OEM sensor direction"])&&picked("confirm","Current OEM internal-failure direction confirmed; active or confirmed fault documented");
+  const external=complete("confirm",ahi?["Active / OEM Confirmed status","Applicable circuit / procedure reference"]:[])&&picked("confirm","Applicable circuit and procedure confirmed");
   const inspected=external&&complete("inspect")&&time("inspect")>=time("confirm");
   const visible=inspected&&picked("inspect","Connector or harness defect identified")&&complete("inspect",["Connector / harness finding and location"]);
   const externalTest=inspected&&picked("inspect","No visible defect; continue circuit test")&&time("test")>=time("inspect");
-  const actual=(egt?["Isolated sensor resistance or authorized response","Signal / return open or short-to-supply result","Controller feed / return / signal result"]:dpf?["Documented supply voltage (V)","Documented return reading","Signal reading","Applicable sensor test / verdict"]:["Documented supply / return reading","Inlet sensor communication / status","Applicable network test result"]).some(label=>value("test",label));
-  const component=(dpf||egt)&&picked("test","Component fails applicable isolated test");
+  const actual=(ahi?["Authorized circuit measurement / result"]:egt?["Isolated sensor resistance or authorized response","Signal / return open or short-to-supply result","Controller feed / return / signal result"]:dpf?["Documented supply voltage (V)","Documented return reading","Signal reading","Applicable sensor test / verdict"]:["Documented supply / return reading","Inlet sensor communication / status","Applicable network test result"]).some(label=>value("test",label));
+  const component=(dpf||egt||ahi)&&picked("test","Component fails applicable isolated test");
   const externalFailure=["Harness or connector fails applicable test",egt?"Controller-side feed, return or input check fails":"Supply or control output fails applicable test"].some(answer=>picked("test",answer));
-  const componentProof=component&&measured("test",egt?["Isolated sensor resistance or authorized response","Applicable sensor test / verdict","Circuit integrity / boundary result"]:["Applicable sensor test / verdict","Supply / return integrity result"]);
+  const componentProof=component&&measured("test",ahi?["Authorized circuit measurement / result","Documented test points / applicable limit","Component test / verdict","External circuit integrity / feed and return result",...(!ahiSensor?["Command / enable and actual circuit response","Upstream air / fuel contamination review"]:[])]:egt?["Isolated sensor resistance or authorized response","Applicable sensor test / verdict","Circuit integrity / boundary result"]:["Applicable sensor test / verdict","Supply / return integrity result"]);
+  const ahiDirection=ahiSensor&&picked("test","Current OEM sensor replacement direction confirmed after external checks")&&measured("test",["Current OEM sensor service direction","External harness / connector check result","External circuit integrity / feed and return result","Confirmed defect / location"]);
+  const ahiBoundary=!ahi||measured("test",["Authorized circuit measurement / result","Documented test points / applicable limit",...(!ahiSensor?["Command / enable and actual circuit response"]:[]),...(picked("test","Supply or control output fails applicable test")?["External circuit integrity / feed and return result"]:[])]);
   const boundarySpecific=!egt||(picked("test","Harness or connector fails applicable test")?value("test","Signal / return open or short-to-supply result"):picked("test","Controller-side feed, return or input check fails")?value("test","Controller feed / return / signal result")&&value("test","Circuit integrity / boundary result"):componentProof);
-  const failed=externalTest&&actual&&boundarySpecific&&measured("test",["Confirmed defect / location"])&&(externalFailure||componentProof);
+  const failed=externalTest&&(ahiDirection||(actual&&ahiBoundary&&boundarySpecific&&measured("test",["Confirmed defect / location"])&&(externalFailure||componentProof)));
   const correctionBoundary=authorized||visible||failed;
   const corrected=correctionBoundary&&picked("isolate","Defect confirmed and corrected")&&complete("isolate",["Confirmed cause / affected assembly","Actual correction performed"])&&time("isolate")>=Math.max(authorized?time("confirm"):-Infinity,visible?time("inspect"):-Infinity,failed?time("test"):-Infinity);
   const newest=Math.max(-Infinity,...["confirm","inspect","test","isolate"].map(time).filter(Number.isFinite));
   const currentCorrection=corrected&&time("isolate")>=newest;
-  const repeated=currentCorrection&&picked("retest","Original failed test now meets OEM criteria")&&measured("retest",dpf||egt?["Original failed check","Repeat measurement"]:["Sensor readiness","Original applicable repeat result"])&&time("retest")>=time("isolate");
+  const repeated=currentCorrection&&picked("retest","Original failed test now meets OEM criteria")&&measured("retest",dpf||egt||ahi?["Original failed check","Repeat measurement"]:["Sensor readiness","Original applicable repeat result"])&&time("retest")>=time("isolate");
   const stop=reason=>hold(reason,reason);
-  if(!route)return stop(egt?"Record the applicable electrical finding. Temperature deviation or an intermittent code alone does not prove an electrical open or short to supply.":dpf?"Record the current applicable electrical finding. A passing circuit or tube blockage alone does not establish the cause of P2452-13.":"Record the current applicable finding. Inactive-only faults, unavailable procedures and passing external tests do not by themselves prove a failed NOx1 sensor.");
+  if(!route)return stop(ahi?"Keep the exact AHI circuit diagnosis open; establish a supported boundary or current applicable service direction.":egt?"Record the applicable electrical finding. Temperature deviation or an intermittent code alone does not prove an electrical open or short to supply.":dpf?"Record the current applicable electrical finding. A passing circuit or tube blockage alone does not establish the cause of P2452-13.":"Record the current applicable finding. Inactive-only faults, unavailable procedures and passing external tests do not by themselves prove a failed NOx1 sensor.");
+  if(ahi&&step.id==="circuit_confirm"&&route==="circuit_inspect"&&!external)return stop("Record exact current fault status and applicable circuit reference before proceeding.");
   if(step.id==="circuit_confirm"&&route==="circuit_isolate"&&!authorized)return stop("Record the current Active/Confirmed status and applicable OEM internal-sensor service direction.");
   if(route==="circuit_test"&&!inspected)return stop("Confirm the current procedure and complete the physical connector/harness inspection first.");
   if(step.id==="circuit_inspect"&&route==="circuit_isolate"&&!visible)return stop("Record the observed connector or harness defect and location.");
   if(step.id==="circuit_test"&&route==="circuit_isolate"&&!failed)return stop(component?"Record the actual applicable sensor test verdict, confirmed feed/return integrity, conditions, reference and localized defect.":"Record the actual applicable circuit measurement, criteria, conditions and localized defect.");
-  if(route==="circuit_retest"&&!currentCorrection)return stop(dpf||egt?"Record the supported circuit defect and actual correction.":"Record the authorized sensor repair or proven external defect and actual correction.");
-  if(route==="circuit_verify"&&!repeated)return stop(dpf||egt?"Record the original failed check and repeat measurement after the current correction.":"Record the original repeat result and sensor readiness after the current correction.");
+  if(route==="circuit_retest"&&!currentCorrection)return stop(dpf||egt||ahi?"Record the supported circuit defect and actual correction.":"Record the authorized sensor repair or proven external defect and actual correction.");
+  if(route==="circuit_verify"&&!repeated)return stop(dpf||egt||ahi?"Record the original failed check and repeat measurement after the current correction.":"Record the original repeat result and sensor readiness after the current correction.");
   if(route==="review"){
-   if(!repeated||!complete("verify",egt?["Fresh scan / original fault status","Completed EGT feedback verification"]:dpf?["Fresh scan / original fault status","Completed pressure feedback verification"]:["Fresh scan / original fault status","Completed verification / complaint outcome"])||time("verify")<time("retest"))return stop("Record the fresh scan and completed original fault verification after the repeat test.");
-   return {stepId:step.id,state:"review",reason:egt?"Supported EGT sensor 3 circuit correction and original verification recorded.":dpf?"Supported DPF pressure circuit correction and original verification recorded.":"Supported inlet NOx correction and original verification recorded.",action:"Review the applicable OEM direction or external test, actual repair and fresh scan."};
+   if(!repeated||!complete("verify",ahi?["Fresh scan / original fault status","Completed AHI circuit / original monitor outcome"]:egt?["Fresh scan / original fault status","Completed EGT feedback verification"]:dpf?["Fresh scan / original fault status","Completed pressure feedback verification"]:["Fresh scan / original fault status","Completed verification / complaint outcome"])||time("verify")<time("retest"))return stop("Record the fresh scan and completed original fault verification after the repeat test.");
+   return {stepId:step.id,state:"review",reason:ahi?"Supported AHI electrical correction and original verification recorded.":egt?"Supported EGT sensor 3 circuit correction and original verification recorded.":dpf?"Supported DPF pressure circuit correction and original verification recorded.":"Supported inlet NOx correction and original verification recorded.",action:"Review the applicable OEM direction or external test, actual repair and fresh scan."};
   }
-  return go(route.replace(/^circuit_/,""),egt?"Recorded observation directs the next applicable EGT sensor 3 circuit check.":dpf?"Recorded observation directs the next applicable pressure-sensor circuit check.":"Recorded observation directs the next applicable inlet NOx check.");
+  return go(route.replace(/^circuit_/,""),ahi?"Recorded observation directs the next applicable AHI circuit check.":egt?"Recorded observation directs the next applicable EGT sensor 3 circuit check.":dpf?"Recorded observation directs the next applicable pressure-sensor circuit check.":"Recorded observation directs the next applicable inlet NOx check.");
  }
  if(step.defDoserFocus==="P204713"){
   const selected=step.choices.find(answer=>norm(answer)===c),route=step.transitions?.[selected];

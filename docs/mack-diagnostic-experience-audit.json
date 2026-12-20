@@ -1736,6 +1736,54 @@
       "visualReview": "Existing conceptual AHI supply boundary and result-to-next-step flowchart; vehicle-specific visual review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 159,
+      "code": "P20DE00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit Range/Performance",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiPressure",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual AHI component/circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 160,
+      "code": "P20E000",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual AHI component/circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 161,
+      "code": "P20DA00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Circuit High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual AHI component/circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 162,
+      "code": "P20D900",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual AHI component/circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

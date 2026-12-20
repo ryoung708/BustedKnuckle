@@ -348,3 +348,17 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.deepEqual(stepBulletins(fault,vehicle,step("compare"),{...flow,sourceUrl:""}),[]);
  }
 }
+
+{
+ const vehicle={make:"Mack"};
+ for(const code of ["P20DE00","P20E000","P20DA00","P20D900"]){
+  const fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan,step=flow.steps.find(s=>s.id===(code==="P20DE00"?"functional_ahiPressure_compare":"circuit_test"));
+  const refs=stepBulletins(fault,vehicle,step,flow);
+  assert.equal(refs.length,1);
+  assert.equal(refs[0].id,"CBR-2157");
+  assert.match(refs[0].url,/MC-11013431/);
+  assert.deepEqual(stepBulletins({code:"P20DC00"},vehicle,step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+ }
+}

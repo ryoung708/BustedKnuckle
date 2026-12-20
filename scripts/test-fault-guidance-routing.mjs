@@ -636,7 +636,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   assert.ok(fields.includes(field),code);
   assert.equal(new Set(fields).size,fields.length,code);
   if(["P113712","P05E400","P103C00"].includes(code))assert.match(plan.sourceReference,/OEM procedure not independently verified/i,code);
-  if(code==="P24F700"){assert.match(plan.sourceReference,/P24F700.*K17696792/);assert.match(plan.sourceUrl,/MC-10206242/);}
+  if(code==="P24F700"){assert.match(plan.sourceReference,/P24F700.*K17696792/);assert.match(plan.sourceUrl,/MC-11013431/);}
   for(const s of plan.steps)for(const dest of Object.values(s.transitions)){
    if(typeof dest==="string"&&!dest.startsWith("review-"))assert.ok(plan.steps.some(t=>t.id==="functional_"+dest),code+" dangling route "+dest);
   }
@@ -1937,5 +1937,83 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
   assert.equal(correlateFaults([rows[0],row(codes[1],"inactive")],{make:"Mack"}).length,0);
   assert.equal(correlateFaults([rows[0],row(codes[1],"active","ACM")],{make:"Mack"}).length,0);
   assert.equal(correlateFaults(rows,{make:"Volvo"}).length,0);
+ }
+}
+
+// CBR-2157: distinguish actual process pressure and feedback, then prove electrical boundaries.
+{
+ const {renderDefDecisionFlowchart,renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const vehicle={make:"Mack"},e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,15,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic approved test conditions",specification:"Synthetic current criterion"}:{})}}});
+ const p=getMackFunctionalFaultGuidance({code:"P20DE00"},"Mack"),id=x=>"functional_ahiPressure_"+x,s=x=>p.steps.find(t=>t.id===id(x)),entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},p.steps).recommendation;
+ const status={"Active / OEM Confirmed status":"Synthetic active status"},press={"Approved actual pressure reference / units":"Synthetic independent pressure","Reported pressure / units":"Synthetic different feedback","Command / operating state":"Synthetic applicable test state"};
+ assert.match(p.sourceTitle,/CBR-2157/);
+ assert.match(renderDefDecisionFlowchart(s("compare")),/AHI diagnostic flowchart/);
+ assert.match(renderStepActions(s("compare")),/coalescing filter/);
+ assert.match(renderTestVisual(s("compare")),/Approved reference/);
+ assert.ok(mackMeasurementFields({code:"P20DE00"},vehicle,s("compare")).includes("Approved actual pressure reference / units"));
+ assert.equal(focusedWiringTarget(vehicle,{code:"P20DE00"},s("second"))?.workflow,"general_electrical");
+ entries[id("compare")]=e("Reported pressure disagrees with approved reference",1,status,true);assert.equal(result().state,"hold");
+ entries[id("compare")]=e("Reported pressure disagrees with approved reference",1,{...status,...press},true);assert.equal(result().stepId,id("second"));
+ entries[id("second")]=e("Defect identified by applicable tests",2,{"Confirmed defect / location":"Synthetic claimed defect"},true);assert.equal(result().state,"hold");
+ entries[id("second")]=e("Defect identified by applicable tests",2,{"Confirmed defect / location":"Synthetic localized feedback defect","Applicable feedback or circuit test / actual result":"Synthetic failed feedback test"},true);assert.equal(result().stepId,id("isolate"));
+ entries[id("isolate")]=e("Defect confirmed and corrected",3,{"Supported cause / location":"Synthetic confirmed defect","Actual correction performed":"Synthetic repair"});assert.equal(result().stepId,id("retest"));
+ entries[id("retest")]=e("Original condition meets applicable criteria",4,{"Fresh EMS status":"Synthetic current scan","Original monitor / verdict":"Synthetic pass"},true);assert.equal(result().state,"hold");
+ entries[id("retest")]=e("Original condition meets applicable criteria",4,{...press,"Fresh EMS status":"Synthetic current scan","Original monitor / verdict":"Synthetic pass"},true);assert.equal(result().stepId,id("verify"));
+ entries[id("verify")]=e("Repair and original test verified",5,{"Fresh scan / original fault status":"Synthetic fresh status","Original complaint / monitor outcome":"Synthetic verified outcome"});assert.equal(result().verificationEligible,true);
+ entries[id("compare")]=e("Visible supply or delivery defect observed",6,status);assert.equal(result().state,"hold");
+ entries[id("compare")]=e("Visible supply or delivery defect observed",6,{...status,"Physical supply / delivery inspection finding":"Synthetic visible leakage"});assert.equal(result().stepId,id("first"));
+ entries[id("first")]=e("AHI module defect confirmed; upstream air and fuel evaluated",7,{"Confirmed defect / location":"Synthetic module","Applicable boundary test / actual result":"Synthetic actual module test"},true);assert.equal(result().state,"hold");
+ entries[id("first")].measurements.mackTestEvidence.values["Upstream air / fuel contamination review"]="Synthetic air/fuel evaluation";assert.equal(result().stepId,id("isolate"));
+ entries[id("first")]=e("First boundary passes; second boundary needs testing",8,{"Applicable boundary test / actual result":"Synthetic supply passes"},true);assert.equal(result().state,"hold");
+ entries[id("first")]=e("First boundary passes; second boundary needs testing",8,{...press,"Applicable boundary test / actual result":"Synthetic supply passes"},true);assert.equal(result().stepId,id("second"));
+ for(const code of ["P20E000","P20DA00","P20D900"]){
+  const plan=getCircuitFaultGuidance({code},"Mack"),step=x=>plan.steps.find(s=>s.id==="circuit_"+x),ce={},r=()=>analyzeDiagnosticCase({entries:ce},plan.steps).recommendation,sensor=code==="P20E000";
+  assert.equal(resolveExistingFaultGuidance({code,controller:"EMS"},{vehicle}).route,"circuit");
+  assert.equal(resolveExistingFaultGuidance({code,controller:"ACM"},{vehicle}).route,"controller-review");
+  assert.notEqual(getCircuitFaultGuidance({code},"Volvo")?.steps?.[0]?.ahiCircuitFocus,code);
+  assert.equal(step("test").ahiCircuitFocus,code);assert.match(renderDefDecisionFlowchart(step("test")),/AHI diagnostic flowchart/);
+  assert.ok(renderDefDecisionFlowchart(step("test")).includes('data-next-step="circuit_isolate"'));
+  assert.ok(mackMeasurementFields({code},vehicle,step("test")).includes("Authorized circuit measurement / result"));
+  assert.equal(focusedWiringTarget(vehicle,{code},step("test"))?.workflow,"general_electrical");
+  assert.equal(focusedWiringTarget(vehicle,{code:code.slice(0,5)},step("test")),null);
+  ce.circuit_confirm=e("Applicable circuit and procedure confirmed",0);assert.equal(r().state,"hold");
+  ce.circuit_confirm=e("Applicable circuit and procedure confirmed",0,{"Active / OEM Confirmed status":"Synthetic confirmed","Applicable circuit / procedure reference":"Synthetic current procedure"});assert.equal(r().stepId,"circuit_inspect");
+  ce.circuit_inspect=e("Connector or harness defect identified",1);assert.equal(r().state,"hold");
+  ce.circuit_inspect=e("Connector or harness defect identified",1,{"Connector / harness finding and location":"Synthetic damaged conductor"});assert.equal(r().stepId,"circuit_isolate");
+  ce.circuit_inspect=e("No visible defect; continue circuit test",2);assert.equal(r().stepId,"circuit_test");
+  const data={"Confirmed defect / location":"Synthetic localized fault","Authorized circuit measurement / result":"Synthetic actual reading","Documented test points / applicable limit":"Synthetic documented points","External circuit integrity / feed and return result":"Synthetic external boundary verified","Component test / verdict":"Synthetic authorized test",...(sensor?{}:{"Command / enable and actual circuit response":"Synthetic command and actual result"})};
+  ce.circuit_test=e("Component fails applicable isolated test",3,{"Confirmed defect / location":"Synthetic claimed defect"},true);assert.equal(r().state,"hold");
+  ce.circuit_test=e("Component fails applicable isolated test",3,data,true);
+  if(!sensor){assert.equal(r().state,"hold");ce.circuit_test.measurements.mackTestEvidence.values["Upstream air / fuel contamination review"]="Synthetic upstream evaluation";}
+  assert.equal(r().stepId,"circuit_isolate");
+  if(sensor){
+   const choice="Current OEM sensor replacement direction confirmed after external checks";
+   ce.circuit_test=e(choice,4,{"Current OEM sensor service direction":"Synthetic applicable OEM direction"},true);assert.equal(r().state,"hold");
+   ce.circuit_test=e(choice,4,{"Current OEM sensor service direction":"Synthetic current service direction","External harness / connector check result":"Synthetic passing checks","External circuit integrity / feed and return result":"Synthetic verified external circuits","Confirmed defect / location":"Synthetic affected sensor assembly"},true);assert.equal(r().stepId,"circuit_isolate");
+  }else assert.ok(!step("test").choices.includes("Current OEM sensor replacement direction confirmed after external checks"));
+  ce.circuit_isolate=e("Defect confirmed and corrected",5,{"Confirmed cause / affected assembly":"Synthetic supported assembly","Actual correction performed":"Synthetic correction"});assert.equal(r().stepId,"circuit_retest");
+  ce.circuit_retest=e("Original failed test now meets OEM criteria",6,{"Original failed check":"Synthetic original result"},true);assert.equal(r().state,"hold");
+  ce.circuit_retest=e("Original failed test now meets OEM criteria",6,{"Original failed check":"Synthetic original applicable check","Repeat measurement":"Synthetic passing repeat"},true);assert.equal(r().stepId,"circuit_verify");
+  ce.circuit_verify=e("Cause and repair verified",7,{"Fresh scan / original fault status":"Synthetic scan"});assert.equal(r().state,"hold");
+  ce.circuit_verify.measurements.mackTestEvidence.values["Completed AHI circuit / original monitor outcome"]="Synthetic monitor outcome";assert.equal(r().state,"review");
+  ce.circuit_inspect=e("No visible defect; continue circuit test",8);assert.equal(r().stepId,"circuit_test");
+ }
+}
+console.log("EXACT AHI PRESSURE FEEDBACK AND ELECTRICAL CIRCUIT REGRESSIONS PASSED");
+
+{
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const row=(code,status="active",controller="EMS",verified=false)=>({fault:{code,status,controller},verified}),vehicle={make:"Mack"};
+ for(const [a,b] of [["P20E000","P20DE00"],["P20DA00","P20DC00"],["P20D900","P20DC00"],["P20DA00","P20D900"]]){
+  const pair=[row(a),row(b)];
+  assert.equal(correlateFaults(pair,vehicle)[0].status,"current");
+  assert.equal(correlateFaults([pair[0],row(b,"active","ACM")],vehicle).length,0);
+  assert.equal(correlateFaults([pair[0],row(b,"inactive")],vehicle).length,0);
+  assert.equal(correlateFaults([pair[0],row(b,"active","EMS",true)],vehicle).length,0);
+  assert.equal(correlateFaults(pair,{make:"Volvo"}).length,0);
+  if(a!=="P20DA00"||b!=="P20D900")assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);
  }
 }

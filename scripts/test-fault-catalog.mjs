@@ -326,3 +326,6 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
 }
 
 for(const [code,description] of [["P24F6-00",/purge valve stuck open/i],["P20CF-7A",/fuel injector A stuck open/i],["P20D0-00",/fuel injector A stuck closed/i]]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,description);}
+for(const [code,pattern] of [["P20DE-00",/Pressure Sensor Circuit Range\/Performance/i],["P20E0-00",/Pressure Sensor Circuit High/i],["P20DA-00",/Fuel Supply Control Circuit High/i],["P20D9-00",/Fuel Supply Control Circuit Low/i]]){
+ const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,pattern);
+}

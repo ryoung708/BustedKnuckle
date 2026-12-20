@@ -1,7 +1,7 @@
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
-import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE} from "./fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE,MACK_AHI_REFERENCE} from "./fault-guidance-routing.js";
 import {guMeasurementConflict,MACK_PRELIMINARY_REVIEW} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
 const stage=(id,title,instruction,visualType,transitions,extra={})=>({id:"functional_"+id,title,instruction,visualType,choices:Object.keys(transitions),transitions,...extra});
@@ -497,7 +497,7 @@ const ahiFuel={
  repair:"Correct the documented fuel supply, contamination, AHI module or line/circuit defect once. Follow applicable cleaning, priming and leak checks. Use current OEM line reuse, handling and installation direction; do not replace unrelated parts.",
  retestTitle:"Repeat approved AHI fuel supply and response test",retest:"Repeat the failed test under comparable authorized conditions; record repeat fuel supply, actual commanded AHI response and original monitor outcome. Save fresh EMS status. Do not force a regeneration without the applicable safe service procedure.",
  verify:"Confirm the original AHI fault and independent complaint outcome under the applicable monitor conditions. Keep incomplete or recurring faults open; clearing codes is not proof of repair.",
- sourceTitle:"Mack/Volvo AHI Troubleshooting Guide (December 2021)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206242-0001.pdf",sourceReference:"Historical guide pages 1–3 lists exact P20DC00; evaluate fuel supply and AHI module. Not a VIN-specific fault tree.",applicability:"US10+OBD13 and newer in historical guide; verify actual emissions, installed system and current PTT procedure."
+ ...MACK_AHI_REFERENCE,sourceReference:"CBR-2157 p.3 lists exact P20DC00; evaluate fuel supply before current PTT module diagnostics. Not a VIN-specific fault tree."
 };
 const ahiPurge={...ahiFuel,subsystem:"ahi_air_purge",visual:"ahi_purge_boundary",repairLabel:"fuel air purge",verifyLabel:"fuel air purge operation",
  confirmTitle:"Identify exhaust fuel air purge valve",confirm:"Save exact EMS P24F700 active/Confirmed status, related faults and event data. Identify installed air purge and fuel dosing architecture; verify high/low-flow injector and current OEM test. Secure the truck, cool exhaust and follow approved pneumatic and fuel isolation. This is exhaust fuel dosing, not DEF dosing.",
@@ -509,7 +509,7 @@ const ahiPurge={...ahiFuel,subsystem:"ahi_air_purge",visual:"ahi_purge_boundary"
  repair:"Correct only the documented air supply, passage, module or control defect. Follow approved isolation and current cleaning, leak checks and installation direction; no automatic module or nozzle replacement.",
  retestTitle:"Repeat authorized fuel air purge functional test",retest:"Repeat the original applicable test at comparable conditions. Record actual air supply pressure, command and purge response, fresh EMS status and original monitor outcome. Do not force regeneration.",
  verify:"Verify original purge fault and complaint under the applicable completed monitor conditions; keep independent SCR, DPF and fuel faults open.",
- sourceReference:"Historical AHI guide page 2 identifies P24F700 and the air supply/module boundaries. K17696792 gives scoped supplemental checks if guided diagnostics find no fault; not a VIN-specific repair procedure.",
+ sourceReference:"CBR-2157 page 3 identifies P24F700 and the air supply/module boundaries. K17696792 gives scoped supplemental checks if guided diagnostics find no fault; not a VIN-specific repair procedure.",
  relatedSources:[{title:"K17696792 · P24F6-00/P24F7-00 supplemental purge-air checks",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225682-0001.pdf",scope:"Historical US14+OBD15 and newer, model year 2016 and newer; public 2022 copy, article last changed January 2019. Confirm actual build, nozzle flow type and current service direction.",note:"When applicable guided diagnostics find no fault, check actual air pressure, contamination/restriction, correct coalescing filter and fuel aeration. The article's 32 psi (221 kPa) is scoped to its documented test; never use as a universal limit."}]
 };
 addProfile(["P20DC00"],ahiFuel,"ahiFuel","Aftertreatment hydrocarbon injector fuel supply");
@@ -523,10 +523,10 @@ const ahiPurgeOpen={...ahiPurge,
  check:ahiPurge.check+" Record whether purge stops when commanded off; a loss of purge is not proof of stuck open.",
  secondTitle:"Localize unintended purge or nozzle fault",
  second:"Use the authorized AHI purge test for the installed equipment. Record the off command and actual continued purge or failed shutoff result. Separate module shutoff failure from a nozzle, delivery passage or control-circuit defect using the applicable procedure. Review upstream air and fuel contamination before module correction.",
- repair:ahiPurge.repair+" For a supported nozzle or line concern, follow current OEM nozzle and fuel/air line cleaning or replacement requirements.",
+ repair:ahiPurge.repair+" For a supported nozzle or line concern, follow current OEM nozzle and fuel/air line cleaning or replacement requirements. CBR-2157 identifies nozzle replacement and line cleaning as a scoped service direction; verify it applies.",
  retestTitle:"Verify purge occurs and shuts off correctly",
  retest:ahiPurge.retest+" Include commanded off and actual cessation of purge in the original applicable repeat result.",
- sourceReference:"Historical AHI guide page 2 lists exact P24F600; evaluate air supply, nozzle and AHI module. K17696792 provides scoped supplemental checks; confirm current procedure."
+ sourceReference:"CBR-2157 page 3 lists exact P24F600; evaluate air supply, nozzle and AHI module. K17696792 provides scoped supplemental checks; confirm current procedure."
 };
 const ahiInjectorOpen={...ahiFuel,
  subsystem:"ahi_injector_stuck_open",repairLabel:"AHI injector shutoff",verifyLabel:"injector shutoff",
@@ -538,7 +538,7 @@ const ahiInjectorOpen={...ahiFuel,
  second:"Use the authorized AHI function/shutoff test for the installed nozzle and module. Separate abnormal actual delivery with an off command from an upstream supply or control issue. Check the fuel/air line, module and circuit only as directed; evaluate air and fuel contamination before module replacement. Stop testing if uncontrolled fuel delivery is suspected.",
  retestTitle:"Repeat approved injector shutoff assessment",
  retest:ahiFuel.retest+" Record normal shutoff as well as commanded delivery; verify the original monitor.",
- sourceReference:"Historical AHI guide page 2 lists exact P20CF7A; evaluate fuel supply and AHI module. Confirm exact current OEM shutoff assessment."
+ sourceReference:"CBR-2157 page 3 lists exact P20CF7A; evaluate fuel supply and AHI module. Confirm exact current OEM shutoff assessment."
 };
 const ahiInjectorClosed={...ahiFuel,
  subsystem:"ahi_injector_stuck_closed",repairLabel:"AHI injector delivery",verifyLabel:"exhaust fuel injection",
@@ -548,10 +548,10 @@ const ahiInjectorClosed={...ahiFuel,
  check:ahiFuel.check+" Record the issued delivery command and absent or insufficient response; an absent command is not a plugged injector.",
  secondTitle:"Localize missing exhaust fuel delivery",
  second:"Use the applicable AHI delivery test to distinguish the dosing module from a restricted fuel/air line, nozzle or control circuit. Record actual command, response and isolated boundary. Evaluate upstream air and fuel contamination before concluding module failure. Follow current nozzle/line service direction; no improvised spraying, no energized disconnection.",
- repair:ahiFuel.repair+" If the nozzle or delivery line is implicated, verify applicable nozzle and fuel/air line service requirements.",
+ repair:ahiFuel.repair+" If the nozzle or delivery line is implicated, verify applicable nozzle and fuel/air line service requirements; CBR-2157 identifies scoped nozzle replacement and line cleaning direction.",
  retestTitle:"Repeat approved commanded delivery test",
  retest:ahiFuel.retest+" Verify actual commanded delivery and normal shutoff at the specified test conditions.",
- sourceReference:"Historical AHI guide page 2 lists exact P20D000 and fuel supply/module boundaries; nozzle evaluation is a separate section. Confirm current applicable nozzle and line procedure."
+ sourceReference:"CBR-2157 page 3 lists exact P20D000, module evaluation and nozzle/line service direction. Confirm current applicable nozzle and line procedure."
 };
 addProfile(["P24F600"],ahiPurgeOpen,"ahiPurge","Exhaust aftertreatment fuel air purge valve stuck open");
 addProfile(["P20CF7A"],ahiInjectorOpen,"ahiFuel","Exhaust aftertreatment fuel injector A stuck open");
@@ -572,6 +572,36 @@ for(const [code,prefix] of [["P20DC00","ahiFuel"],["P24F700","ahiPurge"],["P24F6
  });
  p.routingVersion=variant?10:purge?9:8;
 }
+const ahiPressure={...ahiFuel,...MACK_AHI_REFERENCE,
+ subsystem:"ahi_pressure_feedback",visual:"ahi_pressure_feedback",repairLabel:"AHI pressure or feedback",verifyLabel:"AHI pressure feedback and original monitor",
+ confirmTitle:"Identify AHI pressure sensor and test boundary",
+ confirm:"Save exact EMS P20DE00 active/Confirmed status and event data; identify the installed AHI pressure sensor and current test procedure. Confirm safe isolation and the documented reference connection. This is exhaust fuel dosing, not DEF or engine rail pressure.",
+ initialFindings:{"Applicable definition and test procedure confirmed":"ahiPressure_compare","Inactive only; current repair conditions not established":stop("Preserve the event and investigate any independent regeneration complaint."),"Definition, configuration or safe setup uncertain":stop(missing)},
+ checkTitle:"Compare actual AHI pressure and reported feedback",
+ check:"First check fuel condition and filters, air supply/coalescing filter, external leaks, contamination and damaged air/fuel lines. If safe under current PTT guidance, compare reported pressure with the approved equivalent reference during the specified operating/test condition. Record actual pressure, units, scan reading, command/operating state and applicable criteria. Do not assume the reference is fuel supply pressure; use the exact test point. Stop if uncontrolled fuel, unsafe heat or leakage is suspected.",
+ firstResult:"Actual pressure or delivery abnormal with valid feedback",firstTitle:"Isolate actual AHI supply or delivery issue",
+ first:"Use the current approved air/fuel supply and AHI delivery procedure to isolate the observed restriction, leakage, supply/regulator, nozzle or fuel/air line concern. If current procedure establishes an AHI module fault, document the actual module test and upstream air/fuel contamination review. If actual pressure instead meets criteria but feedback disagrees, record the independent comparison before testing the sensor.",
+ secondResult:"Reported pressure disagrees with approved reference",secondTitle:"Isolate pressure-sensor feedback",
+ second:"Confirm the installed sensor technology and current approved reference, supply/return, signal and connector tests. Distinguish sensor error from external wiring or controller input; do not infer sensor failure from low actual pressure or import DEF sensor specifications.",
+ extraCompareFindings:{"Visible supply or delivery defect observed":"ahiPressure_first","Reference or test condition unavailable":stop("Obtain the applicable current reference/operating condition; do not guess pressure limits."),"Unsafe fuel delivery, heat or leakage":stop("Stop functional testing and follow the authorized safe isolation and inspection procedure.")},
+ repair:"Correct only the documented air/fuel, nozzle/line, module or pressure feedback defect; record the actual repair. Verify current nozzle and line cleaning/reuse requirements and approved leak checks.",
+ retestTitle:"Repeat actual and reported pressure comparison",
+ retest:"Repeat the original applicable comparison at documented comparable conditions. Record independent reference and scan readings, command/operating state, current monitor verdict and fresh status. Do not force regeneration.",
+ verify:"Verify the original pressure feedback/monitor and complaint after the repeat test. Keep separate circuit and delivery faults open.",
+ sourceReference:"CBR-2157 page 3 directs P20DE00 to PTT diagnostics; pressure sensor, air supply and nozzle/air-fuel lines are candidates. The 2021 historical guide additionally lists fuel supply and AHI module. Use current service direction."
+};
+addProfile(["P20DE00"],ahiPressure,"ahiPressure","Exhaust aftertreatment fuel pressure sensor range/performance");
+nextProfiles.P20DE00.category="Aftertreatment · AHI pressure feedback";
+nextProfiles.P20DE00.routingVersion=10;
+nextProfiles.P20DE00.steps=nextProfiles.P20DE00.steps.map(s=>{
+ const n={...s,ahiPressureFocus:"P20DE00"};
+ if(s.id==="functional_ahiPressure_first"){
+  const transitions={"Supply, nozzle or line defect identified":"ahiPressure_isolate","AHI module defect confirmed; upstream air and fuel evaluated":"ahiPressure_isolate",...s.transitions};
+  delete transitions["Defect identified by applicable tests"];
+  n.transitions=transitions;n.choices=Object.keys(transitions);
+ }
+ return n;
+});
 const transHigh={
  system:"electrical",subsystem:"transmission_circuit_high",visual:"trans_circuit_boundary",repairLabel:"transmission circuit",verifyLabel:"identified transmission circuit operation",
  confirmTitle:"Identify SPN 5891 on transmission source address 3",confirm:"The supplied report identifies FMI 3 only, not the component. Secure vehicle in neutral with wheels chocked. Obtain current transmission manufacturer, model, software and exact SPN 5891 component definition, circuit diagram and authorized pinpoint test. If unavailable, stop this fault path and use safe independent symptom diagnosis. Do not assume mDRIVE or a sensor.",
@@ -1005,6 +1035,33 @@ export function functionalFaultRecommendation(record,steps,step,choice){
    const eligible=route==="review-repair"?corrected:normal;
    if(!eligible||!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest"))return hold("Record the fresh scan and original complaint/monitor outcome after the current documented repeat assessment.");
   }
+ }
+ // P20DE00: pressure feedback and actual delivery are distinct boundaries.
+ if(step.ahiPressureFocus==="P20DE00"){
+  const prefix="ahiPressure_",id=phase=>"functional_"+prefix+phase,entry=phase=>entries[id(phase)]||{},time=phase=>entry(phase).skipped?NaN:recordedEvidenceTime(entry(phase));
+  const has=v=>typeof v==="string"&&Boolean(v.trim()),value=(phase,label)=>has(entry(phase).measurements?.mackTestEvidence?.values?.[label]);
+  const complete=(phase,labels=[])=>Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
+  const measured=(phase,labels=[])=>complete(phase,labels)&&has(entry(phase).measurements?.mackTestEvidence?.condition)&&has(entry(phase).measurements?.mackTestEvidence?.specification);
+  const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[entry(phase).choice];
+  const comparison=["Approved actual pressure reference / units","Reported pressure / units","Command / operating state"];
+  const current=complete("confirm")&&entry("confirm").choice==="Applicable definition and test procedure confirmed"&&complete("compare",["Active / OEM Confirmed status"])&&time("compare")>=time("confirm");
+  const first=current&&selected("compare")===prefix+"first"&&(entry("compare").choice==="Visible supply or delivery defect observed"?value("compare","Physical supply / delivery inspection finding"):measured("compare",comparison));
+  const second=current&&selected("compare")===prefix+"second"&&measured("compare",comparison);
+  const firstPass=first&&selected("first")===prefix+"second"&&measured("first",[...comparison,"Applicable boundary test / actual result"])&&time("first")>=time("compare");
+  const module=entry("first").choice==="AHI module defect confirmed; upstream air and fuel evaluated";
+  const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first",["Applicable boundary test / actual result","Confirmed defect / location"])&&(!module||measured("first",["Upstream air / fuel contamination review"]))&&time("first")>=time("compare");
+  const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&measured("second",["Applicable feedback or circuit test / actual result","Confirmed defect / location"])&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
+  const chronology=Math.max(-Infinity,...["confirm","compare","first","second"].map(time).filter(Number.isFinite));
+  const corrected=(firstDefect||secondDefect)&&selected("isolate")===prefix+"retest"&&complete("isolate",["Supported cause / location","Actual correction performed"])&&time("isolate")>=chronology;
+  const repeated=corrected&&selected("retest")===prefix+"verify"&&measured("retest",[...comparison,"Original monitor / verdict","Fresh EMS status"])&&time("retest")>=time("isolate");
+  if(step.id===id("compare")&&route===prefix+"first"&&!first)return hold("Record the current exact fault and actual observed physical defect, or valid pressure comparison and conditions.");
+  if(step.id===id("compare")&&route===prefix+"second"&&!second)return hold("Record actual and reported pressure at the equivalent approved reference condition before feedback isolation.");
+  if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual passing physical boundary test, pressure reference and disagreement with scan feedback.");
+  if(route===prefix+"isolate"&&!(step.id===id("first")?firstDefect:secondDefect))return hold("Record the applicable localized test and defect; review upstream air and fuel before module correction.");
+  if(route===prefix+"retest"&&!corrected)return hold("Record current supported cause and actual correction.");
+  if(route===prefix+"verify"&&!repeated)return hold("Record a valid repeat actual versus reported pressure, original monitor and fresh status.");
+  if(route==="review-repair"&&(!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest")))return hold("Record fresh scan and original fault outcome after the current repeat assessment.");
+  if(route==="review-condition")return hold("No supported correction is established; preserve the event and investigate any independent complaint.");
  }
  // Exact AHI paths share evidence chronology, but fuel supply and purge
  // air have independent observations. A failed basic check can safely direct
