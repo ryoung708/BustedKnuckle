@@ -186,45 +186,72 @@ export const MACK_AHI_REFERENCE=Object.freeze({
  sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf",
  applicability:"Published January 7, 2025, MY2014 onward, US10+OBD13 and newer in the public copy. Confirm actual VIN, emissions, AHI configuration and latest OEM direction; historical public copy is not the current VIN-specific procedure."
 });
-// AHI circuit high/low are electrical monitor results, not hydraulic verdicts.
-const ahiElectricalCodes={
+export const VOLVO_AHI_REFERENCE=Object.freeze({
+ sourceTitle:"Volvo AHI troubleshooting guide (July 2022 public copy)",
+ sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+ applicability:"US10+OBD13 and newer as stated in the July 29, 2022 Volvo guide. Confirm actual VIN, emissions, AHI configuration, reporting ECU and latest Volvo procedure; not a current VIN-specific authorization."
+});
+// Exact high/low electrical faults supported by both publications.
+// Do not borrow one make's specific replacement direction from the other.
+export const ahiElectricalCodes=Object.freeze({
  P20E000:{component:"AHI fuel pressure sensor",mode:"high",subsystem:"ahi_pressure_sensor_circuit"},
  P20DA00:{component:"AHI fuel supply control",mode:"high",subsystem:"ahi_supply_control_circuit"},
- P20D900:{component:"AHI fuel supply control",mode:"low",subsystem:"ahi_supply_control_circuit"}
-};
-function buildAhiCircuit(fault,code){
+ P20D900:{component:"AHI fuel supply control",mode:"low",subsystem:"ahi_supply_control_circuit"},
+ P269A00:{component:"AHI exhaust fuel injector A",mode:"high",subsystem:"ahi_injector_control_circuit"},
+ P269900:{component:"AHI exhaust fuel injector A",mode:"low",subsystem:"ahi_injector_control_circuit"},
+ P24FB00:{component:"AHI fuel air purge valve control",mode:"high",subsystem:"ahi_purge_control_circuit"},
+ P24FA00:{component:"AHI fuel air purge valve control",mode:"low",subsystem:"ahi_purge_control_circuit"}
+});
+export const ahiMake=value=>/^mack(?: trucks)?$/i.test(String(value||"").trim())?"mack":/^volvo(?: trucks)?$/i.test(String(value||"").trim())?"volvo":"";
+export function ahiCircuitScope(fault={},manufacturer=""){
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const make=ahiMake(manufacturer);
+ if(!make||!Object.hasOwn(ahiElectricalCodes,code))return {status:"not-assessed",allowed:[],controller:""};
+ const raw=String(fault.controller||"").trim().toUpperCase().replace(/\s+/g," ");
+ const engine=["EMS","ECM","ENGINE CONTROL MODULE","ENGINE MANAGEMENT SYSTEM","ENGINE CONTROL MODULE (EMS)","MID 128","ENGINE ECU"];
+ const incompatible=["ACM","AFTERTREATMENT CONTROL MODULE","AFTER-TREATMENT CONTROL MODULE","VECU","VMCU","VEHICLE ECU","VEHICLE MASTER CONTROL UNIT","TCM","TECU","ABS","APM","CCIOM"];
+ const controller=engine.includes(raw)?"EMS":incompatible.includes(raw)?raw:"";
+ return {controller,allowed:[make==="volvo"?"ECM":"EMS"],basis:"catalog-candidate",status:!controller?"unconfirmed":controller==="EMS"?"candidate-match":"conflict"};
+}
+export function matchesAhiCircuitStep(fault,vehicle,step){
+ const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),make=ahiMake(vehicle?.make);
+ return Boolean(make&&Object.hasOwn(ahiElectricalCodes,code)&&step?.ahiCircuitFocus===code&&step.ahiCircuitMake===make&&ahiCircuitScope(fault,make).status!=="conflict");
+}
+function buildAhiCircuit(fault,code,make){
  const {component,mode,subsystem}=ahiElectricalCodes[code],sensor=code==="P20E000";
- const testRoutes={...electricalSensorRoutes.test,...(sensor?{"Current OEM sensor replacement direction confirmed after external checks":"circuit_isolate"}:{})};
+ const reference=make==="volvo"?VOLVO_AHI_REFERENCE:MACK_AHI_REFERENCE,serviceDirection=sensor&&make==="mack";
+ const testRoutes={...electricalSensorRoutes.test,...(serviceDirection?{"Current OEM sensor replacement direction confirmed after external checks":"circuit_isolate"}:{})};
  const routes={...electricalSensorRoutes,test:testRoutes};
  const evidence={
   confirm:["Active / OEM Confirmed status","Applicable circuit / procedure reference"],
   inspect:["Connector / harness finding and location"],
-  test:["Authorized circuit measurement / result","Documented test points / applicable limit","Confirmed defect / location","Component test / verdict","External circuit integrity / feed and return result",...(sensor?["Current OEM sensor service direction","External harness / connector check result"]:["Command / enable and actual circuit response","Upstream air / fuel contamination review"])],
+  test:["Authorized circuit measurement / result","Documented test points / applicable limit","Confirmed defect / location","Component test / verdict","External circuit integrity / feed and return result",...(sensor?(serviceDirection?["Current OEM sensor service direction","External harness / connector check result"]:[]):["Command / enable and actual circuit response","Upstream air / fuel contamination review"])],
   isolate:["Confirmed cause / affected assembly","Actual correction performed"],
   retest:["Original failed check","Repeat measurement"],
   verify:["Fresh scan / original fault status","Completed AHI circuit / original monitor outcome"]
  };
- const step=(phase,title,instruction,choices,extra={})=>({id:"circuit_"+phase,title,instruction,choices,transitions:{...routes[phase]},ahiCircuitFocus:code,ahiCircuitEvidence:evidence[phase],visualType:subsystem,...extra});
- return {title:"Diagnose "+fault.code+" · "+component+" circuit "+mode,category:"Aftertreatment · AHI electrical",system:"aftertreatment",subsystem,routingVersion:10,faultGuidance:true,...MACK_AHI_REFERENCE,
- sourceReference:"CBR-2157 pages 4–5 distinguish the "+component+" circuit "+mode+" from supply/delivery faults."+(sensor?" The published sensor direction requires a checked harness and connector; confirm the current applicable direction before replacement.":" Inspect the module connector and harness; use the current approved circuit test."),
+ const step=(phase,title,instruction,choices,extra={})=>({id:"circuit_"+phase,title,instruction,choices,transitions:{...routes[phase]},ahiCircuitFocus:code,ahiCircuitMake:make,ahiCircuitComponent:component,ahiCircuitMode:mode,ahiCircuitServiceDirection:serviceDirection,ahiCircuitEvidence:evidence[phase],visualType:subsystem,...extra});
+ return {title:"Diagnose "+fault.code+" · "+component+" circuit "+mode,category:"Aftertreatment · AHI electrical",system:"aftertreatment",subsystem,routingVersion:11,faultGuidance:true,...reference,
+ sourceReference:(make==="mack"?"CBR-2157 pages 4–5":"Volvo July 2022 guide page 4")+" distinguishes the "+component+" circuit "+mode+" from supply/delivery faults."+(serviceDirection?" The published sensor direction requires a checked harness and connector; confirm the current applicable direction before replacement.":sensor?" The Volvo source directs inspection of the sensor connector and harness. Use current Volvo sensor tests; the Mack replacement shortcut is not a Volvo authorization.":" Inspect the module connector and harness; use the current approved circuit test."),
  caution:"Exhaust diesel dosing, not DEF. Secure the vehicle, cool exhaust, safely isolate fuel/air and electrical energy; use documented test points only. Do not energize unknown outputs or assume pinouts.",
  steps:[
- step("confirm","Confirm "+component+" circuit "+mode,"Save exact reporting ECU and active/Confirmed status, event data and related faults. Identify actual "+component+" architecture, current diagram and approved test. A circuit "+mode+" code does not prove unexpected hydraulic pressure or a stuck valve. If inactive only, preserve history; investigate any separate active complaint.",["Applicable circuit and procedure confirmed","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]),
+ step("confirm","Confirm "+component+" circuit "+mode,"Save exact reporting ECU and active/Confirmed status, event data and related faults. Confirm engine ECU reporting identity; the bulletin is a source candidate, not proof of the controller for this VIN. Identify actual "+component+" architecture, current diagram and approved test. A circuit "+mode+" code does not prove unexpected hydraulic pressure or a stuck valve. If inactive only, preserve history; investigate any separate active complaint.",["Applicable circuit and procedure confirmed","Fault inactive or intermittent; capture conditions","Circuit or procedure not confirmed"]),
  step("inspect","Inspect "+component+" wiring","Cool and secure the truck; follow the current safe isolation procedure. Inspect documented connectors, terminal retention, oil/moisture, chafing, corrosion, heat damage and broken wires. Record an actual connector or wiring defect and location. A clean visual check does not establish electrical integrity.",["Connector or harness defect identified","No visible defect; continue circuit test","Inspection incomplete"]),
  step("test","Test "+component+" circuit "+mode,
- sensor?"Compare the documented reference/supply, return and actual signal against the applicable procedure. Localize unintended high input, short to supply or return/signal integrity concern as specified; do not assume a three-wire design. If applicable current OEM direction specifies sensor service after harness and connector checks, record that direction, current fault status and actual external check result; do not invent a failed sensor measurement.":
+ sensor?"Compare the documented reference/supply, return and actual signal against the applicable procedure. Localize unintended high input, short to supply or return/signal integrity concern as specified; do not assume a three-wire design. "+(serviceDirection?"If applicable current Mack direction specifies sensor service after harness and connector checks, record that direction, current fault status and actual external check result; do not invent a failed sensor measurement.":"Use current Volvo pinpoint testing to prove the external or sensor defect; this source does not establish a direct replacement path.") :
  "Confirm the installed control architecture and specified command state. Check the documented "+(mode==="high"?"unintended higher-than-expected circuit potential or open/return behavior":"lower-than-expected circuit potential, short to return or supply-loss behavior")+" using the approved loaded/isolated tests. Record actual command/enable and response. Do not assume driver polarity. Isolate and verify de-energized before resistance; never jumper an unknown output. Prove controller feed/return and external circuit integrity before module correction. For an internal module defect, select the component-test verdict and record upstream air/fuel contamination review.",
  [...Object.keys(testRoutes),"All applicable circuit tests pass","Test incomplete or architecture uncertain"]),
  step("isolate","Correct supported AHI circuit defect","Record the localized connector, wire, supply, component or documented OEM-authorized sensor correction. Follow applicable isolation, installation and verification instructions. Do not replace the whole AHI module based on fault text; observe current air/fuel contamination and nozzle/line service requirements when relevant.",["Defect confirmed and corrected","Defect confirmed; repair pending","Cause remains unresolved","Procedure unavailable"]),
  step("retest","Repeat the original AHI circuit check","Repeat the applicable original failed or OEM-directed test after correction at comparable authorized conditions; record original and repeat readings/results. Do not force regeneration.",["Original failed test now meets OEM criteria","Original failure remains","Retest incomplete"]),
- step("verify","Verify original AHI circuit fault","Record valid feedback or actual control response, completed applicable original monitor and fresh EMS scan. Keep other current faults open; clearing the fault alone does not verify the repair.",["Cause and repair verified","Fault remains or returns","Verification incomplete"],{terminal:true})
+ step("verify","Verify original AHI circuit fault","Record valid feedback or actual control response, completed applicable original monitor and fresh reporting-ECU scan. Keep other current faults open; clearing the fault alone does not verify the repair.",["Cause and repair verified","Fault remains or returns","Verification incomplete"],{terminal:true})
  ]};
 }
 // Circuit-specific guidance preserves the subsystem; never infer pinout or topology.
 export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- if(/^mack(?: trucks)?$/i.test(String(manufacturer).trim())&&Object.hasOwn(ahiElectricalCodes,code)&&!route.conflict&&route.failureMode==="electrical")return buildAhiCircuit(fault,code);
+ const make=ahiMake(manufacturer);
+ if(make&&Object.hasOwn(ahiElectricalCodes,code)){if(ahiCircuitScope(fault,make).status==="conflict"||route.conflict||route.failureMode!=="electrical")return null;return buildAhiCircuit(fault,code,make);}
  const dosing=code==="P204713"||/^(?:P204[789]|P205[012])$/.test(code);
  if(route.conflict||(!dosing&&route.failureMode!=="electrical"))return null;
  if(dosing&&route.system!=="aftertreatment")return null;
@@ -277,7 +304,7 @@ export function circuitFaultRecommendation(record,steps,step,choice){
   const component=(dpf||egt||ahi)&&picked("test","Component fails applicable isolated test");
   const externalFailure=["Harness or connector fails applicable test",egt?"Controller-side feed, return or input check fails":"Supply or control output fails applicable test"].some(answer=>picked("test",answer));
   const componentProof=component&&measured("test",ahi?["Authorized circuit measurement / result","Documented test points / applicable limit","Component test / verdict","External circuit integrity / feed and return result",...(!ahiSensor?["Command / enable and actual circuit response","Upstream air / fuel contamination review"]:[])]:egt?["Isolated sensor resistance or authorized response","Applicable sensor test / verdict","Circuit integrity / boundary result"]:["Applicable sensor test / verdict","Supply / return integrity result"]);
-  const ahiDirection=ahiSensor&&picked("test","Current OEM sensor replacement direction confirmed after external checks")&&measured("test",["Current OEM sensor service direction","External harness / connector check result","External circuit integrity / feed and return result","Confirmed defect / location"]);
+  const ahiDirection=ahiSensor&&step.ahiCircuitServiceDirection===true&&steps.find(s=>s.id==="circuit_test")?.transitions?.["Current OEM sensor replacement direction confirmed after external checks"]==="circuit_isolate"&&picked("test","Current OEM sensor replacement direction confirmed after external checks")&&measured("test",["Current OEM sensor service direction","External harness / connector check result","External circuit integrity / feed and return result","Confirmed defect / location"]);
   const ahiBoundary=!ahi||measured("test",["Authorized circuit measurement / result","Documented test points / applicable limit",...(!ahiSensor?["Command / enable and actual circuit response"]:[]),...(picked("test","Supply or control output fails applicable test")?["External circuit integrity / feed and return result"]:[])]);
   const boundarySpecific=!egt||(picked("test","Harness or connector fails applicable test")?value("test","Signal / return open or short-to-supply result"):picked("test","Controller-side feed, return or input check fails")?value("test","Controller feed / return / signal result")&&value("test","Circuit integrity / boundary result"):componentProof);
   const failed=externalTest&&(ahiDirection||(actual&&ahiBoundary&&boundarySpecific&&measured("test",["Confirmed defect / location"])&&(externalFailure||componentProof)));

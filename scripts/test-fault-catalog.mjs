@@ -329,3 +329,6 @@ for(const [code,description] of [["P24F6-00",/purge valve stuck open/i],["P20CF-
 for(const [code,pattern] of [["P20DE-00",/Pressure Sensor Circuit Range\/Performance/i],["P20E0-00",/Pressure Sensor Circuit High/i],["P20DA-00",/Fuel Supply Control Circuit High/i],["P20D9-00",/Fuel Supply Control Circuit Low/i]]){
  const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,pattern);
 }
+for(const make of ["Mack","Volvo"])for(const [code,pattern] of [["P20E0-00",/Pressure Sensor Circuit High/i],["P20DA-00",/Fuel Supply Control Circuit High/i],["P20D9-00",/Fuel Supply Control Circuit Low/i],["P269A-00",/Fuel Injector A Circuit High/i],["P2699-00",/Fuel Injector A Circuit Low/i],["P24FB-00",/Air Purge Valve Control Circuit High/i],["P24FA-00",/Air Purge Valve Control Circuit Low/i]]){
+ const r=interpretFaultCode(make+" "+code);assert.equal(r.status,"source-referenced",make+" "+code);assert.match(r.description,pattern);
+}

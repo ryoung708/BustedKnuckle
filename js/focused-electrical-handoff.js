@@ -1,3 +1,4 @@
+import {matchesAhiCircuitStep} from "./fault-guidance-routing.js";
 import {currentScanFaults,isArchivedFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Only recommend existing workflows from exact Mack fault + current test.
@@ -8,12 +9,13 @@ const lighting={PSID10:["functional_load_first","functional_load_second"],PSID4F
 const power={PSID200FMI9:["functional_network_first"],P056200:["functional_ecu_module","functional_ecu_supply_drop","functional_ecu_return_drop"],PSID104:["functional_load_first","functional_load_second"],PSID230FMI9:["functional_shutdown_first"]};
 const network={PSID200FMI9:["functional_network_second"],SPN639FMI2:["functional_network_second"],U010087:["functional_network_second"],PSID201FMI9:["functional_network_second"],PSID204FMI9:["functional_network_second"]};
 export function focusedWiringTarget(vehicle,fault,step){
- if(!/\bmack\b/i.test(vehicle?.make||""))return null;
  const code=codeOf(fault?.code),id=String(step?.id||"");
+ if(matchesAhiCircuitStep(fault,vehicle,step)&&["circuit_inspect","circuit_test"].includes(id))return {code,stepId:id,workflow:"general_electrical",label:step.ahiCircuitComponent+" circuit",reason:"Confirm actual architecture, current make-specific diagram and approved electrical test. Carry only fault-specific evidence; do not infer pinout, output polarity or isolated component type."};
+ if(!/\bmack\b/i.test(vehicle?.make||""))return null;
  if(!code||!id)return null;
  let workflow="",label="",reason="";
  if((code==="P004607"&&id==="functional_turbo_first")||(code==="P204713"&&["circuit_inspect","circuit_test","circuit_isolate"].includes(id))){workflow="electronic_actuator";label="Electronic actuator";reason="Confirm actual actuator architecture and applicable procedure. Separate documented electrical control from mechanical or fluid response; no external power or unapproved activation.";}
- else if(["P20E000","P20DA00","P20D900"].includes(code)&&step?.ahiCircuitFocus===code&&["circuit_inspect","circuit_test"].includes(id)){workflow="general_electrical";label="AHI "+(code==="P20E000"?"pressure sensor":"fuel control")+" circuit";reason="Confirm actual architecture, diagram and approved electrical test. Carry only fault-specific evidence; do not infer pinout, output polarity or isolated component type.";}
+
  else if(code==="P20DE00"&&step?.ahiPressureFocus===code&&id==="functional_ahiPressure_second"){workflow="general_electrical";label="AHI pressure-feedback circuit";reason="Use the exact reference comparison and current sensor electrical procedure. Distinguish actual pressure from feedback; no assumed pinout.";}
  else if(code==="P242A15"&&id==="circuit_test"){workflow="general_electrical";label="EGT sensor 3 circuit";reason="Confirm passive versus powered sensor architecture, exact diagram and applicable electrical procedure. Localize signal/return open or short to supply using authorized isolated tests; never assume a universal resistance or energize the sensor.";}
  else if(code==="P24D100"&&id==="functional_pmRegen_second"){workflow="smart_sensor";label="PM sensor external circuits";reason="Confirm the documented PM sensor supply, return and interface. Carry the exact fault context; do not probe internal elements or assume a universal pinout.";}

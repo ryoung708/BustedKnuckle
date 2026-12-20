@@ -1784,6 +1784,54 @@
       "visualReview": "Original conceptual AHI component/circuit boundary and result-to-next-step flowchart; verify actual installed layout",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 163,
+      "code": "P269A00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Injector A Circuit High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual control circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 164,
+      "code": "P269900",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Injector A Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual control circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 165,
+      "code": "P24FB00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Control Circuit High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual control circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 166,
+      "code": "P24FA00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Control Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual control circuit boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

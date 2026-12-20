@@ -1,3 +1,4 @@
+import {matchesAhiCircuitStep} from "./fault-guidance-routing.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
 import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
@@ -126,6 +127,10 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P20E000":"ahiCircuit",
   "P20DA00":"ahiCircuit",
   "P20D900":"ahiCircuit",
+  "P269A00":"ahiCircuit",
+  "P269900":"ahiCircuit",
+  "P24FB00":"ahiCircuit",
+  "P24FA00":"ahiCircuit",
   "SPN5891FMI3":"transHigh",
   "PSID200FMI9":"network",
   "U114600":"network",
@@ -264,7 +269,7 @@ export function mackMeasurementFields(fault,vehicle,step){
   return fields(...base,...(["compare","second"].includes(phase)?["Expected valve state / actual delivery or shutoff"]:phase==="retest"?["Repeat expected valve state / actual response"]:[]),...(phase==="second"&&["P24F600","P20D000"].includes(code)?["Nozzle test / applicable fuel-air line service"]:[]));
  }
  if(/^mack(?: trucks)?$/.test(make)&&code==="P20DE00"&&step?.ahiPressureFocus===code)return profiles.ahiPressure[step.id]||[];
- if(/^mack(?: trucks)?$/.test(make)&&["P20E000","P20DA00","P20D900"].includes(code)&&step?.ahiCircuitFocus===code)return fields(...(step.ahiCircuitEvidence||[]));
+ if(matchesAhiCircuitStep(fault,vehicle,step))return fields(...(step.ahiCircuitEvidence||[]));
  if(/^mack(?: trucks)?$/.test(make)&&code==="P208064"&&step?.egtFocus===code)return profiles.egt[step.id]||[];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P242A15"&&step?.egtCircuitFocus&&step.egtCircuitEvidence?.length)return fields(...step.egtCircuitEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P245213"&&step?.dpfPressureFocus&&step.dpfEvidence?.length)return fields(...step.dpfEvidence);

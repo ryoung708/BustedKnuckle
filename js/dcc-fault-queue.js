@@ -1,3 +1,4 @@
+import {ahiCircuitScope,ahiMake} from "./fault-guidance-routing.js";
 import {interpretFaultCode} from "./fault-interpreter.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {lowSideMeasurementConflict,mackMeasurementFields} from "./mack-measurement-profiles.js";
@@ -32,6 +33,8 @@ export function rankFaults(items,vehicle={}){
  const absSourcePairs=pairs.filter(pair=>pair.kind==="abs-source-review"&&pair.status==="current"&&pair.codes.includes("U041500"));
  const absSourceFaults=new Set(absSourcePairs.flatMap(pair=>pair.faults.filter(f=>faultKey(f.code)!=="U041500")));
  const absReceiverFaults=new Set(absSourcePairs.flatMap(pair=>pair.faults.filter(f=>faultKey(f.code)==="U041500")));
+ const ahiPairs=pairs.filter(pair=>pair.ahiPrerequisite&&pair.status==="current");
+ const ahiUpstream=new Set(ahiPairs.map(pair=>pair.faults[0])),ahiTargets=new Set(ahiPairs.map(pair=>pair.faults[1]));
  const fuelPrerequisites=new Set(pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])).map(pair=>pair.faults[0]));
  return items.map((item,index)=>{
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
@@ -44,6 +47,8 @@ export function rankFaults(items,vehicle={}){
   else if(absSourceFaults.has(f)){priority=12;reason="Review local ABS wheel-channel data before interpreting the EMS invalid-data fault. Confirm the installed controller, exact FMI and safe test conditions; no common cause is established.";}
   else if(absReceiverFaults.has(f)){priority=25;reason="Check whether the ABS source is online and its local data are valid before interpreting received EMS data. Diagnose the receiver independently; no physical bus failure is inferred.";}
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
+  else if(ahiUpstream.has(f)){priority=9;reason="Review current applicable AHI circuit evidence before relying on functional response; keep independent faults open.";}
+  else if(ahiTargets.has(f)){priority=30;reason="Review related electrical control or feedback before assessing functional response; verify this fault separately.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
   if(inducementTargets.has(f)){priority=Math.max(priority,35);reason="Review the related SCR efficiency investigation before assessing inducement; verify both independently.";}
@@ -72,10 +77,14 @@ const correlationRules=[
  {codes:["P20CF7A","P20D000"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,title:"Review fuel supply and injector control together",reason:"Compare current fuel supply, contamination and installed AHI architecture. Stuck open requires actual shutoff evidence; stuck closed requires actual delivery evidence. Stop testing if uncontrolled fuel delivery is suspected. Neither test automatically verifies the other fault."},
  {codes:["P008A00","P20D000"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,title:"Review low-side delivery before injector response",reason:"Confirm each actual approved pressure test point and applicable conditions. Low-side and AHI pressures are not interchangeable; verify the injector delivery fault independently."},
  {codes:["P008A00","P20CF7A"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,title:"Review fuel supply before judging injector shutoff",reason:"Compare applicable fuel supply and contamination evidence; never continue functional testing if unintended delivery is unsafe. Do not infer an injector defect or automatically verify either fault."},
- {codes:["P20E000","P20DE00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,title:"Prove AHI pressure feedback before pressure comparison",reason:"Check the current exact pressure-sensor circuit fault and reference test before interpreting pressure feedback. Independently evaluate actual supply or delivery and each original monitor."},
- {codes:["P20DA00","P20D900"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,title:"Review AHI fuel-control circuit together",reason:"Review documented common connector/harness and operating state once if applicable. High and low circuit failures need separate measured verdicts; no shared pass or assumed module defect."},
- {codes:["P20DA00","P20DC00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,title:"Review fuel-control circuit before functional response",reason:"Confirm actual architecture and high-circuit evidence before relying on commanded valve response. Preserve independent supply and monitor checks."},
- {codes:["P20D900","P20DC00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,title:"Review fuel-control circuit before functional response",reason:"Confirm actual architecture and low-circuit evidence before relying on commanded valve response. Preserve independent supply and monitor checks."},
+ {codes:["P20E000","P20DE00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,ahiPrerequisite:true,title:"Prove AHI pressure feedback before pressure comparison",reason:"Check the current exact pressure-sensor circuit fault and reference test before interpreting pressure feedback. Independently evaluate actual supply or delivery and each original monitor."},
+ {codes:["P20DA00","P20D900"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,commonAhi:true,title:"Review AHI fuel-control circuit together",reason:"Review documented common connector/harness and operating state once if applicable. High and low circuit failures need separate measured verdicts; no shared pass or assumed module defect."},
+ {codes:["P20DA00","P20DC00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,ahiPrerequisite:true,title:"Review fuel-control circuit before functional response",reason:"Confirm actual architecture and high-circuit evidence before relying on commanded valve response. Preserve independent supply and monitor checks."},
+ {codes:["P20D900","P20DC00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,ahiPrerequisite:true,title:"Review fuel-control circuit before functional response",reason:"Confirm actual architecture and low-circuit evidence before relying on commanded valve response. Preserve independent supply and monitor checks."},
+ {codes:["P269A00","P269900"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,commonAhi:true,title:"Review AHI injector circuit together",reason:"Use the make-specific AHI guide and documented common module connector/harness. High and low circuit observations require independent measurements and monitors; no shared pass or assumed module defect."},
+ {codes:["P24FB00","P24FA00"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,commonAhi:true,title:"Review AHI purge control circuit together",reason:"Review the documented common module connection, circuit configuration and event conditions. High and low circuit faults require separate evidence. Do not infer a pneumatic or stuck-valve failure."},
+ ...["P269A00","P269900"].flatMap(code=>["P20CF7A","P20D000"].map(target=>({codes:[code,target],kind:"prerequisite",emsOnly:true,strictEmsScope:true,ahiPrerequisite:true,title:"Review injector circuit before functional response",reason:"Prove the applicable injector circuit and commanded state before judging shutoff or delivery response. A physical delivery issue may remain; verify both original monitors."}))),
+ ...["P24FB00","P24FA00"].flatMap(code=>["P24F600","P24F700"].map(target=>({codes:[code,target],kind:"prerequisite",emsOnly:true,strictEmsScope:true,ahiPrerequisite:true,title:"Review purge circuit before functional response",reason:"Prove applicable purge valve electrical control before judging actual purge response. Air supply and mechanical boundaries remain independent; verify both monitors."}))),
  {codes:["P008A00","P228F00"],kind:"prerequisite",title:"Fuel supply before regulator learning assessment",reason:"Check applicable low-side delivery and documented operating conditions before interpreting regulator learning or rail feedback. Confirm installed injection architecture; a learning-limit code alone does not identify a failed regulator."},
  {codes:["P056200","U02A200"],kind:"network-review",title:"Review ACM supply before reductant quality communication",reason:"Mack GDC21-001 identifies a historical US13–US20 ACM supply/ground and smart-sensor fault pattern. Confirm both reporting controllers, actual configuration and event conditions. Prove the ACM loaded feeds and returns before isolating an individual sensor; do not transfer a pass or assume a failed part."},
  {codes:["U114600","U010000"],kind:"network-review",title:"Engine controller availability review",reason:"Compare reporting controllers and event conditions. Check documented engine controller supply and return, then applicable network availability. Do not assume both codes use the same physical bus."},
@@ -185,9 +194,12 @@ function absSourceGroups(items,vehicle){
  return [...current,...retained];
 }
 export function correlateFaults(items,vehicle={}){
- if(!mackVehicle(vehicle))return [];
+ const make=ahiMake(vehicle.make),mack=mackVehicle(vehicle);
+ if(!mack&&make!=="volvo")return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
  const pairs=correlationRules.flatMap(rule=>{
+  if(!mack&&!rule.commonAhi)return [];
+  const ctrl=f=>rule.commonAhi?ahiCircuitScope(f,make).controller:controllerKey(f);
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(!first.length||!second.length)return [];
@@ -201,10 +213,10 @@ export function correlateFaults(items,vehicle={}){
    // Unknown identities,
    // repeated rows on the same controller, and network pairs remain ambiguous.
    if(!["prerequisite","shared-inspection","shared-circuit-review","inducement-review"].includes(rule.kind))return [];
-   if([...first,...second].some(row=>!controllerKey(row.fault)))return [];
+   if([...first,...second].some(row=>!ctrl(row.fault)))return [];
    const emsOnly=rule.emsOnly||rule.codes[0]==="P008A00"||rule.kind==="shared-circuit-review"||rule.kind==="inducement-review";
    const matches=first.flatMap(left=>second.filter(right=>{
-    const ca=controllerKey(left.fault),cb=controllerKey(right.fault);
+    const ca=ctrl(left.fault),cb=ctrl(right.fault);
     return ca===cb&&(!emsOnly||ca==="EMS");
    }).map(right=>[left.fault,right.fault]));
    if(matches.length!==1)return [];
@@ -216,13 +228,13 @@ export function correlateFaults(items,vehicle={}){
    const ba=a.reportEvidence?.reportBatchId||"",bb=b.reportEvidence?.reportBatchId||"";
    if((ba||bb)&&ba!==bb)return [];
   }
-  if(["shared-inspection","shared-circuit-review"].includes(rule.kind)&&controllerKey(a)&&controllerKey(b)&&controllerKey(a)!==controllerKey(b))return [];
+  if(["shared-inspection","shared-circuit-review"].includes(rule.kind)&&ctrl(a)&&ctrl(b)&&ctrl(a)!==ctrl(b))return [];
   if(rule.kind==="inducement-review"&&(controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
   // A current pair is an investigation-order hypothesis, not proof of a common cause.
   // Fuel prerequisites are scoped to the reporting EMS. SCR prerequisites
   // require matching known controller identities; cross-controller cases
   // remain advisory until applicability is established.
-  const ca=controllerKey(a),cb=controllerKey(b);
+  const ca=ctrl(a),cb=ctrl(b);
   if(rule.strictEmsScope&&[ca,cb].some(c=>c&&c!=="EMS"))return [];
   const identityConfirmed=rule.emsOnly||(rule.kind==="prerequisite"&&rule.codes[0]==="P008A00")
     ?ca==="EMS"&&cb==="EMS"
@@ -233,6 +245,7 @@ export function correlateFaults(items,vehicle={}){
       :Boolean(ca&&cb);
   return [{...rule,faults:[a,b],reason:rule.reason+(repeatedCode?" The same code appears on another controller. Confirm the reporting identity and actual circuit before changing diagnostic order; no shared test result is authorized.":""),status:!repeatedCode&&identityConfirmed&&currentStatus(a)&&currentStatus(b)?"current":"confirm-status"}];
  });
+ if(!mack)return pairs;
  const availability=controllerAvailabilityGroups(items,vehicle);
  // A single target review replaces only pair cards fully covered by that
  // same group. Never collapse separate fault rows or broader hypotheses.

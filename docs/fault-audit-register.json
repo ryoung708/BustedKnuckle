@@ -2915,6 +2915,138 @@
       "workflowTarget": "ahiCircuit exact measurement, branch and monitor evidence",
       "priority": "P0",
       "testEvidence": "Source-referenced candidate and synthetic regression coverage; CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 163,
+      "code": "P269A00",
+      "definitionFingerprint": "306f6bcc",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector A",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "Shared AHI circuit evidence; Mack source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 164,
+      "code": "P269900",
+      "definitionFingerprint": "d4eb2548",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector A",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "Shared AHI circuit evidence; Mack source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 165,
+      "code": "P24FB00",
+      "definitionFingerprint": "821b9c97",
+      "status": "triaged",
+      "componentCandidate": "AHI purge valve control",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "Shared AHI circuit evidence; Mack source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 166,
+      "code": "P24FA00",
+      "definitionFingerprint": "76736602",
+      "status": "triaged",
+      "componentCandidate": "AHI purge valve control",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "Shared AHI circuit evidence; Mack source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 167,
+      "code": "P20E000",
+      "definitionFingerprint": "ca01a226",
+      "status": "triaged",
+      "componentCandidate": "AHI pressure sensor",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 168,
+      "code": "P20DA00",
+      "definitionFingerprint": "acc19c45",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply control",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 169,
+      "code": "P20D900",
+      "definitionFingerprint": "6dce8da1",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply control",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 170,
+      "code": "P269A00",
+      "definitionFingerprint": "2413623d",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector A",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 171,
+      "code": "P269900",
+      "definitionFingerprint": "69f68249",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector A",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 172,
+      "code": "P24FB00",
+      "definitionFingerprint": "1bc4fa98",
+      "status": "triaged",
+      "componentCandidate": "AHI purge valve control",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 173,
+      "code": "P24FA00",
+      "definitionFingerprint": "2357bc29",
+      "status": "triaged",
+      "componentCandidate": "AHI purge valve control",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
     }
   ]
 }
