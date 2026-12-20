@@ -1853,15 +1853,21 @@ console.log("EXACT EGT PLAUSIBILITY AND SENSOR CIRCUIT REGRESSIONS PASSED");
  const {mackMeasurementFields,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
  const condition="Synthetic applicable stationary test/point",specification="Synthetic current OEM criteria";
  const e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,12,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition,specification}:{})}}});
- for(const code of ["P20DC00","P24F700"]){
-  const purge=code==="P24F700",plan=getMackFunctionalFaultGuidance({code},"Mack"),id=p=>"functional_"+(purge?"ahiPurge_":"ahiFuel_")+p,entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+ for(const code of ["P20DC00","P24F700","P24F600","P20CF7A","P20D000"]){
+  const purge=["P24F600","P24F700"].includes(code),variant=["P24F600","P20CF7A","P20D000"].includes(code),plan=getMackFunctionalFaultGuidance({code},"Mack"),id=p=>"functional_"+(purge?"ahiPurge_":"ahiFuel_")+p,entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
   const pressure=purge?"Documented air supply pressure / applicable limit":"Actual fuel supply pressure / applicable limit",inspection=purge?"Air line / coalescing filter finding":"Fuel contamination / filter condition",status={"Active / OEM Confirmed status":"Synthetic current active fault"},response=purge?{"Purge command":"Synthetic issued command","Purge response / feedback":"Synthetic abnormal response","Test prerequisites / command issued":"Synthetic applicable prerequisites met"}:{"AHI command and actual response":"Synthetic issued command / abnormal response","Test prerequisites / command issued":"Synthetic applicable prerequisites met"};
+  const actualState=variant?{"Expected valve state / actual delivery or shutoff":"Synthetic applicable command state and actual response"}:{};
   const firstChoice=purge?"Air supply contamination or restriction observed":"Upstream fuel delivery or contamination abnormal",secondChoice=purge?"Air supply acceptable but purge response abnormal":"Fuel supply acceptable; AHI command or response abnormal";
   const compare=plan.steps.find(s=>s.id===id("compare")),chart=renderDefDecisionFlowchart(compare);
-  assert.equal(plan.subsystem,purge?"ahi_air_purge":"ahi_fuel_supply");
+  assert.equal(plan.subsystem,purge?"ahi_air_purge":code==="P20CF7A"?"ahi_injector_stuck_open":code==="P20D000"?"ahi_injector_stuck_closed":"ahi_fuel_supply");
+  assert.equal(compare.ahiFocus,code);
+  if(variant)assert.ok(mackMeasurementFields({code},{make:"Mack"},compare).includes("Expected valve state / actual delivery or shutoff"));
+  assert.notEqual(getMackFunctionalFaultGuidance({code:code.slice(0,5)},"Mack")?.steps?.[0]?.ahiFocus,code);
+  assert.notEqual(getMackFunctionalFaultGuidance({code},"Volvo")?.steps?.[0]?.ahiFocus,code);
   assert.match(chart,/AHI diagnostic flowchart/);assert.ok(chart.includes('data-next-step="'+id("first")+'"'));assert.ok(chart.includes('data-next-step="'+id("second")+'"'));
   assert.match(renderTestVisual(compare),purge?/Air supply to AHI module/i:/Diesel supply/i);
   assert.ok(mackMeasurementFields({code},{make:"Mack Trucks"},compare).includes(inspection));
+  if(code==="P20CF7A"){entries[id("compare")]=e("Uncontrolled fuel delivery or unsafe exhaust condition",1,status);assert.equal(result().state,"hold");}
   entries[id("compare")]=e(firstChoice,1,status);assert.equal(result().state,"hold",code);
   // An actual visible upstream defect needs neither a functional command nor
   // a pressure reading merely to investigate that defect.
@@ -1876,19 +1882,25 @@ console.log("EXACT EGT PLAUSIBILITY AND SENSOR CIRCUIT REGRESSIONS PASSED");
   entries[id("isolate")]=e("Defect confirmed and corrected",3,{"Supported cause / location":"Synthetic upstream defect","Actual correction performed":"Synthetic actual correction"});assert.equal(result().stepId,id("retest"));
   const repeat=purge?{"Repeat purge command and response":"Synthetic repeat response",[pressure]:"Synthetic valid repeat pressure","Fresh EMS status":"Synthetic fresh status","Original monitor / verdict":"Synthetic monitor completed/pass"}:{"Repeat fuel supply reading":"Synthetic repeat supply","Repeat AHI response":"Synthetic repeat response","Fresh EMS status / monitor":"Synthetic fresh completed monitor/pass"};
   entries[id("retest")]=e("Original condition meets applicable criteria",4,{});assert.equal(result().state,"hold");
+  if(variant){entries[id("retest")]=e("Original condition meets applicable criteria",4,repeat,true);assert.equal(result().state,"hold");repeat["Repeat expected valve state / actual response"]="Synthetic actual repeat delivery and shutoff";}
   entries[id("retest")]=e("Original condition meets applicable criteria",4,repeat,true);assert.equal(result().stepId,id("verify"));
   entries[id("verify")]=e("Repair and original test verified",5);assert.equal(result().state,"hold");
   entries[id("verify")]=e("Repair and original test verified",5,{"Fresh scan / original fault status":"Synthetic fresh scan","Original complaint / monitor outcome":"Synthetic resolved verified outcome"});assert.equal(result().verificationEligible,true);
   // New compare disallows stale previous repair or a command-free module decision.
   entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"Synthetic supply pass",[inspection]:"Synthetic inspection pass"},true);assert.equal(result().state,"hold");
-  entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"2 psi",[inspection]:"Synthetic inspection pass",...response},true);
+  entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"2 psi",[inspection]:"Synthetic inspection pass",...response,...actualState},true);
   entries[id("compare")].measurements.mackTestEvidence.individualAssessment={label:pressure,...assessIndividualReading("2 psi","psi",4,6,specification,condition,true)};
   assert.equal(result().state,"hold","Entered applicable failed supply contradicts second path");
-  entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"Synthetic actual supply pass",[inspection]:"Synthetic inspection pass",...response},true);assert.equal(result().stepId,id("second"));
-  const boundary={"Applicable boundary test / actual result":"Synthetic actual AHI evaluation","Confirmed defect / location":"Synthetic module defect"};
+  entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"Synthetic actual supply pass",[inspection]:"Synthetic inspection pass",...response,...actualState},true);assert.equal(result().stepId,id("second"));
+  if(variant){entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"Synthetic actual supply pass",[inspection]:"Synthetic inspection pass",...response},true);assert.equal(result().state,"hold","No state-specific evidence");entries[id("compare")]=e(secondChoice,6,{...status,[pressure]:"Synthetic actual supply pass",[inspection]:"Synthetic inspection pass",...response,...actualState},true);}
+  const boundary={...actualState,"Applicable boundary test / actual result":"Synthetic actual AHI evaluation","Confirmed defect / location":"Synthetic module defect"};
   entries[id("second")]=e("AHI module defect confirmed; upstream air and fuel evaluated",7,boundary,true);assert.equal(result().state,"hold","No upstream contamination review");
   entries[id("second")]=e("AHI module defect confirmed; upstream air and fuel evaluated",7,{...boundary,"Upstream air / fuel contamination review":"Synthetic air and fuel checked with applicable procedure"},true);assert.equal(result().stepId,id("isolate"));
   entries[id("second")]=e("Localized line or circuit defect identified",8,{...boundary,"Confirmed defect / location":"Synthetic localized line defect"},true);assert.equal(result().stepId,id("isolate"),"Line or circuit repair does not require unrelated module replacement review");
+  if(["P24F600","P20D000"].includes(code)){
+   entries[id("second")]=e("Nozzle defect confirmed; applicable line service reviewed",8,boundary,true);assert.equal(result().state,"hold");
+   entries[id("second")]=e("Nozzle defect confirmed; applicable line service reviewed",8,{...boundary,"Nozzle test / applicable fuel-air line service":"Synthetic localized nozzle test and current line service"},true);assert.equal(result().stepId,id("isolate"));
+  }else assert.ok(!plan.steps.find(s=>s.id===id("second")).choices.includes("Nozzle defect confirmed; applicable line service reviewed"));
   // Supply recheck after upstream branch requires a passing test and fresh
   // issued command evidence before an actual second-boundary defect is established.
   entries[id("compare")]=e(firstChoice,9,{...status,[inspection]:"Synthetic observed supply concern"});
@@ -1914,4 +1926,16 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
  const pairs=correlateFaults([purge,fuel,low],vehicle);assert.equal(pairs.length,2);
  assert.equal(rankFaults([purge,fuel,low],vehicle)[0].fault.code,"P008A00");
  assert.equal(rankFaults([fuel,purge],vehicle)[0].priority,rankFaults([fuel,purge],vehicle)[1].priority);
+}
+
+{
+ const {correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const row=(code,status="active",controller="EMS")=>({fault:{code,status,controller}});
+ for(const codes of [["P24F600","P24F700"],["P20CF7A","P20D000"],["P008A00","P20D000"],["P008A00","P20CF7A"]]){
+  const rows=codes.map(code=>row(code));
+  assert.equal(correlateFaults(rows,{make:"Mack"}).length,1);
+  assert.equal(correlateFaults([rows[0],row(codes[1],"inactive")],{make:"Mack"}).length,0);
+  assert.equal(correlateFaults([rows[0],row(codes[1],"active","ACM")],{make:"Mack"}).length,0);
+  assert.equal(correlateFaults(rows,{make:"Volvo"}).length,0);
+ }
 }

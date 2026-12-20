@@ -335,8 +335,8 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
 
 {
  const vehicle={make:"Mack"};
- for(const code of ["P20DC00","P24F700"]){
-  const purge=code==="P24F700",fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan,prefix=purge?"ahiPurge":"ahiFuel";
+ for(const code of ["P20DC00","P24F700","P24F600","P20CF7A","P20D000"]){
+  const purge=["P24F600","P24F700"].includes(code),fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan,prefix=purge?"ahiPurge":"ahiFuel";
   const step=phase=>flow.steps.find(s=>s.id==="functional_"+prefix+"_"+phase),refs=phase=>stepBulletins(fault,vehicle,step(phase),flow);
   assert.deepEqual(refs("compare").map(r=>r.id),purge?["AHI troubleshooting guide","K17696792"]:["AHI troubleshooting guide"]);
   assert.deepEqual(refs("second").map(r=>r.id),["AHI troubleshooting guide"]);

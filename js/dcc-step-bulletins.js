@@ -161,9 +161,9 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  }
  // Exact AHI fuel and purge-air faults use the same historical guide at
  // their own boundaries. The supplemental article is purge-air only.
- if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&["P20DC00","P24F700"].includes(key)&&step.ahiFocus===key&&flow.steps?.[0]?.ahiFocus===key&&flow.steps.some(s=>s.id===step.id)){
-  const phase=step.id.split("_").at(-1),purge=key==="P24F700";
-  if(["confirm","compare","first","second"].includes(phase)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2021/MC-10206242-0001.pdf")rows.push({id:"AHI troubleshooting guide",title:flow.sourceTitle,scope:flow.applicability,action:purge?"Review the air supply and AHI module boundaries; check contamination before replacement.":"Review fuel supply and AHI module boundaries; inspect fuel condition and evaluate air/fuel contamination before module replacement.",url:flow.sourceUrl});
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(key)&&step.ahiFocus===key&&flow.steps?.[0]?.ahiFocus===key&&flow.steps.some(s=>s.id===step.id)){
+  const phase=step.id.split("_").at(-1),purge=["P24F600","P24F700"].includes(key);
+  if(["confirm","compare","first","second"].includes(phase)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2021/MC-10206242-0001.pdf")rows.push({id:"AHI troubleshooting guide",title:flow.sourceTitle,scope:flow.applicability,action:key==="P24F600"?"Review air supply, nozzle and AHI module; establish actual purge shutoff and applicable line service.":key==="P20D000"?"Review fuel supply and module; use applicable delivery and nozzle assessment, not the stuck-open path.":key==="P20CF7A"?"Review fuel supply and module; establish actual shutoff failure safely.":purge?"Review the air supply and AHI module boundaries; check contamination before replacement.":"Review fuel supply and AHI module boundaries; inspect fuel condition and evaluate air/fuel contamination before module replacement.",url:flow.sourceUrl});
   const supplemental=flow.relatedSources?.find(s=>s.url==="https://static.nhtsa.gov/odi/tsbs/2022/MC-10225682-0001.pdf");
   if(purge&&supplemental&&flow.sourceUrl&&["compare","first"].includes(phase))rows.push({id:"K17696792",title:supplemental.title,scope:supplemental.scope,action:supplemental.note,url:supplemental.url});
   return rows;
