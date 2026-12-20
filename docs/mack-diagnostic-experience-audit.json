@@ -1700,6 +1700,42 @@
       "visualReview": "conceptual purge air boundary and result-to-next-step diagram; vehicle-specific visual review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 156,
+      "code": "P24F600",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Stuck Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiPurge",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Existing conceptual AHI supply boundary and result-to-next-step flowchart; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 157,
+      "code": "P20CF7A",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Injector A Stuck Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiFuel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Existing conceptual AHI supply boundary and result-to-next-step flowchart; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 158,
+      "code": "P20D000",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Injector A Stuck Closed",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiFuel",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Existing conceptual AHI supply boundary and result-to-next-step flowchart; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

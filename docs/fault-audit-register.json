@@ -2831,6 +2831,42 @@
       "workflowTarget": "ahiPurge focused evidence and retest",
       "priority": "P0",
       "testEvidence": "Published exact historical definition and scoped candidate guidance. Routing and source regressions added; CI, technical and field validation outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 156,
+      "code": "P24F600",
+      "definitionFingerprint": "6abc30e4",
+      "status": "triaged",
+      "componentCandidate": "AHI purge air supply, nozzle and module",
+      "failureModeCandidate": "stuck open / shutoff",
+      "workflowTarget": "ahiPurge exact fault-state evidence and retest",
+      "priority": "P0",
+      "testEvidence": "Historical exact definition and diagnostic boundaries; candidate workflow and synthetic regression coverage. Full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 157,
+      "code": "P20CF7A",
+      "definitionFingerprint": "74f4d60e",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply and module",
+      "failureModeCandidate": "stuck open / shutoff",
+      "workflowTarget": "ahiFuel exact fault-state evidence and retest",
+      "priority": "P0",
+      "testEvidence": "Historical exact definition and diagnostic boundaries; candidate workflow and synthetic regression coverage. Full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 158,
+      "code": "P20D000",
+      "definitionFingerprint": "e8b194f1",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply and module",
+      "failureModeCandidate": "stuck closed / delivery",
+      "workflowTarget": "ahiFuel exact fault-state evidence and retest",
+      "priority": "P0",
+      "testEvidence": "Historical exact definition and diagnostic boundaries; candidate workflow and synthetic regression coverage. Full CI, technical and field review outstanding."
     }
   ]
 }

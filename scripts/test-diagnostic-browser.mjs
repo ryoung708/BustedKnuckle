@@ -893,6 +893,9 @@ try{
     ["P113712",/Measure isolated Y110 solenoid resistance/i,"Isolated resistance within confirmed range",/Isolate unintended supply on the control circuit/i],
     ["P20DC00",/Check fuel supply before the AHI module/i,"Fuel supply acceptable; AHI command or response abnormal",/Isolate AHI fuel control/i],
     ["P24F700",/Compare purge command and actual response/i,"Air supply acceptable but purge response abnormal",/Isolate purge valve and control boundary/i],
+    ["P24F600",/Inspect air supply and check purge shutoff/i,"Air supply acceptable but purge response abnormal",/Localize unintended purge or nozzle fault/i],
+    ["P20CF7A",/Inspect fuel supply and check injector shutoff/i,"Fuel supply acceptable; AHI command or response abnormal",/Localize unintended exhaust fuel delivery/i],
+    ["P20D000",/Inspect fuel supply and check commanded delivery/i,"Fuel supply acceptable; AHI command or response abnormal",/Localize missing exhaust fuel delivery/i],
     ["P05E400",/Compare park brake state and scan input/i,"Source input remains low or disagrees with brake state",/Isolate source switch or signal circuit/i]
    ]){
     await page.goto(origin+"/diagnostics.html");
@@ -906,10 +909,11 @@ try{
     await dcc("Applicable definition and test procedure confirmed",heading);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     await page.locator("#mackReading0").fill("Synthetic "+code);
-    if(["P20DC00","P24F700"].includes(code)){
-     const purge=code==="P24F700",prefix=purge?"ahiPurge":"ahiFuel";
+    if(["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(code)){
+     const purge=["P24F600","P24F700"].includes(code),prefix=purge?"ahiPurge":"ahiFuel";
      const vals=purge?{"Purge response / feedback":"Synthetic abnormal response","Documented air supply pressure / applicable limit":"Synthetic actual air supply pass","Air line / coalescing filter finding":"Synthetic inspected air supply"}:{"Fuel contamination / filter condition":"Synthetic inspected fuel supply","AHI command and actual response":"Synthetic issued command / abnormal response"};
      for(const [label,value] of Object.entries({...vals,"Test prerequisites / command issued":"Synthetic actual prerequisites met and command issued","Active / OEM Confirmed status":"Synthetic confirmed fault"}))await page.locator('[data-mack-reading="'+label+'"]').fill(value);
+     if(["P24F600","P20CF7A","P20D000"].includes(code))await page.locator('[data-mack-reading="Expected valve state / actual delivery or shutoff"]').fill("Synthetic expected state and actual response");
      await page.locator("#mackTestCondition").fill("Synthetic approved stationary test");
      await page.locator("#mackTestSpec").fill("Synthetic applicable OEM procedure");
      const chart=page.locator(".ik-def-decision-flow");

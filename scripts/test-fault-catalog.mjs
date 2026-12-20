@@ -324,3 +324,5 @@ assert.notEqual(interpretFaultCode("Mack B1002-12").status,"case-derived-unverif
  }
  for(const code of ["SPN62475FMI9","SPN62478FMI9","SPN62484FMI9","SPN62954FMI9"])assert.match(interpretFaultCode("Mack "+code).description,/parameter not identified/i);
 }
+
+for(const [code,description] of [["P24F6-00",/purge valve stuck open/i],["P20CF-7A",/fuel injector A stuck open/i],["P20D0-00",/fuel injector A stuck closed/i]]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,description);}

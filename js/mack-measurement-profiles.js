@@ -133,6 +133,9 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P113712":"oilThermostatHigh",
   "P103C00":"scrInducement",
   "P24F700":"ahiPurge",
+  "P24F600":"ahiPurge",
+  "P20CF7A":"ahiFuel",
+  "P20D000":"ahiFuel",
   "P05E400":"parkBrakeLow",
   "B100213":"gps",
   "U000188":"network",
@@ -242,7 +245,12 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
- if(/^mack(?: trucks)?$/.test(make)&&["P20DC00","P24F700"].includes(code)&&step?.ahiFocus===code)return profiles[code==="P24F700"?"ahiPurge":"ahiFuel"][step.id]||[];
+ if(/^mack(?: trucks)?$/.test(make)&&["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(code)&&step?.ahiFocus===code){
+  const base=profiles[["P24F600","P24F700"].includes(code)?"ahiPurge":"ahiFuel"][step.id]||[];
+  if(!["P24F600","P20CF7A","P20D000"].includes(code))return base;
+  const phase=step.id.split("_").at(-1);
+  return fields(...base,...(["compare","second"].includes(phase)?["Expected valve state / actual delivery or shutoff"]:phase==="retest"?["Repeat expected valve state / actual response"]:[]),...(phase==="second"&&["P24F600","P20D000"].includes(code)?["Nozzle test / applicable fuel-air line service"]:[]));
+ }
  if(/^mack(?: trucks)?$/.test(make)&&code==="P208064"&&step?.egtFocus===code)return profiles.egt[step.id]||[];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P242A15"&&step?.egtCircuitFocus&&step.egtCircuitEvidence?.length)return fields(...step.egtCircuitEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P245213"&&step?.dpfPressureFocus&&step.dpfEvidence?.length)return fields(...step.dpfEvidence);

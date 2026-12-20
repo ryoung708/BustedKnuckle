@@ -514,20 +514,63 @@ const ahiPurge={...ahiFuel,subsystem:"ahi_air_purge",visual:"ahi_purge_boundary"
 };
 addProfile(["P20DC00"],ahiFuel,"ahiFuel","Aftertreatment hydrocarbon injector fuel supply");
 addProfile(["P24F700"],ahiPurge,"ahiPurge","Exhaust aftertreatment fuel air purge valve stuck closed");
-for(const [code,prefix] of [["P20DC00","ahiFuel"],["P24F700","ahiPurge"]]){
- const p=nextProfiles[code],purge=code==="P24F700";
- p.category=purge?"Aftertreatment · fuel air purge":"Aftertreatment · AHI fuel supply";
+// The opposite valve states share supply checks, not the functional verdict.
+// Preserve the exact fault identity in each step and each fault-scoped record.
+const ahiPurgeOpen={...ahiPurge,
+ confirmTitle:"Confirm purge valve stuck-open concern",
+ confirm:ahiPurge.confirm.replace("P24F700","P24F600")+" Review whether purge continues when the applicable procedure expects it to end.",
+ checkTitle:"Inspect air supply and check purge shutoff",
+ check:ahiPurge.check+" Record whether purge stops when commanded off; a loss of purge is not proof of stuck open.",
+ secondTitle:"Localize unintended purge or nozzle fault",
+ second:"Use the authorized AHI purge test for the installed equipment. Record the off command and actual continued purge or failed shutoff result. Separate module shutoff failure from a nozzle, delivery passage or control-circuit defect using the applicable procedure. Review upstream air and fuel contamination before module correction.",
+ repair:ahiPurge.repair+" For a supported nozzle or line concern, follow current OEM nozzle and fuel/air line cleaning or replacement requirements.",
+ retestTitle:"Verify purge occurs and shuts off correctly",
+ retest:ahiPurge.retest+" Include commanded off and actual cessation of purge in the original applicable repeat result.",
+ sourceReference:"Historical AHI guide page 2 lists exact P24F600; evaluate air supply, nozzle and AHI module. K17696792 provides scoped supplemental checks; confirm current procedure."
+};
+const ahiInjectorOpen={...ahiFuel,
+ subsystem:"ahi_injector_stuck_open",repairLabel:"AHI injector shutoff",verifyLabel:"injector shutoff",
+ confirmTitle:"Confirm exhaust fuel injector stuck-open concern",
+ confirm:ahiFuel.confirm.replace("P20DC00","P20CF7A")+" Check for signs of unintended exhaust fuel delivery. If fuel leakage, smoke or unsafe exhaust heat is suspected, stop functional testing and secure the vehicle.",
+ checkTitle:"Inspect fuel supply and check injector shutoff",
+ check:ahiFuel.check+" If safe under the current OEM test, record commanded off and actual unintended delivery or failed shutoff; do not infer leakage solely from the code.",
+ secondTitle:"Localize unintended exhaust fuel delivery",
+ second:"Use the authorized AHI function/shutoff test for the installed nozzle and module. Separate abnormal actual delivery with an off command from an upstream supply or control issue. Check the fuel/air line, module and circuit only as directed; evaluate air and fuel contamination before module replacement. Stop testing if uncontrolled fuel delivery is suspected.",
+ retestTitle:"Repeat approved injector shutoff assessment",
+ retest:ahiFuel.retest+" Record normal shutoff as well as commanded delivery; verify the original monitor.",
+ sourceReference:"Historical AHI guide page 2 lists exact P20CF7A; evaluate fuel supply and AHI module. Confirm exact current OEM shutoff assessment."
+};
+const ahiInjectorClosed={...ahiFuel,
+ subsystem:"ahi_injector_stuck_closed",repairLabel:"AHI injector delivery",verifyLabel:"exhaust fuel injection",
+ confirmTitle:"Confirm exhaust fuel injector stuck-closed concern",
+ confirm:ahiFuel.confirm.replace("P20DC00","P20D000")+" Identify the actual seventh-injector assembly; confirm nozzle and module configuration.",
+ checkTitle:"Inspect fuel supply and check commanded delivery",
+ check:ahiFuel.check+" Record the issued delivery command and absent or insufficient response; an absent command is not a plugged injector.",
+ secondTitle:"Localize missing exhaust fuel delivery",
+ second:"Use the applicable AHI delivery test to distinguish the dosing module from a restricted fuel/air line, nozzle or control circuit. Record actual command, response and isolated boundary. Evaluate upstream air and fuel contamination before concluding module failure. Follow current nozzle/line service direction; no improvised spraying, no energized disconnection.",
+ repair:ahiFuel.repair+" If the nozzle or delivery line is implicated, verify applicable nozzle and fuel/air line service requirements.",
+ retestTitle:"Repeat approved commanded delivery test",
+ retest:ahiFuel.retest+" Verify actual commanded delivery and normal shutoff at the specified test conditions.",
+ sourceReference:"Historical AHI guide page 2 lists exact P20D000 and fuel supply/module boundaries; nozzle evaluation is a separate section. Confirm current applicable nozzle and line procedure."
+};
+addProfile(["P24F600"],ahiPurgeOpen,"ahiPurge","Exhaust aftertreatment fuel air purge valve stuck open");
+addProfile(["P20CF7A"],ahiInjectorOpen,"ahiFuel","Exhaust aftertreatment fuel injector A stuck open");
+addProfile(["P20D000"],ahiInjectorClosed,"ahiFuel","Exhaust aftertreatment fuel injector A stuck closed");
+for(const [code,prefix] of [["P20DC00","ahiFuel"],["P24F700","ahiPurge"],["P24F600","ahiPurge"],["P20CF7A","ahiFuel"],["P20D000","ahiFuel"]]){
+ const p=nextProfiles[code],purge=prefix==="ahiPurge",nozzle=["P24F600","P20D000"].includes(code),variant=["P24F600","P20CF7A","P20D000"].includes(code);
+ p.category=purge?"Aftertreatment · fuel air purge":variant?"Aftertreatment · AHI injector":"Aftertreatment · AHI fuel supply";
  p.steps=p.steps.map(s=>{
-  const next={...s,ahiFocus:code};
+  const next={...s,ahiFocus:code,ahiFamily:prefix};
+  if(code==="P20CF7A"&&s.id==="functional_ahiFuel_compare"){next.transitions={"Uncontrolled fuel delivery or unsafe exhaust condition":stop("Stop functional testing. Secure the truck and obtain the current authorized safe isolation and inspection procedure."),...s.transitions};next.choices=Object.keys(next.transitions);}
   if(s.id==="functional_"+prefix+"_second"){
    const transitions={...s.transitions};
    delete transitions["Defect identified by applicable tests"];
-   next.transitions={"Localized line or circuit defect identified":prefix+"_isolate","AHI module defect confirmed; upstream air and fuel evaluated":prefix+"_isolate",...transitions};
+   next.transitions={"Localized line or circuit defect identified":prefix+"_isolate","AHI module defect confirmed; upstream air and fuel evaluated":prefix+"_isolate",...(nozzle?{"Nozzle defect confirmed; applicable line service reviewed":prefix+"_isolate"}:{}),...transitions};
    next.choices=Object.keys(next.transitions);
   }
   return next;
  });
- p.routingVersion=purge?9:8;
+ p.routingVersion=variant?10:purge?9:8;
 }
 const transHigh={
  system:"electrical",subsystem:"transmission_circuit_high",visual:"trans_circuit_boundary",repairLabel:"transmission circuit",verifyLabel:"identified transmission circuit operation",
@@ -966,8 +1009,8 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  // Exact AHI paths share evidence chronology, but fuel supply and purge
  // air have independent observations. A failed basic check can safely direct
  // investigation before a purge command without authorizing part replacement.
- if(["P20DC00","P24F700"].includes(step.ahiFocus)){
-  const purge=step.ahiFocus==="P24F700",prefix=purge?"ahiPurge_":"ahiFuel_";
+ if(["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(step.ahiFocus)){
+  const purge=["P24F600","P24F700"].includes(step.ahiFocus),prefix=purge?"ahiPurge_":"ahiFuel_",variant=["P24F600","P20CF7A","P20D000"].includes(step.ahiFocus);
   const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
   const has=v=>typeof v==="string"&&Boolean(v.trim());
   const value=(phase,label)=>has(saved(phase).measurements?.mackTestEvidence?.values?.[label]);
@@ -982,18 +1025,18 @@ export function functionalFaultRecommendation(record,steps,step,choice){
   // The direct upstream path requires an actual abnormal observation or
   // pressure measurement; no unnecessary demand for a functional command.
   const first=current&&selected("compare")===prefix+"first"&&(purge?(saved("compare").choice==="Air supply contamination or restriction observed"?value("compare",inspection):measured("compare",[pressure])):value("compare",inspection)||measured("compare",[pressure]));
-  const second=current&&selected("compare")===prefix+"second"&&measured("compare",[pressure,inspection,...response]);
+  const second=current&&selected("compare")===prefix+"second"&&measured("compare",[pressure,inspection,...response,...(variant?["Expected valve state / actual delivery or shutoff"]:[])]);
   const firstPass=first&&selected("first")===prefix+"second"&&measured("first",[pressure,inspection,"Applicable boundary test / actual result"])&&time("first")>=time("compare")&&consistent("first");
   const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first",["Applicable boundary test / actual result","Confirmed defect / location"])&&time("first")>=time("compare");
-  const module=saved("second").choice==="AHI module defect confirmed; upstream air and fuel evaluated";
-  const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&measured("second",["Applicable boundary test / actual result","Confirmed defect / location"])&&(!module||value("second","Upstream air / fuel contamination review"))&&(!firstPass||value("second","Command issued / abnormal response"))&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
+  const module=saved("second").choice==="AHI module defect confirmed; upstream air and fuel evaluated",nozzle=saved("second").choice==="Nozzle defect confirmed; applicable line service reviewed";
+  const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&measured("second",["Applicable boundary test / actual result","Confirmed defect / location"])&&(!module||value("second","Upstream air / fuel contamination review"))&&(!nozzle||value("second","Nozzle test / applicable fuel-air line service"))&&(!variant||value("second","Expected valve state / actual delivery or shutoff"))&&(!firstPass||value("second","Command issued / abnormal response"))&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
   const defect=firstDefect||secondDefect;
   const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate",["Supported cause / location","Actual correction performed"])&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
-  const repeated=corrected&&selected("retest")===prefix+"verify"&&measured("retest",purge?["Repeat purge command and response",pressure,"Fresh EMS status","Original monitor / verdict"]:["Repeat fuel supply reading","Repeat AHI response","Fresh EMS status / monitor"])&&consistent("retest")&&time("retest")>=time("isolate");
+  const repeated=corrected&&selected("retest")===prefix+"verify"&&measured("retest",purge?["Repeat purge command and response",pressure,"Fresh EMS status","Original monitor / verdict"]:["Repeat fuel supply reading","Repeat AHI response","Fresh EMS status / monitor"])&&(!variant||value("retest","Repeat expected valve state / actual response"))&&consistent("retest")&&time("retest")>=time("isolate");
   if(step.id===id("compare")&&route===prefix+"first"&&!first)return hold("Record current exact fault status and the actual abnormal supply check or observed upstream defect.");
   if(step.id===id("compare")&&route===prefix+"second"&&!second)return hold("Record the applicable passing supply test, inspection, issued command and abnormal response under documented test conditions.");
   if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual passing supply check and inspection result before moving to the AHI test.");
-  if(route===prefix+"isolate"&&!defect)return hold(module?"Record the actual AHI module test, localized defect and upstream air/fuel contamination review before module correction.":"Record the actual applicable boundary test and localized defect before correction.");
+  if(route===prefix+"isolate"&&!defect)return hold(module?"Record the actual AHI module test, localized defect and upstream air/fuel contamination review before module correction.":nozzle?"Record the actual nozzle test, localized defect and applicable fuel/air line service before correction.":"Record the actual applicable boundary test and localized defect before correction.");
   if(route===prefix+"retest"&&!corrected)return hold("Record the supported cause and actual correction performed before retesting.");
   if(route===prefix+"verify"&&!repeated)return hold("Record the repeat supply and actual AHI command/response, fresh status and original monitor result against applicable criteria.");
   if(route==="review-repair"&&(!repeated||!complete("verify",["Fresh scan / original fault status","Original complaint / monitor outcome"])||time("verify")<time("retest")))return hold("Record the fresh scan and original complaint/monitor outcome after the current repeat test.");
