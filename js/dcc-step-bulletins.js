@@ -1,4 +1,5 @@
 import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE} from "./fault-guidance-routing.js";
+import {mackProcedureController} from "./oem-fault-guidance.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
@@ -23,6 +24,15 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(step.egrFocus){
+  if(!make||step.egrMake!==make||key!==step.egrFocus||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.egrFocus!==key||flow.steps?.[0]?.egrMake!==make||!flow.steps.some(s=>s.id===step.id)||flow.sourceUrl!=="https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf")return rows;
+  const actions={functional_egr_confirm:"Confirm historical VGT scope and current VIN-specific procedure.",functional_egr_compare:"Compare actual closed and activated valve/flow response under matching conditions; do not transfer historical limits to another architecture.",functional_egr_first:"Distinguish valve response/sealing from cooler or air-path concerns using actual test evidence.",functional_egr_second:"When flow response is credible, evaluate pressure and temperature feedback and sensing paths."};
+  if(actions[step.id])rows.push({id:"K52535491",title:flow.sourceTitle,scope:flow.applicability,action:actions[step.id],url:flow.sourceUrl});
+  const match=String(vehicle?.emissions||vehicle?.emissionsFamily||"").toUpperCase().match(/\bUS(\d{2})\b/),us=match?Number(match[1]):null;
+  const applicable=source=>us!==null&&((source.title.startsWith("K86900043")&&us>=10&&us<=17&&["functional_egr_confirm","functional_egr_second"].includes(step.id))||(source.title.startsWith("June 2023")&&us===21&&["functional_egr_confirm","functional_egr_compare"].includes(step.id))||(source.title.startsWith("Mack GDC20-058")&&make==="mack"&&key==="P040200"&&us>=13&&us<=20&&["functional_egr_second","functional_egr_isolate"].includes(step.id)));
+  for(const source of (flow.relatedSources||[]).filter(applicable))rows.push({id:source.title.split(" · ")[0],title:source.title,scope:source.scope,action:source.note,url:source.url});
+  return rows;
+ }
  if(flow.steps?.[0]?.id==="functional_soot_confirm"&&step?.dpfFunctionalMake){
   if(!matchesDpfFunctionalStep(fault,vehicle,step)||!flow.title?.startsWith("Diagnose "+key+" ·")||flow.sourceUrl!==DPF_ONE_BOX_REFERENCE.sourceUrl||!flow.steps.some(s=>s.id===step.id&&s.dpfFunctionalMake===make))return rows;
   const action={functional_soot_confirm:"Confirm actual one-box layout, build/emissions and current OEM procedure.",functional_soot_compare:"A guided No Fault Found is not the end of pressure-path evaluation. On matching chassis record cooled fitting leakage, damage/thread condition and specified tightness checks.",functional_soot_second:"Use current authorized sensing-path tests and document fitting integrity even when the sensor/circuit evaluation passes."}[step.id];

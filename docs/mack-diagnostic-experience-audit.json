@@ -642,7 +642,7 @@
       "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
       "definitionConfidence": "source-referenced",
       "measurementProfile": "egr",
-      "implementation": "measurement-capture-added-pending-ci",
+      "implementation": "source-specific-evidence-added-pending-ci",
       "visualReview": "existing visual retained; component/test-point quality review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
@@ -1926,6 +1926,18 @@
       "measurementProfile": "soot",
       "implementation": "measurement-capture-added-pending-ci",
       "visualReview": "Existing DPF pressure/soot visual and decision flow; verified layout and technical review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 194,
+      "code": "P040200",
+      "controller": "Engine control module (EMS)",
+      "description": "Exhaust Gas Recirculation (EGR) Flow Excessive Detected",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "egr",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "existing visual retained; component/test-point quality review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     }

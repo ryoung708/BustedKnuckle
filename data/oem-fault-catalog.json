@@ -1119,11 +1119,11 @@
       "controller": "Engine control module (EMS)",
       "engine_family": "Confirm installed engine",
       "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
-      "vehicle_scope": "Mack/Volvo EMS reference, US21+OBD2020; earlier VGT applications documented separately. Confirm current build, emissions and engine architecture.",
+      "vehicle_scope": "Historical listed US10–US17+OBD VGT MP7/MP8 and Volvo 11L/13L applications; verify exact VIN, installed architecture, reporting ECU and current OEM procedure. Other builds may require a different test.",
       "confidence": "source-referenced",
-      "source_title": "Mack/Volvo EMS software improvement list through June 2023, US21+OBD2020",
-      "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",
-      "caution": "Confirm exact configuration and current EGR analysis operation. Insufficient flow is not proof of a failed EGR valve or cooler."
+      "source_title": "Mack/Volvo K52535491 · EGR function test (May 2019)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
+      "caution": "Compare applicable actual valve/flow response and pressure/temperature feedback. Historical test conditions are not universal; no part replacement from the DTC."
     },
     {
       "code": "P040100",
@@ -1131,11 +1131,11 @@
       "controller": "Engine control module (EMS)",
       "engine_family": "Confirm installed engine",
       "description": "Exhaust Gas Recirculation (EGR) Flow Insufficient Detected",
-      "vehicle_scope": "Mack/Volvo EMS reference, US21+OBD2020; earlier VGT applications documented separately. Confirm current build, emissions and engine architecture.",
+      "vehicle_scope": "Historical listed US10–US17+OBD VGT MP7/MP8 and Volvo 11L/13L applications; verify exact VIN, installed architecture, reporting ECU and current OEM procedure. Other builds may require a different test.",
       "confidence": "source-referenced",
-      "source_title": "Mack/Volvo EMS software improvement list through June 2023, US21+OBD2020",
-      "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",
-      "caution": "Confirm exact configuration and current EGR analysis operation. Insufficient flow is not proof of a failed EGR valve or cooler."
+      "source_title": "Mack/Volvo K52535491 · EGR function test (May 2019)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
+      "caution": "Compare applicable actual valve/flow response and pressure/temperature feedback. Historical test conditions are not universal; no part replacement from the DTC."
     },
     {
       "code": "P208064",
@@ -3353,6 +3353,30 @@
       "source_title": "Mack/Volvo K18013154 (April 27, 2020) · exact P2453-64 and P2463-00",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10174627-0001.pdf",
       "caution": "Do not infer a failed DPF, sensor or nozzle from the code. Review pressure sensing and actual restriction as separate boundaries. Where K18013154 matches, review fitting leakage, damage and current torque procedure even when guided diagnosis finds no fault. No forced regeneration or guessed limits."
+    },
+    {
+      "code": "P040200",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Exhaust Gas Recirculation (EGR) Flow Excessive Detected",
+      "vehicle_scope": "Historical listed US10–US17+OBD VGT MP7/MP8 and Volvo 11L/13L applications; verify exact VIN, installed architecture, reporting ECU and current OEM procedure. Other builds may require a different test.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K52535491 · EGR function test (May 2019)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
+      "caution": "Distinguish actual excessive flow/valve sealing or air-path concern from incorrect differential pressure or temperature feedback. Current OEM procedure required. No sensor replacement from the code."
+    },
+    {
+      "code": "P040200",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Exhaust Gas Recirculation (EGR) Flow Excessive Detected",
+      "vehicle_scope": "Historical listed US10–US17+OBD VGT MP7/MP8 and Volvo 11L/13L applications; verify exact VIN, installed architecture, reporting ECU and current OEM procedure. Other builds may require a different test.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K52535491 · EGR function test (May 2019)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
+      "caution": "Distinguish actual excessive flow/valve sealing or air-path concern from incorrect differential pressure or temperature feedback. Current OEM procedure required. No sensor replacement from the code."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

@@ -2327,3 +2327,50 @@ console.log("MACK / VOLVO P2463 AND P2453 PRESSURE-PATH AND SOOT SOURCE REGRESSI
  const normal=makeCase("Mack");normal.entries.complaint.choice="Regeneration will not complete";attach(normal,"codes","No relevant faults found after complete scan");expect(normal,"after_ahi_scope","next");
 }
 console.log("MACK / VOLVO PTT ERROR 43 PREREQUISITE AND RETEST REGRESSIONS PASSED");
+
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {interpretFaultCode}=await import("../js/fault-interpreter.js");
+ for(const make of ["Mack","Volvo"])for(const code of ["P040100","P040200"]){
+  const vehicle={make,emissions:"US17+OBD18"},fault={code,controller:"EMS"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  assert.equal(plan.subsystem,code==="P040100"?"egr_insufficient_flow":"egr_excessive_flow");
+  assert.match(interpretFaultCode(make+" "+code).description,code==="P040100"?/insufficient/i:/excessive/i);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  const id=phase=>"functional_egr_"+phase,step=phase=>plan.steps.find(s=>s.id===id(phase));
+  const entry=(r,phase,choice,values={},spec="Synthetic current procedure",condition="Synthetic approved condition")=>{
+   const t=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(r.entries).map(v=>Date.parse(v.updatedAt)||0))+1000).toISOString();
+   r.entries[id(phase)]={choice,updatedAt:t,measurements:{mackTestEvidence:{values,specification:spec,condition}}};
+  };
+  const all=phase=>Object.fromEntries(step(phase).egrEvidence.map(k=>[k,"Synthetic documented observation"]));
+  const r={vehicle,entries:{},workflowId:"fault_guidance_egr"};
+  const expect=(phase,state)=>{const rec=analyzeDiagnosticCase(r,plan.steps).recommendation;assert.equal(rec.stepId,id(phase));assert.equal(rec.state,state);return rec;};
+  for(const phase of ["confirm","compare","first","second","isolate","retest","verify"]){
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(phase)),step(phase).egrEvidence);
+   assert.deepEqual(mackMeasurementFields({...fault,controller:"ABS"},vehicle,step(phase)),[]);
+   assert.deepEqual(stepBulletins({...fault,controller:"ABS"},vehicle,step(phase),plan),[]);
+  }
+  assert.equal(stepBulletins(fault,vehicle,step("compare"),plan)[0].id,"K52535491");
+  const related=stepBulletins(fault,vehicle,step("second"),plan).map(x=>x.title);
+  assert.equal(related.some(x=>x.includes("K86900043")),code==="P040100");
+  assert.equal(related.some(x=>x.includes("GDC20-058")),code==="P040200"&&make==="Mack");
+  assert.equal(stepBulletins(fault,{...vehicle,emissions:"US24"},step("second"),plan).length,1);
+  entry(r,"confirm",step("confirm").choices[0]);expect("confirm","hold");
+  entry(r,"confirm",step("confirm").choices[0],all("confirm"));expect("compare","next");
+  entry(r,"compare",step("compare").choices[0]);expect("compare","hold");
+  entry(r,"compare",step("compare").choices[0],all("compare"));expect("first","next");
+  entry(r,"first","First boundary passes; second boundary needs testing");expect("first","hold");
+  entry(r,"first","First boundary passes; second boundary needs testing",{"Applicable boundary test / actual result":"Synthetic first boundary passed"});expect("second","next");
+  entry(r,"second","Defect identified by applicable tests",all("second"));expect("isolate","next");
+  entry(r,"isolate","Defect confirmed and corrected");expect("isolate","hold");
+  entry(r,"isolate","Defect confirmed and corrected",all("isolate"));expect("retest","next");
+  entry(r,"retest","Original condition meets applicable criteria");expect("retest","hold");
+  entry(r,"verify","Repair and original test verified",all("verify"));expect("verify","hold");
+  entry(r,"retest","Original condition meets applicable criteria",all("retest"));expect("verify","next");
+  entry(r,"verify","Repair and original test verified",all("verify"));assert.equal(expect("verify","review").verificationEligible,true);
+  entry(r,"compare",step("compare").choices[1],all("compare"));expect("second","next");
+  entry(r,"verify","Repair and original test verified",all("verify"));expect("verify","hold");
+ }
+}
+console.log("MACK / VOLVO EGR FLOW PREREQUISITE AND INDEPENDENT VERIFICATION REGRESSIONS PASSED");
