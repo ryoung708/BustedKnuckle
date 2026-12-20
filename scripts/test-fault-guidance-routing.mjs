@@ -2144,3 +2144,71 @@ console.log("VOLVO AHI FUNCTIONAL SOURCE, CONTROLLER, MEASUREMENT AND REPAIR-VER
  }
 }
 console.log("AHI REMAINING CIRCUIT AND SCOPED PRESSURE SENSOR REGRESSIONS PASSED");
+
+{
+ const {workflows}=await import("../js/diagnostic-engine.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const flow=workflows.aftertreatment_fault,steps=flow.steps;
+ const scope="after_ahi_scope",factor="after_ahi_factor",service="after_ahi_service",retest="after_ahi_retest";
+ const scopeChoice=steps.find(s=>s.id===scope).choices[0],serviceChoice=steps.find(s=>s.id===service).choices[0],retestChoice=steps.find(s=>s.id===retest).choices[0];
+ const attach=(record,id,choice,values={},spec="Synthetic current VIN-specific procedure",condition="Approved test condition")=>{
+  const previous=Object.values(record.entries).map(e=>Date.parse(e.updatedAt)||0);
+  const time=new Date(Math.max(Date.parse("2026-01-01"),...previous)+1000).toISOString();
+  record.entries[id]={choice,updatedAt:time,measurements:{mackTestEvidence:{values,condition,specification:spec}}};
+ };
+ const all=id=>Object.fromEntries(steps.find(s=>s.id===id).ahiSymptomEvidence.map(k=>[k,"Synthetic documented observation"]));
+ const makeCase=make=>{
+  const record={workflowId:"aftertreatment_fault",vehicle:{make},entries:{}};
+  attach(record,"complaint","Regeneration will not complete");
+  attach(record,"codes","No relevant faults found after complete scan");
+  return record;
+ };
+ const rec=record=>analyzeDiagnosticCase(record,steps).recommendation;
+ const expect=(record,id,state)=>{const r=rec(record);assert.equal(r.stepId,id);assert.equal(r.state,state);};
+ for(const make of ["Mack","Volvo"]){
+  const record=makeCase(make);expect(record,scope,"next");
+  for(const id of [scope,factor,service,retest]){
+   const step=steps.find(s=>s.id===id),rows=stepBulletins(null,record.vehicle,step,flow);
+   assert.equal(rows.length,1);assert.match(rows[0].url,make==="Mack"?/MC-11013431/:/MC-10217029/);
+   assert.deepEqual(mackMeasurementFields(null,record.vehicle,step),step.ahiSymptomEvidence);
+   assert.deepEqual(stepBulletins(null,{make:"Freightliner"},step,flow),[]);
+   assert.deepEqual(stepBulletins({code:"P20DE00"},record.vehicle,step,flow),[]);
+  }
+  attach(record,scope,scopeChoice);expect(record,scope,"hold");
+  attach(record,scope,scopeChoice,all(scope));expect(record,factor,"next");
+  attach(record,factor,"Above 1.2",{"Actual AHI adaptive factor":"1.1"});expect(record,factor,"hold");
+  attach(record,factor,"Above 1.2",{"Actual AHI adaptive factor":"1.2"});expect(record,factor,"hold");
+  attach(record,factor,"Exactly 1.2 / boundary not defined",{"Actual AHI adaptive factor":"1.2"});expect(record,factor,"hold");
+  attach(record,factor,"Above 1.2",{"Actual AHI adaptive factor":"1.35 please replace"});expect(record,factor,"hold");
+  attach(record,factor,"Below 1.2",{"Actual AHI adaptive factor":"1.1"});expect(record,"data","next");
+  attach(record,factor,"Above 1.2",{"Actual AHI adaptive factor":"1.35"});expect(record,service,"next");
+  attach(record,"verify","Repair and verification complete");expect(record,service,"hold");
+  attach(record,service,serviceChoice);expect(record,service,"hold");
+  attach(record,service,serviceChoice,all(service));expect(record,retest,"next");
+  attach(record,retest,retestChoice);expect(record,retest,"hold");
+  attach(record,retest,"Retest inhibited, unsafe or incomplete",all(retest));expect(record,retest,"hold");
+  attach(record,"verify","Repair and verification complete");expect(record,retest,"hold");
+  attach(record,retest,retestChoice,all(retest));expect(record,"data","next");
+  attach(record,"data","Original symptom resolved after confirmed correction");expect(record,"verify","next");
+  attach(record,"verify","Repair and verification complete");expect(record,"verify","review");assert.equal(rec(record).verificationEligible,true);
+  // Updated scope invalidates stale factor/repair evidence.
+  attach(record,scope,scopeChoice,all(scope));expect(record,factor,"next");
+  attach(record,service,serviceChoice,all(service));expect(record,factor,"hold");
+  const alternate=makeCase(make);attach(alternate,scope,scopeChoice,all(scope));attach(alternate,factor,"Above 1.2",{"Actual AHI adaptive factor":"1.35"});
+  attach(alternate,service,"Current OEM procedure directs another diagnostic path",{"Installed nozzle type / identity":"Documented","Current service direction and support disposition":"Current OEM directs other symptom testing"});expect(alternate,"data","next");
+  const declined=makeCase(make);attach(declined,scope,"AHI branch not applicable; continue symptom diagnosis",{},"Different current OEM procedure");expect(declined,"data","next");
+  const active=makeCase(make);active.entries.codes.faultCodes=[{code:"P20DD00",status:"confirmed"}];expect(active,"codes","hold");
+  const unknown=makeCase(make);unknown.entries.codes.faultCodes=[{code:"P269713",status:"unknown"}];expect(unknown,"codes","hold");
+  const historic=makeCase(make);historic.entries.codes.faultCodes=[{code:"P20DD00",status:"inactive"}];expect(historic,scope,"next");
+  const incomplete=makeCase(make);attach(incomplete,"codes","Scan incomplete / controller not communicating");expect(incomplete,"codes","hold");
+  const warning=makeCase(make);warning.entries.complaint.choice="After-treatment warning / message";expect(warning,"data","next");
+  attach(warning,"data","Regeneration permission or heat response concern");expect(warning,"after_regen_isolate","next");
+  attach(warning,"after_regen_isolate","Cause remains unresolved");expect(warning,"after_regen_isolate","hold");
+  attach(warning,"after_regen_isolate","Defect isolated and corrected");expect(warning,"data","next");
+  attach(warning,"inspection","No physical defect confirmed");expect(warning,"inspection","hold");assert.match(rec(warning).action,/symptom-based diagnostic/);assert.doesNotMatch(rec(warning).action,/primary DTC/);
+
+ }
+ expect(makeCase("Freightliner"),"data","next");
+}
+console.log("MACK / VOLVO AHI NO-CODE REGENERATION SYMPTOM REGRESSIONS PASSED");

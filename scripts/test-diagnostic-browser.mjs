@@ -1003,6 +1003,47 @@ try{
     assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_second"]').count(),1);
     await chart.locator("summary").click();
    }
+   // Actual symptom path, without fake DTCs: both OEM sources, measured
+   // adaptive-factor comparison, ambiguity hold and independent verification.
+   for(const make of ["Mack","Volvo"]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="aftertreatment_fault"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2019",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Regeneration will not complete"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill("");
+    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("aftertreatment_fault");await page.locator("#start").click();
+    await dcc("Regeneration will not complete",/Capture controller faults/i);
+    await dcc("No relevant faults found after complete scan",/Confirm the AHI regeneration test applies/i);
+    assert.match(await page.locator(".ik-step-bulletins a").getAttribute("href"),make==="Mack"?/MC-11013431/:/MC-10217029/);
+    const fillAhiEvidence=async(actual=null)=>{
+      for(const field of await page.locator("[data-mack-reading]").all())await field.fill(actual??"Synthetic documented test evidence");
+      await page.locator("#mackTestCondition").fill("Synthetic approved condition");
+      await page.locator("#mackTestSpec").fill("Synthetic current VIN-specific OEM procedure");
+    };
+    await dcc("Failed regeneration; no active / confirmed AHI faults; current procedure confirms comparison",/Confirm the AHI regeneration test applies/i);
+    await fillAhiEvidence();
+    await dcc("Failed regeneration; no active / confirmed AHI faults; current procedure confirms comparison",/Read the AHI adaptive factor/i);
+    await fillAhiEvidence("1.2");
+    await dcc("Exactly 1.2 / boundary not defined",/Read the AHI adaptive factor/i);
+    assert.match(await page.locator(".guard").innerText(),/undefined boundary/i);
+    await fillAhiEvidence("1.1");
+    await dcc("Above 1.2",/Read the AHI adaptive factor/i);
+    if(make==="Volvo"){
+     await dcc("Below 1.2",/Review temperatures, pressures and dosing data/i);
+     await dcc("Regeneration permission or heat response concern",/Isolate the regeneration permission or heat-response concern/i);
+     await dcc("Cause remains unresolved",/Isolate the regeneration permission or heat-response concern/i);
+    }else{
+     await fillAhiEvidence("1.35");
+     await dcc("Above 1.2",/Review nozzle service direction/i);
+     await fillAhiEvidence();
+     await dcc("Current OEM nozzle direction followed; correction and required reset completed",/Verify regeneration temperature response/i);
+     await dcc("Retest inhibited, unsafe or incomplete",/Verify regeneration temperature response/i);
+     await fillAhiEvidence();
+     await dcc("Authorized regeneration completed; temperature response and fresh scan meet criteria",/Review temperatures, pressures and dosing data/i);
+     await dcc("Original symptom resolved after confirmed correction",/Repair, run authorized procedure and verify/i);
+    }
+   }
    // Exact AHI electrical faults share a circuit inspection but retain fault-specific evidence.
    for(const make of ["Mack","Volvo"]){
    await page.goto(origin+"/diagnostics.html");

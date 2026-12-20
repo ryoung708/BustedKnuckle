@@ -1,10 +1,22 @@
-import {ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE} from "./fault-guidance-routing.js";
+import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE} from "./fault-guidance-routing.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
 
 const SCR="https://static.nhtsa.gov/odi/tsbs/2023/MC-10238786-0001.pdf";
 export function stepBulletins(fault,vehicle,step,flow={}){
+ // Symptom-based AHI guidance does not require a synthetic fault code.
+ const make=ahiMake(vehicle?.make);
+ const symptomActions={
+  after_ahi_scope:"Confirm the regeneration complaint, installed AHI, complete scan and current procedure.",
+  after_ahi_factor:"Review the published adaptive-factor comparison; confirm current applicability before interpreting a measured result. Equality is not resolved by these copies.",
+  after_ahi_service:"Review nozzle applicability and current support requirements before an authorized correction or learning reset.",
+  after_ahi_retest:"Review the applicable temperature-response criteria and authorized regeneration verification."
+ };
+ if(!fault&&make&&step?.ahiSymptomEvidence&&flow.steps?.[0]?.id==="complaint"&&flow.steps?.some(s=>s.id===step.id&&s.ahiSymptomEvidence)&&symptomActions[step.id]){
+  const reference=make==="mack"?MACK_AHI_REFERENCE:VOLVO_AHI_REFERENCE;
+  return [{id:make==="mack"?"CBR-2157":"Volvo AHI guide",title:reference.sourceTitle,scope:reference.applicability,action:symptomActions[step.id],url:reference.sourceUrl+"#page="+(step.id==="after_ahi_scope"?"6":step.id==="after_ahi_retest"&&make==="mack"?"8":"7")}];
+ }
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
