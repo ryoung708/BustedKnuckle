@@ -326,7 +326,34 @@ const egr=candidate("egr","egr_insufficient_flow","egr_flow","EGR flow","EGR sys
  verify:"Verify EGR monitor completion and the original complaint under approved conditions. Keep unresolved faults open.",
  sourceTitle:"Mack/Volvo EGR system analysis references",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",sourceReference:"June 2023 EMS improvement list; K52535491 (2019) describes earlier VGT-specific flow/valve/feedback diagnosis.",applicability:"Confirm actual engine and software. Historical K52535491 applies to specified US10–US17 VGT MP7/MP8 and Volvo 11L/13L configurations; Mack FSB 293-027 has narrow 2010–2013 build scope. Do not reuse historical numerical limits universally."
 });
-addProfile(["P040100","P0401"],egr,"egr","EGR flow insufficient");
+addProfile(["P0401"],egr,"egr","EGR flow insufficient");
+const egrExactCodes=["P040100","P040200"];
+const egrReference={sourceTitle:"Mack/Volvo K52535491 · EGR function-test diagnosis (May 2019)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",sourceReference:"Historical EGR function test; exact P0401-00 and P0402-00 among listed faults.",applicability:"Listed Mack MP7/MP8 and Volvo 11L/13L US10 through US17+OBD variants with VGT, not every engine or calibration. Confirm current VIN/build, turbo architecture and OEM procedure."};
+const egrTempReference={title:"K86900043 · related EGR temperature feedback (November 2018)",url:"https://static.nhtsa.gov/odi/tsbs/2018/MC-10148618-9999.pdf",scope:"Historical listed Mack/Volvo US10–US17/2018 engines; verify applicability and occurrence pattern.",note:"Repeated temperature-sensor faults may distort flow/cooler monitors. Diagnose the supported temperature-sensor connector/feedback concern first and repeat the original flow monitor. The article does not list P0402."};
+const egrSoftwareReference={title:"June 2023 EMS improvements · EGR analysis",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238758-0001.pdf",scope:"Historical US21+OBD2020 software and applicable architecture; verify actual calibration.",note:"Review current EGR analysis operation and software direction; do not transfer older VGT test limits to a different engine."};
+const egrMackExcessReference={title:"Mack GDC20-058 · P0402-00 excessive EGR flow (August 2020)",url:"https://static.nhtsa.gov/odi/tsbs/2020/MC-10180443-0001.pdf",scope:"Historical English bulletin, Mack US13–US20. Verify actual engine, installed sensor generation and current direction.",note:"Check the venturi ports, sensing path, wiring, valve and charge-air system before correction. Sensor generation and connector arrangement can differ; use current approved instructions and required learning procedure only after actual supported service."};
+addProfile(egrExactCodes,{...egr,...egrReference,
+ confirm:"Save the exact reporting engine ECU, DTC and status, complete scan, engine/emissions and turbo architecture. Confirm the current PTT operation and safe test conditions. Review visible defects and related temperature, turbo or pressure codes first; do not start electrical disassembly or replace a valve just because flow is abnormal.",
+ check:"Perform the currently applicable authorized EGR function test with the vehicle secured and ventilated. Where K52535491 applies, compare valve closed versus activated turbo-speed response with the specified coolant temperature, engine speed and VGT position; capture both actual responses and elapsed time under approved conditions. For different architecture use the current equivalent flow assessment. Under the confirmed historical K52535491 conditions only, a closed-valve turbo speed below 30,000 rpm suggests sticking; very little change when activated suggests a valve-opening problem; a speed decrease that stays above 20,000 rpm suggests possible restriction. The historical expected activated response is below 15,000 rpm within 10 seconds. Do not interpret intermediate values or apply these limits unless the current procedure confirms them. Compare actual valve position, differential pressure and temperature with current criteria.",
+ first:"Use the actual closed/activated response or current equivalent to distinguish a valve that fails to move or seal from restricted cooler/flow passages. Review VGT conditions and charge-air leakage as applicable. Shut down, isolate and cool before physical inspection. A weak turbo-speed reaction narrows the boundary; it does not prove a failed cooler or valve.",
+ second:"If actual valve/flow response is credible, compare EGR differential pressure and temperature with current plausibility criteria. For the historical applicable test, negative/very low pressure at full activation or temperature outside the expected coolant/exhaust relationship can indicate a sensing problem. Record actual values and current criteria. Inspect the cooled sensing passages, venturi, connector and wiring for obstruction, condensation, or contact damage. Test actual sensor response using the correct technology and diagram. A feedback discrepancy does not establish which component is defective.",
+ repair:"Correct the documented valve, restriction, air-path, sensor, sensing-path, harness or calibration cause. Use current instructions for sensor generation, connector layout and required learning after actual service. Never disable EGR or reset learned data to conceal a failed test.",
+ retest:"Repeat the original authorized EGR function or equivalent test under comparable conditions; record actual valve, pressure, temperature, turbo/flow response and original monitor result after correction.",
+ verify:"Capture fresh exact DTC status, monitor completion and original complaint after repeat testing. Independently evaluate other faults; a clear code alone is not a pass."
+},"egr",code=>code==="P040200"?"EGR flow excessive":"EGR flow insufficient",{P040200:{subsystem:"egr_excessive_flow",confirmTitle:"Confirm excessive EGR flow fault and applicable test",verifyLabel:"excessive EGR flow monitor",firstTitle:"Isolate EGR valve sealing or abnormal physical flow",first:"Use the applicable closed-valve and activated response to check whether the valve fails to seal or track, and evaluate charge-air system leakage or abnormal flow as directed. A restriction is not the default excessive-flow diagnosis. Cool and isolate before inspecting. If actual flow is credible, investigate sensing-path feedback instead."}});
+const egrEvidence={
+ confirm:["Exact reporting ECU / DTC and status","Installed engine / turbo architecture and applicability"],
+ compare:["Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response","Closed / activated test or current equivalent result"],
+ first:["Applicable boundary test / actual result","Confirmed defect / location"],
+ second:["Applicable boundary test / actual result","Confirmed defect / location","Sensing passage / connector findings"],
+ isolate:["Confirmed defect / location","Actual correction performed"],
+ retest:["Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response","Original failed test / repeat result"],
+ verify:["Fresh exact DTC status / monitor result","Original complaint outcome"]
+};
+for(const code of egrExactCodes){
+ const p=nextProfiles[code];p.routingVersion=8;
+ p.steps=p.steps.map(s=>({...s,egrFocus:code,egrEvidence:egrEvidence[s.id.split("_").at(-1)]}));
+}
 const egt1=candidate("aftertreatment","egt1_plausibility","egt1_plausibility","EGT plausibility","EGT sensor 1 operation",{
  confirmTitle:"Confirm EGT sensor 1 and fault applicability",
  confirm:"Record P2080-64 status, reporting controller, emissions and related EGT codes. Confirm bank 1 sensor 1 from the installed exhaust layout. Check current OEM software and service information, including K10136130 only on applicable US14+OBD13/OBD15 builds. Secure the truck; do not force regeneration.",
@@ -962,17 +989,19 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
 }
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),make=ahiMake(manufacturer);
+ const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),make=ahiMake(manufacturer);
+ if(exactEgr&&(!make||mackProcedureController(fault).status==="conflict"))return null;
  if(ahi&&(!make||ahiControllerScope(fault,make).status==="conflict"))return null;
  if(dpf&&(!make||dpfControllerScope(fault,make).status==="conflict"))return null;
- if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf)&&make==="volvo"))return null;
+ if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf||exactEgr)&&make==="volvo"))return null;
  const review=getCaseDefinitionReviewGuidance(fault,manufacturer);
  if(review)return review;
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{})}))};
+ const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{})}))};
+ if(exactEgr)plan.relatedSources=code==="P040100"?[egrTempReference,egrSoftwareReference]:make==="mack"?[egrMackExcessReference]:[];
  if(dpf)plan.relatedSources=make==="mack"&&code==="P246300"?dpfRelatedMack:[];
  if(ahi&&make==="volvo"){
   // Shared result/evidence engine, not a copy of the Mack source or service directions.
@@ -996,6 +1025,34 @@ export function functionalFaultRecommendation(record,steps,step,choice){
  const hold=reason=>({stepId:step.id,state:"hold",reason,action:reason});
  if(!route||typeof route==="object")return hold(route?.hold||missing);
 
+ // Exact EGR flow paths use the existing focused steps but require the
+ // current test scope, actual flow/feedback evidence and chronological retest.
+ if(step.egrFocus){
+  const make=ahiMake(record.vehicle?.make),scan=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")===step.egrFocus);
+  const active=record.activeFaultId?scan.find(f=>f.id===record.activeFaultId):scan.length===1?scan[0]:null;
+  const id=phase=>"functional_egr_"+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
+  if(!make||make!==step.egrMake||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
+  const has=x=>typeof x==="string"&&!!x.trim();
+  const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
+  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.egrEvidence||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
+  const confirmed=complete("confirm")&&selected("confirm")==="egr_compare";
+  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm");
+  const first=baseline&&selected("compare")==="egr_first",second=baseline&&selected("compare")==="egr_second";
+  const firstPass=first&&selected("first")==="egr_second"&&complete("first",["Applicable boundary test / actual result"])&&time("first")>=time("compare");
+  const firstDefect=first&&selected("first")==="egr_isolate"&&complete("first")&&time("first")>=time("compare");
+  const secondDefect=(second||firstPass)&&selected("second")==="egr_isolate"&&complete("second")&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
+  const defect=firstDefect||secondDefect;
+  const corrected=defect&&selected("isolate")==="egr_retest"&&complete("isolate")&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
+  const repeated=corrected&&selected("retest")==="egr_verify"&&complete("retest")&&time("retest")>=time("isolate");
+  if(step.id===id("confirm")&&route==="egr_compare"&&!confirmed)return hold("Record the exact reporting ECU, installed engine/turbo architecture, current applicable procedure and test conditions.");
+  if(step.id===id("compare")&&["egr_first","egr_second"].includes(route)&&!baseline)return hold("Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
+  if(step.id===id("first")&&route==="egr_second"&&!firstPass)return hold("Record the actual first-boundary test before switching to feedback.");
+  if(route==="egr_isolate"&&!defect)return hold("Document the applicable localized defect and test result before correction.");
+  if(route==="egr_retest"&&!corrected)return hold("Record the supported cause and actual correction before repeating the test.");
+  if(route==="egr_verify"&&!repeated)return hold("Record the original repeat test and actual readings after the documented correction.");
+  if(route==="review-repair"&&(!repeated||!complete("verify")||time("verify")<time("retest")))return hold("Record current original-monitor result, fresh exact DTC status and complaint after the repeat assessment.");
+  if(route==="review-condition")return hold("No documented repair is established. Keep the event available for independent diagnosis.");
+ }
  // Thermal paths require a measured boundary, a supported correction, and
  // chronological original-condition verification. Historical status and an
  // attached pressure fault cannot substitute for this fault's own findings.

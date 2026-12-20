@@ -1,4 +1,5 @@
 import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctionalStep,dpfFunctionalCodes} from "./fault-guidance-routing.js";
+import {mackProcedureController} from "./oem-fault-guidance.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
 import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
@@ -110,6 +111,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P105594": "brake",
   "PSID230FMI9": "shutdown",
   "P040100": "egr",
+  "P040200": "egr",
   "P208064": "egt",
   "P228F00": "regulator",
   "P24A400": "soot",
@@ -270,6 +272,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(step?.egrFocus)return ahiMake(vehicle?.make)===step.egrMake&&code===step.egrFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.egrEvidence):[];
  if(!fault&&ahiMake(vehicle?.make)&&step?.regen43Evidence)return fields(...step.regen43Evidence);
  if(!fault&&ahiMake(vehicle?.make)&&step?.id?.startsWith("after_ahi_"))return fields(...(step.ahiSymptomEvidence||[]));
  if(matchesAhiFunctionalStep(fault,vehicle,step)&&step?.ahiFocus===code){

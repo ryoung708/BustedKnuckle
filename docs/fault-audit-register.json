@@ -1750,23 +1750,25 @@
       "catalog": "data/oem-fault-catalog.json",
       "row": 53,
       "code": "P040100",
-      "definitionFingerprint": "bb72b40a",
+      "definitionFingerprint": "a9084cae",
       "status": "triaged",
       "componentCandidate": "EGR flow system",
       "failureModeCandidate": "insufficient flow",
-      "workflowTarget": "EGR valve response, flow restriction, differential pressure and temperature feedback",
-      "priority": "P0"
+      "workflowTarget": "Exact EGR function test, mechanical versus feedback isolation and original-monitor verification",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic decision/browser regressions; full CI and independent technical/field review required."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
       "row": 54,
       "code": "P040100",
-      "definitionFingerprint": "83e25502",
+      "definitionFingerprint": "c47b71f6",
       "status": "triaged",
       "componentCandidate": "EGR flow system",
       "failureModeCandidate": "insufficient flow",
-      "workflowTarget": "EGR valve response, flow restriction, differential pressure and temperature feedback",
-      "priority": "P0"
+      "workflowTarget": "Exact EGR function test, mechanical versus feedback isolation and original-monitor verification",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic decision/browser regressions; full CI and independent technical/field review required."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -3287,6 +3289,30 @@
       "workflowTarget": "Shared DPF pressure and soot evidence, exact Volvo source/applicability",
       "priority": "P0",
       "testEvidence": "Historical source and conditional synthetic regression coverage; technical, field and full CI review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 194,
+      "code": "P040200",
+      "definitionFingerprint": "d394050d",
+      "status": "triaged",
+      "componentCandidate": "EGR flow system",
+      "failureModeCandidate": "excessive flow",
+      "workflowTarget": "Shared EGR function test, valve/sealing and feedback isolation, original-monitor verification",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic decision/browser regressions; full CI and independent technical/field review required."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 195,
+      "code": "P040200",
+      "definitionFingerprint": "9ca95cf3",
+      "status": "triaged",
+      "componentCandidate": "EGR flow system",
+      "failureModeCandidate": "excessive flow",
+      "workflowTarget": "Shared EGR function test, valve/sealing and feedback isolation, original-monitor verification",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic decision/browser regressions; full CI and independent technical/field review required."
     }
   ]
 }

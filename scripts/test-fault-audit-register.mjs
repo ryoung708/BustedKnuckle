@@ -169,7 +169,8 @@ assert.equal(correlateFaults([...scrRows,scrRows[1]],{make:"Mack"}).length,0);
  assert.equal(resolve("P228F00","ACM").applicability,"unconfirmed");
  assert.equal(resolve("P050700","ABS").route,"controller-review");
 
- assert.equal(resolve("P040100","ABS","Volvo").applicability,"unconfirmed");
+ assert.equal(resolve("P040100","ABS","Volvo").applicability,"controller-conflict");
+ assert.equal(resolve("P040200","ABS","Volvo").applicability,"controller-conflict");
  assert.equal(resolve("P016F","ABS").route==="controller-review",false);
 }
 

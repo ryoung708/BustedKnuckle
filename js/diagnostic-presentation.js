@@ -219,6 +219,17 @@ export function renderDefDecisionFlowchart(step={}){
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.egrFocus){
+  short={
+   functional_egr_confirm:["Save exact ECU/code, scan, engine and turbo architecture.","Confirm applicable OEM operation and safe setup; review related temperature/boost/pressure faults."],
+   functional_egr_compare:["Secure truck and provide ventilation.","Record applicable closed-valve versus activated flow response, or current equivalent; compare valve, differential pressure, temperature and turbo data.","Use only the applicable limits."],
+   functional_egr_first:[step.egrFocus==="P040200"?"Check valve sealing, response and charge-air leakage as supported by the test.":"Distinguish valve response from cooler/flow restriction.","Shut down and cool before inspecting; record the localized finding."],
+   functional_egr_second:["Check cooled venturi and sensing ports for obstruction or moisture.","Compare pressure/temperature feedback, inspect connections and use the applicable sensor/circuit test."],
+   functional_egr_isolate:["Correct only the proven defect; record actual work.","Check sensor generation, applicable installation and learning requirements."],
+   functional_egr_retest:["Repeat the original approved comparison under equivalent conditions.","Record actual response and original monitor result."],
+   functional_egr_verify:["Save fresh exact DTC/monitor result and complaint outcome.","Keep independent faults open."]
+  }[step.id]||short;
+ }
  if(step.regen43Evidence){
   short={
    after_regen43_review:["Confirm the PTT result and current VIN-specific procedure.","Review scan and enable conditions for EGT sensors, coolant level, AHI, VGT, boost and injection.","Investigate any related active or recurring fault, including an inactive fault that returned. Use the existing fault queue.","Record actual findings and correction status. Do not regenerate with unresolved enables; never open a hot coolant system."],
