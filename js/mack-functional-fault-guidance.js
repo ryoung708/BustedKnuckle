@@ -90,11 +90,11 @@ const turbo={
  applicability:"Historical article for applicable coolant-cooled turbo/actuator assemblies; model-year and emissions ranges are not stated. Confirm installed assembly, current VIN-specific procedure and observed symptoms. No universal replacement authorization.",
  system:"air_boost",subsystem:"turbo_actuator_control",visual:"turbo_feedback",repairLabel:"boost-control",verifyLabel:"boost control",
  confirmTitle:"Identify turbo actuator and boost-control architecture",confirm:"Confirm exact P0046-07 definition, engine, turbo and actuator design. Review related supply, communication, boost sensor and air-path faults. Let hot parts cool. For an applicable coolant-cooled assembly, check for coolant residue at the bearing-housing cup plugs, moisture in the actuator or its connector, and an actuator fuse concern using approved inspection and circuit procedures. Do not manually force an actuator or perform unapproved sweeps.",
- checkTitle:"Compare commanded and actual turbo response",check:"Use applicable scan data or authorized actuator test. Compare commanded position, actual position and boost response under specified conditions. Record command, response and operating state.",
- firstResult:"Actuator command present but position does not follow",firstTitle:"Isolate actuator supply, control and mechanical response",first:"Confirm applicable power/return, control or communication, then use the OEM actuator and linkage test. Do not force vanes, adjust stops or replace an actuator before confirming the mechanical boundary. If inspection or electrical evidence matches the coolant-leak article, confirm current OEM direction on whether the complete turbo requires replacement rather than an actuator-only repair.",
+ checkTitle:"Compare commanded and actual turbo response",check:"Use the current approved actuator and boost tests. If K04950238 applies, review the position and status plots from the Step Test in operation 2551-08-03-02; a green completion icon is not a valid test verdict. The 2022 copy did not recommend Full Stroke for diagnosis at that time; verify the current operation. Record commanded/actual position, applicable status and response, boost and operating state. If coolant contamination, supply loss or communication prevents safe testing, document that instead.",
+ firstResult:"Actuator command present but position does not follow",extraCompareFindings:{"Supply, communication, coolant or documented software concern needs investigation":"turbo_first"},firstTitle:"Isolate actuator supply, control and mechanical response",first:"Prove supply, return and applicable communication first. Inspect the cooled assembly for cup-plug residue, contamination and related fuse concerns. Where the current procedure permits separation, secure and de-energize the unit, remove the actuator only as authorized, and compare its approved unloaded test with the installed sweep. A failed unloaded test supports the actuator boundary; a passing unloaded test with failed installed sweep redirects toward the turbo mechanism. Confirm specific service/calibration and coolant-leak direction (complete turbo versus actuator-only service); do not manually force vanes, power the actuator externally, or rely on the completion icon.",
  secondResult:"Actuator tracks command but boost response abnormal",secondTitle:"Check air path and pressure feedback",second:"Use approved air-path, charge-air leak, exhaust restriction and boost sensor plausibility checks as indicated. Do not assume the turbo has failed from boost discrepancy alone.",
  repair:"Repair the confirmed actuator, wiring, mechanical control, air-path or feedback fault. Follow build-specific calibration and installation requirements.",
- retestTitle:"Repeat commanded versus actual turbo response",retest:"Repeat the authorized actuator/boost test under equivalent conditions, recording command, position and pressure.",verify:"Confirm applicable boost response, calibration, related fault status and original symptom under safe conditions."
+ retestTitle:"Repeat commanded versus actual turbo response",retest:"Repeat applicable calibration and approved original test under safe comparable conditions. Record actual position/status trace, pressure response and monitor result; use current criteria, not just the completion icon.",verify:"Confirm applicable boost response, calibration, related fault status and original symptom under safe conditions."
 };
 const vcb={
  system:"engine_brake",subsystem:"compression_brake_temperature",visual:"vcb_temp",repairLabel:"engine-brake",verifyLabel:"engine-brake condition",
@@ -854,17 +854,53 @@ const offset3=candidate("fuel_supply","injector_offset","injector_balance_cylind
 addProfile(["P02D100"],offset3,"offset3","Cylinder 3 injector offset learning maximum");
 nextProfiles.P02D100.category="Engine · injector contribution";
 const slowBoost={...turbo,
- sourceTitle:"Mack KC-937 · intermittent P226C slow response",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10210074-0001.pdf",
+ sourceTitle:"Mack K86094641 · intermittent P226C slow response",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10210074-0001.pdf",
  sourceReference:"Public copy March 31, 2022; exact P226C-00 tag and historical software improvements. Not a full pinpoint procedure.",
  applicability:"Case-derived catalog definition retained. Historical US14+OBD13/15/16, commonly MY2015–2017; verify current VIN, engine, installed turbo architecture and software.",
  confirmTitle:"Identify slow boost response and applicable architecture",
- confirm:"Save exact P226C-00 scan, event conditions and related boost, EGR or sensor faults. Confirm installed turbo architecture and software. Review the historical KC-937 only if applicable. Do not infer actuator failure from slow boost response.",
+ confirm:"Save exact P226C-00 scan, event conditions and related boost, EGR or sensor faults. Confirm installed turbo architecture and software. Review the historical K86094641 only if applicable. Do not infer actuator failure from slow boost response.",
  checkTitle:"Compare commanded and actual boost response",
- check:"Use current approved boost and actuator response tests under safe specified conditions. Record commanded and actual position where available, boost and operating conditions. Distinguish slow actuator motion from an air-path or feedback problem.",
- first:"If actuator position does not follow command, verify documented power, return, interface and approved mechanical response checks. Never force vanes or apply external power. Review applicable software direction before component replacement.",
+ check:"Use current approved boost and actuator response tests under safe conditions. Record commanded and actual position, actual status/travel graph, boost response and original monitor data. If K04950238 applies, evaluate the Step Test graph, not the green test icon. A slow boost monitor may remain abnormal even if the actuator moves normally.",
+ first:"Verify power, return, communication, current software direction and actual installed sweep. If current service information permits, compare an authorized isolated/unloaded actuator test to the installed response; distinguish actuator from turbo mechanism. Inspect applicable cooled assembly for coolant leakage and connector concerns. Never force vanes or apply external power.",
  second:"When position tracks but boost response is abnormal, use approved air-path, charge-air leak, exhaust restriction and pressure-feedback checks. Do not infer a failed turbo from this result alone."
 };
 addProfile(["P226C00"],slowBoost,"turbo","Turbo boost control slow response");
+const turboExactCodes=["P004607","P226C00","U010C00","P006964"];
+const vgtFunctionReference={title:"Mack/Volvo K04950238 · VGT function test (January 2022)",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10207633-0001.pdf",scope:"Historical applicable VGT, OBD13 MY2014 and newer; confirm current installed architecture and operation 2551-08-03-02.",note:"Interpret actual travel and status trace, not the completion icon. If the installed test fails, follow current OEM direction to distinguish unloaded actuator response from turbo mechanism; no universal travel or status limit."};
+const vgtCoolantReference={title:"Mack/Volvo K21293000 · coolant cup-plug leakage",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10203969-0001.pdf",scope:"Applicable coolant-cooled assembly; confirm current procedure.",note:"Inspect the cooled assembly for coolant residue, actuator/connector contamination and fuse concerns. Confirm current complete-turbo versus actuator service direction from actual findings."};
+const turboComm=candidate("network","turbo_actuator_communication","network_message","turbo communication","turbo actuator communication",{
+ sourceTitle:"Group 28 Troubleshooting (2022) · U010C-00",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=111",sourceReference:"Printed page 104 identifies missing VGTM communication on engine subnet; confirm architecture.",applicability:"Historical Mack Group 28 monitor reference; confirm engine subnet, ECU identity, actuator architecture and current VIN-specific procedure.",
+ confirmTitle:"Identify actual turbo actuator communication path",confirm:"Secure truck; save exact reporting EMS DTC/status and full controller scan. Confirm installed actuator and network/interface on current diagrams. Check related subnet faults and applicable coolant leakage before energizing a contaminated circuit.",
+ checkTitle:"Check turbo actuator availability and network scope",check:"Compare EMS and other relevant engine subnet device availability, exact actuator response and event record. Confirm actual power, wake and ground conditions. Missing data is not zero voltage. Do not infer a backbone CAN failure or use universal resistance values.",
+ firstResult:"Turbo actuator offline or supply / return abnormal",firstTitle:"Isolate actuator power and connector boundary",first:"Use current diagrams and approved loaded power/return checks at documented points. Inspect fuse, terminals, harness, moisture/coolant and cooled cup-plug area when applicable. Prove feed/return or device boundary; do not fit repeated fuses or power a smart actuator externally.",
+ secondResult:"Actuator supply valid; data interface abnormal",secondTitle:"Isolate the documented engine subnet branch",second:"Use applicable OEM interface checks and compare affected versus healthy devices. Isolate only as authorized and de-energize before resistance checks. Localize branch/connection or device issue; subnet type and termination are not universal.",
+ repair:"Correct only proven supply, return, connector, branch or device issue using current service direction; verify required actuator setup/calibration.",
+ retestTitle:"Repeat actuator availability and subnet check",retest:"Repeat original communication check under comparable approved conditions with loaded feeds and interface as applicable. Record actuator availability, valid data and original monitor result.",
+ verify:"Save fresh scan and original complaint; verify applicable actuator setup and independent boost monitor separately."
+});
+addProfile(["U010C00"],turboComm,"turboComm","Turbo actuator lost communication");
+const mapCorrelation=candidate("air_boost","map_baro_correlation","map_pressure_test","pressure-feedback","MAP/barometric pressure correlation",{
+ sourceTitle:"Group 28 Troubleshooting (2022) · P0069-64",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=156",sourceReference:"Printed page 149 identifies boost/reference pressure correlation and related monitor disables. Current limits required.",applicability:"Historical Mack Group 28 monitor reference; confirm exact sensor identity, pressure basis, engine/calibration and current procedure. No universal limits or pinouts.",
+ confirmTitle:"Identify MAP and barometric pressure references",confirm:"Save EMS scan and condition when P0069-64 sets. Confirm actual sensors, installed pressure ports and applicable monitor. Review active MAP, reference supply, ambient pressure, EGR and turbo-control faults before interpreting pressure.",
+ checkTitle:"Compare MAP with an approved pressure reference",check:"Use current authorized equal-pressure or other applicable comparison; engine-off atmospheric comparison only when prescribed. Record absolute MAP and applicable independent/barometric reference in matching units; account for test conditions and pressure basis. Distinguish real pressure difference from incorrect sensing.",
+ firstResult:"Pressure feedback mismatch; sensing path concern",firstTitle:"Check sensing port and independent pressure",first:"Inspect cooled sensing port for obstruction, contamination and seal condition. Compare actual approved reference and scan values. Prove which sensor, path or physical condition differs; do not automatically choose MAP.",
+ secondResult:"Feedback or circuit supply / signal implausible",secondTitle:"Check documented pressure sensor circuits",second:"Confirm actual powered sensor/interface and diagram. Measure documented reference supply, return and signal using current procedure. Inspect shared reference only when documented; never assume pinout or apply external voltage.",
+ repair:"Correct only proven sensing-path, physical pressure, sensor or circuit issue; verify installation and applicable current calibration.",
+ retestTitle:"Repeat the original pressure correlation test",retest:"Repeat approved comparison in matching absolute units under comparable conditions. Record actual reference, MAP and original monitor result; do not substitute a boost reading or guessed tolerance.",
+ verify:"Save fresh exact DTC/monitor result and original symptom; keep independent pressure and boost faults open."
+});
+addProfile(["P006964"],mapCorrelation,"mapCorrelation","MAP/barometric pressure correlation");
+for(const code of turboExactCodes){
+ const p=nextProfiles[code],actuator=["P004607","P226C00"].includes(code),comm=code==="U010C00",prefix=actuator?"turbo":comm?"turboComm":"mapCorrelation";
+ p.category=actuator?"Engine · boost control":comm?"Electrical · turbo actuator communication":"Engine · MAP pressure feedback";
+ p.routingVersion=12;
+ const compare=actuator?["Commanded actuator position","Actual actuator position","Boost reading","VGT actual travel / status trace or reason not tested","Applicable monitor / operating conditions"]:comm?["Actuator / other device availability","Documented supply / return result","Interface / event finding"]:["MAP absolute pressure","Barometric reference pressure","Reference method / conditions","Feedback / circuit observation"];
+ const boundary=actuator?["Applicable boundary test / actual result","Confirmed defect / location","Installed vs unloaded test or documented reason not applicable","Coolant / software / current service direction"]:comm?["Applicable boundary test / actual result","Confirmed defect / location","Actual circuit or interface finding"]:["Applicable boundary test / actual result","Confirmed defect / location","Independent reference / circuit finding"];
+ const repeat=actuator?["Commanded actuator position","Actual actuator position","Boost reading","VGT repeat travel / status trace","Original failed test / repeat result"]:comm?["Actuator availability / valid data","Repeat loaded supply / interface result","Original failed test / repeat result"]:["MAP absolute pressure","Barometric reference pressure","Repeat reference method / conditions","Original failed test / repeat result"];
+ const evidence={confirm:["Exact reporting ECU / DTC and status","Installed architecture / current applicability"],compare,first:boundary,second:boundary,isolate:["Confirmed defect / location","Actual correction performed"],retest:repeat,verify:["Fresh exact DTC status / monitor result","Original complaint outcome"]};
+ p.steps=p.steps.map(step=>{const phase=step.id.split("_").at(-1);return {...step,instruction:step.instruction+(actuator&&["compare","retest"].includes(phase)?" If the approved position graph does not report command, enter graph-only for commanded position and record actual position with units, trace/status and applicable criteria.":"") ,turboFocus:code,turboPrefix:prefix,turboEvidence:evidence[phase]};});
+}
+
 // Published Mack dual-input park-brake monitor. This is not the service
 // brake pedal circuit or a universal VECU terminal assignment.
 const parkBrakeDual={...brakeSource,
@@ -1028,18 +1064,26 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
 }
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),exactBoost=boostExactCodes.includes(code),make=ahiMake(manufacturer);
- if((exactEgr||exactBoost)&&(!make||mackProcedureController(fault).status==="conflict"))return null;
+ const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),exactBoost=boostExactCodes.includes(code),exactTurbo=turboExactCodes.includes(code),make=ahiMake(manufacturer);
+ if((exactEgr||exactBoost||exactTurbo)&&(!make||mackProcedureController(fault).status==="conflict"))return null;
+ if(exactTurbo&&make==="volvo"&&["U010C00","P006964"].includes(code))return null;
  if(ahi&&(!make||ahiControllerScope(fault,make).status==="conflict"))return null;
  if(dpf&&(!make||dpfControllerScope(fault,make).status==="conflict"))return null;
- if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf||exactEgr||exactBoost)&&make==="volvo"))return null;
+ if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!((ahi||dpf||exactEgr||exactBoost||exactTurbo)&&make==="volvo"))return null;
  const review=getCaseDefinitionReviewGuidance(fault,manufacturer);
  if(review)return review;
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{}),...(exactBoost?{boostMake:make}:{})}))};
+ const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{}),...(exactBoost?{boostMake:make}:{}),...(exactTurbo?{turboMake:make}:{})}))};
+ if(exactTurbo){
+  if(code==="P226C00"&&make==="volvo"){
+   Object.assign(plan,{sourceTitle:"Volvo K27690302 · intermittent P226C slow response",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10209846-0001.pdf",applicability:"Historical Volvo US14+OBD13/15/16, commonly MY2015–2017; confirm current build, installed architecture and calibration."});
+   plan.steps=plan.steps.map(s=>({...s,instruction:s.instruction.replaceAll("K86094641","K27690302")}));
+  }
+  plan.relatedSources=code==="P004607"?[vgtFunctionReference]:code==="P226C00"?[vgtFunctionReference,vgtCoolantReference]:code==="U010C00"?[vgtCoolantReference]:[];
+ }
  if(exactBoost)plan.relatedSources=code==="P029900"?[lowBoostSoftware,upstreamDpfReference]:[];
  if(exactEgr)plan.relatedSources=code==="P040100"?[egrTempReference,egrSoftwareReference]:make==="mack"?[egrMackExcessReference]:[];
  if(dpf)plan.relatedSources=make==="mack"&&code==="P246300"?dpfRelatedMack:[];
@@ -1067,34 +1111,49 @@ export function functionalFaultRecommendation(record,steps,step,choice){
 
  // Exact EGR and boost monitor paths use the existing focused steps but require the
  // current test scope, actual flow/feedback evidence and chronological retest.
- if(step.egrFocus||step.boostFocus){
-  const isBoost=Boolean(step.boostFocus),focus=step.boostFocus||step.egrFocus,prefix=isBoost?"boost_":"egr_";
+ if(step.egrFocus||step.boostFocus||step.turboFocus){
+  const isBoost=Boolean(step.boostFocus),isTurbo=Boolean(step.turboFocus),focus=step.boostFocus||step.egrFocus||step.turboFocus,prefix=isTurbo?step.turboPrefix+"_":isBoost?"boost_":"egr_";
   const make=ahiMake(record.vehicle?.make),scan=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")===focus);
   const active=record.activeFaultId?scan.find(f=>f.id===record.activeFaultId):scan.length===1?scan[0]:null;
   const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
-  if(!make||make!==(step.boostMake||step.egrMake)||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
+  if(!make||make!==(step.boostMake||step.egrMake||step.turboMake)||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
   const has=x=>typeof x==="string"&&!!x.trim();
   const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
-  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.[isBoost?"boostEvidence":"egrEvidence"]||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
+  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.[isTurbo?"turboEvidence":isBoost?"boostEvidence":"egrEvidence"]||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
   const confirmed=complete("confirm")&&selected("confirm")===prefix+"compare";
-  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm");
+  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm")&&(!isTurbo||!guMeasurementConflict(id("compare"),saved("compare").choice,saved("compare").measurements));
   const pressurePair=phase=>{
    const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(kpa|psi|bar|mpa)$/i.exec(String(x||"").trim());
    const a=parse(v["Actual boost pressure"]),b=parse(v["Estimated boost pressure"]),basis=String(v["Pressure basis for both readings"]||"").trim().toLowerCase();
    return a&&b&&a[2].toLowerCase()===b[2].toLowerCase()&&["absolute","gauge"].includes(basis)&&Number.isFinite(Number(a[1]))&&Number.isFinite(Number(b[1]))&&(basis!=="absolute"||(Number(a[1])>=0&&Number(b[1])>=0))?Number(a[1])-Number(b[1]):null;
   };
+  const comparableMap=phase=>{
+   const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>/^(\d+(?:\.\d+)?)\s*(kpa|psi|bar|mpa)$/i.exec(String(x||"").trim()),a=parse(v["MAP absolute pressure"]),b=parse(v["Barometric reference pressure"]);
+   return a&&b&&a[2].toLowerCase()===b[2].toLowerCase()?Math.abs(Number(a[1])-Number(b[1])):null;
+  };
+  const actuatorPair=phase=>{
+   const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>/^(\d+(?:\.\d+)?)\s*(%|deg)$/i.exec(String(x||"").trim()),a=parse(v["Commanded actuator position"]),b=parse(v["Actual actuator position"]);
+   if(!b||(b[2]==="%"&&Number(b[1])>100))return false;
+   if(String(v["Commanded actuator position"]||"").trim().toLowerCase()==="graph-only")return true; // Actual travel, status trace and current criteria are still required.
+   return Boolean(a&&a[2].toLowerCase()===b[2].toLowerCase()&&(a[2]!=="%"||Number(a[1])<=100));
+  };
+  const exactActuator=isTurbo&&step.turboPrefix==="turbo",exactMap=isTurbo&&step.turboPrefix==="mapCorrelation";
   const delta=isBoost?pressurePair("compare"):null;
   const directionMatches=!isBoost||(delta!==null&&(focus==="P029900"?delta<0:delta>0));
-  const first=baseline&&directionMatches&&selected("compare")===prefix+"first",second=baseline&&selected("compare")===prefix+"second";
+  const firstComparisonValid=!exactMap||(comparableMap("compare")!==null&&comparableMap("compare")>0);
+  const firstActuatorValid=!exactActuator||saved("compare").choice==="Supply, communication, coolant or documented software concern needs investigation"||actuatorPair("compare");
+  const first=baseline&&directionMatches&&firstComparisonValid&&firstActuatorValid&&selected("compare")===prefix+"first",second=baseline&&(!exactActuator||actuatorPair("compare"))&&selected("compare")===prefix+"second";
   const firstPass=first&&selected("first")===prefix+"second"&&complete("first",["Applicable boundary test / actual result"])&&time("first")>=time("compare");
   const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first")&&time("first")>=time("compare");
   const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&complete("second")&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
   const defect=firstDefect||secondDefect;
   const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate")&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
-  const repeated=corrected&&(!isBoost||pressurePair("retest")!==null)&&selected("retest")===prefix+"verify"&&complete("retest")&&time("retest")>=time("isolate");
+  const repeated=corrected&&(!isBoost||pressurePair("retest")!==null)&&(!exactActuator||actuatorPair("retest"))&&(!exactMap||comparableMap("retest")!==null)&&selected("retest")===prefix+"verify"&&complete("retest")&&time("retest")>=time("isolate");
   if(step.id===id("confirm")&&route===prefix+"compare"&&!confirmed)return hold("Record the exact reporting ECU, installed engine/turbo architecture, current applicable procedure and test conditions.");
-  if(step.id===id("compare")&&[prefix+"first",prefix+"second"].includes(route)&&!baseline)return hold(isBoost?"Record actual and estimated pressure, common basis, load/monitor and feedback findings, and current reference.":"Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
+  if(step.id===id("compare")&&[prefix+"first",prefix+"second"].includes(route)&&!baseline)return hold(isTurbo?"Record exact scope, actual test observations, applicable conditions and reference.":isBoost?"Record actual and estimated pressure, common basis, load/monitor and feedback findings, and current reference.":"Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
   if(isBoost&&step.id===id("compare")&&route===prefix+"first"&&!directionMatches)return hold("Enter comparable numeric actual and estimated pressures with matching units, and identify both as absolute or gauge. Reconcile the direction of the actual deviation with this exact underboost or overboost fault.");
+  if(step.id===id("compare")&&route===prefix+"first"&&(!firstComparisonValid||!firstActuatorValid))return hold("Record comparable numeric actual and reference readings with the same units; if safe testing is blocked, select the documented supply, communication or feedback investigation.");
+  if(step.id===id("compare")&&route===prefix+"second"&&exactActuator&&!actuatorPair("compare"))return hold("Record numeric commanded and actual position in matching units, or graph-only with measured actual travel and the applicable graph/status criteria, before judging actuator response.");
   if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual first-boundary test before switching to feedback.");
   if(route===prefix+"isolate"&&!defect)return hold("Document the applicable localized defect and test result before correction.");
   if(route===prefix+"retest"&&!corrected)return hold("Record the supported cause and actual correction before repeating the test.");

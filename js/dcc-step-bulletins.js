@@ -24,6 +24,18 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(step.turboFocus){
+  if(!make||step.turboMake!==make||key!==step.turboFocus||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.turboFocus!==key||flow.steps?.[0]?.turboMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
+  const phase=step.id.split("_").at(-1),actuator=["P004607","P226C00"].includes(key);
+  const primary={P004607:["K21293000","https://static.nhtsa.gov/odi/tsbs/2021/MC-10203969-0001.pdf"],P226C00:make==="mack"?["K86094641","https://static.nhtsa.gov/odi/tsbs/2022/MC-10210074-0001.pdf"]:["K27690302","https://static.nhtsa.gov/odi/tsbs/2022/MC-10209846-0001.pdf"],U010C00:["Group 28 U010C-00","https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=111"],P006964:["Group 28 P0069-64","https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=156"]}[key];
+  if(!primary||flow.sourceUrl!==primary[1]||(!actuator&&make!=="mack"))return rows;
+  if((key==="P004607"?["confirm","first"]:["confirm","compare","first","second"]).includes(phase))rows.push({id:primary[0],title:flow.sourceTitle,scope:flow.applicability,action:key==="P004607"?"On applicable cooled assemblies, inspect coolant residue, connector contamination and fuse concerns; confirm current repair direction.":key==="P226C00"?"Confirm applicable historical calibration scope and current software; slow response alone is not actuator failure.":key==="U010C00"?"Confirm current actual engine subnet and VGTM availability before localizing supply or data path.":"Compare current actual pressure references and applicable correlated sensor conditions; do not transfer historical thresholds.",url:flow.sourceUrl});
+  for(const source of flow.relatedSources||[]){
+   if(source.url.endsWith("MC-10207633-0001.pdf")&&["compare","first","retest"].includes(phase))rows.push({id:"K04950238",title:source.title,scope:source.scope,action:source.note,url:source.url});
+   if(source.url.endsWith("MC-10203969-0001.pdf")&&["confirm","first"].includes(phase))rows.push({id:"K21293000",title:source.title,scope:source.scope,action:source.note,url:source.url});
+  }
+  return rows;
+ }
  if(step.boostFocus){
   const primary=key==="P029900"?"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206241-0001.pdf":key==="P023400"?"https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf":"";
   if(!primary||!make||step.boostMake!==make||key!==step.boostFocus||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.boostFocus!==key||flow.steps?.[0]?.boostMake!==make||!flow.steps.some(s=>s.id===step.id)||flow.sourceUrl!==primary)return rows;
@@ -140,7 +152,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   return rows;
  }
  // Distinct engine-protection and performance paths own their source scope.
- const enginePaths={P021700:["functional_overtemp_confirm","coolant_overtemperature","GDC18-058","Confirm actual overheating before selecting a repair."],P02D100:["functional_offset3_confirm","injector_offset","K05491041","Historical non-common-rail scope only; verify current software and cylinder-balance evidence."],P226C00:["functional_turbo_confirm","turbo_actuator_control","KC-937","Confirm installed turbo and software scope; slow response does not establish actuator failure."]};
+ const enginePaths={P021700:["functional_overtemp_confirm","coolant_overtemperature","GDC18-058","Confirm actual overheating before selecting a repair."],P02D100:["functional_offset3_confirm","injector_offset","K05491041","Historical non-common-rail scope only; verify current software and cylinder-balance evidence."]};
  const engineOwner=Object.entries(enginePaths).find(([code,[id,subsystem]])=>flow.steps?.[0]?.id===id&&flow.subsystem===subsystem&&flow.title?.startsWith("Diagnose "+code+" ·"));
  if(engineOwner){
   const [code,[, ,id,action]]=engineOwner;
@@ -150,12 +162,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  }
  // Exact turbo and DPF workflows claim their own reference scope before
  // generic initial-step fallback, including when the provided identity differs.
- if(flow.steps?.[0]?.id==="functional_turbo_confirm"&&flow.subsystem==="turbo_actuator_control"){
-  if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P004607"||!flow.steps.some(s=>s.id===step.id))return rows;
-  if(["functional_turbo_confirm","functional_turbo_first"].includes(step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))
-   rows.push({id:"K21293000",title:flow.sourceTitle,scope:flow.applicability,action:"On the applicable cooled assembly, inspect for coolant leakage and actuator electrical concerns. Confirm current OEM repair direction before choosing a complete turbo or actuator-only repair.",url:flow.sourceUrl});
-  return rows;
- }
+ if(flow.steps?.[0]?.id==="functional_turbo_confirm"&&flow.subsystem==="turbo_actuator_control")return rows;
  if(flow.steps?.[0]?.id==="circuit_confirm"&&flow.subsystem==="dpf_pressure_sensor_circuit"){
   if(!/\bmack\b/i.test(vehicle?.make||"")||key!=="P245213"||!flow.steps.some(s=>s.id===step.id))return rows;
   const source=flow.relatedSources?.find(s=>s.title?.startsWith("Mack Group 28 · P2452-13"));
