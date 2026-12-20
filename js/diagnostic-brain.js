@@ -3,7 +3,7 @@ import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {scopeCaptureText} from "./can-scope-capture.js";
 import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
 import {functionalFaultRecommendation} from "./mack-functional-fault-guidance.js";
-import {circuitFaultRecommendation,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
+import {ahiMake,ahiElectricalCodes,ahiFunctionalCodes,circuitFaultRecommendation,mackCommonRailReferenceScope} from "./fault-guidance-routing.js";
 import {scopeFaultEvidence,currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {collectCaseFaults,correlateFaults,rankFaults,radarNetworkPattern} from "./dcc-fault-queue.js";
 import {startingRecommendation,sensorRecommendation,smartSensorRecommendation,actuatorRecommendation,hasDataLinkComplaint,hasRadarShiftComplaint,hasNeutralShiftComplaint} from "./wiringhound-complaint-engine.js";
@@ -345,6 +345,70 @@ const defSupportedCorrection=(steps,entries,correction)=>{
   steps.some(branch=>{const finding=entries[branch.id],time=recordedEvidenceTime(finding);return branch.defDeliveryBranch&&Number.isFinite(time)&&time>=t0&&time<=t1&&defBranchEvidence(branch,finding);});
 };
 const defRepeatEvidence=entry=>{const e=entry?.measurements?.mackTestEvidence,v=e?.values||{};return !entry?.skipped&&(clean(e?.condition)||clean(v["Operating conditions / monitor readiness"]))&&(clean(e?.specification)||clean(v["OEM procedure / specification reference"]))&&["Requested DEF pressure","Actual DEF pressure","Build / hold duration","Fluid temperature","Applicable pressure / duration limits","Original fault-specific repeat result"].every(label=>clean(v[label]));};
+// Historical public guides agree on strict >/< 1.2, not equality.
+// Require actual technician readings and current procedure applicability.
+function ahiRegenRecommendation(record,steps,step,choice){
+  const entries=record.entries||{},make=ahiMake(record.vehicle?.make);
+  if(!steps.some(s=>s.id==="after_ahi_scope"))return null;
+  const complaint=["regeneration will not complete","frequent / interrupted regeneration"].includes(lower(entries.complaint?.choice));
+  const scanClear=["only inactive / historic faults","no relevant faults found after complete scan"].includes(lower(entries.codes?.choice))&&!entries.codes?.skipped;
+  const conflictingAhi=currentScanFaults(record).some(f=>{
+    const key=clean(f.code).toUpperCase().replace(/[^A-Z0-9]/g,"");
+    return (Object.hasOwn(ahiElectricalCodes,key)||ahiFunctionalCodes.includes(key)||/\b(?:ahi|hydrocarbon injector|exhaust fuel injector)\b/i.test(f.description||""))&&!["inactive","historic","historical"].includes(lower(f.status));
+  });
+  const result=(id,state,reason,action)=>({stepId:id,state,reason,action,...(state==="hold"?{verificationEligible:false}:{})});
+  const next=(id,reason,action)=>result(id,"next",reason,action);
+  const hold=(id,reason,action)=>result(id,"hold",reason,action);
+  const scope="after_ahi_scope",factor="after_ahi_factor",service="after_ahi_service",retest="after_ahi_retest";
+  const picked=(id,value)=>!entries[id]?.skipped&&lower(entries[id]?.choice)===value;
+  const evidence=id=>entries[id]?.measurements?.mackTestEvidence||{};
+  const complete=(id)=>!!evidence(id).specification?.trim?.()&&!!evidence(id).condition?.trim?.()&&(steps.find(s=>s.id===id)?.ahiSymptomEvidence||[]).every(label=>populated(evidence(id).values?.[label]));
+  const newer=(id,prior)=>{const a=recordedEvidenceTime(entries[id]),b=recordedEvidenceTime(entries[prior]);return !Number.isFinite(a)||!Number.isFinite(b)||a>=b;};
+  const scopeReady=make&&complaint&&scanClear&&!conflictingAhi&&picked(scope,"failed regeneration; no active / confirmed ahi faults; current procedure confirms comparison")&&complete(scope)&&newer(scope,"codes")&&newer(scope,"complaint");
+  const raw=clean(evidence(factor).values?.["Actual AHI adaptive factor"]);
+  const numeric=/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw)&&Number.isFinite(Number(raw));
+  const relation=numeric?(Number(raw)>1.2?"above 1.2":Number(raw)<1.2?"below 1.2":"exactly 1.2 / boundary not defined"):"";
+  const factorReady=scopeReady&&complete(factor)&&newer(factor,scope)&&picked(factor,relation)&&!!relation;
+  const serviceReady=factorReady&&relation==="above 1.2"&&complete(service)&&newer(service,factor)&&picked(service,"current oem nozzle direction followed; correction and required reset completed");
+  const retestReady=serviceReady&&complete(retest)&&newer(retest,service)&&picked(retest,"authorized regeneration completed; temperature response and fresh scan meet criteria");
+  const noScope=picked(scope,"ahi branch not applicable; continue symptom diagnosis")&&populated(evidence(scope).specification)&&newer(scope,"codes")&&newer(scope,"complaint");
+  const otherDirection=factorReady&&relation==="above 1.2"&&picked(service,"current oem procedure directs another diagnostic path")&&populated(evidence(service).specification)&&populated(evidence(service).condition)&&populated(evidence(service).values?.["Installed nozzle type / identity"])&&populated(evidence(service).values?.["Current service direction and support disposition"])&&newer(service,factor);
+  const branchEntered=Boolean(entries[scope]||entries[factor]||entries[service]||entries[retest]);
+  const toData=(why)=>next("data",why,"Continue the applicable aftertreatment symptom diagnosis: review regeneration permission, EGT response, pressure/restriction, dosing evidence and other relevant data. Do not replace the nozzle by elimination.");
+  if(step.id==="codes"&&make&&complaint&&scanClear){
+    if(conflictingAhi)return hold("codes","Recorded AHI fault status conflicts with the no-active-fault symptom path.","Reconcile the fresh scan and OEM Confirmed status. Use the exact code-specific guided diagnostics when applicable.");
+    return next(scope,"A regeneration complaint remains after a complete scan without an uninvestigated active fault.","Check the installed AHI and confirm the current VIN-specific symptom procedure; do not assume a failed nozzle.");
+  }
+  if(step.id===scope){
+    if(!make||!complaint||!scanClear||conflictingAhi)return hold("codes","The no-active-AHI symptom branch is not established.","Reconcile the complaint, vehicle make and current complete scan. Use applicable code-specific diagnosis or the broader symptom route.");
+    if(noScope)return toData("The historical AHI comparison is not applicable to this vehicle or current procedure.");
+    if(scopeReady)return next(factor,"Current procedure applicability and the no-active/confirmed-AHI condition are recorded.","Read the adaptive factor before resetting or servicing anything.");
+    return hold(scope,"Current AHI applicability, scan or procedure evidence is incomplete.","Record the installed AHI, actual symptom history, fresh scan/status, current procedure and test condition. If not applicable, record the current direction and return to general symptom diagnosis.");
+  }
+  if([factor,service,retest].includes(step.id)){
+    if(!scopeReady)return hold(scope,"Current symptom and procedure applicability must precede the adaptive-factor branch.","Reconfirm the installed AHI, complete scan and current OEM comparison before proceeding.");
+    if(!factorReady||relation==="exactly 1.2 / boundary not defined")return hold(factor,"The recorded adaptive factor is missing, contradicts the selected result, or is at the undefined boundary.","Enter the numeric factor and applicable operation/condition. The historical guides do not resolve equality; obtain current OEM direction rather than inferring nozzle service.");
+    if(relation==="below 1.2")return toData("The recorded factor is below the applicable published cutoff; the nozzle is not the leading candidate under this guidance.");
+    if(step.id===factor)return next(service,"The recorded factor is above the confirmed criterion; nozzle performance needs OEM-directed evaluation.","Confirm installed nozzle, current service/support direction and the actual supported correction. A high reading alone is not a verified repair.");
+    if(otherDirection)return toData("Current OEM direction identifies a different diagnostic path.");
+    if(!serviceReady)return hold(service,"The nozzle service direction, required support or actual correction/reset is not fully documented.","Record installed nozzle identity, applicable current direction and support disposition, completed service and required learning reset. If current direction differs, document it and follow broader diagnosis.");
+    if(step.id===service)return next(retest,"Supported service and required learning reset are recorded.","Run only the authorized verification when safe; compare temperature response, completion and fresh scan.");
+    if(retestReady)return next("data","The authorized regeneration and temperature response are recorded as meeting the applicable criteria.","Review the original symptom and related data; complete the existing final verification step.");
+    return hold(retest,"The original regeneration complaint or authorized temperature verification is not yet confirmed resolved.","Record actual before/after temperature response, routine completion and fresh scan. Never bypass an inhibit or force a regeneration.");
+  }
+  // A manually resumed or early-finished case must not use a generic terminal
+  // answer to bypass a branch already entered. Other unrelated cases are unaffected.
+  if(step.id==="verify"&&branchEntered){
+    if(!noScope&&!otherDirection&&!(factorReady&&relation==="below 1.2")&&!retestReady){
+      const target=!scopeReady?scope:!factorReady||relation==="exactly 1.2 / boundary not defined"?factor:!serviceReady?service:retest;
+      return hold(target,"The AHI symptom investigation does not yet have a supported result.","Complete the applicable branch or document current OEM direction to continue broader symptom diagnosis before verifying this case.");
+    }
+    if(choice==="repair and verification complete"&&retestReady&&!newer("verify",retest))return hold("verify","The final verification predates the AHI regeneration retest.","Record the final verification after the supported retest and review the original symptom.");
+    if(choice==="repair and verification complete")return {stepId:"verify",state:"review",verificationEligible:true,reason:"Technician recorded the applicable symptom results and final verification.",action:"Review the recorded before/after evidence, actual cause, repair and fresh scan. A case outcome still requires technician review."};
+  }
+  return null;
+}
+
 function powertrainRecommendation(record, steps) {
   if (!Array.isArray(steps) || !steps.length) return null;
   const entries = record.entries || {};
@@ -745,6 +809,10 @@ function powertrainRecommendation(record, steps) {
   }
   // After-treatment paths must distinguish fault priority, data anomalies and repair verification.
   if(record.workflowId==="aftertreatment_fault"){
+    // The existing aftertreatment path owns the optional AHI symptom branch.
+    // A no-code complaint is not evidence of a failed nozzle.
+    const ahiDirection=ahiRegenRecommendation(record,steps,step,choice);
+    if(ahiDirection)return ahiDirection;
     if(step.id==="complaint"){
       if(/complaint not currently present; event data available/i.test(choice))
         return go(steps.find(item=>item.id==="codes"),"The symptom is not active now, but stored event data is available for diagnosis.","Use the stored event/freeze-frame data and the operating conditions when the fault occurred. Capture the complete controller scan and correlate fault timestamps before selecting live tests.");
@@ -780,6 +848,7 @@ function powertrainRecommendation(record, steps) {
         "The data indicates a possible exhaust or after-treatment restriction.",
         "Verify the differential-pressure sensor and both pressure tubes/ports for blockage, damage, leaks or incorrect routing. Compare the measured pressure with the exact OEM limit at the specified engine speed/load and regeneration state; do not condemn the DPF from a single reading."
       );
+      if(choice==="regeneration permission or heat response concern")return go(steps.find(item=>item.id==="after_regen_isolate"),"The regeneration permission or heat response needs isolation, rather than a DEF delivery test.","Read the reported enable/inhibit reason and actual commanded state. If authorized and commanded, compare temperature trends with the current OEM symptom procedure; localize the indicated exhaust fuel/heat-generation or sensor issue. Do not bypass an inhibit or force regeneration.");
       if(/dosing \/ def system concern/i.test(choice)) return go(steps.find(item=>item.id==="after_dosing_isolate"),
         "The dosing/DEF data indicates a possible supply, quality or control concern.",
         "Follow the engine-specific DEF/dosing pinpoint procedure. Verify fluid quality and level, tank temperature where relevant, commanded dosing, supply pressure and electrical control using OEM limits. Do not command a dosing test or replace the doser unless the procedure authorizes it."
@@ -791,7 +860,7 @@ function powertrainRecommendation(record, steps) {
         "Identify the missing parameter, operating condition or OEM specification. Capture the correct commanded/actual values and event data before moving to physical inspection."
       );
     }
-    if(["after_sensor_isolate","after_pressure_isolate","after_dosing_isolate"].includes(step.id)){
+    if(["after_sensor_isolate","after_pressure_isolate","after_dosing_isolate","after_regen_isolate"].includes(step.id)){
       if(choice==="defect isolated and corrected") return go(steps.find(item=>item.id==="data"),"A correction has been recorded.","Repeat the original data checks under the same conditions; select the actual result.");
       return hold("The indicated defect remains unverified or repair is pending.","Complete the authorized isolation and repair, or obtain the missing OEM procedure.");
     }
@@ -804,7 +873,7 @@ function powertrainRecommendation(record, steps) {
       );
       if(/no physical defect confirmed/i.test(choice)) return hold(
         "The inspection did not confirm a physical cause while the after-treatment complaint remains unresolved.",
-        "Do not close the case or replace parts by elimination. Return to the primary DTC's current OEM fault tree and complete the next discriminating test using the correct calibration-specific limits."
+        ["only inactive / historic faults","no relevant faults found after complete scan"].includes(lower(entries.codes?.choice))?"Do not close the case or replace parts by elimination. Follow the current OEM symptom-based diagnostic procedure; compare regeneration permission, exhaust temperature response and the applicable pressure or dosing evidence.":"Do not close the case or replace parts by elimination. Return to the primary DTC's current OEM fault tree, if applicable, or the current symptom procedure; complete the next discriminating test using the correct calibration-specific limits."
       );
       if(/inspection incomplete/i.test(choice)) return hold(
         "The indicated subsystem inspection is incomplete.",
