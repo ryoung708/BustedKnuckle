@@ -409,6 +409,51 @@ function ahiRegenRecommendation(record,steps,step,choice){
   return null;
 }
 
+// PTT Error 43 is a service-routine result, not a DTC. Reuse the
+// aftertreatment case and existing fault queue, without forcing a regeneration.
+function regen43Recommendation(record,steps,step,choice){
+  const entries=record.entries||{},review="after_regen43_review",retest="after_regen43_retest";
+  if(!ahiMake(record.vehicle?.make)||!steps.some(s=>s.id===review))return null;
+  const selected=!entries.complaint?.skipped&&lower(entries.complaint?.choice)==="ptt error 43 confirmed during service regeneration";
+  const next=(id,reason,action)=>({stepId:id,state:"next",reason,action});
+  const hold=(id,reason,action)=>({stepId:id,state:"hold",verificationEligible:false,reason,action});
+  if(!selected){
+    if([review,retest].includes(step.id))return hold("complaint","The original PTT result is not confirmed for this investigation.","Reconcile the complaint with the recorded tool result before using or verifying the Error 43 branch.");
+    return null;
+  }
+  if(step.id==="complaint")return null;
+  const picked=(id,c)=>!entries[id]?.skipped&&lower(entries[id]?.choice)===c;
+  const evidence=id=>entries[id]?.measurements?.mackTestEvidence||{};
+  const complete=id=>populated(evidence(id).condition)&&populated(evidence(id).specification)&&(steps.find(s=>s.id===id)?.regen43Evidence||[]).every(label=>populated(evidence(id).values?.[label]));
+  const newer=(id,...prior)=>{
+    const t=recordedEvidenceTime(entries[id]);
+    return Number.isFinite(t)&&prior.every(p=>!entries[p]||(Number.isFinite(recordedEvidenceTime(entries[p]))&&t>=recordedEvidenceTime(entries[p])));
+  };
+  const scanReady=!entries.codes?.skipped&&["active after-treatment fault(s) present; not yet diagnosed","active faults reviewed; no primary cause established","only inactive / historic faults","multiple related faults; primary not identified","no relevant faults found after complete scan"].includes(lower(entries.codes?.choice))&&newer("codes","complaint");
+  if(!scanReady)return hold("codes","A complete current controller scan is needed for the reported Error 43.","Restore unavailable controllers if needed. Preserve exact codes, status, event history and original tool result.");
+  const reviewReady=complete(review)&&newer(review,"codes","complaint")&&picked(review,"all six reviewed; no unresolved prerequisite remains");
+  const alternate=picked(review,"current oem procedure differs; continue applicable symptom diagnosis")&&newer(review,"codes","complaint")&&populated(evidence(review).specification)&&populated(evidence(review).condition)&&populated(evidence(review).values?.["Original PTT result and VIN/build applicability"]);
+  const retestReady=(reviewReady||alternate)&&complete(retest)&&newer(retest,review,"data","inspection","after_regen_isolate","after_sensor_isolate","after_pressure_isolate","after_dosing_isolate")&&picked(retest,"authorized routine completed; temperatures and fresh scan meet criteria");
+  if(step.id==="codes")return next(review,"The scan is recorded; Error 43 needs a targeted prerequisite review.","Check all six categories. Select the actual related controller fault from the existing fault queue if diagnosis is needed; retain unrelated faults.");
+  if(step.id===review){
+    if(reviewReady||alternate)return next("data",alternate?"Current OEM direction differs from the historical article.":"The prerequisite review records no remaining unresolved concern.","Continue the current symptom procedure and record the actual data and correction. A prerequisite review does not prove the complaint is repaired.");
+    return hold(review,"One or more regeneration prerequisites or current applicability remain unresolved.","Use the scan and current procedure to investigate the indicated system, including related faults that returned inactive. Record coolant status safely, actual findings and any correction; do not force regeneration.");
+  }
+  if(!reviewReady&&!alternate)return hold(review,"Current Error 43 prerequisite evidence is incomplete or stale.","Complete the targeted review with the current procedure, scan and observations before advancing or claiming verification.");
+  if(step.id===retest){
+    if(retestReady)return next("verify","The original authorized operation, temperature response and fresh scan are recorded.","Review the actual confirmed cause and repair before saving the case outcome.");
+    return hold(retest,"The original regeneration result has not been verified after correction.","Record the original and repeat operation, actual correction, applicable criteria, enable state, temperature response and fresh scan. If any concern returns, diagnose it rather than repeating a failed or inhibited regeneration.");
+  }
+  if((step.id==="data"&&choice==="original symptom resolved after confirmed correction")||(step.id==="inspection"&&choice==="defect isolated and corrected per oem procedure"))return next(retest,"A correction is reported; verify the original Error 43 operation.","Use the current authorized service routine only when safe and enabled; record the original and repeat evidence.");
+  if(step.id==="verify"&&choice==="repair and verification complete"){
+    if(!retestReady||!newer("verify",retest))return hold(retest,"The Error 43 operation needs fresh, supported verification after the correction.","Complete the applicable authorized retest and fresh scan before marking the complaint verified.");
+    return {stepId:"verify",state:"review",verificationEligible:true,reason:"The applicable prerequisite review, original-operation retest and final observation are recorded.",action:"Review the actual cause, repair and before/after results. Only the technician can confirm the case outcome."};
+  }
+  // Do not let no-active-AHI logic supersede a confirmed Error 43 investigation.
+  if(step.id.startsWith("after_ahi_"))return hold(review,"Error 43 has a separate prerequisite review.","Return to the actual tool result and OEM prerequisite checks; any AHI diagnosis must be supported independently.");
+  return null;
+}
+
 function powertrainRecommendation(record, steps) {
   if (!Array.isArray(steps) || !steps.length) return null;
   const entries = record.entries || {};
@@ -811,6 +856,8 @@ function powertrainRecommendation(record, steps) {
   if(record.workflowId==="aftertreatment_fault"){
     // The existing aftertreatment path owns the optional AHI symptom branch.
     // A no-code complaint is not evidence of a failed nozzle.
+    const error43Direction=regen43Recommendation(record,steps,step,choice);
+    if(error43Direction)return error43Direction;
     const ahiDirection=ahiRegenRecommendation(record,steps,step,choice);
     if(ahiDirection)return ahiDirection;
     if(step.id==="complaint"){

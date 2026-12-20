@@ -2279,3 +2279,51 @@ console.log("MACK / VOLVO AHI NO-CODE REGENERATION SYMPTOM REGRESSIONS PASSED");
  }
 }
 console.log("MACK / VOLVO P2463 AND P2453 PRESSURE-PATH AND SOOT SOURCE REGRESSIONS PASSED");
+
+{
+ const {workflows}=await import("../js/diagnostic-engine.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const flow=workflows.aftertreatment_fault,steps=flow.steps;
+ const review="after_regen43_review",retest="after_regen43_retest",complaint="PTT Error 43 confirmed during service regeneration";
+ const step=id=>steps.find(s=>s.id===id);
+ const fields=id=>Object.fromEntries(step(id).regen43Evidence.map(k=>[k,"Synthetic recorded observation"]));
+ const attach=(record,id,choice,values={},spec="Synthetic current VIN-specific direction",condition="Synthetic approved condition")=>{
+  const time=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(record.entries).map(e=>Date.parse(e.updatedAt)||0))+1000).toISOString();
+  record.entries[id]={choice,updatedAt:time,measurements:{mackTestEvidence:{values,condition,specification:spec}}};
+ };
+ const rec=r=>analyzeDiagnosticCase(r,steps).recommendation;
+ const expect=(r,id,state)=>{assert.equal(rec(r).stepId,id);assert.equal(rec(r).state,state);};
+ const makeCase=make=>{const r={workflowId:"aftertreatment_fault",vehicle:{make},entries:{}};attach(r,"complaint",complaint);return r;};
+ for(const make of ["Mack","Volvo"]){
+  const r=makeCase(make);expect(r,"codes","next");
+  attach(r,"codes","Scan incomplete / controller not communicating");expect(r,"codes","hold");
+  attach(r,"codes","Active after-treatment fault(s) present; not yet diagnosed");expect(r,review,"next");
+  r.entries.codes.faultCodes=[{code:"P20DD00",controller:"ACM",status:"inactive"}];
+  for(const id of [review,retest]){
+   assert.deepEqual(mackMeasurementFields(null,r.vehicle,step(id)),step(id).regen43Evidence);
+   assert.equal(stepBulletins(null,r.vehicle,step(id),flow)[0].id,"K48942471");
+   assert.deepEqual(stepBulletins({code:"P0043"},r.vehicle,step(id),flow),[]);
+   assert.deepEqual(stepBulletins(null,{make:"Freightliner"},step(id),flow),[]);
+  }
+  attach(r,review,step(review).choices[0]);expect(r,review,"hold");
+  attach(r,review,step(review).choices[1],fields(review));expect(r,review,"hold");assert.match(rec(r).action,/returned inactive/);
+  attach(r,"verify","Repair and verification complete");expect(r,review,"hold");
+  attach(r,review,step(review).choices[0],fields(review),"");expect(r,review,"hold");
+  attach(r,review,step(review).choices[0],fields(review));expect(r,"data","next");
+  attach(r,"data","Original symptom resolved after confirmed correction");expect(r,retest,"next");
+  attach(r,retest,step(retest).choices[2],fields(retest));expect(r,retest,"hold");
+  attach(r,retest,step(retest).choices[0]);expect(r,retest,"hold");
+  attach(r,"verify","Repair and verification complete");expect(r,retest,"hold");
+  attach(r,retest,step(retest).choices[0],fields(retest));expect(r,"verify","next");
+  attach(r,"verify","Repair and verification complete");expect(r,"verify","review");assert.equal(rec(r).verificationEligible,true);
+  attach(r,"codes","Only inactive / historic faults");expect(r,review,"next");
+  attach(r,"verify","Repair and verification complete");expect(r,review,"hold");
+  const alt=makeCase(make);attach(alt,"codes","No relevant faults found after complete scan");expect(alt,review,"next");
+  attach(alt,review,step(review).choices[2],{"Original PTT result and VIN/build applicability":"Different current OEM direction"});expect(alt,"data","next");
+  attach(alt,"inspection","Defect isolated and corrected per OEM procedure");expect(alt,retest,"next");
+ }
+ const other=makeCase("Freightliner");attach(other,"codes","No relevant faults found after complete scan");expect(other,"data","next");
+ const normal=makeCase("Mack");normal.entries.complaint.choice="Regeneration will not complete";attach(normal,"codes","No relevant faults found after complete scan");expect(normal,"after_ahi_scope","next");
+}
+console.log("MACK / VOLVO PTT ERROR 43 PREREQUISITE AND RETEST REGRESSIONS PASSED");

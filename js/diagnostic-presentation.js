@@ -219,6 +219,12 @@ export function renderDefDecisionFlowchart(step={}){
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.regen43Evidence){
+  short={
+   after_regen43_review:["Confirm the PTT result and current VIN-specific procedure.","Review scan and enable conditions for EGT sensors, coolant level, AHI, VGT, boost and injection.","Investigate any related active or recurring fault, including an inactive fault that returned. Use the existing fault queue.","Record actual findings and correction status. Do not regenerate with unresolved enables; never open a hot coolant system."],
+   after_regen43_retest:["Confirm the cause, actual repair and current enable conditions.","Run only the authorized routine in safe conditions. Record completion and temperature response.","Save fresh fault scan; if Error 43 or related conditions return, continue diagnosis."]
+  }[step.id]||short;
+ }
  if(step.ahiPressureFocus==="P20DE00"){
   short={
    functional_ahiPressure_confirm:["Confirm current exact fault and installed AHI pressure sensor.","Identify current approved pressure reference and safe test conditions."],

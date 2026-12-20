@@ -270,6 +270,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(!fault&&ahiMake(vehicle?.make)&&step?.regen43Evidence)return fields(...step.regen43Evidence);
  if(!fault&&ahiMake(vehicle?.make)&&step?.id?.startsWith("after_ahi_"))return fields(...(step.ahiSymptomEvidence||[]));
  if(matchesAhiFunctionalStep(fault,vehicle,step)&&step?.ahiFocus===code){
   const base=profiles[["P24F600","P24F700"].includes(code)?"ahiPurge":"ahiFuel"][step.id]||[];
@@ -541,7 +542,7 @@ export function renderMackMeasurements(fault,vehicle,step,measurements={}){
  if(!labels.length)return "";
  const existing=measurements.mackTestEvidence||{},values=existing.values||{};
  const egtStatus=step?.egtFocus==="P208064"&&step.id!=="functional_egt_second";
- const ahiSymptom=Boolean(!fault&&ahiMake(vehicle?.make)&&step?.ahiSymptomEvidence&&step.id.startsWith("after_ahi_"));
+ const ahiSymptom=Boolean(!fault&&ahiMake(vehicle?.make)&&(step?.regen43Evidence||(step?.ahiSymptomEvidence&&step.id.startsWith("after_ahi_"))));
  return '<section class="ik-mack-readings" aria-label="Test readings"><h3>'+(ahiSymptom?"Record test evidence":egtStatus?"Record actual status &amp; outcome":"Record actual test readings")+'</h3><p class="small">'+(ahiSymptom?"Record actual results and current OEM reference. Do not infer an unmeasured result.":egtStatus?"Record actual findings and outcome; enter temperatures in the comparison panel when required.":"Enter observed values with units. Leave unmeasured fields blank.")+'</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+(egtStatus?"":'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>')+(egtStatus||ahiSymptom?"":individualLimitMarkup(labels,existing.individualAssessment||{}))+resistanceMarkup(fault,vehicle,step)+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
 }
 export function readMackMeasurements(root,manual,fault,vehicle,step){

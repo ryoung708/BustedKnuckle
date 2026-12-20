@@ -1087,6 +1087,33 @@ try{
      await dcc("Original symptom resolved after confirmed correction",/Repair, run authorized procedure and verify/i);
     }
    }
+   // PTT tool result branch is independent of the actual controller-code paths.
+   for(const make of ["Mack","Volvo"]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="aftertreatment_fault"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2019",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"PTT Error 43"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill("");
+    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("aftertreatment_fault");await page.locator("#start").click();
+    await dcc("PTT Error 43 confirmed during service regeneration",/Capture controller faults/i);
+    await dcc("No relevant faults found after complete scan",/Check the Error 43 regeneration prerequisites/i);
+    assert.match(await page.locator(".ik-step-bulletins a").getAttribute("href"),/MC-10203960/);
+    assert.equal(await page.locator("[data-mack-reading]").count(),8);
+    const fillErrorEvidence=async()=>{
+     for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic documented observation");
+     await page.locator("#mackTestCondition").fill("Synthetic approved condition");
+     await page.locator("#mackTestSpec").fill("Synthetic current VIN-specific procedure");
+    };
+    await dcc("All six reviewed; no unresolved prerequisite remains",/Check the Error 43 regeneration prerequisites/i);
+    await fillErrorEvidence();
+    await dcc("Prerequisite concern found; diagnosis or correction pending",/Check the Error 43 regeneration prerequisites/i);
+    await dcc("All six reviewed; no unresolved prerequisite remains",/Review temperatures, pressures and dosing data/i);
+    await dcc("Original symptom resolved after confirmed correction",/Verify the original Error 43 operation/i);
+    await dcc("Routine inhibited, unsafe or incomplete",/Verify the original Error 43 operation/i);
+    await fillErrorEvidence();
+    await dcc("Authorized routine completed; temperatures and fresh scan meet criteria",/Repair, run authorized procedure and verify/i);
+   }
    // Exact AHI electrical faults share a circuit inspection but retain fault-specific evidence.
    for(const make of ["Mack","Volvo"]){
    await page.goto(origin+"/diagnostics.html");
