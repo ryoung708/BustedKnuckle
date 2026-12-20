@@ -332,3 +332,12 @@ for(const [code,pattern] of [["P20DE-00",/Pressure Sensor Circuit Range\/Perform
 for(const make of ["Mack","Volvo"])for(const [code,pattern] of [["P20E0-00",/Pressure Sensor Circuit High/i],["P20DA-00",/Fuel Supply Control Circuit High/i],["P20D9-00",/Fuel Supply Control Circuit Low/i],["P269A-00",/Fuel Injector A Circuit High/i],["P2699-00",/Fuel Injector A Circuit Low/i],["P24FB-00",/Air Purge Valve Control Circuit High/i],["P24FA-00",/Air Purge Valve Control Circuit Low/i]]){
  const r=interpretFaultCode(make+" "+code);assert.equal(r.status,"source-referenced",make+" "+code);assert.match(r.description,pattern);
 }
+
+// Exact suffixes retained; no Mack-only sensor definitions granted to Volvo.
+for(const make of ["Mack","Volvo"])for(const [code,pattern] of [
+ ["P2697-13",/Fuel Injector A Circuit Open/i],["P20D7-13",/Fuel Supply Control Circuit Open/i],["P24F8-13",/Air Purge Valve Control Circuit Open/i],["P20DD-00",/Fuel Pressure Sensor Circuit Fault/i],
+ ...(make==="Mack"?[["P20DD-13",/Fuel Pressure Sensor Circuit Open/i],["P20E0-13",/published high label; verify suffix/i]]:[])
+]){
+ const result=interpretFaultCode(make+" "+code);assert.equal(result.status,"source-referenced",make+code);assert.match(result.description,pattern);
+}
+for(const code of ["P20DD-13","P20E0-13"])assert.notEqual(interpretFaultCode("Volvo "+code).status,"source-referenced");

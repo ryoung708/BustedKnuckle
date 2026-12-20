@@ -2890,7 +2890,7 @@
       "failureModeCandidate": "circuit high",
       "workflowTarget": "ahiCircuit exact measurement, branch and monitor evidence",
       "priority": "P0",
-      "testEvidence": "Source-referenced candidate and synthetic regression coverage; CI, technical and field review outstanding."
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; exact -00 external checks only, no direct sensor service shortcut. Full CI, technical and field review outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -2974,7 +2974,7 @@
       "failureModeCandidate": "circuit high",
       "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
       "priority": "P0",
-      "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+      "testEvidence": "Historical make-specific source and synthetic regression coverage; exact -00 external checks only, no direct sensor service shortcut. Full CI, technical and field review outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -3119,6 +3119,126 @@
       "workflowTarget": "ahiPressure shared evidence flow; Volvo source and controller applicability",
       "priority": "P0",
       "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 180,
+      "code": "P269713",
+      "definitionFingerprint": "3d522bfd",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector A",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Mack exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 181,
+      "code": "P20D713",
+      "definitionFingerprint": "d8634f1b",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply control",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Mack exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 182,
+      "code": "P24F813",
+      "definitionFingerprint": "5bb0eda0",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel air purge valve control",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Mack exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 183,
+      "code": "P20DD00",
+      "definitionFingerprint": "e8502e4a",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel pressure sensor",
+      "failureModeCandidate": "type unconfirmed",
+      "workflowTarget": "Shared AHI circuit evidence; Mack exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 184,
+      "code": "P20DD13",
+      "definitionFingerprint": "d121c9f1",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel pressure sensor",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Mack exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 185,
+      "code": "P20E013",
+      "definitionFingerprint": "cbe6ebb7",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel pressure sensor",
+      "failureModeCandidate": "definition conflict; confirm exact subtype",
+      "workflowTarget": "Shared AHI circuit evidence; Mack exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 186,
+      "code": "P269713",
+      "definitionFingerprint": "d0dc1d69",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector A",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 187,
+      "code": "P20D713",
+      "definitionFingerprint": "fae64b09",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply control",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 188,
+      "code": "P24F813",
+      "definitionFingerprint": "ffe7203a",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel air purge valve control",
+      "failureModeCandidate": "open circuit candidate",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 189,
+      "code": "P20DD00",
+      "definitionFingerprint": "700e54e6",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel pressure sensor",
+      "failureModeCandidate": "type unconfirmed",
+      "workflowTarget": "Shared AHI circuit evidence; Volvo exact source, definition and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
     }
   ]
 }
