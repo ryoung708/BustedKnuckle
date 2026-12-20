@@ -1,3 +1,4 @@
+import {matchesAhiCircuitStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE} from "./fault-guidance-routing.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
@@ -169,9 +170,15 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   return rows;
  }
  // Scope the newer exact pressure/circuit directions to their own steps.
- if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf"&&flow.steps.some(s=>s.id===step.id)&&((key==="P20DE00"&&step.ahiPressureFocus===key&&flow.steps[0]?.ahiPressureFocus===key)||(["P20E000","P20DA00","P20D900"].includes(key)&&step.ahiCircuitFocus===key&&flow.steps[0]?.ahiCircuitFocus===key))){
+ if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf"&&flow.steps.some(s=>s.id===step.id)&&key==="P20DE00"&&step.ahiPressureFocus===key&&flow.steps[0]?.ahiPressureFocus===key){
   const phase=step.id.split("_").at(-1);
-  if(["confirm","compare","first","second","inspect","test"].includes(phase))rows.push({id:"CBR-2157",title:flow.sourceTitle,scope:flow.applicability,action:key==="P20DE00"?"Review pressure sensor, air supply and nozzle/line causes. Compare actual reference and feedback using the current PTT procedure.":key==="P20E000"?"Review the pressure-sensor harness/connector checks and applicable sensor direction on page 5. Document actual external results; not automatic replacement from a code.":"Inspect AHI module connector and wiring harness; use the exact current high/low circuit test.",url:flow.sourceUrl});
+  if(["confirm","compare","first","second","inspect","test"].includes(phase))rows.push({id:"CBR-2157",title:flow.sourceTitle,scope:flow.applicability,action:"Review pressure sensor, air supply and nozzle/line causes. Compare actual reference and feedback using the current PTT procedure.",url:flow.sourceUrl});
+  return rows;
+ }
+ // Exact brand-scoped common AHI circuits: never display Mack direction in a Volvo flow.
+ if(matchesAhiCircuitStep(fault,vehicle,step)&&matchesAhiCircuitStep(fault,vehicle,flow.steps?.[0])&&flow.steps.some(s=>s.id===step.id)){
+  const reference=step.ahiCircuitMake==="mack"?MACK_AHI_REFERENCE:VOLVO_AHI_REFERENCE;
+  if(flow.sourceUrl===reference.sourceUrl&&["circuit_confirm","circuit_inspect","circuit_test"].includes(step.id))rows.push({id:step.ahiCircuitMake==="mack"?"CBR-2157":"Volvo AHI troubleshooting guide",title:reference.sourceTitle,scope:reference.applicability,action:key==="P20E000"?(step.ahiCircuitServiceDirection?"Review applicable Mack harness/connector checks and sensor direction on page 5; document actual external checks.":"Review Volvo sensor connector and harness on page 4; use current Volvo pinpoint tests. No Mack replacement shortcut."):"Inspect the AHI module connector/harness; use the current exact component and high/low circuit test. Evaluate upstream contamination before supported module correction.",url:reference.sourceUrl});
   return rows;
  }
  // Exact EGT references stay with their relevant decisions. The older

@@ -976,19 +976,21 @@ try{
     assert.ok(readings.some(r=>Object.values(r.values).includes("Synthetic "+code)));
    }
    // Exact AHI electrical faults share a circuit inspection but retain fault-specific evidence.
+   for(const make of ["Mack","Volvo"]){
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
-   await page.locator("#intakeFaultCodes").fill("P20E000,P20DA00,P20D900");
+   for(const [id,value] of Object.entries({year:"2019",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
+   await page.locator("#intakeFaultCodes").fill("P20E000,P20DA00,P20D900,P269A00,P269900,P24FB00,P24FA00");
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
-   for(const [code,heading] of [["P20E000",/Confirm AHI fuel pressure sensor circuit high/i],["P20DA00",/Confirm AHI fuel supply control circuit high/i],["P20D900",/Confirm AHI fuel supply control circuit low/i]]){
+   for(const [code,heading] of [["P20E000",/Confirm AHI fuel pressure sensor circuit high/i],["P20DA00",/Confirm AHI fuel supply control circuit high/i],["P20D900",/Confirm AHI fuel supply control circuit low/i],["P269A00",/Confirm AHI exhaust fuel injector A circuit high/i],["P269900",/Confirm AHI exhaust fuel injector A circuit low/i],["P24FB00",/Confirm AHI fuel air purge valve control circuit high/i],["P24FA00",/Confirm AHI fuel air purge valve control circuit low/i]]){
     await openFault(code);await title(".step-focus:not(#fault-research) h2",heading);
     await page.locator('[data-mack-reading="Active / OEM Confirmed status"]').fill("Synthetic confirmed fault");
     await page.locator('[data-mack-reading="Applicable circuit / procedure reference"]').fill("Synthetic current diagram and procedure");
     await dcc("Applicable circuit and procedure confirmed",/Inspect AHI .* wiring/i);
     await dcc("No visible defect; continue circuit test",/Test AHI .* circuit/i);
+    if(code==="P20E000") assert.equal(await page.getByLabel("Current OEM sensor replacement direction confirmed after external checks",{exact:true}).count(),make==="Mack"?1:0);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     assert.equal(await page.locator("[data-ik-focused-handoff]").count(),1);
     const chart=page.locator(".ik-def-decision-flow");
@@ -1001,6 +1003,7 @@ try{
     await page.locator("#mackTestCondition").fill("Synthetic applicable circuit conditions");
     await page.locator("#mackTestSpec").fill("Synthetic current OEM procedure");
     await dcc("Harness or connector fails applicable test",/Correct supported AHI circuit defect/i);
+   }
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});

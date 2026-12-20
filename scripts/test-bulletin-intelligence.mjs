@@ -362,3 +362,15 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
  }
 }
+
+{
+ for(const make of ["Mack","Volvo"])for(const code of ["P20E000","P20DA00","P20D900","P269A00","P269900","P24FB00","P24FA00"]){
+  const vehicle={make},fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan,step=flow.steps.find(s=>s.id==="circuit_test");
+  const refs=stepBulletins(fault,vehicle,step,flow);
+  assert.equal(refs.length,1);assert.equal(refs[0].id,make==="Mack"?"CBR-2157":"Volvo AHI troubleshooting guide");
+  assert.match(refs[0].url,make==="Mack"?/MC-11013431/:/MC-10217029/);
+  assert.deepEqual(stepBulletins(fault,{make:make==="Mack"?"Volvo":"Mack"},step,flow),[]);
+  assert.deepEqual(stepBulletins({...fault,controller:"ACM"},vehicle,step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+ }
+}

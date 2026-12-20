@@ -182,7 +182,7 @@ export function renderDefDecisionFlowchart(step={}){
  const egt=step.egtFocus==="P208064"&&Object.hasOwn(defFlowDestinations,step.id);
  const egtCircuit=step.egtCircuitFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahi=(["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(step.ahiFocus)||step.ahiPressureFocus==="P20DE00")&&Object.hasOwn(defFlowDestinations,step.id);
- const ahiCircuit=["P20E000","P20DA00","P20D900"].includes(step.ahiCircuitFocus)&&Object.hasOwn(defFlowDestinations,step.id);
+ const ahiCircuit=!!step.ahiCircuitFocus&&!!step.ahiCircuitMake&&Object.hasOwn(defFlowDestinations,step.id);
  if(!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
@@ -231,12 +231,12 @@ export function renderStepActions(step={}){
   }[step.id]||short;
  }
  if(step.ahiCircuitFocus){
-  const sensor=step.ahiCircuitFocus==="P20E000",high=step.ahiCircuitFocus!=="P20D900";
+  const sensor=step.ahiCircuitFocus==="P20E000",high=step.ahiCircuitMode==="high",component=step.ahiCircuitComponent||"AHI control";
   short={
-   circuit_confirm:["Save exact active/Confirmed status and applicable current diagram/test.","Confirm installed "+(sensor?"pressure sensor":"fuel control")+" architecture; circuit "+(high?"high":"low")+" is not a hydraulic fault verdict."],
+   circuit_confirm:["Save exact active/Confirmed status and applicable current diagram/test.","Confirm installed "+component+" architecture; circuit "+(high?"high":"low")+" is not a hydraulic fault verdict."],
    circuit_inspect:["Cool and safely isolate truck. Inspect documented connector, terminal fit, chafe and corrosion.","Record a localized defect if found."],
-   circuit_test:sensor?["Compare applicable supply, return and signal; localize high input.","If current OEM sensor service direction applies, record actual external checks and that direction."]:["Check actual command/enable and circuit response at the documented points.","Localize "+(high?"unintended high potential or open/return concern":"low potential, short to return or loss of supply")+" as specified. Prove feeds/returns and wiring before module correction."],
-   circuit_isolate:["Correct only supported wiring/component defect or applicable documented sensor direction.","Follow safe isolation and current installation requirements."],
+   circuit_test:sensor?["Compare applicable supply, return and signal; localize high input.",step.ahiCircuitServiceDirection?"If current Mack sensor service direction applies, record actual external checks and that direction.":"Use the current Volvo approved sensor test; the Mack replacement direction does not apply."]:["Check actual command/enable and circuit response at the documented points.","Localize "+(high?"unintended high potential or open/return concern":"low potential, short to return or loss of supply")+" as specified. Prove feeds/returns and wiring before module correction."],
+   circuit_isolate:[step.ahiCircuitServiceDirection?"Correct only supported wiring/component defect or applicable documented sensor direction.":"Correct only the documented wiring or component defect.","Follow safe isolation and current installation requirements."],
    circuit_retest:["Repeat original applicable circuit check and record before/after results."],
    circuit_verify:["Confirm valid feedback or control response, original monitor and fresh scan."]
   }[step.id]||short;

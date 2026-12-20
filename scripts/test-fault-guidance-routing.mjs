@@ -1973,7 +1973,7 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
   const plan=getCircuitFaultGuidance({code},"Mack"),step=x=>plan.steps.find(s=>s.id==="circuit_"+x),ce={},r=()=>analyzeDiagnosticCase({entries:ce},plan.steps).recommendation,sensor=code==="P20E000";
   assert.equal(resolveExistingFaultGuidance({code,controller:"EMS"},{vehicle}).route,"circuit");
   assert.equal(resolveExistingFaultGuidance({code,controller:"ACM"},{vehicle}).route,"controller-review");
-  assert.notEqual(getCircuitFaultGuidance({code},"Volvo")?.steps?.[0]?.ahiCircuitFocus,code);
+  assert.equal(getCircuitFaultGuidance({code},"Volvo")?.steps?.[0]?.ahiCircuitMake,"volvo");
   assert.equal(step("test").ahiCircuitFocus,code);assert.match(renderDefDecisionFlowchart(step("test")),/AHI diagnostic flowchart/);
   assert.ok(renderDefDecisionFlowchart(step("test")).includes('data-next-step="circuit_isolate"'));
   assert.ok(mackMeasurementFields({code},vehicle,step("test")).includes("Authorized circuit measurement / result"));
@@ -2013,7 +2013,68 @@ console.log("EXACT AHI PRESSURE FEEDBACK AND ELECTRICAL CIRCUIT REGRESSIONS PASS
   assert.equal(correlateFaults([pair[0],row(b,"active","ACM")],vehicle).length,0);
   assert.equal(correlateFaults([pair[0],row(b,"inactive")],vehicle).length,0);
   assert.equal(correlateFaults([pair[0],row(b,"active","EMS",true)],vehicle).length,0);
-  assert.equal(correlateFaults(pair,{make:"Volvo"}).length,0);
+  assert.equal(correlateFaults(pair,{make:"Volvo"}).length,a==="P20DA00"&&b==="P20D900"?1:0);
   if(a!=="P20DA00"||b!=="P20D900")assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);
  }
 }
+
+// Both makes use the same electrical evidence engine, but never each other's
+// source or component-service permission. All seven exact suffixes.
+{
+ const {ahiElectricalCodes}=await import("../js/fault-guidance-routing.js");
+ const {renderDefDecisionFlowchart,renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,16,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic approved test conditions",specification:"Synthetic current criterion"}:{})}}});
+ for(const make of ["Mack","Volvo"])for(const [code,profile] of Object.entries(ahiElectricalCodes)){
+  const vehicle={make},other={make:make==="Mack"?"Volvo":"Mack"},fault={code,controller:make==="Mack"?"EMS":"ECM"},source=make==="Mack"?/MC-11013431/:/MC-10217029/,sensor=code==="P20E000",direct=sensor&&make==="Mack";
+  const resolved=resolveExistingFaultGuidance(fault,{vehicle}),plan=resolved.plan,step=x=>plan.steps.find(t=>t.id==="circuit_"+x),ce={},r=()=>analyzeDiagnosticCase({entries:ce},plan.steps).recommendation;
+  assert.equal(resolved.route,"circuit",make+code);assert.equal(resolved.mapping.vehicleApplicability,"unconfirmed");
+  assert.match(plan.sourceUrl,source);assert.equal(step("test").ahiCircuitMake,make.toLowerCase());
+  assert.equal(step("test").ahiCircuitMode,profile.mode);
+  assert.match(step("test").title,new RegExp(profile.mode+"$"));
+  assert.match(renderDefDecisionFlowchart(step("test")),/AHI diagnostic flowchart/);
+  assert.match(renderTestVisual(step("test")),/role="img"/);
+  assert.ok(mackMeasurementFields(fault,vehicle,step("test")).includes("Authorized circuit measurement / result"));
+  assert.deepEqual(mackMeasurementFields(fault,other,step("test")),[]);
+  assert.equal(focusedWiringTarget(vehicle,fault,step("test"))?.workflow,"general_electrical");
+  assert.equal(focusedWiringTarget(other,fault,step("test")),null);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ACM"},{vehicle}).route,"controller-review");
+  assert.notEqual(getCircuitFaultGuidance({code:code.slice(0,5)},make)?.steps?.[0]?.ahiCircuitFocus,code);
+  const direction="Current OEM sensor replacement direction confirmed after external checks";
+  assert.equal(step("test").choices.includes(direction),direct);
+  if(!direct)assert.ok(!mackMeasurementFields(fault,vehicle,step("test")).includes("Current OEM sensor service direction"));
+  if(make==="Volvo"&&sensor)assert.match(renderStepActions(step("test")),/current Volvo approved sensor test/i);
+  ce.circuit_confirm=e("Applicable circuit and procedure confirmed",0,{"Active / OEM Confirmed status":"Synthetic current fault","Applicable circuit / procedure reference":"Synthetic current diagram"});
+  ce.circuit_inspect=e("No visible defect; continue circuit test",1);assert.equal(r().stepId,"circuit_test");
+  // An attempted Mack service-direction choice cannot advance in a Volvo case.
+  if(!direct){
+   ce.circuit_test=e(direction,2,{"Current OEM sensor service direction":"Synthetic Mack direction","External harness / connector check result":"Synthetic checked","External circuit integrity / feed and return result":"Synthetic verified external","Confirmed defect / location":"Synthetic assembly"},true);assert.equal(r().state,"hold");
+  }
+  const readings={"Authorized circuit measurement / result":"Synthetic actual localized test result","Documented test points / applicable limit":"Synthetic current reference","Confirmed defect / location":"Synthetic localized conductor"};
+  ce.circuit_test=e("Harness or connector fails applicable test",3,readings,true);
+  if(!sensor){assert.equal(r().state,"hold");ce.circuit_test.measurements.mackTestEvidence.values["Command / enable and actual circuit response"]="Synthetic actual command and circuit response";}
+  assert.equal(r().stepId,"circuit_isolate");
+  ce.circuit_isolate=e("Defect confirmed and corrected",4,{"Confirmed cause / affected assembly":"Synthetic supported defect","Actual correction performed":"Synthetic repair"});assert.equal(r().stepId,"circuit_retest");
+  ce.circuit_retest=e("Original failed test now meets OEM criteria",5,{"Original failed check":"Synthetic original result","Repeat measurement":"Synthetic passing repeat measurement"},true);assert.equal(r().stepId,"circuit_verify");
+  ce.circuit_verify=e("Cause and repair verified",6,{"Fresh scan / original fault status":"Synthetic fresh scan","Completed AHI circuit / original monitor outcome":"Synthetic completed monitor"});assert.equal(r().state,"review");
+ }
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ for(const make of ["Mack","Volvo"]){
+  const vehicle={make},row=(code,status="active",controller=make==="Mack"?"EMS":"ECM",verified=false)=>({fault:{code,status,controller},verified});
+  for(const [a,b] of [["P20DA00","P20D900"],["P269A00","P269900"],["P24FB00","P24FA00"]]){
+   const pair=[row(a),row(b)];
+   assert.equal(correlateFaults(pair,vehicle)[0].status,"current");
+   assert.equal(correlateFaults([pair[0],row(b,"active","ACM")],vehicle).length,0);
+   assert.equal(correlateFaults([pair[0],row(b,"inactive")],vehicle).length,0);
+   assert.equal(correlateFaults([pair[0],row(b,"active",make==="Mack"?"EMS":"ECM",true)],vehicle).length,0);
+  }
+  for(const [a,b] of [["P269900","P20D000"],["P269A00","P20CF7A"],["P24FA00","P24F600"],["P24FB00","P24F700"],["P20E000","P20DE00"]]){
+   const pair=[row(b),row(a)];
+   if(make==="Mack"){assert.equal(correlateFaults(pair,vehicle)[0].status,"current");assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);}
+   else assert.equal(correlateFaults(pair,vehicle).length,0);
+  }
+ }
+}
+console.log("MACK / VOLVO AHI BRAND-SCOPED CIRCUIT AND QUEUE REGRESSIONS PASSED");
