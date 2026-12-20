@@ -3239,6 +3239,54 @@
       "workflowTarget": "Shared AHI circuit evidence; Volvo exact source, definition and controller applicability",
       "priority": "P0",
       "testEvidence": "Historical source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 190,
+      "code": "P246300",
+      "definitionFingerprint": "ca7af6f9",
+      "status": "triaged",
+      "componentCandidate": "DPF soot restriction",
+      "failureModeCandidate": "restriction / soot accumulation",
+      "workflowTarget": "Shared DPF pressure and soot evidence, exact Mack source/applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic regression coverage; technical, field and full CI review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 191,
+      "code": "P245364",
+      "definitionFingerprint": "c0666f8b",
+      "status": "triaged",
+      "componentCandidate": "DPF pressure sensor / sensing path",
+      "failureModeCandidate": "pressure feedback plausibility",
+      "workflowTarget": "Shared DPF pressure and soot evidence, exact Mack source/applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic regression coverage; technical, field and full CI review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 192,
+      "code": "P246300",
+      "definitionFingerprint": "b148effd",
+      "status": "triaged",
+      "componentCandidate": "DPF soot restriction",
+      "failureModeCandidate": "restriction / soot accumulation",
+      "workflowTarget": "Shared DPF pressure and soot evidence, exact Volvo source/applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic regression coverage; technical, field and full CI review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 193,
+      "code": "P245364",
+      "definitionFingerprint": "992b4d79",
+      "status": "triaged",
+      "componentCandidate": "DPF pressure sensor / sensing path",
+      "failureModeCandidate": "pressure feedback plausibility",
+      "workflowTarget": "Shared DPF pressure and soot evidence, exact Volvo source/applicability",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic regression coverage; technical, field and full CI review outstanding."
     }
   ]
 }

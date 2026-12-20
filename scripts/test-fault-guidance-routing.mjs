@@ -2212,3 +2212,70 @@ console.log("AHI REMAINING CIRCUIT AND SCOPED PRESSURE SENSOR REGRESSIONS PASSED
  expect(makeCase("Freightliner"),"data","next");
 }
 console.log("MACK / VOLVO AHI NO-CODE REGENERATION SYMPTOM REGRESSIONS PASSED");
+
+{
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {rankFaults,correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const {interpretFaultCode}=await import("../js/fault-interpreter.js");
+ const {renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const id=phase=>"functional_soot_"+phase;
+ for(const make of ["Mack","Volvo"]){
+  const vehicle={make,emissions:"US17+OBD16"},controller="ACM";
+  const rows=["P246300","P245364"].map(code=>({fault:{code,controller,status:"active"}}));
+  assert.equal(rankFaults(rows,vehicle)[0].fault.code,"P245364");
+  assert.equal(correlateFaults(rows,vehicle)[0].status,"current");
+  assert.equal(correlateFaults([rows[0],{fault:{...rows[1].fault,controller:"TCM"}}],vehicle).length,0);
+  assert.equal(correlateFaults([rows[0],{fault:{...rows[1].fault,controller:"EMS"}}],vehicle)[0].status,"confirm-status");
+  assert.equal(correlateFaults([rows[0],{fault:{...rows[1].fault,status:"inactive"}}],vehicle).length,0);
+  for(const code of ["P246300","P245364"]){
+   const fault={code,controller,status:"active",id:"fault1"},resolved=resolveExistingFaultGuidance(fault,{vehicle}),flow=resolved.plan;
+   assert.equal(resolved.route,"functional",make+" "+code);
+   assert.equal(resolved.mapping.exactCatalogRows,1);
+   assert.equal(interpretFaultCode(make+" "+code).confidence,"source-referenced");
+   assert.ok(flow.steps.every(s=>s.dpfFunctionalMake===make.toLowerCase()),JSON.stringify({make,code,steps:flow.steps.map(s=>[s.id,s.dpfFunctionalMake]),title:flow.title}));
+   assert.match(flow.sourceUrl,/MC-10174627/);
+   assert.equal(flow.relatedSources.length,make==="Mack"&&code==="P246300"?2:0);
+   assert.equal(getMackFunctionalFaultGuidance({...fault,controller:"TCM"},make),null);
+   assert.equal(resolveExistingFaultGuidance({...fault,controller:"TCM"},{vehicle}).route,"controller-review");
+   assert.equal(getMackFunctionalFaultGuidance(fault,"Freightliner"),null);
+   assert.equal(getMackFunctionalFaultGuidance({code:code.slice(0,5)},make),null);
+   const step=phase=>flow.steps.find(x=>x.id===id(phase));
+   assert.ok(mackMeasurementFields(fault,vehicle,step("compare")).includes("Applicable fitting / tube findings"));
+   assert.deepEqual(mackMeasurementFields(fault,{make:make==="Mack"?"Volvo":"Mack"},step("compare")),[]);
+   assert.match(renderStepActions(step("second")),/fitting/i);
+   assert.deepEqual(stepBulletins(fault,vehicle,step("compare"),flow).map(r=>r.id),["K18013154"]);
+   assert.deepEqual(stepBulletins(fault,{make:make==="Mack"?"Volvo":"Mack"},step("compare"),flow),[]);
+   for(const [emissions,expected] of [["US17+OBD16","GDC17-016"],["US24","GDC25-001"],["US21",null]]){
+    assert.deepEqual(stepBulletins(fault,{...vehicle,emissions},step("first"),flow).map(r=>r.id),make==="Mack"&&code==="P246300"&&expected?[expected]:[]);
+   }
+   const record={vehicle:{...vehicle},workflowId:"fault_"+code,activeFaultId:"fault1",entries:{scan:{faultCodes:[fault]}}};
+   const put=(phase,choice,values={},full=true)=>{
+    const time=new Date(Date.parse("2026-01-01")+Object.keys(record.entries).length*1000+Object.values(record.entries).reduce((a,e)=>a+(e.n||0),0)*10000).toISOString();
+    const n=(record.entries[id(phase)]?.n||0)+1;
+    record.entries[id(phase)]={choice,updatedAt:time,n,measurements:{mackTestEvidence:{values,condition:full?"Synthetic relevant condition":"",specification:full?"Synthetic applicable current procedure":""}}};
+   };
+   const rec=()=>analyzeDiagnosticCase(record,flow.steps).recommendation;
+   const expect=(phase,state)=>{assert.equal(rec().stepId,id(phase),make+" "+code);assert.equal(rec().state,state,make+" "+code);};
+   const fields=phase=>Object.fromEntries(mackMeasurementFields(fault,vehicle,step(phase)).map(label=>[label,"Synthetic actual recorded evidence"]));
+   put("confirm","Applicable definition and test procedure confirmed");expect("confirm","hold");
+   put("confirm","Applicable definition and test procedure confirmed",fields("confirm"));expect("compare","next");
+   const valid=fields("compare");delete valid["Applicable fitting / tube findings"];
+   put("compare","Validated pressure and soot evidence indicates restriction",valid);expect("compare","hold");
+   put("compare","Validated pressure and soot evidence indicates restriction",fields("compare"));expect("first","next");
+   put("compare","PTT no fault found; pressure path still needs evaluation",{"Pressure feedback / sensing passage finding":"Synthetic PTT no fault found"});expect("second","next");
+   const finding=fields("second");delete finding["Applicable fitting / tube findings"];
+   put("second","Defect identified by applicable tests",finding);expect("second","hold");
+   put("second","Defect identified by applicable tests",fields("second"));expect("isolate","next");
+   put("isolate","Defect confirmed and corrected",fields("isolate"));expect("retest","next");
+   const repeat=fields("retest");delete repeat["Repeat original pressure / sensing-path result"];
+   put("retest","Original condition meets applicable criteria",repeat);expect("retest","hold");
+   put("retest","Original condition meets applicable criteria",fields("retest"));expect("verify","next");
+   put("verify","Repair and original test verified",fields("verify"));expect("verify","review");assert.equal(rec().verificationEligible,true);
+   record.vehicle.make=make==="Mack"?"Volvo":"Mack";expect("confirm","hold");
+  }
+ }
+}
+console.log("MACK / VOLVO P2463 AND P2453 PRESSURE-PATH AND SOOT SOURCE REGRESSIONS PASSED");

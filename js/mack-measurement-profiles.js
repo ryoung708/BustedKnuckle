@@ -1,4 +1,4 @@
-import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep} from "./fault-guidance-routing.js";
+import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctionalStep,dpfFunctionalCodes} from "./fault-guidance-routing.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
 import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
@@ -113,6 +113,8 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P208064": "egt",
   "P228F00": "regulator",
   "P24A400": "soot",
+  "P246300": "soot",
+  "P245364": "soot",
   "P103100":"pmTip",
   "P24D100":"pmRegen",
   "P102600":"injectorOffset",
@@ -277,6 +279,13 @@ export function mackMeasurementFields(fault,vehicle,step){
  }
  if(matchesAhiFunctionalStep(fault,vehicle,step)&&code==="P20DE00"&&step?.ahiPressureFocus===code)return profiles.ahiPressure[step.id]||[];
  if(matchesAhiCircuitStep(fault,vehicle,step))return fields(...(step.ahiCircuitEvidence||[]));
+ if(matchesDpfFunctionalStep(fault,vehicle,step)){
+  const phase=step.id.split("_").at(-1);
+  if(phase==="confirm")return fields("Exact reporting ECU / DTC and status","Installed EATS layout / actual applicability");
+  const base=profiles.soot[step.id]||[];
+  return fields(...base,...(["compare","second"].includes(phase)?["Applicable fitting / tube findings"]:phase==="retest"?["Repeat original pressure / sensing-path result"]:[]));
+ }
+ if(step?.dpfFunctionalMake||dpfFunctionalCodes.includes(code))return [];
  if(step?.ahiFunctionalMake||step?.ahiCircuitMake)return [];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P208064"&&step?.egtFocus===code)return profiles.egt[step.id]||[];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P242A15"&&step?.egtCircuitFocus&&step.egtCircuitEvidence?.length)return fields(...step.egtCircuitEvidence);
