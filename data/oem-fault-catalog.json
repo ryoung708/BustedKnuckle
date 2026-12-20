@@ -2933,6 +2933,54 @@
       "source_title": "Mack/Volvo Aftertreatment Hydrocarbon Injector (AHI) Troubleshooting Guide, December 2021, pp. 1–4",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10206242-0001.pdf",
       "caution": "Historical code and system boundaries, not a VIN-specific procedure or replacement instruction. Confirm reporting controller (EMS candidate), current service procedure, installed configuration and applicable criteria before testing. Not DEF dosing."
+    },
+    {
+      "code": "P20DE00",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit Range/Performance",
+      "vehicle_scope": "CBR-2157 v20, published 2025-01-07, MY2014 onward, US10+OBD13 and newer as stated in public copy. Confirm actual VIN, emissions, installed AHI and latest PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack CBR-2157 v20 · Aftertreatment Hydrocarbon Injector troubleshooting guide, January 2025, pp. 3–5",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf",
+      "caution": "Historical exact-code and system boundaries. Verify reporting controller (EMS candidate), actual build and applicable current procedure. Not DEF dosing; no universal pressure limit, voltage threshold or pinout."
+    },
+    {
+      "code": "P20E000",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit High",
+      "vehicle_scope": "CBR-2157 v20, published 2025-01-07, MY2014 onward, US10+OBD13 and newer as stated in public copy. Confirm actual VIN, emissions, installed AHI and latest PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack CBR-2157 v20 · Aftertreatment Hydrocarbon Injector troubleshooting guide, January 2025, pp. 3–5",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf",
+      "caution": "Historical exact-code and system boundaries. Verify reporting controller (EMS candidate), actual build and applicable current procedure. Not DEF dosing; no universal pressure limit, voltage threshold or pinout."
+    },
+    {
+      "code": "P20DA00",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Circuit High",
+      "vehicle_scope": "CBR-2157 v20, published 2025-01-07, MY2014 onward, US10+OBD13 and newer as stated in public copy. Confirm actual VIN, emissions, installed AHI and latest PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack CBR-2157 v20 · Aftertreatment Hydrocarbon Injector troubleshooting guide, January 2025, pp. 3–5",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf",
+      "caution": "Historical exact-code and system boundaries. Verify reporting controller (EMS candidate), actual build and applicable current procedure. Not DEF dosing; no universal pressure limit, voltage threshold or pinout."
+    },
+    {
+      "code": "P20D900",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Circuit Low",
+      "vehicle_scope": "CBR-2157 v20, published 2025-01-07, MY2014 onward, US10+OBD13 and newer as stated in public copy. Confirm actual VIN, emissions, installed AHI and latest PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Mack CBR-2157 v20 · Aftertreatment Hydrocarbon Injector troubleshooting guide, January 2025, pp. 3–5",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf",
+      "caution": "Historical exact-code and system boundaries. Verify reporting controller (EMS candidate), actual build and applicable current procedure. Not DEF dosing; no universal pressure limit, voltage threshold or pinout."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

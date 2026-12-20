@@ -122,6 +122,10 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P202D00":"defPressure", "P20E892":"defPressure", "SPN4374FMI0":"defPressure", "SPN5392FMI31":"defPressure",
   "P20EE00":"scrEfficiency",
   "P20DC00":"ahiFuel",
+  "P20DE00":"ahiPressure",
+  "P20E000":"ahiCircuit",
+  "P20DA00":"ahiCircuit",
+  "P20D900":"ahiCircuit",
   "SPN5891FMI3":"transHigh",
   "PSID200FMI9":"network",
   "U114600":"network",
@@ -171,6 +175,14 @@ const profiles={
   functional_scrInducement_isolate:fields("Supported cause / location","Actual correction performed"),
   functional_scrInducement_retest:fields("Repeat SCR monitor verdict","Authorized recovery criteria / completion","Inducement warning / derate result"),
   functional_scrInducement_verify:fields("Fresh scan / original fault status","Original complaint / monitor outcome")
+ },
+ ahiPressure:{
+  functional_ahiPressure_compare:fields("Active / OEM Confirmed status","Physical supply / delivery inspection finding","Approved actual pressure reference / units","Reported pressure / units","Command / operating state"),
+  functional_ahiPressure_first:fields("Applicable boundary test / actual result","Confirmed defect / location","Upstream air / fuel contamination review","Approved actual pressure reference / units","Reported pressure / units","Command / operating state"),
+  functional_ahiPressure_second:fields("Applicable feedback or circuit test / actual result","Confirmed defect / location"),
+  functional_ahiPressure_isolate:fields("Supported cause / location","Actual correction performed"),
+  functional_ahiPressure_retest:fields("Approved actual pressure reference / units","Reported pressure / units","Command / operating state","Original monitor / verdict","Fresh EMS status"),
+  functional_ahiPressure_verify:fields("Fresh scan / original fault status","Original complaint / monitor outcome")
  },
  ahiPurge:{functional_ahiPurge_compare:fields("Purge command","Purge response / feedback","Documented air supply pressure / applicable limit","Test prerequisites / command issued","Active / OEM Confirmed status","Air line / coalescing filter finding"),functional_ahiPurge_first:fields("Applicable boundary test / actual result","Confirmed defect / location","Documented air supply pressure / applicable limit","Air line / coalescing filter finding"),functional_ahiPurge_second:fields("Applicable boundary test / actual result","Confirmed defect / location","Command issued / abnormal response","Upstream air / fuel contamination review"),functional_ahiPurge_isolate:fields("Supported cause / location","Actual correction performed"),functional_ahiPurge_retest:fields("Repeat purge command and response","Documented air supply pressure / applicable limit","Fresh EMS status","Original monitor / verdict"),functional_ahiPurge_verify:fields("Fresh scan / original fault status","Original complaint / monitor outcome")},
  parkBrakeLow:{functional_parkBrakeLow_compare:fields("Physical park brake state","Source controller parameter","EMS received state","Hardwired signal voltage if applicable","Input architecture / expected state in both positions"),functional_parkBrakeLow_retest:fields("Application / release response","Interlock verification / fresh scan")},
@@ -251,6 +263,8 @@ export function mackMeasurementFields(fault,vehicle,step){
   const phase=step.id.split("_").at(-1);
   return fields(...base,...(["compare","second"].includes(phase)?["Expected valve state / actual delivery or shutoff"]:phase==="retest"?["Repeat expected valve state / actual response"]:[]),...(phase==="second"&&["P24F600","P20D000"].includes(code)?["Nozzle test / applicable fuel-air line service"]:[]));
  }
+ if(/^mack(?: trucks)?$/.test(make)&&code==="P20DE00"&&step?.ahiPressureFocus===code)return profiles.ahiPressure[step.id]||[];
+ if(/^mack(?: trucks)?$/.test(make)&&["P20E000","P20DA00","P20D900"].includes(code)&&step?.ahiCircuitFocus===code)return fields(...(step.ahiCircuitEvidence||[]));
  if(/^mack(?: trucks)?$/.test(make)&&code==="P208064"&&step?.egtFocus===code)return profiles.egt[step.id]||[];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P242A15"&&step?.egtCircuitFocus&&step.egtCircuitEvidence?.length)return fields(...step.egtCircuitEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P245213"&&step?.dpfPressureFocus&&step.dpfEvidence?.length)return fields(...step.dpfEvidence);

@@ -2867,6 +2867,54 @@
       "workflowTarget": "ahiFuel exact fault-state evidence and retest",
       "priority": "P0",
       "testEvidence": "Historical exact definition and diagnostic boundaries; candidate workflow and synthetic regression coverage. Full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 159,
+      "code": "P20DE00",
+      "definitionFingerprint": "ddac6467",
+      "status": "triaged",
+      "componentCandidate": "AHI supply, nozzle/lines and pressure feedback",
+      "failureModeCandidate": "actual pressure versus reported feedback",
+      "workflowTarget": "ahiPressure exact measurement, branch and monitor evidence",
+      "priority": "P0",
+      "testEvidence": "Source-referenced candidate and synthetic regression coverage; CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 160,
+      "code": "P20E000",
+      "definitionFingerprint": "5cd1f735",
+      "status": "triaged",
+      "componentCandidate": "AHI pressure sensor and its external circuit",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "ahiCircuit exact measurement, branch and monitor evidence",
+      "priority": "P0",
+      "testEvidence": "Source-referenced candidate and synthetic regression coverage; CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 161,
+      "code": "P20DA00",
+      "definitionFingerprint": "4e00a5c8",
+      "status": "triaged",
+      "componentCandidate": "AHI module fuel supply control circuit",
+      "failureModeCandidate": "circuit high",
+      "workflowTarget": "ahiCircuit exact measurement, branch and monitor evidence",
+      "priority": "P0",
+      "testEvidence": "Source-referenced candidate and synthetic regression coverage; CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 162,
+      "code": "P20D900",
+      "definitionFingerprint": "e3023e4c",
+      "status": "triaged",
+      "componentCandidate": "AHI module fuel supply control circuit",
+      "failureModeCandidate": "circuit low",
+      "workflowTarget": "ahiCircuit exact measurement, branch and monitor evidence",
+      "priority": "P0",
+      "testEvidence": "Source-referenced candidate and synthetic regression coverage; CI, technical and field review outstanding."
     }
   ]
 }

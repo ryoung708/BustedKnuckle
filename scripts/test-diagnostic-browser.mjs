@@ -896,6 +896,7 @@ try{
     ["P24F600",/Inspect air supply and check purge shutoff/i,"Air supply acceptable but purge response abnormal",/Localize unintended purge or nozzle fault/i],
     ["P20CF7A",/Inspect fuel supply and check injector shutoff/i,"Fuel supply acceptable; AHI command or response abnormal",/Localize unintended exhaust fuel delivery/i],
     ["P20D000",/Inspect fuel supply and check commanded delivery/i,"Fuel supply acceptable; AHI command or response abnormal",/Localize missing exhaust fuel delivery/i],
+    ["P20DE00",/Compare actual AHI pressure and reported feedback/i,"Reported pressure disagrees with approved reference",/Isolate pressure-sensor feedback/i],
     ["P05E400",/Compare park brake state and scan input/i,"Source input remains low or disagrees with brake state",/Isolate source switch or signal circuit/i]
    ]){
     await page.goto(origin+"/diagnostics.html");
@@ -921,6 +922,17 @@ try{
      await chart.locator("summary").click();
      assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_first"]').count(),1);
      assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_second"]').count(),1);
+     await chart.locator("summary").click();
+    }
+    if(code==="P20DE00"){
+     for(const label of ["Approved actual pressure reference / units","Reported pressure / units","Command / operating state"])await page.locator('[data-mack-reading="'+label+'"]').fill("Synthetic equivalent pressure check");
+     await page.locator("#mackTestCondition").fill("Synthetic approved reference condition");
+     await page.locator("#mackTestSpec").fill("Synthetic applicable OEM reference");
+     const chart=page.locator(".ik-def-decision-flow");
+     assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.equal(await chart.locator('[data-next-step="functional_ahiPressure_first"]').count(),1);
+     assert.equal(await chart.locator('[data-next-step="functional_ahiPressure_second"]').count(),1);
      await chart.locator("summary").click();
     }
     if(code==="P103100"){
@@ -962,6 +974,33 @@ try{
     await dcc(choice,next);
     const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
     assert.ok(readings.some(r=>Object.values(r.values).includes("Synthetic "+code)));
+   }
+   // Exact AHI electrical faults share a circuit inspection but retain fault-specific evidence.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();if(id==="vin"&&!await page.locator("#dccVinAlternatives").evaluate(el=>el.open))await page.locator("#dccVinAlternatives > summary").click();await page.locator("#"+id).fill(value);}
+   await page.locator("#intakeFaultCodes").fill("P20E000,P20DA00,P20D900");
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+   for(const [code,heading] of [["P20E000",/Confirm AHI fuel pressure sensor circuit high/i],["P20DA00",/Confirm AHI fuel supply control circuit high/i],["P20D900",/Confirm AHI fuel supply control circuit low/i]]){
+    await openFault(code);await title(".step-focus:not(#fault-research) h2",heading);
+    await page.locator('[data-mack-reading="Active / OEM Confirmed status"]').fill("Synthetic confirmed fault");
+    await page.locator('[data-mack-reading="Applicable circuit / procedure reference"]').fill("Synthetic current diagram and procedure");
+    await dcc("Applicable circuit and procedure confirmed",/Inspect AHI .* wiring/i);
+    await dcc("No visible defect; continue circuit test",/Test AHI .* circuit/i);
+    assert.ok(await page.locator(".ik-test-visual svg").isVisible());
+    assert.equal(await page.locator("[data-ik-focused-handoff]").count(),1);
+    const chart=page.locator(".ik-def-decision-flow");
+    assert.equal(await chart.evaluate(el=>el.open),false);
+    await chart.locator("summary").click();
+    assert.ok(await chart.locator('[data-next-step="circuit_isolate"]').count()>0);
+    await chart.locator("summary").click();
+    await dcc("Harness or connector fails applicable test",/Test AHI .* circuit/i);
+    for(const label of ["Authorized circuit measurement / result","Documented test points / applicable limit","Confirmed defect / location",...(code==="P20E000"?[]:["Command / enable and actual circuit response"])])await page.locator('[data-mack-reading="'+label+'"]').fill("Synthetic actual circuit finding");
+    await page.locator("#mackTestCondition").fill("Synthetic applicable circuit conditions");
+    await page.locator("#mackTestSpec").fill("Synthetic current OEM procedure");
+    await dcc("Harness or connector fails applicable test",/Correct supported AHI circuit defect/i);
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
