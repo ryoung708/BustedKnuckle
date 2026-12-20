@@ -359,6 +359,8 @@ const boostExactCodes=["P029900","P023400"];
 const lowBoostReference={sourceTitle:"Mack/Volvo K95928350 · low boost complaints (December 2021)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10206241-0001.pdf",sourceReference:"Historical US13 and newer; exact P0299 / P0299-00, MID128 EMS.",applicability:"Historical Mack/Volvo US13 and newer emissions. Confirm exact VIN/build, engine rating, current calibration, architecture and current procedure. Low gauge reading alone does not establish a defect."};
 const highBoostReference={sourceTitle:"Mack/Volvo MY2024 EMS software improvements (December 2023)",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf",sourceReference:"Historical MY2024 October 2023 VGT/TC software change list identifies exact P0234-00.",applicability:"Historical listed MY2024 Mack/Volvo vehicles; confirm current calibration and applicable OEM direction. Other builds need their own procedure; no universal monitor limit."};
 const lowBoostSoftware={title:"October 2022 EMS improvement list · P0299-00",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225680-0001.pdf",scope:"Historical US21+OBD22 13L VGT/TC and US17+OBD22 11L only; verify actual software.",note:"Review the relevant software revision and current authorized direction before attributing a fault to hardware."};
+const mackCacReference={title:"Mack M-265-002 · charge-air pipe clamp leakage (September 2022)",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10222608-0001.pdf",scope:"Historical Mack 2007 onward through publication; only matching crimp-clamp/piping design. Confirm current VIN-specific parts and procedure.",note:"Inspect actual hose, seal and clamp leakage/blowoff. A matching assembly may permit individual coupling/clamp service rather than replacing entire piping. Use current approved leak test, installation and torque; never improvise pressure fixtures."};
+const volvoCacReference={title:"Volvo K50129260 / SNV15-013 · turbo oil and charge-air leakage",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10208503-0001.pdf",scope:"Applicable Volvo VGT and proven charge-air system failure; check current vehicle and service history.",note:"A sudden air-path leak can reverse the pressure balance across the turbo seals. Oil on the compressor side alone does not establish turbo failure. Repair proven leakage, review prior oil residue and verify whether an independent turbo/oil fault persists; address significant oil leakage safely."};
 const upstreamDpfReference={title:"January 2023 · DPF assessment following upstream repairs",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10230951-0001.pdf",scope:"Mack/Volvo article for a component failure capable of compromising the DPF; lists P0299 or significant boost leakage as examples.",note:"After correcting the upstream problem, review actual damage/contamination risk and current OEM DPF inspection direction. If applicable, document authorized outlet-smoke assessment and follow-up inspection disposition before EATS disassembly. Do not assume DPF failure or force regeneration."};
 const boost=candidate("air_boost","boost_pressure_low","boost_air_path","boost-pressure","underboost monitor",{
  ...lowBoostReference,
@@ -368,7 +370,7 @@ const boost=candidate("air_boost","boost_pressure_low","boost_air_path","boost-p
  check:"Use the current OEM monitor/test data under comparable approved conditions. Record estimated/target and actual boost in matching units and the same pressure basis (absolute or gauge), load, engine speed, monitor status and feedback plausibility. Do not compare dash peaks between engines or deliberately reproduce unsafe conditions. If sensor data are invalid, diagnose feedback first.",
  firstResult:"Actual pressure deviation supported; feedback plausible",
  firstTitle:"Trace the low-boost air and control path",
- first:"Review intake restriction, charge-air hoses/clamps and cooler leakage, exhaust leakage/restriction, EGR operation and applicable turbo command/actual response. Use the approved air-path leak and control tests only. Distinguish absent command from failure to respond; never force vanes or linkage. Prove the defect rather than replacing a turbo from P0299 alone.",
+ first:"Review intake restriction, charge-air hoses/clamps and cooler leakage, exhaust leakage/restriction, EGR operation and applicable turbo command/actual response. Inspect cooled hoses, seals, clamps and cooler for actual leak evidence before condemning the turbo. For a major oil leak or unsafe condition, stop testing and use current OEM safety/service direction. Use the approved air-path leak and control tests only. Distinguish absent command from failure to respond; never force vanes or linkage. Prove the defect rather than replacing a turbo from P0299 alone.",
  secondResult:"Pressure feedback or control signal implausible",
  secondTitle:"Isolate pressure feedback or control signal",
  second:"Compare actual pressure with approved reference and related sensors under the prescribed conditions. Verify sensor identity, external connector and supply/return/signal or documented communication; review relevant command/enable evidence and current software. Do not assume a universal sensor pinout or test limit.",
@@ -901,6 +903,66 @@ for(const code of turboExactCodes){
  p.steps=p.steps.map(step=>{const phase=step.id.split("_").at(-1);return {...step,instruction:step.instruction+(actuator&&["compare","retest"].includes(phase)?" If the approved position graph does not report command, enter graph-only for commanded position and record actual position with units, trace/status and applicable criteria.":"") ,turboFocus:code,turboPrefix:prefix,turboEvidence:evidence[phase]};});
 }
 
+// Exact Mack KC-859 EMS monitor family. Each reference group and electrical
+// direction is independent; the publication is not a VIN-specific wiring diagram.
+const referenceExactCodes=["P064200","P064300","P065200","P222613","P222900"];
+const referenceVoltageCodes=referenceExactCodes.slice(0,3);
+const referenceScope="Mack KC-859, historical electrical system version 4 MY2013–2017, Group 28. Confirm VIN, installed engine, actual reference group/architecture, current diagram and authorized criteria. Historical monitor limits are not universal test specifications.";
+const referenceUrl=page=>"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page="+page;
+const referenceSupply=candidate("electrical","sensor_reference_voltage","reference_voltage_path","reference-voltage","sensor reference voltage",{
+ applicability:referenceScope,confirmTitle:"Identify the exact reference supply group",
+ confirm:"Save exact EMS code, current status and related engine sensor faults. Confirm installed ECU, reference group and current VIN-specific wiring and monitor procedure. Use the actual diagram to identify all connected devices, branches and return paths. A reference group label is not a pin number, voltage rating or universal list of sensors. Secure vehicle; do not use a test lamp, jumper battery power or an external source on a reference circuit.",
+ checkTitle:"Measure reference supply against current criteria",
+ check:"Check battery/ECU supply and return first. Using an approved high-impedance meter or authorized OEM monitor at the documented test point, record actual reference voltage and applicable lower/upper acceptable limits in volts; confirm key/load state and wiring. Separate a currently abnormal reference from a historical/intermittent event. Stop if unintended high voltage or overheating is suspected; follow current safe isolation only.",
+ firstResult:"Measured reference abnormal in exact fault direction",firstTitle:"Localize affected reference branch and connected loads",
+ first:"With the correct reference group diagram, inspect common harness, splice/connector and connected loads for chafe, moisture, terminal damage or unintended voltage. Isolate branches only by current OEM procedure, de-energizing as required before changes. Low: distinguish loaded supply pulled down by a sensor or wiring from source/return failure. High: isolate unintended supply or other documented cause without repeatedly energizing an unsafe circuit. Record actual before/after voltage and affected branch; a restored reading identifies a boundary, not automatically a bad sensor.",
+ secondResult:"Reference currently within criteria; event or source concern remains",secondTitle:"Investigate source, return and intermittent reference event",
+ second:"Compare recorded event with actual loaded source, return and approved ECU monitoring. Check related circuits only where the wiring diagram establishes connectivity. If an intermittent or internal/source issue persists, follow the current OEM fault trace; isolate wiring from controller only as authorized. Do not replace the ECU or sensor from the code or a normal unloaded voltage alone.",
+ extraCompareFindings:{"No safe accessible point; current OEM source test required":"referenceSupply_second"},
+ repair:"Correct only the proven wire, connector, connected load, supply/return or authorized module cause. Restore every isolated branch and all connections; perform required service/calibration with approved procedure. No substitute voltage or bypass.",
+ retestTitle:"Repeat reference voltage under original conditions",
+ retest:"With every affected branch reconnected, repeat the original authorized measurement at the documented point and operating condition. Record measured voltage, applicable current limits, loaded return/branch restoration and original monitor. If only an OEM source test is available, use its authorized numeric reading and current criterion. If a numeric reading cannot be established, retain verification open; never invent a measured value.",
+ verify:"Save fresh exact DTC and monitor status, verify original complaint and affected sensor plausibility. Keep independent sensor or system faults open; a restored reference supply alone cannot confirm every other fault."
+});
+const baroCircuit=candidate("air_boost","barometric_pressure_circuit","baro_circuit_path","barometric-pressure circuit","barometric feedback circuit",{
+ applicability:referenceScope+" Historical monitor is shown as internal to the ECU. Confirm actual architecture; do not assume an external sensor.",
+ confirmTitle:"Identify actual barometric sensing architecture",
+ confirm:"Save exact reporting EMS code/status and event data. Confirm whether the current barometric sensor is internal to the ECU or externally documented. Historical KC-859 shows ECU-internal sensing for these codes. Identify current service procedure and related supply/pressure feedback faults. Never open an ECU or probe internal sensing circuits.",
+ checkTitle:"Compare reported barometric pressure with actual ambient",
+ check:"Use an approved independent absolute ambient pressure reference at the vehicle and prescribed conditions; never substitute sea-level corrected weather pressure. Record reported BARO and actual reference with matching units/absolute basis, or document unavailable scan data and actual DTC status. Review loaded ECU supply/ground, installed sensor architecture and current OEM criteria before selecting a path.",
+ firstResult:"Actual reference comparison or documented external boundary abnormal",firstTitle:"Check applicable power, return and sensing boundary",
+ first:"Confirm independent pressure reference and sensing/vent path if the current OEM procedure permits external inspection. Test documented ECU power/ground under load; only if actual diagrams show a separate external sensor, check its approved supply, return and signal. An internal baro code does not establish a three-wire sensor fault. Prove a localized external defect before repair.",
+ secondResult:"Internal sensor / monitor or unavailable feedback requires OEM test",secondTitle:"Isolate authorized ECU-level diagnostic boundary",
+ second:"If internal sensing is documented or external tests pass, use the current OEM guided monitor, power/return and software/configuration checks. Record actual case-specific test findings and service direction. Never open, modify or inject voltage into the controller; do not infer ECU replacement from the code alone. A proven internal defect requires current authorized service direction.",
+ repair:"Correct only a proven external power/return, wiring, sensing, or specifically authorized module issue. Complete applicable setup and calibration; don't replace an ECU based on pressure discrepancy alone.",
+ retestTitle:"Repeat barometric feedback and original circuit monitor",
+ retest:"Repeat the independent absolute ambient pressure comparison using matching units and approved conditions. Record reported pressure, actual reference, current allowable absolute difference in matching units, original monitor and repeat boundary result.",
+ verify:"Save fresh exact DTC/monitor, original complaint and relevant pressure plausibility; preserve each independent MAP or boost fault."
+});
+const referenceDefinitions={
+ P064200:{group:"A",direction:"low",page:178,printed:171},P064300:{group:"A",direction:"high",page:179,printed:172},P065200:{group:"B",direction:"low",page:179,printed:172},
+ P222613:{group:"BARO",direction:"open",page:54,printed:47},P222900:{group:"BARO",direction:"high",page:54,printed:47}
+};
+for(const code of referenceExactCodes){
+ const info=referenceDefinitions[code],supply=referenceVoltageCodes.includes(code),prefix=supply?"referenceSupply":"baroCircuit";
+ const title=supply?"Sensor reference "+info.group+" circuit "+info.direction:"Barometric pressure circuit "+info.direction;
+ const profile={...(supply?referenceSupply:baroCircuit),sourceTitle:"Mack KC-859 Group 28 · "+code.slice(0,5)+"-"+code.slice(5),sourceUrl:referenceUrl(info.page),sourceReference:"Printed page "+info.printed+" identifies exact EMS monitor. Current VIN-specific procedure required.",subsystem:supply?"sensor_reference_"+info.group.toLowerCase()+"_"+info.direction:"barometric_pressure_"+info.direction};
+ if(supply)profile.confirm="Confirm reference "+info.group+" circuit "+info.direction+". "+profile.confirm;
+ addProfile([code],profile,prefix,title);
+ const p=nextProfiles[code];p.category=supply?"Electrical · sensor reference supply":"Engine · barometric feedback";p.routingVersion=12;
+ const limits=["Measured reference voltage (V)","Applicable minimum (V)","Applicable maximum (V)"];
+ const pressure=["Reported BARO absolute pressure","Independent ambient absolute pressure"];
+ const evidence={
+  confirm:["Exact reporting ECU / DTC and status","Installed architecture / current applicability"],
+  compare:supply?[...limits,"Documented reference group / test point","Key state / loaded ECU supply and return","Related signal / event finding"]:[...pressure,"Installed sensor architecture / reference method","Loaded ECU supply / original circuit status"],
+  first:supply?["Applicable boundary test / actual result","Confirmed defect / location","Before / after branch isolation or source measurement"]:["Applicable boundary test / actual result","Confirmed defect / location","Actual external boundary / independent reference finding"],
+  second:supply?["Applicable boundary test / actual result","Confirmed defect / location","Actual loaded source / return or intermittent finding"]:["Applicable boundary test / actual result","Confirmed defect / location","Current authorized ECU-level test and finding"],
+  isolate:["Confirmed defect / location","Actual correction performed"],
+  retest:supply?[...limits,"Restored all branches / loaded test condition","Original failed test / repeat result"]:[...pressure,"Applicable absolute pressure difference limit","Reference method / repeat conditions","Original failed test / repeat result"],
+  verify:["Fresh exact DTC status / monitor result","Original complaint outcome",...(supply?["Affected sensor plausibility / independent faults"]:[])]
+ };
+ p.steps=p.steps.map(step=>({...step,referenceFocus:code,referencePrefix:prefix,referenceGroup:info.group,referenceDirection:info.direction,referenceEvidence:evidence[step.id.split("_").at(-1)]}));
+}
 // Published Mack dual-input park-brake monitor. This is not the service
 // brake pedal circuit or a universal VECU terminal assignment.
 const parkBrakeDual={...brakeSource,
@@ -1064,8 +1126,9 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
 }
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),exactBoost=boostExactCodes.includes(code),exactTurbo=turboExactCodes.includes(code),make=ahiMake(manufacturer);
+ const ahi=ahiFunctionalCodes.includes(code),dpf=dpfFunctionalCodes.includes(code),exactEgr=egrExactCodes.includes(code),exactBoost=boostExactCodes.includes(code),exactTurbo=turboExactCodes.includes(code),exactReference=referenceExactCodes.includes(code),make=ahiMake(manufacturer);
  if((exactEgr||exactBoost||exactTurbo)&&(!make||mackProcedureController(fault).status==="conflict"))return null;
+ if(exactReference&&(make!=="mack"||mackProcedureController(fault).status==="conflict"))return null;
  if(exactTurbo&&make==="volvo"&&["U010C00","P006964"].includes(code))return null;
  if(ahi&&(!make||ahiControllerScope(fault,make).status==="conflict"))return null;
  if(dpf&&(!make||dpfControllerScope(fault,make).status==="conflict"))return null;
@@ -1076,7 +1139,7 @@ export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{}),...(exactBoost?{boostMake:make}:{}),...(exactTurbo?{turboMake:make}:{})}))};
+ const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{}),...(dpf?{dpfFunctionalMake:make}:{}),...(exactEgr?{egrMake:make}:{}),...(exactBoost?{boostMake:make}:{}),...(exactTurbo?{turboMake:make}:{}),...(exactReference?{referenceMake:make}:{})}))};
  if(exactTurbo){
   if(code==="P226C00"&&make==="volvo"){
    Object.assign(plan,{sourceTitle:"Volvo K27690302 · intermittent P226C slow response",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10209846-0001.pdf",applicability:"Historical Volvo US14+OBD13/15/16, commonly MY2015–2017; confirm current build, installed architecture and calibration."});
@@ -1084,7 +1147,7 @@ export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
   }
   plan.relatedSources=code==="P004607"?[vgtFunctionReference]:code==="P226C00"?[vgtFunctionReference,vgtCoolantReference]:code==="U010C00"?[vgtCoolantReference]:[];
  }
- if(exactBoost)plan.relatedSources=code==="P029900"?[lowBoostSoftware,upstreamDpfReference]:[];
+ if(exactBoost)plan.relatedSources=code==="P029900"?[lowBoostSoftware,upstreamDpfReference,make==="mack"?mackCacReference:volvoCacReference]:[];
  if(exactEgr)plan.relatedSources=code==="P040100"?[egrTempReference,egrSoftwareReference]:make==="mack"?[egrMackExcessReference]:[];
  if(dpf)plan.relatedSources=make==="mack"&&code==="P246300"?dpfRelatedMack:[];
  if(ahi&&make==="volvo"){
@@ -1111,17 +1174,17 @@ export function functionalFaultRecommendation(record,steps,step,choice){
 
  // Exact EGR and boost monitor paths use the existing focused steps but require the
  // current test scope, actual flow/feedback evidence and chronological retest.
- if(step.egrFocus||step.boostFocus||step.turboFocus){
-  const isBoost=Boolean(step.boostFocus),isTurbo=Boolean(step.turboFocus),focus=step.boostFocus||step.egrFocus||step.turboFocus,prefix=isTurbo?step.turboPrefix+"_":isBoost?"boost_":"egr_";
+ if(step.egrFocus||step.boostFocus||step.turboFocus||step.referenceFocus){
+  const isBoost=Boolean(step.boostFocus),isTurbo=Boolean(step.turboFocus),isReference=Boolean(step.referenceFocus),focus=step.boostFocus||step.egrFocus||step.turboFocus||step.referenceFocus,prefix=isReference?step.referencePrefix+"_":isTurbo?step.turboPrefix+"_":isBoost?"boost_":"egr_";
   const make=ahiMake(record.vehicle?.make),scan=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")===focus);
   const active=record.activeFaultId?scan.find(f=>f.id===record.activeFaultId):scan.length===1?scan[0]:null;
   const id=phase=>"functional_"+prefix+phase,saved=phase=>entries[id(phase)]||{},time=phase=>recordedEvidenceTime(saved(phase));
-  if(!make||make!==(step.boostMake||step.egrMake||step.turboMake)||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
+  if(!make||make!==(step.boostMake||step.egrMake||step.turboMake||step.referenceMake)||(active&&mackProcedureController(active).status==="conflict"))return {stepId:id("confirm"),state:"hold",reason:"Reconcile reporting engine ECU and vehicle make.",action:"Confirm the exact code, actual reporting ECU and current vehicle-specific procedure."};
   const has=x=>typeof x==="string"&&!!x.trim();
   const selected=phase=>steps.find(s=>s.id===id(phase))?.transitions?.[saved(phase).choice];
-  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.[isTurbo?"turboEvidence":isBoost?"boostEvidence":"egrEvidence"]||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
+  const complete=(phase,labels=steps.find(s=>s.id===id(phase))?.[isReference?"referenceEvidence":isTurbo?"turboEvidence":isBoost?"boostEvidence":"egrEvidence"]||[])=>{const e=saved(phase),m=e.measurements?.mackTestEvidence;return !e.skipped&&Number.isFinite(time(phase))&&has(m?.condition)&&has(m?.specification)&&labels.every(label=>has(m?.values?.[label]));};
   const confirmed=complete("confirm")&&selected("confirm")===prefix+"compare";
-  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm")&&(!isTurbo||!guMeasurementConflict(id("compare"),saved("compare").choice,saved("compare").measurements));
+  const baseline=confirmed&&complete("compare")&&time("compare")>=time("confirm")&&(!(isTurbo||isReference)||!guMeasurementConflict(id("compare"),saved("compare").choice,saved("compare").measurements));
   const pressurePair=phase=>{
    const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(kpa|psi|bar|mpa)$/i.exec(String(x||"").trim());
    const a=parse(v["Actual boost pressure"]),b=parse(v["Estimated boost pressure"]),basis=String(v["Pressure basis for both readings"]||"").trim().toLowerCase();
@@ -1138,20 +1201,36 @@ export function functionalFaultRecommendation(record,steps,step,choice){
    return Boolean(a&&a[2].toLowerCase()===b[2].toLowerCase()&&(a[2]!=="%"||Number(a[1])<=100));
   };
   const exactActuator=isTurbo&&step.turboPrefix==="turbo",exactMap=isTurbo&&step.turboPrefix==="mapCorrelation";
+  const exactSupply=isReference&&step.referencePrefix==="referenceSupply",exactBaro=isReference&&step.referencePrefix==="baroCircuit";
+  const voltageResult=phase=>{
+   const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>{const m=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*v?$/i.exec(String(x||"").trim());return m&&Number.isFinite(Number(m[1]))?Number(m[1]):null;},actual=parse(v["Measured reference voltage (V)"]),lo=parse(v["Applicable minimum (V)"]),hi=parse(v["Applicable maximum (V)"]);
+   return actual!==null&&lo!==null&&hi!==null&&lo<=hi?(actual<lo?"low":actual>hi?"high":"within"):null;
+  };
+  const baroPair=phase=>{
+   const v=saved(phase).measurements?.mackTestEvidence?.values||{},parse=x=>/^(\d+(?:\.\d+)?)\s*(kpa|psi|bar|mpa)$/i.exec(String(x||"").trim()),a=parse(v["Reported BARO absolute pressure"]),b=parse(v["Independent ambient absolute pressure"]);
+   const valid=Boolean(a&&b&&a[2].toLowerCase()===b[2].toLowerCase()&&Number(a[1])>0&&Number(b[1])>0); if(!valid||phase!=="retest")return valid; const limit=parse(v["Applicable absolute pressure difference limit"]);return Boolean(limit&&limit[2].toLowerCase()===a[2].toLowerCase()&&Math.abs(Number(a[1])-Number(b[1]))<=Number(limit[1]));
+  };
+  const referenceFirstValid=(!exactSupply||voltageResult("compare")===step.referenceDirection)&&(!exactBaro||baroPair("compare"));
+  const referenceSecondValid=!exactSupply||voltageResult("compare")==="within"||saved("compare").choice==="No safe accessible point; current OEM source test required";
+  const referenceRepeatValid=(!exactSupply||voltageResult("retest")==="within")&&(!exactBaro||baroPair("retest"));
+
   const delta=isBoost?pressurePair("compare"):null;
   const directionMatches=!isBoost||(delta!==null&&(focus==="P029900"?delta<0:delta>0));
-  const firstComparisonValid=!exactMap||(comparableMap("compare")!==null&&comparableMap("compare")>0);
+  const firstComparisonValid=referenceFirstValid&&(!exactMap||(comparableMap("compare")!==null&&comparableMap("compare")>0));
   const firstActuatorValid=!exactActuator||saved("compare").choice==="Supply, communication, coolant or documented software concern needs investigation"||actuatorPair("compare");
-  const first=baseline&&directionMatches&&firstComparisonValid&&firstActuatorValid&&selected("compare")===prefix+"first",second=baseline&&(!exactActuator||actuatorPair("compare"))&&selected("compare")===prefix+"second";
+  const first=baseline&&directionMatches&&firstComparisonValid&&firstActuatorValid&&selected("compare")===prefix+"first",second=baseline&&referenceSecondValid&&(!exactActuator||actuatorPair("compare"))&&selected("compare")===prefix+"second";
   const firstPass=first&&selected("first")===prefix+"second"&&complete("first",["Applicable boundary test / actual result"])&&time("first")>=time("compare");
   const firstDefect=first&&selected("first")===prefix+"isolate"&&complete("first")&&time("first")>=time("compare");
   const secondDefect=(second||firstPass)&&selected("second")===prefix+"isolate"&&complete("second")&&time("second")>=Math.max(time("compare"),firstPass?time("first"):-Infinity);
   const defect=firstDefect||secondDefect;
   const corrected=defect&&selected("isolate")===prefix+"retest"&&complete("isolate")&&time("isolate")>=Math.max(firstDefect?time("first"):-Infinity,secondDefect?time("second"):-Infinity);
-  const repeated=corrected&&(!isBoost||pressurePair("retest")!==null)&&(!exactActuator||actuatorPair("retest"))&&(!exactMap||comparableMap("retest")!==null)&&selected("retest")===prefix+"verify"&&complete("retest")&&time("retest")>=time("isolate");
-  if(step.id===id("confirm")&&route===prefix+"compare"&&!confirmed)return hold("Record the exact reporting ECU, installed engine/turbo architecture, current applicable procedure and test conditions.");
-  if(step.id===id("compare")&&[prefix+"first",prefix+"second"].includes(route)&&!baseline)return hold(isTurbo?"Record exact scope, actual test observations, applicable conditions and reference.":isBoost?"Record actual and estimated pressure, common basis, load/monitor and feedback findings, and current reference.":"Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
+  const repeated=corrected&&referenceRepeatValid&&(!isBoost||pressurePair("retest")!==null)&&(!exactActuator||actuatorPair("retest"))&&(!exactMap||comparableMap("retest")!==null)&&selected("retest")===prefix+"verify"&&complete("retest")&&time("retest")>=time("isolate");
+  if(step.id===id("confirm")&&route===prefix+"compare"&&!confirmed)return hold("Record the exact reporting ECU, installed architecture, current applicable procedure and test conditions.");
+  if(step.id===id("compare")&&[prefix+"first",prefix+"second"].includes(route)&&!baseline)return hold(isReference?"Record actual reference supply or pressure observation, current criteria, test point and conditions.":isTurbo?"Record exact scope, actual test observations, applicable conditions and reference.":isBoost?"Record actual and estimated pressure, common basis, load/monitor and feedback findings, and current reference.":"Record actual valve, differential pressure, temperature and turbo/flow test response under comparable approved conditions and the applicable reference.");
   if(isBoost&&step.id===id("compare")&&route===prefix+"first"&&!directionMatches)return hold("Enter comparable numeric actual and estimated pressures with matching units, and identify both as absolute or gauge. Reconcile the direction of the actual deviation with this exact underboost or overboost fault.");
+  if(isReference&&step.id===id("compare")&&route===prefix+"first"&&!referenceFirstValid)return hold(exactSupply?"Record actual measured reference voltage and current applicable lower and upper limits in volts. Reconcile low/high direction with this exact DTC.":"Record actual reported BARO and independent ambient absolute pressure in matching units before selecting the comparison boundary.");
+  if(isReference&&step.id===id("compare")&&route===prefix+"second"&&!referenceSecondValid)return hold("The measured reference must be within the current entered criteria, or select the authorized inaccessible-point source investigation.");
+  if(isReference&&route===prefix+"verify"&&!referenceRepeatValid)return hold(exactSupply?"Repeat the documented loaded measurement with all branches restored; record actual voltage and applicable lower/upper limits, within criteria before release.":"Record both repeat absolute pressure values in matching units with the original monitor result.");
   if(step.id===id("compare")&&route===prefix+"first"&&(!firstComparisonValid||!firstActuatorValid))return hold("Record comparable numeric actual and reference readings with the same units; if safe testing is blocked, select the documented supply, communication or feedback investigation.");
   if(step.id===id("compare")&&route===prefix+"second"&&exactActuator&&!actuatorPair("compare"))return hold("Record numeric commanded and actual position in matching units, or graph-only with measured actual travel and the applicable graph/status criteria, before judging actuator response.");
   if(step.id===id("first")&&route===prefix+"second"&&!firstPass)return hold("Record the actual first-boundary test before switching to feedback.");

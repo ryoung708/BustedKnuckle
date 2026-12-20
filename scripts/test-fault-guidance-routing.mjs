@@ -2490,3 +2490,59 @@ console.log("MACK / VOLVO EXACT BOOST COMPARISON, VISUAL, SOURCE AND REPAIR EVID
  assert.deepEqual(rankFaults(["P029900","P226C00","P006964"].map(row),vehicle).map(x=>x.fault.code),["P006964","P226C00","P029900"]);
 }
 console.log("EXACT VGT, ACTUATOR COMMUNICATION, MAP CORRELATION AND INDEPENDENT EVIDENCE REGRESSIONS PASSED");
+
+// Mack historical exact reference and BARO evidence must not leak across makes,
+// groups, reporting ECUs, or unrelated faults.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ for(const code of ["P064200","P064300","P065200","P222613","P222900"]){
+  const vehicle={make:"Mack"},fault={code,controller:"EMS",status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan,supply=code.startsWith("P06"),high=code==="P064300",prefix=supply?"referenceSupply":"baroCircuit",id=p=>"functional_"+prefix+"_"+p,step=p=>plan.steps.find(s=>s.id===id(p));
+  assert.equal(plan.steps[0].referenceFocus,code);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  assert.equal(getMackFunctionalFaultGuidance(fault,"Volvo"),null);
+  const all=p=>Object.fromEntries(step(p).referenceEvidence.map(k=>[k,"Synthetic documented result"]));
+  const values=(p,repeat=false)=>({...all(p),...(supply?{"Measured reference voltage (V)":repeat?"4.5":high?"6":"3","Applicable minimum (V)":"4","Applicable maximum (V)":"5"}:{"Reported BARO absolute pressure":repeat?"100 kPa":"80 kPa","Independent ambient absolute pressure":"100 kPa",...(repeat?{"Applicable absolute pressure difference limit":"1 kPa"}:{})})});
+  const r={vehicle,entries:{},workflowId:"fault_guidance_"+prefix};
+  const entry=(p,choice,values={})=>{const t=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(r.entries).map(x=>Date.parse(x.updatedAt)||0))+1000).toISOString();r.entries[id(p)]={choice,updatedAt:t,measurements:{mackTestEvidence:{values,condition:"Synthetic approved condition",specification:"Synthetic current OEM procedure"}}};};
+  const expect=(p,state)=>{const rec=analyzeDiagnosticCase(r,plan.steps).recommendation;assert.equal(rec.stepId,id(p),code);assert.equal(rec.state,state,code+" "+p+" "+rec.reason);return rec;};
+  for(const p of ["confirm","compare","first","second","isolate","retest","verify"]){
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(p)),step(p).referenceEvidence);
+   assert.deepEqual(mackMeasurementFields({...fault,controller:"ABS"},vehicle,step(p)),[]);
+   assert.deepEqual(stepBulletins({...fault,controller:"ABS"},vehicle,step(p),plan),[]);
+   assert.match(renderStepActions(step(p)),/Reference and barometric diagnostic flowchart/);
+   assert.match(renderTestVisual(step(p)),supply?/data-illustration="reference-supply"/:/data-illustration="baro-architecture"/);
+  }
+  assert.equal(stepBulletins(fault,vehicle,step("compare"),plan).length,1);
+  assert.equal(stepBulletins(fault,{make:"Volvo"},step("compare"),plan).length,0);
+  assert.ok(focusedWiringTarget(vehicle,fault,step("first")));
+  assert.equal(focusedWiringTarget(vehicle,{make:"Volvo"},step("first")),null);
+  entry("confirm",step("confirm").choices[0],all("confirm"));expect("compare","next");
+  entry("compare",step("compare").choices[0],all("compare"));expect("compare","hold");
+  if(supply){entry("compare",step("compare").choices[0],{...values("compare"),"Measured reference voltage (V)":high?"3":"6"});expect("compare","hold");}
+  entry("compare",step("compare").choices[0],values("compare"));expect("first","next");
+  entry("first",step("first").choices[0]);expect("first","hold");
+  entry("first",step("first").choices[0],all("first"));expect("isolate","next");
+  entry("isolate",step("isolate").choices[0],all("isolate"));expect("retest","next");
+  entry("retest",step("retest").choices[0],values("retest"));expect("retest","hold");
+  entry("retest",step("retest").choices[0],values("retest",true));expect("verify","next");
+  entry("verify","Repair and original test verified",all("verify"));assert.equal(expect("verify","review").verificationEligible,true);
+  entry("compare",step("compare").choices[1],values("compare",true));expect("second","next");
+  entry("verify","Repair and original test verified",all("verify"));expect("verify","hold");
+  if(supply){entry("compare","No safe accessible point; current OEM source test required",{...all("compare"),"Measured reference voltage (V)":"not accessible"});expect("second","next");}
+  const pair=[{fault},{fault:{code:"P029900",controller:"EMS",status:"active"}}];
+  assert.ok(correlateFaults(pair,vehicle).some(x=>x.boostReview&&x.kind==="prerequisite"));
+  assert.equal(rankFaults(pair.slice().reverse(),vehicle)[0].fault.code,code);
+  assert.equal(correlateFaults([pair[0],{fault:{...pair[1].fault,controller:"ABS"}}],vehicle).filter(x=>x.boostReview).length,0);
+ }
+ for(const [make,bulletin] of [["Mack","M-265-002"],["Volvo","K50129260"]]){
+  const vehicle={make},fault={code:"P029900",controller:"EMS",status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  assert.ok(stepBulletins(fault,vehicle,plan.steps.find(s=>s.id==="functional_boost_first"),plan).some(x=>x.id===bulletin));
+ }
+}
+console.log("EXACT REFERENCE GROUP AND BAROMETRIC ARCHITECTURE, CHRONOLOGICAL EVIDENCE AND CHARGE-AIR BULLETINS PASSED");

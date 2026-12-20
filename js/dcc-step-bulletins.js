@@ -24,6 +24,12 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(step.referenceFocus){
+  const pages={P064200:178,P064300:179,P065200:179,P222613:54,P222900:54},url="https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page="+pages[key];
+  if(make!=="mack"||step.referenceMake!==make||key!==step.referenceFocus||!pages[key]||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.referenceFocus!==key||flow.steps?.[0]?.referenceMake!==make||!flow.steps.some(s=>s.id===step.id)||flow.sourceUrl!==url)return rows;
+  if(["confirm","compare","first","second"].includes(step.id.split("_").at(-1)))rows.push({id:"KC-859 "+key,title:flow.sourceTitle,scope:flow.applicability,action:step.referencePrefix==="referenceSupply"?"Confirm actual reference group, diagram, operating condition and current criteria; no universal pin or voltage.":"Historical BARO is internal to ECU; confirm installed architecture and current procedure. Never probe internal circuits.",url});
+  return rows;
+ }
  if(step.turboFocus){
   if(!make||step.turboMake!==make||key!==step.turboFocus||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.turboFocus!==key||flow.steps?.[0]?.turboMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
   const phase=step.id.split("_").at(-1),actuator=["P004607","P226C00"].includes(key);
@@ -46,6 +52,8 @@ export function stepBulletins(fault,vehicle,step,flow={}){
    const engine=String(vehicle?.engine||vehicle?.engineFamily||"");
    const software=flow.relatedSources?.find(x=>x.url.endsWith("MC-10225680-0001.pdf"));
    if(software&&["confirm","second"].includes(phase)&&((em==="US21+OBD22"&&/13l|mp8|d13/i.test(engine))||(em==="US17+OBD22"&&/11l|mp7|d11/i.test(engine))))rows.push({id:"October 2022 EMS",title:software.title,scope:software.scope,action:software.note,url:software.url});
+   const cac=flow.relatedSources?.find(x=>x.url.endsWith(make==="mack"?"MC-10222608-0001.pdf":"MC-10208503-0001.pdf"));
+   if(cac&&phase==="first")rows.push({id:make==="mack"?"M-265-002":"K50129260",title:cac.title,scope:cac.scope,action:cac.note,url:cac.url});
    const dpf=flow.relatedSources?.find(x=>x.url.endsWith("MC-10230951-0001.pdf"));
    if(dpf&&["retest","verify"].includes(phase))rows.push({id:"Upstream DPF assessment",title:dpf.title,scope:dpf.scope,action:dpf.note,url:dpf.url});
   }

@@ -3410,6 +3410,66 @@
       "workflowTarget": "Exact actuator/pressure-feedback boundary, documented correction and repeat original monitor",
       "priority": "P0",
       "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 204,
+      "code": "P064200",
+      "definitionFingerprint": "1bc236dd",
+      "status": "triaged",
+      "componentCandidate": "Sensor reference group A",
+      "failureModeCandidate": "low",
+      "workflowTarget": "Exact reference/pressure boundary, supported correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 205,
+      "code": "P064300",
+      "definitionFingerprint": "5efbd849",
+      "status": "triaged",
+      "componentCandidate": "Sensor reference group A",
+      "failureModeCandidate": "high",
+      "workflowTarget": "Exact reference/pressure boundary, supported correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 206,
+      "code": "P065200",
+      "definitionFingerprint": "46f6239c",
+      "status": "triaged",
+      "componentCandidate": "Sensor reference group B",
+      "failureModeCandidate": "low",
+      "workflowTarget": "Exact reference/pressure boundary, supported correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 207,
+      "code": "P222613",
+      "definitionFingerprint": "720f6f2e",
+      "status": "triaged",
+      "componentCandidate": "Barometric pressure feedback",
+      "failureModeCandidate": "open",
+      "workflowTarget": "Exact reference/pressure boundary, supported correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 208,
+      "code": "P222900",
+      "definitionFingerprint": "aa6f5ce9",
+      "status": "triaged",
+      "componentCandidate": "Barometric pressure feedback",
+      "failureModeCandidate": "high",
+      "workflowTarget": "Exact reference/pressure boundary, supported correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
     }
   ]
 }

@@ -3473,6 +3473,66 @@
       "source_title": "Group 28 Troubleshooting (2022) · P0069-64",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=156",
       "caution": "Use current VIN-specific OEM information, actual measurements and safe conditions. A monitor code or historical article is not proof of component failure. No universal pinouts, thresholds or automatic replacement."
+    },
+    {
+      "code": "P064200",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Sensor Reference Voltage A Circuit Low",
+      "vehicle_scope": "Historical Mack KC-859 Group 28 printed p.171, electrical system version 4 MY2013–2017. Confirm actual VIN, engine, current diagrams and authorized criteria.",
+      "confidence": "source-referenced",
+      "source_title": "Mack KC-859 Group 28 · P0642-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=178",
+      "caution": "Historical monitor is not a universal specification. Confirm actual reference group, voltage and connected loads; no assumed terminal or external voltage."
+    },
+    {
+      "code": "P064300",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Sensor Reference Voltage A Circuit High",
+      "vehicle_scope": "Historical Mack KC-859 Group 28 printed p.172, electrical system version 4 MY2013–2017. Confirm actual VIN, engine, current diagrams and authorized criteria.",
+      "confidence": "source-referenced",
+      "source_title": "Mack KC-859 Group 28 · P0643-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=179",
+      "caution": "Historical monitor is not a universal specification. Confirm actual reference group, voltage and connected loads; no assumed terminal or external voltage."
+    },
+    {
+      "code": "P065200",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Sensor Reference Voltage B Circuit Low",
+      "vehicle_scope": "Historical Mack KC-859 Group 28 printed p.172, electrical system version 4 MY2013–2017. Confirm actual VIN, engine, current diagrams and authorized criteria.",
+      "confidence": "source-referenced",
+      "source_title": "Mack KC-859 Group 28 · P0652-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=179",
+      "caution": "Historical monitor is not a universal specification. Confirm actual reference group, voltage and connected loads; no assumed terminal or external voltage."
+    },
+    {
+      "code": "P222613",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Barometric Pressure Sensor A Circuit — Open Circuit",
+      "vehicle_scope": "Historical Mack KC-859 Group 28 printed p.47, electrical system version 4 MY2013–2017. Confirm actual VIN, engine, current diagrams and authorized criteria.",
+      "confidence": "source-referenced",
+      "source_title": "Mack KC-859 Group 28 · P2226-13",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=54",
+      "caution": "Historical monitor is not a universal specification. Confirm internal versus external sensing; never probe internal ECU circuits."
+    },
+    {
+      "code": "P222900",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Barometric Pressure Sensor A Circuit High",
+      "vehicle_scope": "Historical Mack KC-859 Group 28 printed p.47, electrical system version 4 MY2013–2017. Confirm actual VIN, engine, current diagrams and authorized criteria.",
+      "confidence": "source-referenced",
+      "source_title": "Mack KC-859 Group 28 · P2229-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=54",
+      "caution": "Historical monitor is not a universal specification. Confirm internal versus external sensing; never probe internal ECU circuits."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

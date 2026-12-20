@@ -13,6 +13,12 @@ export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
  if(matchesAhiCircuitStep(fault,vehicle,step)&&["circuit_inspect","circuit_test"].includes(id))return {code,stepId:id,workflow:"general_electrical",label:step.ahiCircuitComponent+" circuit",reason:"Confirm actual architecture, current make-specific diagram and approved electrical test. Carry only fault-specific evidence; do not infer pinout, output polarity or isolated component type."};
  if(matchesAhiFunctionalStep(fault,vehicle,step)&&code==="P20DE00"&&id==="functional_ahiPressure_second")return {code,stepId:id,workflow:"general_electrical",label:"AHI pressure-feedback circuit",reason:"Use the exact reference comparison and current sensor electrical procedure. Distinguish actual pressure from feedback; no assumed pinout."};
+ if(step?.referenceFocus){
+  if(step.referenceFocus!==code||step.referenceMake!==ahiMake(vehicle?.make)||mackProcedureController(fault).status==="conflict")return null;
+  const phase=id.split("_").at(-1),supply=step.referencePrefix==="referenceSupply";
+  if(phase!=="first"&&!(supply&&phase==="second"))return null;
+  return {code,stepId:id,workflow:"general_electrical",label:supply?"Documented reference supply group":"ECU supply / documented external pressure path",reason:supply?"Use actual current group, test point and return architecture; no assumed reference voltage, pin or external power. Isolate only as authorized.":"Check documented loaded ECU power and return. External sensor tests only when confirmed; never probe inside the ECU."};
+ }
  if(step?.turboFocus){
   if(step.turboFocus!==code||step.turboMake!==ahiMake(vehicle?.make)||mackProcedureController(fault).status==="conflict")return null;
   const target= ["P004607","P226C00"].includes(code)&&id==="functional_turbo_first"?["electronic_actuator","Turbo actuator external circuits"]:code==="U010C00"&&["functional_turboComm_first","functional_turboComm_second"].includes(id)?["general_electrical","Turbo actuator supply / data interface"]:code==="P006964"&&id==="functional_mapCorrelation_second"?["sensor_circuit","Pressure-feedback sensor circuit"]:null;
