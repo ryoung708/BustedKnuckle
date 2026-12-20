@@ -1,4 +1,4 @@
-import {ahiCircuitScope,ahiMake} from "./fault-guidance-routing.js";
+import {ahiControllerScope,ahiMake} from "./fault-guidance-routing.js";
 import {interpretFaultCode} from "./fault-interpreter.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {lowSideMeasurementConflict,mackMeasurementFields} from "./mack-measurement-profiles.js";
@@ -72,9 +72,9 @@ const correlationRules=[
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
  {codes:["P008A00","P20DC00"],kind:"prerequisite",emsOnly:true,title:"Review low-side fuel supply before AHI fuel control",reason:"Confirm installed AHI fuel supply architecture and the actual pressure test point before interpreting the fuel-control complaint. Reuse only still-applicable equivalent evidence; low-side and AHI test points are not automatically interchangeable. Verify both faults independently."},
- {codes:["P20DC00","P24F700"],kind:"shared-inspection",emsOnly:true,title:"Review AHI fuel and purge-air supply together",reason:"The historical AHI guide identifies separate fuel and purge-air boundaries at the module. Review shared contamination history and installed configuration once where applicable. Preserve separate pressure, command/response and monitor results; no common cause, module failure or shared pass is established."},
- {codes:["P24F600","P24F700"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,title:"Review common purge-air supply once",reason:"Confirm the installed air supply, nozzle type and contamination history once. Opposite expected valve states need separate command/response and monitor evidence; do not assume a common failure."},
- {codes:["P20CF7A","P20D000"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,title:"Review fuel supply and injector control together",reason:"Compare current fuel supply, contamination and installed AHI architecture. Stuck open requires actual shutoff evidence; stuck closed requires actual delivery evidence. Stop testing if uncontrolled fuel delivery is suspected. Neither test automatically verifies the other fault."},
+ {codes:["P20DC00","P24F700"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review AHI fuel and purge-air supply together",reason:"The historical AHI guide identifies separate fuel and purge-air boundaries at the module. Review shared contamination history and installed configuration once where applicable. Preserve separate pressure, command/response and monitor results; no common cause, module failure or shared pass is established."},
+ {codes:["P24F600","P24F700"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review common purge-air supply once",reason:"Confirm the installed air supply, nozzle type and contamination history once. Opposite expected valve states need separate command/response and monitor evidence; do not assume a common failure."},
+ {codes:["P20CF7A","P20D000"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review fuel supply and injector control together",reason:"Compare current fuel supply, contamination and installed AHI architecture. Stuck open requires actual shutoff evidence; stuck closed requires actual delivery evidence. Stop testing if uncontrolled fuel delivery is suspected. Neither test automatically verifies the other fault."},
  {codes:["P008A00","P20D000"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,title:"Review low-side delivery before injector response",reason:"Confirm each actual approved pressure test point and applicable conditions. Low-side and AHI pressures are not interchangeable; verify the injector delivery fault independently."},
  {codes:["P008A00","P20CF7A"],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,title:"Review fuel supply before judging injector shutoff",reason:"Compare applicable fuel supply and contamination evidence; never continue functional testing if unintended delivery is unsafe. Do not infer an injector defect or automatically verify either fault."},
  {codes:["P20E000","P20DE00"],kind:"prerequisite",emsOnly:true,strictEmsScope:true,ahiPrerequisite:true,title:"Prove AHI pressure feedback before pressure comparison",reason:"Check the current exact pressure-sensor circuit fault and reference test before interpreting pressure feedback. Independently evaluate actual supply or delivery and each original monitor."},
@@ -198,8 +198,8 @@ export function correlateFaults(items,vehicle={}){
  if(!mack&&make!=="volvo")return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
  const pairs=correlationRules.flatMap(rule=>{
-  if(!mack&&!rule.commonAhi)return [];
-  const ctrl=f=>rule.commonAhi?ahiCircuitScope(f,make).controller:controllerKey(f);
+  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite)return [];
+  const ctrl=f=>rule.commonAhi||rule.ahiPrerequisite?ahiControllerScope(f,make).controller:controllerKey(f);
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
   if(!first.length||!second.length)return [];

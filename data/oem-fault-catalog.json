@@ -3113,6 +3113,78 @@
       "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, page 4",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
       "caution": "Historical exact-code and electrical boundary reference. Engine ECU is a candidate reporting identity; confirm actual reporting controller and current VIN-specific procedure. No guessed pinout, voltage threshold or automatic module/sensor replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P20DC00",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Stuck Closed",
+      "vehicle_scope": "Volvo July 29, 2022 AHI guide, US10+OBD13 and newer per public copy. Confirm actual VIN, emissions, installed AHI and latest Volvo procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, pages 2–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+      "caution": "Historical exact-code and functional boundary reference. Engine ECU is a candidate reporting identity; verify actual reporting controller, installed configuration and current VIN-specific procedure. No universal pressure limit, assumed pinout or automatic replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P24F700",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Stuck Closed",
+      "vehicle_scope": "Volvo July 29, 2022 AHI guide, US10+OBD13 and newer per public copy. Confirm actual VIN, emissions, installed AHI and latest Volvo procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, pages 2–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+      "caution": "Historical exact-code and functional boundary reference. Engine ECU is a candidate reporting identity; verify actual reporting controller, installed configuration and current VIN-specific procedure. No universal pressure limit, assumed pinout or automatic replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P24F600",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Stuck Open",
+      "vehicle_scope": "Volvo July 29, 2022 AHI guide, US10+OBD13 and newer per public copy. Confirm actual VIN, emissions, installed AHI and latest Volvo procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, pages 2–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+      "caution": "Historical exact-code and functional boundary reference. Engine ECU is a candidate reporting identity; verify actual reporting controller, installed configuration and current VIN-specific procedure. No universal pressure limit, assumed pinout or automatic replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P20CF7A",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Injector A Stuck Open",
+      "vehicle_scope": "Volvo July 29, 2022 AHI guide, US10+OBD13 and newer per public copy. Confirm actual VIN, emissions, installed AHI and latest Volvo procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, pages 2–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+      "caution": "Historical exact-code and functional boundary reference. Engine ECU is a candidate reporting identity; verify actual reporting controller, installed configuration and current VIN-specific procedure. No universal pressure limit, assumed pinout or automatic replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P20D000",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Injector A Stuck Closed",
+      "vehicle_scope": "Volvo July 29, 2022 AHI guide, US10+OBD13 and newer per public copy. Confirm actual VIN, emissions, installed AHI and latest Volvo procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, pages 2–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+      "caution": "Historical exact-code and functional boundary reference. Engine ECU is a candidate reporting identity; verify actual reporting controller, installed configuration and current VIN-specific procedure. No universal pressure limit, assumed pinout or automatic replacement. AHI is exhaust diesel dosing, not DEF."
+    },
+    {
+      "code": "P20DE00",
+      "manufacturer": "Volvo",
+      "controller": "ECM",
+      "engine_family": "Confirm actual engine and AHI configuration",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit Range/Performance",
+      "vehicle_scope": "Volvo July 29, 2022 AHI guide, US10+OBD13 and newer per public copy. Confirm actual VIN, emissions, installed AHI and latest Volvo procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo Aftertreatment Hydrocarbon Injector troubleshooting guide, July 2022, pages 2–3",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf",
+      "caution": "Historical exact-code and functional boundary reference. Engine ECU is a candidate reporting identity; verify actual reporting controller, installed configuration and current VIN-specific procedure. No universal pressure limit, assumed pinout or automatic replacement. AHI is exhaust diesel dosing, not DEF."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

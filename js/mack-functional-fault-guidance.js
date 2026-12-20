@@ -1,7 +1,7 @@
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {recordedEvidenceTime} from "./fault-evidence-scope.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
-import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE,MACK_AHI_REFERENCE} from "./fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,MACK_COMMON_RAIL_REFERENCE,MACK_PRIMER_REFERENCE,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,ahiFunctionalCodes,ahiMake,ahiControllerScope} from "./fault-guidance-routing.js";
 import {guMeasurementConflict,MACK_PRELIMINARY_REVIEW} from "./mack-measurement-profiles.js";
 const norm=x=>String(x||"").trim().toLowerCase();
 const stage=(id,title,instruction,visualType,transitions,extra={})=>({id:"functional_"+id,title,instruction,visualType,choices:Object.keys(transitions),transitions,...extra});
@@ -924,14 +924,32 @@ export function getCaseDefinitionReviewGuidance(fault={},manufacturer=""){
 }
 export function getMackFunctionalFaultGuidance(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code)))return null;
+ const ahi=ahiFunctionalCodes.includes(code),make=ahiMake(manufacturer);
+ if(ahi&&(!make||ahiControllerScope(fault,make).status==="conflict"))return null;
+ if(!/\bmack\b/i.test(manufacturer)&&!(/\bvolvo\b/i.test(manufacturer)&&["P040100","P0401"].includes(code))&&!(ahi&&make==="volvo"))return null;
  const review=getCaseDefinitionReviewGuidance(fault,manufacturer);
  if(review)return review;
  if(unverifiedLegacyCodes.has(code)&&/\bmack\b/i.test(manufacturer))return {title:"Research "+code+" · exact Mack definition unverified",category:"Fault definition review",faultGuidance:true,routingVersion:10,caution:"Do not use the previous prototype description or component replacement advice. Continue independent symptom diagnosis if needed.",steps:[stage("legacy_definition","Capture the exact OEM definition","Save the scan, controller, engine and emissions. Obtain the exact current OEM code definition; enter the source and definition in notes. Use the original complaint workflow for safe independent diagnosis.","legacy_definition_review",{"Exact definition still unavailable":stop("Exact code definition is not verified. Return to the original case for symptom diagnosis; do not choose parts from the old prototype."),"OEM definition obtained; record for review":stop("Save the definition and source in notes. Return to the original case for the applicable diagnosis; this unverified plan cannot authorize a component repair.")})]};
  if(Object.hasOwn(thermalProfiles,code)&&(!/^mack(?: trucks)?$/i.test(String(manufacturer).trim())||mackProcedureController(fault).status==="conflict"))return null;
  const p=profiles[code]||nextProfiles[code];
  if(!p||classifyFaultGuidanceSystem(fault,manufacturer).conflict)return null;
- return {...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions}}))};
+ const plan={...p,title:"Diagnose "+code+" · "+p.title,category:p.category||({def_level:"Aftertreatment · DEF level",ecu_supply:"Electrical · ECU supply",pto_start_inhibit:"Starting system · PTO inhibit"})[p.subsystem],faultGuidance:true,routingVersion:p.routingVersion||6,caution:"Confirm vehicle-specific service information and safe test conditions. Conceptual illustrations are not exact pinouts or specifications.",steps:p.steps.map(s=>({...s,choices:[...s.choices],transitions:{...s.transitions},...(ahi?{ahiFunctionalMake:make}:{})}))};
+ if(ahi&&make==="volvo"){
+  // Shared result/evidence engine, not a copy of the Mack source or service directions.
+  const scope={
+   P20DC00:"Start with the fuel supply; if it passes, use current AHI guided diagnostics.",
+   P24F700:"Review purge air supply, module and fuel/air lines.",
+   P24F600:"Review purge air supply, module and the Volvo nozzle/line service direction.",
+   P20CF7A:"Review fuel supply and module; establish actual shutoff failure safely.",
+   P20D000:"Review module evaluation and Volvo nozzle/line service direction.",
+   P20DE00:"Use current PTT diagnostics for reported pressure; the Volvo guide lists pressure sensor, air supply and nozzle/line candidates."
+  };
+  Object.assign(plan,VOLVO_AHI_REFERENCE,{sourceReference:"Volvo July 2022 AHI guide, pp. 2–3, exact "+code+". "+scope[code],relatedSources:[],routingVersion:12});
+  const volvoText=value=>value.replace(/CBR-2157 identifies/g,"The historical Volvo AHI guide identifies").replace("Follow current nozzle/line service direction","Follow current Volvo nozzle/line service direction");
+  for(const key of ["repair","second"])if(typeof plan[key]==="string")plan[key]=volvoText(plan[key]);
+  plan.steps=plan.steps.map(s=>({...s,instruction:volvoText(s.instruction)+(s.id.endsWith("_second")&&code!=="P20DE00"?" The historical Volvo guide references PTT 2545-08-03-02 option D for module evaluation; confirm the current VIN-specific operation before use.":"")}));
+ }
+ return plan;
 }
 export function functionalFaultRecommendation(record,steps,step,choice){
  const entries=record.entries||{},key=step.choices.find(x=>norm(x)===norm(choice)),route=key?step.transitions?.[key]:null;

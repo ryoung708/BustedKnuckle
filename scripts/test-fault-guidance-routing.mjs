@@ -518,7 +518,7 @@ assert.match(renderTestVisual(scrCompare),/Inlet NOx/);
 for(const code of ["P208000","SPN4364FMI18"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
 assert.equal(getMackFunctionalFaultGuidance({code:"P208064"},"Mack").subsystem,"egt1_plausibility");
 
-for(const [code,subsystem,prefix] of [["P20DC00","ahi_fuel_supply","ahiFuel"],["SPN5891FMI3","transmission_circuit_high","transHigh"],["PSID200FMI9","source_message_integrity","network"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);assert.equal(outcome(code,[[prefix+"_confirm","Applicable definition and test procedure confirmed"]]).stepId,"functional_"+prefix+"_compare");assert.equal(outcome(code,[[prefix+"_confirm","Definition, configuration or safe setup uncertain"]]).state,"hold");assert.equal(outcome(code,[[prefix+"_verify","Repair and original test verified"]]).state,"hold");for(const step of plan.steps)assert.match(renderTestVisual(step),/role="img"/);}
+for(const [code,subsystem,prefix] of [["P20DC00","ahi_fuel_supply","ahiFuel"],["SPN5891FMI3","transmission_circuit_high","transHigh"],["PSID200FMI9","source_message_integrity","network"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(Boolean(getMackFunctionalFaultGuidance({code},"Volvo")),code==="P20DC00");assert.equal(outcome(code,[[prefix+"_confirm","Applicable definition and test procedure confirmed"]]).stepId,"functional_"+prefix+"_compare");assert.equal(outcome(code,[[prefix+"_confirm","Definition, configuration or safe setup uncertain"]]).state,"hold");assert.equal(outcome(code,[[prefix+"_verify","Repair and original test verified"]]).state,"hold");for(const step of plan.steps)assert.match(renderTestVisual(step),/role="img"/);}
 
 const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");assert.equal(supplyInspection.steps[0].title,"Inspect the fuel supply");assert.equal(supplyInspection.steps[0].transitions["No visible supply issues found"],"fuel_compare");assert.equal(supplyInspection.steps[0].transitions["Filter, contamination or supply-line concern found"],"fuel_first");assert.ok(supplyInspection.steps[0].transitions["Unsafe to inspect"].hold);
 
@@ -1853,20 +1853,20 @@ console.log("EXACT EGT PLAUSIBILITY AND SENSOR CIRCUIT REGRESSIONS PASSED");
  const {mackMeasurementFields,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
  const condition="Synthetic applicable stationary test/point",specification="Synthetic current OEM criteria";
  const e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,12,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition,specification}:{})}}});
- for(const code of ["P20DC00","P24F700","P24F600","P20CF7A","P20D000"]){
-  const purge=["P24F600","P24F700"].includes(code),variant=["P24F600","P20CF7A","P20D000"].includes(code),plan=getMackFunctionalFaultGuidance({code},"Mack"),id=p=>"functional_"+(purge?"ahiPurge_":"ahiFuel_")+p,entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+ for(const make of ["Mack","Volvo"])for(const code of ["P20DC00","P24F700","P24F600","P20CF7A","P20D000"]){
+  const purge=["P24F600","P24F700"].includes(code),variant=["P24F600","P20CF7A","P20D000"].includes(code),plan=getMackFunctionalFaultGuidance({code},make),id=p=>"functional_"+(purge?"ahiPurge_":"ahiFuel_")+p,entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
   const pressure=purge?"Documented air supply pressure / applicable limit":"Actual fuel supply pressure / applicable limit",inspection=purge?"Air line / coalescing filter finding":"Fuel contamination / filter condition",status={"Active / OEM Confirmed status":"Synthetic current active fault"},response=purge?{"Purge command":"Synthetic issued command","Purge response / feedback":"Synthetic abnormal response","Test prerequisites / command issued":"Synthetic applicable prerequisites met"}:{"AHI command and actual response":"Synthetic issued command / abnormal response","Test prerequisites / command issued":"Synthetic applicable prerequisites met"};
   const actualState=variant?{"Expected valve state / actual delivery or shutoff":"Synthetic applicable command state and actual response"}:{};
   const firstChoice=purge?"Air supply contamination or restriction observed":"Upstream fuel delivery or contamination abnormal",secondChoice=purge?"Air supply acceptable but purge response abnormal":"Fuel supply acceptable; AHI command or response abnormal";
   const compare=plan.steps.find(s=>s.id===id("compare")),chart=renderDefDecisionFlowchart(compare);
   assert.equal(plan.subsystem,purge?"ahi_air_purge":code==="P20CF7A"?"ahi_injector_stuck_open":code==="P20D000"?"ahi_injector_stuck_closed":"ahi_fuel_supply");
   assert.equal(compare.ahiFocus,code);
-  if(variant)assert.ok(mackMeasurementFields({code},{make:"Mack"},compare).includes("Expected valve state / actual delivery or shutoff"));
+  if(variant)assert.ok(mackMeasurementFields({code},{make},compare).includes("Expected valve state / actual delivery or shutoff"));
   assert.notEqual(getMackFunctionalFaultGuidance({code:code.slice(0,5)},"Mack")?.steps?.[0]?.ahiFocus,code);
-  assert.notEqual(getMackFunctionalFaultGuidance({code},"Volvo")?.steps?.[0]?.ahiFocus,code);
+  assert.equal(getMackFunctionalFaultGuidance({code},make)?.steps?.[0]?.ahiFunctionalMake,make.toLowerCase());
   assert.match(chart,/AHI diagnostic flowchart/);assert.ok(chart.includes('data-next-step="'+id("first")+'"'));assert.ok(chart.includes('data-next-step="'+id("second")+'"'));
   assert.match(renderTestVisual(compare),purge?/Air supply to AHI module/i:/Diesel supply/i);
-  assert.ok(mackMeasurementFields({code},{make:"Mack Trucks"},compare).includes(inspection));
+  assert.ok(mackMeasurementFields({code},{make:make+" Trucks"},compare).includes(inspection));
   if(code==="P20CF7A"){entries[id("compare")]=e("Uncontrolled fuel delivery or unsafe exhaust condition",1,status);assert.equal(result().state,"hold");}
   entries[id("compare")]=e(firstChoice,1,status);assert.equal(result().state,"hold",code);
   // An actual visible upstream defect needs neither a functional command nor
@@ -1920,7 +1920,7 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
  assert.equal(correlateFaults([fuel,row("P24F700","ACM")],vehicle).length,0);
  assert.equal(correlateFaults([fuel,row("P24F700","EMS","inactive")],vehicle).length,0);
  assert.equal(correlateFaults([fuel,row("P24F700","EMS","active",true)],vehicle).length,0);
- assert.equal(correlateFaults([fuel,purge],{make:"Volvo"}).length,0);
+ assert.equal(correlateFaults([fuel,purge],{make:"Volvo"})[0].status,"current");
  assert.equal(correlateFaults([fuel,row("P24F700","")],vehicle)[0].status,"confirm-status");
  assert.equal(correlateFaults([fuel,purge,row("P20DC00")],vehicle).length,0);
  const pairs=correlateFaults([purge,fuel,low],vehicle);assert.equal(pairs.length,2);
@@ -1936,7 +1936,7 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
   assert.equal(correlateFaults(rows,{make:"Mack"}).length,1);
   assert.equal(correlateFaults([rows[0],row(codes[1],"inactive")],{make:"Mack"}).length,0);
   assert.equal(correlateFaults([rows[0],row(codes[1],"active","ACM")],{make:"Mack"}).length,0);
-  assert.equal(correlateFaults(rows,{make:"Volvo"}).length,0);
+  assert.equal(correlateFaults(rows,{make:"Volvo"}).length,codes[0]==="P008A00"?0:1);
  }
 }
 
@@ -1946,10 +1946,11 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
  const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
  const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
  const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
- const vehicle={make:"Mack"},e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,15,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic approved test conditions",specification:"Synthetic current criterion"}:{})}}});
- const p=getMackFunctionalFaultGuidance({code:"P20DE00"},"Mack"),id=x=>"functional_ahiPressure_"+x,s=x=>p.steps.find(t=>t.id===id(x)),entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},p.steps).recommendation;
+ const e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,15,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic approved test conditions",specification:"Synthetic current criterion"}:{})}}});
+ for(const make of ["Mack","Volvo"]){
+ const vehicle={make},p=getMackFunctionalFaultGuidance({code:"P20DE00"},make),id=x=>"functional_ahiPressure_"+x,s=x=>p.steps.find(t=>t.id===id(x)),entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)},result=()=>analyzeDiagnosticCase({entries},p.steps).recommendation;
  const status={"Active / OEM Confirmed status":"Synthetic active status"},press={"Approved actual pressure reference / units":"Synthetic independent pressure","Reported pressure / units":"Synthetic different feedback","Command / operating state":"Synthetic applicable test state"};
- assert.match(p.sourceTitle,/CBR-2157/);
+ assert.match(p.sourceTitle,make==="Mack"?/CBR-2157/:/Volvo AHI/);
  assert.match(renderDefDecisionFlowchart(s("compare")),/AHI diagnostic flowchart/);
  assert.match(renderStepActions(s("compare")),/coalescing filter/);
  assert.match(renderTestVisual(s("compare")),/Approved reference/);
@@ -1969,6 +1970,8 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
  entries[id("first")].measurements.mackTestEvidence.values["Upstream air / fuel contamination review"]="Synthetic air/fuel evaluation";assert.equal(result().stepId,id("isolate"));
  entries[id("first")]=e("First boundary passes; second boundary needs testing",8,{"Applicable boundary test / actual result":"Synthetic supply passes"},true);assert.equal(result().state,"hold");
  entries[id("first")]=e("First boundary passes; second boundary needs testing",8,{...press,"Applicable boundary test / actual result":"Synthetic supply passes"},true);assert.equal(result().stepId,id("second"));
+ }
+ const vehicle={make:"Mack"};
  for(const code of ["P20E000","P20DA00","P20D900"]){
   const plan=getCircuitFaultGuidance({code},"Mack"),step=x=>plan.steps.find(s=>s.id==="circuit_"+x),ce={},r=()=>analyzeDiagnosticCase({entries:ce},plan.steps).recommendation,sensor=code==="P20E000";
   assert.equal(resolveExistingFaultGuidance({code,controller:"EMS"},{vehicle}).route,"circuit");
@@ -2013,7 +2016,7 @@ console.log("EXACT AHI PRESSURE FEEDBACK AND ELECTRICAL CIRCUIT REGRESSIONS PASS
   assert.equal(correlateFaults([pair[0],row(b,"active","ACM")],vehicle).length,0);
   assert.equal(correlateFaults([pair[0],row(b,"inactive")],vehicle).length,0);
   assert.equal(correlateFaults([pair[0],row(b,"active","EMS",true)],vehicle).length,0);
-  assert.equal(correlateFaults(pair,{make:"Volvo"}).length,a==="P20DA00"&&b==="P20D900"?1:0);
+  assert.equal(correlateFaults(pair,{make:"Volvo"}).length,1);
   if(a!=="P20DA00"||b!=="P20D900")assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);
  }
 }
@@ -2072,9 +2075,42 @@ console.log("EXACT AHI PRESSURE FEEDBACK AND ELECTRICAL CIRCUIT REGRESSIONS PASS
   }
   for(const [a,b] of [["P269900","P20D000"],["P269A00","P20CF7A"],["P24FA00","P24F600"],["P24FB00","P24F700"],["P20E000","P20DE00"]]){
    const pair=[row(b),row(a)];
-   if(make==="Mack"){assert.equal(correlateFaults(pair,vehicle)[0].status,"current");assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);}
-   else assert.equal(correlateFaults(pair,vehicle).length,0);
+   assert.equal(correlateFaults(pair,vehicle)[0].status,"current");assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);
   }
  }
 }
 console.log("MACK / VOLVO AHI BRAND-SCOPED CIRCUIT AND QUEUE REGRESSIONS PASSED");
+
+// Volvo functional candidates use Volvo evidence and independent controller scope.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const vehicle={make:"Volvo"},vref="https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf";
+ for(const code of ["P20DC00","P24F700","P24F600","P20CF7A","P20D000","P20DE00"]){
+  const fault={code,controller:"ECM"},result=resolveExistingFaultGuidance(fault,{vehicle}),plan=result.plan;
+  assert.equal(result.route,"functional",code);
+  assert.equal(result.procedureConfidence,"source-referenced");
+  assert.equal(result.mapping.controllerStatus,"candidate-match");
+  assert.equal(result.mapping.exactCatalogRows,1);
+  assert.equal(result.mapping.oemVerified,false);
+  assert.equal(plan.sourceUrl,vref);
+  assert.deepEqual(plan.relatedSources,[]);
+  assert.doesNotMatch(JSON.stringify(plan),/CBR-2157|K17696792|MC-11013431/);
+  assert.ok(plan.steps.every(s=>s.ahiFunctionalMake==="volvo"));
+  const compare=plan.steps.find(s=>s.id.endsWith("_compare")),second=plan.steps.find(s=>s.id.endsWith("_second"));
+  assert.ok(mackMeasurementFields(fault,vehicle,compare).length);
+  assert.deepEqual(mackMeasurementFields(fault,{make:"Mack"},compare),[]);
+  assert.deepEqual(mackMeasurementFields({...fault,controller:"ACM"},vehicle,compare),[]);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ACM"},{vehicle}).route,"controller-review");
+  assert.equal(getMackFunctionalFaultGuidance(fault,"Mack Volvo"),null);
+  assert.equal(getMackFunctionalFaultGuidance({code:code.slice(0,5)},"Volvo"),null);
+  assert.equal(getMackFunctionalFaultGuidance(fault,"International"),null);
+  assert.equal(analyzeDiagnosticCase({entries:{[plan.steps.at(-1).id]:{choice:"Repair and original test verified"}}},plan.steps).recommendation.state,"hold");
+  if(code==="P20DE00"){
+   assert.equal(focusedWiringTarget(vehicle,fault,second)?.workflow,"general_electrical");
+   assert.equal(focusedWiringTarget({make:"Mack"},fault,second),null);
+  }
+ }
+}
+console.log("VOLVO AHI FUNCTIONAL SOURCE, CONTROLLER, MEASUREMENT AND REPAIR-VERIFICATION REGRESSIONS PASSED");

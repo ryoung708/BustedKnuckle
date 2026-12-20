@@ -1,4 +1,4 @@
-import {matchesAhiCircuitStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE} from "./fault-guidance-routing.js";
+import {matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE} from "./fault-guidance-routing.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
@@ -160,9 +160,15 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(action&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:"CBR 2107-22",title:flow.sourceTitle,scope:flow.applicability||"Confirm current vehicle-specific applicability.",action,url:flow.sourceUrl});
   return rows;
  }
+ // Volvo functional references must match the exact brand, code and owning plan.
+ if(matchesAhiFunctionalStep(fault,vehicle,step)&&step.ahiFunctionalMake==="volvo"&&matchesAhiFunctionalStep(fault,vehicle,flow.steps?.[0])&&flow.steps.some(s=>s.id===step.id)&&flow.sourceUrl===VOLVO_AHI_REFERENCE.sourceUrl){
+  const phase=step.id.split("_").at(-1),purge=["P24F600","P24F700"].includes(key);
+  if(["confirm","compare","first","second"].includes(phase))rows.push({id:"Volvo AHI troubleshooting guide",title:VOLVO_AHI_REFERENCE.sourceTitle,scope:VOLVO_AHI_REFERENCE.applicability,action:key==="P20DE00"?"Review pressure sensor, air supply and nozzle/line candidates. Compare approved actual pressure reference and feedback.":key==="P24F600"||key==="P20D000"?"Review module and actual valve response, and confirm current Volvo nozzle/line service direction.":purge?"Review air supply, contamination and module/line boundaries.":"Review fuel supply and module boundaries; check air/fuel contamination before module correction.",url:VOLVO_AHI_REFERENCE.sourceUrl});
+  return rows;
+ }
  // Exact AHI fuel and purge-air faults use the same historical guide at
  // their own boundaries. The supplemental article is purge-air only.
- if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(key)&&step.ahiFocus===key&&flow.steps?.[0]?.ahiFocus===key&&flow.steps.some(s=>s.id===step.id)){
+ if(matchesAhiFunctionalStep(fault,vehicle,step)&&matchesAhiFunctionalStep(fault,vehicle,flow.steps?.[0])&&/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(key)&&step.ahiFocus===key&&flow.steps?.[0]?.ahiFocus===key&&flow.steps.some(s=>s.id===step.id)){
   const phase=step.id.split("_").at(-1),purge=["P24F600","P24F700"].includes(key);
   if(["confirm","compare","first","second"].includes(phase)&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf")rows.push({id:"AHI troubleshooting guide",title:flow.sourceTitle,scope:flow.applicability,action:key==="P24F600"?"Review air supply, module and actual purge shutoff; CBR-2157 identifies nozzle replacement and line cleaning. Confirm current applicability.":key==="P20D000"?"Review module and actual delivery; CBR-2157 identifies nozzle replacement and line cleaning. Confirm current applicable service direction.":key==="P20CF7A"?"Review fuel supply and module; establish actual shutoff failure safely.":purge?"Review the air supply and AHI module boundaries; check contamination before replacement.":"Review fuel supply and AHI module boundaries; inspect fuel condition and evaluate air/fuel contamination before module replacement.",url:flow.sourceUrl});
   const supplemental=flow.relatedSources?.find(s=>s.url==="https://static.nhtsa.gov/odi/tsbs/2022/MC-10225682-0001.pdf");
@@ -170,7 +176,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   return rows;
  }
  // Scope the newer exact pressure/circuit directions to their own steps.
- if(/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf"&&flow.steps.some(s=>s.id===step.id)&&key==="P20DE00"&&step.ahiPressureFocus===key&&flow.steps[0]?.ahiPressureFocus===key){
+ if(matchesAhiFunctionalStep(fault,vehicle,step)&&matchesAhiFunctionalStep(fault,vehicle,flow.steps?.[0])&&/^mack(?: trucks)?$/i.test(String(vehicle?.make||"").trim())&&flow.sourceUrl==="https://static.nhtsa.gov/odi/tsbs/2025/MC-11013431-0001.pdf"&&flow.steps.some(s=>s.id===step.id)&&key==="P20DE00"&&step.ahiPressureFocus===key&&flow.steps[0]?.ahiPressureFocus===key){
   const phase=step.id.split("_").at(-1);
   if(["confirm","compare","first","second","inspect","test"].includes(phase))rows.push({id:"CBR-2157",title:flow.sourceTitle,scope:flow.applicability,action:"Review pressure sensor, air supply and nozzle/line causes. Compare actual reference and feedback using the current PTT procedure.",url:flow.sourceUrl});
   return rows;

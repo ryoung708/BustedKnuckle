@@ -1,4 +1,4 @@
-import {matchesAhiCircuitStep} from "./fault-guidance-routing.js";
+import {matchesAhiCircuitStep,matchesAhiFunctionalStep} from "./fault-guidance-routing.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
 import {evaluateRecordedLimit} from "./electrical-measurement-evidence.js";
@@ -262,14 +262,15 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
- if(/^mack(?: trucks)?$/.test(make)&&["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(code)&&step?.ahiFocus===code){
+ if(matchesAhiFunctionalStep(fault,vehicle,step)&&step?.ahiFocus===code){
   const base=profiles[["P24F600","P24F700"].includes(code)?"ahiPurge":"ahiFuel"][step.id]||[];
   if(!["P24F600","P20CF7A","P20D000"].includes(code))return base;
   const phase=step.id.split("_").at(-1);
   return fields(...base,...(["compare","second"].includes(phase)?["Expected valve state / actual delivery or shutoff"]:phase==="retest"?["Repeat expected valve state / actual response"]:[]),...(phase==="second"&&["P24F600","P20D000"].includes(code)?["Nozzle test / applicable fuel-air line service"]:[]));
  }
- if(/^mack(?: trucks)?$/.test(make)&&code==="P20DE00"&&step?.ahiPressureFocus===code)return profiles.ahiPressure[step.id]||[];
+ if(matchesAhiFunctionalStep(fault,vehicle,step)&&code==="P20DE00"&&step?.ahiPressureFocus===code)return profiles.ahiPressure[step.id]||[];
  if(matchesAhiCircuitStep(fault,vehicle,step))return fields(...(step.ahiCircuitEvidence||[]));
+ if(step?.ahiFunctionalMake||step?.ahiCircuitMake)return [];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P208064"&&step?.egtFocus===code)return profiles.egt[step.id]||[];
  if(/^mack(?: trucks)?$/.test(make)&&code==="P242A15"&&step?.egtCircuitFocus&&step.egtCircuitEvidence?.length)return fields(...step.egtCircuitEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P245213"&&step?.dpfPressureFocus&&step.dpfEvidence?.length)return fields(...step.dpfEvidence);
