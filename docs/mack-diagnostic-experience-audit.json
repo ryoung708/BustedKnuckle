@@ -246,8 +246,8 @@
       "description": "Turbocharger boost control A — range/performance or mechanical failure",
       "definitionConfidence": "case-derived-unverified",
       "measurementProfile": "turbo",
-      "implementation": "measurement-capture-added-pending-ci",
-      "visualReview": "existing visual retained; component/test-point quality review outstanding",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-highlighted VGT boundary; exact layout and field review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
@@ -979,8 +979,8 @@
       "description": "Turbocharger boost control A slow response; no additional information",
       "definitionConfidence": "case-derived-unverified",
       "measurementProfile": "turbo",
-      "implementation": "source-referenced-guidance-pending-technical-review",
-      "visualReview": "Conceptual component visual; current OEM configuration required",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-highlighted VGT boundary; exact layout and field review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     },
@@ -1962,6 +1962,30 @@
       "measurementProfile": "boost",
       "implementation": "source-specific-evidence-added-pending-ci",
       "visualReview": "Conceptual stage-highlighted air-path graphic; field and exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 202,
+      "code": "U010C00",
+      "controller": "Engine control module (EMS)",
+      "description": "Lost Communication With Turbocharger/Supercharger Control Module A",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "turboComm",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Existing network or pressure-sensor visual retained; current exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 203,
+      "code": "P006964",
+      "controller": "Engine control module (EMS)",
+      "description": "Manifold Absolute Pressure - Barometric Pressure Correlation — Signal Plausibility Failure",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "mapCorrelation",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Existing network or pressure-sensor visual retained; current exact layout review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
     }

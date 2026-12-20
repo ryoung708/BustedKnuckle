@@ -3425,6 +3425,54 @@
       "source_title": "Mack/Volvo MY2024 EMS software improvements (December 2023)",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10248105-0001.pdf",
       "caution": "Compare credible actual and estimated pressure in the same units and pressure basis; use current limits. Do not condemn a turbo, sensor or software from the code alone; do not intentionally induce unsafe pressure."
+    },
+    {
+      "code": "P004607",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Turbocharger/Supercharger Boost Control A Circuit Range/Performance — Mechanical Failures",
+      "vehicle_scope": "Mack/Volvo K21293000 · applicable coolant-cooled actuator; confirm installed assembly and current procedure. Historical Group 28 exact failure-mode definition.",
+      "confidence": "source-referenced",
+      "source_title": "Mack/Volvo K21293000 · coolant cup-plug leakage (November 2021)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10203969-0001.pdf",
+      "caution": "Use current VIN-specific OEM information, actual measurements and safe conditions. A monitor code or historical article is not proof of component failure. No universal pinouts, thresholds or automatic replacement."
+    },
+    {
+      "code": "P226C00",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Turbocharger Boost Control A Slow Response",
+      "vehicle_scope": "Historical Volvo US14+OBD13/15/16 typically MY2015–2017; verify actual VIN/calibration, architecture and current procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo K27690302 · intermittent P226C (March 2022)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10209846-0001.pdf",
+      "caution": "Use current VIN-specific OEM information, actual measurements and safe conditions. A monitor code or historical article is not proof of component failure. No universal pinouts, thresholds or automatic replacement."
+    },
+    {
+      "code": "U010C00",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Lost Communication With Turbocharger/Supercharger Control Module A",
+      "vehicle_scope": "Historical Group 28 engine subnet VGTM communication monitor, printed p.104; confirm installed actuator, reporting EMS, actual subnet and applicable procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Group 28 Troubleshooting (2022) · U010C-00",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=111",
+      "caution": "Use current VIN-specific OEM information, actual measurements and safe conditions. A monitor code or historical article is not proof of component failure. No universal pinouts, thresholds or automatic replacement."
+    },
+    {
+      "code": "P006964",
+      "manufacturer": "Mack",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed engine",
+      "description": "Manifold Absolute Pressure - Barometric Pressure Correlation — Signal Plausibility Failure",
+      "vehicle_scope": "Historical Group 28 printed p.149, MAP/reference correlation with related monitor dependencies; confirm actual VIN/engine, sensor/reference and current procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Group 28 Troubleshooting (2022) · P0069-64",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=156",
+      "caution": "Use current VIN-specific OEM information, actual measurements and safe conditions. A monitor code or historical article is not proof of component failure. No universal pinouts, thresholds or automatic replacement."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

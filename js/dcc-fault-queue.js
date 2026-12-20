@@ -37,6 +37,8 @@ export function rankFaults(items,vehicle={}){
  const ahiUpstream=new Set(ahiPairs.map(pair=>pair.faults[0])),ahiTargets=new Set(ahiPairs.map(pair=>pair.faults[1]));
  const dpfPairs=pairs.filter(pair=>pair.dpfPrerequisite&&pair.status==="current");
  const dpfUpstream=new Set(dpfPairs.map(pair=>pair.faults[0])),dpfTargets=new Set(dpfPairs.map(pair=>pair.faults[1]));
+ const boostPairs=pairs.filter(pair=>pair.boostReview&&pair.kind==="prerequisite"&&pair.status==="current");
+ const boostUpstream=new Set(boostPairs.map(pair=>pair.faults[0])),boostTargets=new Set(boostPairs.map(pair=>pair.faults[1]));
  const fuelPrerequisites=new Set(pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])).map(pair=>pair.faults[0]));
  return items.map((item,index)=>{
   const f=item.fault,key=faultKey(f.code),status=f.status||"unknown";
@@ -53,6 +55,8 @@ export function rankFaults(items,vehicle={}){
   else if(ahiTargets.has(f)){priority=30;reason="Review related electrical control or feedback before assessing functional response; verify this fault separately.";}
   else if(dpfUpstream.has(f)){priority=9;reason="Review the exact DPF pressure-feedback and sensing-path evidence before interpreting the related soot restriction. Verify both faults independently.";}
   else if(dpfTargets.has(f)){priority=30;reason="Review applicable pressure-feedback evidence before assessing actual soot restriction. This is advisory; an independent restriction remains possible.";}
+  else if(boostUpstream.has(f)){priority=boostTargets.has(f)?18:11;reason="Review the current actuator availability, pressure-feedback or control-response boundary before relying on related boost results. This is advisory, not a hold or common-cause verdict.";}
+  else if(boostTargets.has(f)){priority=30;reason="Confirm applicable upstream pressure feedback or turbo control first; preserve independent air-path and original-monitor checks.";}
   else if(scrUpstream.has(f)){priority=10;reason="Potential upstream or DEF/NOx prerequisite to SCR assessment; confirm relationship on this truck.";}
   else if(scrTargets.has(f)){priority=30;reason="Evaluate applicable upstream, DEF delivery and NOx concerns before judging SCR efficiency.";}
   if(inducementTargets.has(f)){priority=Math.max(priority,35);reason="Review the related SCR efficiency investigation before assessing inducement; verify both independently.";}
@@ -76,6 +80,8 @@ const correlationRules=[
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
  {codes:["P008A00","P20DC00"],kind:"prerequisite",emsOnly:true,title:"Review low-side fuel supply before AHI fuel control",reason:"Confirm installed AHI fuel supply architecture and the actual pressure test point before interpreting the fuel-control complaint. Reuse only still-applicable equivalent evidence; low-side and AHI test points are not automatically interchangeable. Verify both faults independently."},
+ ...["P004607","P226C00"].flatMap(control=>["P029900","P023400"].map(boost=>({codes:[control,boost],kind:"prerequisite",emsOnly:true,strictEmsScope:true,boostReview:true,title:"Establish turbo control response before judging boost",reason:"Use the applicable actual position/status trace and assess supply, communications, software and mechanical boundary. Independently evaluate actual pressure, air path and original monitor; no common cause or shared pass is established."}))),
+ ...["U010C00","P006964","P010800"].flatMap(feedback=>["P004607","P226C00","P029900","P023400"].map(target=>({codes:[feedback,target],kind:"prerequisite",emsOnly:true,strictEmsScope:true,boostReview:true,mackBoostScope:true,title:feedback==="U010C00"?"Establish actuator availability before interpreting control":"Establish pressure feedback before judging boost",reason:feedback==="U010C00"?"Confirm actual actuator subnet, loaded supply and valid communication before relying on position or command. Preserve independent boost and mechanical fault tests.":"Confirm actual reference, circuit and pressure credibility before interpreting related control and boost results. Each monitor requires independent verification."}))),
  ...["P029900","P023400"].flatMap(boost=>["P040100","P040200"].map(egr=>({codes:[boost,egr],kind:"shared-inspection",emsOnly:true,strictEmsScope:true,boostReview:true,title:"Review shared air-path and turbo response",reason:"The EGR function test uses applicable turbo and flow response. Review installed architecture, compatible event conditions and actual air-path evidence once when applicable. Preserve each exact pressure/flow comparison, defect and original monitor; no common cause or shared pass is established."}))),
  {codes:["P20DC00","P24F700"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review AHI fuel and purge-air supply together",reason:"The historical AHI guide identifies separate fuel and purge-air boundaries at the module. Review shared contamination history and installed configuration once where applicable. Preserve separate pressure, command/response and monitor results; no common cause, module failure or shared pass is established."},
  {codes:["P24F600","P24F700"],kind:"shared-inspection",emsOnly:true,commonAhi:true,strictEmsScope:true,title:"Review common purge-air supply once",reason:"Confirm the installed air supply, nozzle type and contamination history once. Opposite expected valve states need separate command/response and monitor evidence; do not assume a common failure."},
@@ -206,6 +212,7 @@ export function correlateFaults(items,vehicle={}){
  if(!mack&&make!=="volvo")return [];
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
  const pairs=correlationRules.flatMap(rule=>{
+  if(rule.mackBoostScope&&!mack)return [];
   if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite&&!rule.dpfPrerequisite&&!rule.boostReview)return [];
   const ctrl=f=>rule.dpfPrerequisite?dpfControllerScope(f,make).controller:rule.commonAhi||rule.ahiPrerequisite?ahiControllerScope(f,make).controller:controllerKey(f);
   const first=rows.filter(x=>faultKey(x.fault.code)===rule.codes[0]);

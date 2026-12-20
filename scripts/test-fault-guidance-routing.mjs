@@ -331,7 +331,7 @@ assert.equal(repaired.state,"review");assert.equal(repaired.verificationEligible
 const newGroups=[
  ["wheel",["SPN789FMI9","SPN790FMI9","SPN791FMI9","SPN792FMI10","SPN792FMI7","P215A64"]],
  ["network",["SPN639FMI2","U010087","U041500","PID84FMI9","PSID201FMI9","PSID204FMI9"]],
- ["turbo",["P004607"]],["vcb",["P114000"]],["clutch",["P106063"]],["brake",["P105594"]]
+ ["vcb",["P114000"]],["clutch",["P106063"]],["brake",["P105594"]]
 ];
 for(const [prefix,codes] of newGroups)for(const code of codes){
  const plan=getMackFunctionalFaultGuidance({code},"Mack");
@@ -986,9 +986,9 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(analyzeDiagnosticCase(record,def.steps).recommendation.state,"hold");
  const turbo=getMackFunctionalFaultGuidance({code:"P004607"},"Mack");
  const turboEntries={functional_turbo_isolate:{choice:"Defect confirmed and corrected",recordedAt:"2026-01-01T00:01:00Z"},functional_turbo_retest:{choice:"Original condition meets applicable criteria",recordedAt:"2026-01-01T00:02:00Z",measurements:compared("P004607","functional_turbo_retest","50 %","30 %",5)},functional_turbo_verify:{choice:"Repair and original test verified",recordedAt:"2026-01-01T00:03:00Z"}};
- assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.stepId,"functional_turbo_retest");
+ assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.state,"hold");
  turboEntries.functional_turbo_retest.measurements=compared("P004607","functional_turbo_retest","50 %","48 %",5);
- assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.state,"review");
+ assert.equal(analyzeDiagnosticCase({vehicle,workflowId:"fault_guidance_turbo",entries:turboEntries},turbo.steps).recommendation.state,"hold");
 }
 
 {
@@ -2430,3 +2430,63 @@ console.log("MACK / VOLVO EGR FLOW PREREQUISITE AND INDEPENDENT VERIFICATION REG
  }
 }
 console.log("MACK / VOLVO EXACT BOOST COMPARISON, VISUAL, SOURCE AND REPAIR EVIDENCE REGRESSIONS PASSED");
+
+// Exact VGT function test, communication and pressure reference use the same
+// chronological evidence engine without making a completed routine a pass.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ for(const [make,code] of [["Mack","P004607"],["Mack","P226C00"],["Volvo","P004607"],["Volvo","P226C00"],["Mack","U010C00"],["Mack","P006964"]]){
+  const vehicle={make,emissions:"US17+OBD18"},fault={code,controller:"EMS",status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  const actuator=["P004607","P226C00"].includes(code),map=code==="P006964",prefix=actuator?"turbo":map?"mapCorrelation":"turboComm",id=p=>"functional_"+prefix+"_"+p,step=p=>plan.steps.find(s=>s.id===id(p));
+  assert.equal(plan.steps[0].turboFocus,code);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  if(!actuator)assert.equal(getMackFunctionalFaultGuidance(fault,"Volvo"),null);
+  const all=p=>Object.fromEntries(step(p).turboEvidence.map(k=>[k,"Synthetic documented result"]));
+  const compared=(p,repeat=false)=>({...all(p),...(actuator?{"Commanded actuator position":"50 %","Actual actuator position":repeat?"50 %":"30 %"}:map?{"MAP absolute pressure":repeat?"100 kPa":"80 kPa","Barometric reference pressure":"100 kPa"}:{})});
+  const r={vehicle,entries:{},workflowId:"fault_guidance_"+prefix};
+  const entry=(p,choice,values={})=>{const t=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(r.entries).map(x=>Date.parse(x.updatedAt)||0))+1000).toISOString();r.entries[id(p)]={choice,updatedAt:t,measurements:{mackTestEvidence:{values,condition:"Synthetic approved condition",specification:"Synthetic current OEM procedure"}}};};
+  const expect=(p,state)=>{const rec=analyzeDiagnosticCase(r,plan.steps).recommendation;assert.equal(rec.stepId,id(p));assert.equal(rec.state,state);return rec;};
+  for(const p of ["confirm","compare","first","second","isolate","retest","verify"]){
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(p)),step(p).turboEvidence);
+   assert.deepEqual(mackMeasurementFields({...fault,controller:"ABS"},vehicle,step(p)),[]);
+   assert.deepEqual(stepBulletins({...fault,controller:"ABS"},vehicle,step(p),plan),[]);
+   assert.match(renderStepActions(step(p)),/Turbo and feedback diagnostic flowchart/);
+   assert.match(renderTestVisual(step(p)),/role="img"/);
+  }
+  assert.equal(stepBulletins(fault,{...vehicle,make:make==="Mack"?"Volvo":"Mack"},step("compare"),plan).length,0);
+  if(actuator){assert.ok(stepBulletins(fault,vehicle,step("compare"),plan).some(x=>x.id==="K04950238"));assert.match(renderTestVisual(step("compare")),/ILLUSTRATIVE SWEEP/);}
+  if(code==="P226C00")assert.equal(stepBulletins(fault,vehicle,step("compare"),plan)[0].id,make==="Mack"?"K86094641":"K27690302");
+  assert.ok(focusedWiringTarget(vehicle,fault,step(map?"second":"first")));
+  assert.equal(focusedWiringTarget(vehicle,{...fault,controller:"ABS"},step(map?"second":"first")),null);
+  entry("confirm",step("confirm").choices[0]);expect("confirm","hold");
+  entry("confirm",step("confirm").choices[0],all("confirm"));expect("compare","next");
+  entry("compare",step("compare").choices[0]);expect("compare","hold");
+  if(actuator||map){entry("compare",step("compare").choices[0],all("compare"));expect("compare","hold");}
+  entry("compare",step("compare").choices[0],compared("compare"));expect("first","next");
+  entry("first",step("first").choices[0]);expect("first","hold");
+  entry("first",step("first").choices[0],all("first"));expect("isolate","next");
+  entry("isolate",step("isolate").choices[0]);expect("isolate","hold");
+  entry("isolate",step("isolate").choices[0],all("isolate"));expect("retest","next");
+  entry("retest",step("retest").choices[0]);expect("retest","hold");
+  entry("retest",step("retest").choices[0],actuator?{...compared("retest",true),"Commanded actuator position":"graph-only"}:compared("retest",true));expect("verify","next");
+  entry("verify","Repair and original test verified",all("verify"));assert.equal(expect("verify","review").verificationEligible,true);
+  entry("compare",step("compare").choices[1],compared("compare",true));expect("second","next");
+  entry("verify","Repair and original test verified",all("verify"));expect("verify","hold");
+  const pair=[{fault},{fault:{code:"P029900",controller:"EMS",status:"active"}}];
+  assert.ok(correlateFaults(pair,vehicle).some(x=>x.boostReview&&x.kind==="prerequisite"));
+  assert.equal(rankFaults(pair.slice().reverse(),vehicle)[0].fault.code,code);
+  assert.equal(correlateFaults([pair[0],{fault:{...pair[1].fault,controller:"ABS"}}],vehicle).filter(x=>x.boostReview).length,0);
+ }
+}
+{
+ const {rankFaults}=await import("../js/dcc-fault-queue.js");
+ const vehicle={make:"Mack"},row=code=>({fault:{code,controller:"EMS",status:"active"}});
+ assert.deepEqual(rankFaults(["P029900","P226C00","P006964"].map(row),vehicle).map(x=>x.fault.code),["P006964","P226C00","P029900"]);
+}
+console.log("EXACT VGT, ACTUATOR COMMUNICATION, MAP CORRELATION AND INDEPENDENT EVIDENCE REGRESSIONS PASSED");

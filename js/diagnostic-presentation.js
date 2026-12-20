@@ -68,6 +68,28 @@ const legacyRepairActions={
 // Read-only visual projection of the existing result-to-test transitions.
 const defFlowFocus=new Set(["P202D00","P20E892","SPN4374FMI0","SPN5392FMI31"]);
 const defFlowDestinations={
+ functional_turbo_confirm:"Confirm exact fault and current procedure",
+ functional_turbo_compare:"Evaluate actual sweep and boost response",
+ functional_turbo_first:"Isolate supply / actuator / turbo mechanism",
+ functional_turbo_second:"Check air path and pressure feedback",
+ functional_turbo_isolate:"Document defect and actual correction",
+ functional_turbo_retest:"Repeat original applicable test",
+ functional_turbo_verify:"Verify monitor and fresh scan",
+ functional_turboComm_confirm:"Confirm exact fault and current procedure",
+ functional_turboComm_compare:"Check actuator availability and network scope",
+ functional_turboComm_first:"Test actuator loaded supply and connector",
+ functional_turboComm_second:"Test documented engine subnet",
+ functional_turboComm_isolate:"Document defect and actual correction",
+ functional_turboComm_retest:"Repeat original applicable test",
+ functional_turboComm_verify:"Verify monitor and fresh scan",
+ functional_mapCorrelation_confirm:"Confirm exact fault and current procedure",
+ functional_mapCorrelation_compare:"Compare absolute MAP and reference",
+ functional_mapCorrelation_first:"Compare sensing ports and actual reference",
+ functional_mapCorrelation_second:"Test documented sensor supply and signal",
+ functional_mapCorrelation_isolate:"Document defect and actual correction",
+ functional_mapCorrelation_retest:"Repeat original applicable test",
+ functional_mapCorrelation_verify:"Verify monitor and fresh scan",
+
  functional_boost_confirm:"Confirm exact fault and applicable procedure",
  functional_boost_compare:"Compare credible actual and estimated pressure",
  functional_boost_first:"Test air path / turbo response",
@@ -191,8 +213,9 @@ export function renderDefDecisionFlowchart(step={}){
  const egtCircuit=step.egtCircuitFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahi=(["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(step.ahiFocus)||step.ahiPressureFocus==="P20DE00")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahiCircuit=!!step.ahiCircuitFocus&&!!step.ahiCircuitMake&&Object.hasOwn(defFlowDestinations,step.id);
+ const turbo=!!step.turboFocus&&Object.hasOwn(defFlowDestinations,step.id);
  const boost=!!step.boostFocus&&Object.hasOwn(defFlowDestinations,step.id);
- if(!boost&&!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ if(!turbo&&!boost&&!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -200,8 +223,8 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
-  if((level||scr||outlet||induce||soot||pm||egt||ahi||boost)&&typeof next==="string"){
-   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":boost||scr||outlet||soot||pm||ahi?"hold":"normal_review";
+  if((level||scr||outlet||induce||soot||pm||egt||ahi||boost||turbo)&&typeof next==="string"){
+   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":turbo||boost||scr||outlet||soot||pm||ahi?"hold":"normal_review";
    else if(next==="review-repair")next="review";
    else next="functional_"+next;
   }
@@ -224,10 +247,22 @@ export function renderDefDecisionFlowchart(step={}){
   group.choices.push(row.choice);groups.set(key,group);
  }
  const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
- return '<details class="ik-step-reference ik-def-decision-flow"'+(boost||scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit||ahi||ahiCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(boost?"Boost diagnostic flowchart":ahi||ahiCircuit?"AHI diagnostic flowchart":egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+ return '<details class="ik-step-reference ik-def-decision-flow"'+(turbo||boost||scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit||ahi||ahiCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(turbo?"Turbo and feedback diagnostic flowchart":boost?"Boost diagnostic flowchart":ahi||ahiCircuit?"AHI diagnostic flowchart":egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.turboFocus){
+  const phase=step.id.split("_").at(-1),kind=step.turboPrefix;
+  short={
+   confirm:["Save exact ECU/code, installed architecture and current OEM procedure.","Review related faults and safe setup."],
+   compare:kind==="turbo"?["Review actual travel and status trace, not the test completion icon.","Record command and actual position, boost and monitor. If approved graph omits command, enter graph-only and document actual trace/status."]:kind==="turboComm"?["Confirm actuator and other subnet device availability.","Record actual loaded supply and interface findings."]:["Compare actual MAP and approved reference in matching absolute units.","Record conditions and feedback/circuit finding."],
+   first:kind==="turbo"?["Prove supply and interface, then distinguish installed and authorized unloaded actuator response.","Inspect cooled assembly for applicable coolant leakage and software direction."]:kind==="turboComm"?["Inspect fuse, terminals and cooled actuator connector.","Test documented loaded feed and return."]:["Inspect the sensing ports and seals.","Compare actual pressure with the approved reference."],
+   second:kind==="turbo"?["If position tracks, investigate air-path leakage, restriction or pressure feedback.","Prove the localized boundary."]:kind==="turboComm"?["Confirm actual engine subnet type and device availability.","Use approved branch/interface isolation."]:["Check correct sensor identity, supply, return and signal using current wiring.","Prove the localized circuit defect."],
+   isolate:["Document the proven defect and actual correction.","Follow applicable installation and calibration requirements."],
+   retest:["Repeat the original authorized test under comparable conditions.","Record actual repeat observations and original monitor result."],
+   verify:["Save fresh exact DTC/monitor and complaint outcome.","Keep independent faults open."]
+  }[phase]||short;
+ }
  if(step.boostFocus){
   short={
    functional_boost_confirm:["Save exact ECU/code, events and engine/turbo configuration.","Confirm current OEM procedure and safe setup; a gauge reading alone does not prove underboost."],

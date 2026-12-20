@@ -478,10 +478,17 @@ try{
    await openFault("P004607");
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Identify turbo actuator/i);
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
+   const turboFields=async()=>{
+    for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic documented result");
+    await page.locator("#mackTestCondition").fill("Synthetic approved test");await page.locator("#mackTestSpec").fill("Synthetic current procedure");
+   };
+   await turboFields();
    await dcc("Applicable definition and test procedure confirmed",/Compare commanded and actual turbo response/i);
    assert.equal(await page.locator("#measurements").inputValue(),"");
    await page.getByText("Add measurements (optional)",{exact:true}).click();
    await page.locator("#measurements").fill("B-specific reading");
+   await turboFields();
+   await page.locator('[data-mack-reading="Commanded actuator position"]').fill("50 %");await page.locator('[data-mack-reading="Actual actuator position"]').fill("30 %");
    await dcc("Actuator command present but position does not follow",/Isolate actuator supply/i);
    await screen("dcc-turbo-feedback",".ik-test-visual");
    await page.locator("#returnToCase").click();
@@ -860,6 +867,33 @@ try{
     await fillBoost();await dcc("Defect confirmed and corrected",/Repeat the original boost monitor test/i);
     await fillBoost("150 psi");await dcc("Original condition meets applicable criteria",/Repeat the original boost monitor test/i);
     await fillBoost("150 kPa");await dcc("Original condition meets applicable criteria",/Verify .*boost monitor/i);
+   }
+   for(const [make,code] of [["Volvo","P226C00"],["Mack","U010C00"],["Mack","P006964"]]){
+    const actuator=code==="P226C00",map=code==="P006964";
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2022",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill(code);await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();await openFault(code);
+    const fill=async(repeat=false)=>{
+     for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic documented result");
+     await page.locator("#mackTestCondition").fill("Synthetic approved test");await page.locator("#mackTestSpec").fill("Synthetic current procedure");
+     if(await page.locator('[data-mack-reading="Commanded actuator position"]').count()){await page.locator('[data-mack-reading="Commanded actuator position"]').fill("50 %");await page.locator('[data-mack-reading="Actual actuator position"]').fill(repeat?"50 %":"30 %");}
+     if(await page.locator('[data-mack-reading="MAP absolute pressure"]').count()){await page.locator('[data-mack-reading="MAP absolute pressure"]').fill(repeat?"100 kPa":"80 kPa");await page.locator('[data-mack-reading="Barometric reference pressure"]').fill("100 kPa");}
+    };
+    await fill();await dcc("Applicable definition and test procedure confirmed",actuator?/Compare commanded and actual boost response/i:map?/Compare MAP with an approved pressure reference/i:/Check turbo actuator availability and network scope/i);
+    assert.equal(await page.locator('figure[aria-label="Turbo and feedback diagnostic flowchart"]').count(),1);
+    assert.equal(await page.locator("[data-turbo-focus]").getAttribute("data-turbo-focus"),"comparison");
+    const choice=actuator?"Actuator command present but position does not follow":map?"Pressure feedback mismatch; sensing path concern":"Turbo actuator offline or supply / return abnormal";
+    const compareTitle=actuator?/Compare commanded and actual boost response/i:map?/Compare MAP with an approved pressure reference/i:/Check turbo actuator availability and network scope/i;
+    await dcc(choice,compareTitle);
+    await fill();await dcc(choice,actuator?/Isolate actuator supply/i:map?/Check sensing port and independent pressure/i:/Isolate actuator power and connector boundary/i);
+    assert.equal(await page.locator("[data-turbo-focus]").getAttribute("data-turbo-focus"),"first-boundary");
+    if(actuator)await screen("dcc-volvo-vgt-boundaries",".ik-test-visual");
+    await fill();await dcc("Defect identified by applicable tests",/Correct the proven/i);
+    await fill();await dcc("Defect confirmed and corrected",/Repeat /i);
+    await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
    }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});

@@ -238,9 +238,9 @@
       "status": "implementation-tested",
       "componentCandidate": "Turbo boost control",
       "failureModeCandidate": "performance/mechanical",
-      "workflowTarget": "actuator and air-path test",
+      "workflowTarget": "Exact VGT function-test graph, actual boundary, coolant/software evidence and original monitor",
       "priority": "P0",
-      "testEvidence": "Exact choice matrix, current-attempt retest guard, shared guided visuals and browser acceptance; release conditional on both CI gates"
+      "testEvidence": "Historical source and synthetic evidence; independent technical and field review outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -2087,8 +2087,9 @@
       "definitionFingerprint": "2dfbde00",
       "status": "queued",
       "componentCandidate": "Turbo response",
-      "workflowTarget": "DCC exact source-referenced engine diagnostic candidate",
-      "priority": "P1"
+      "workflowTarget": "Exact VGT function-test graph, actual boundary, coolant/software evidence and original monitor",
+      "priority": "P1",
+      "testEvidence": "Historical source and synthetic evidence; independent technical and field review outstanding."
     },
     {
       "catalog": "data/oem-fault-catalog.json",
@@ -3361,6 +3362,54 @@
       "workflowTarget": "Exact boost comparison, air-path/control and sensing boundaries, repeat original monitor",
       "priority": "P0",
       "testEvidence": "Historical source; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 200,
+      "code": "P004607",
+      "definitionFingerprint": "49b84d70",
+      "status": "triaged",
+      "componentCandidate": "turbo actuator control",
+      "failureModeCandidate": "mechanical response",
+      "workflowTarget": "Exact actuator/pressure-feedback boundary, documented correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 201,
+      "code": "P226C00",
+      "definitionFingerprint": "c18b9d1a",
+      "status": "triaged",
+      "componentCandidate": "turbo boost control",
+      "failureModeCandidate": "slow response",
+      "workflowTarget": "Exact actuator/pressure-feedback boundary, documented correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 202,
+      "code": "U010C00",
+      "definitionFingerprint": "ae7b9878",
+      "status": "triaged",
+      "componentCandidate": "turbo actuator communication",
+      "failureModeCandidate": "missing module data",
+      "workflowTarget": "Exact actuator/pressure-feedback boundary, documented correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 203,
+      "code": "P006964",
+      "definitionFingerprint": "012ef765",
+      "status": "triaged",
+      "componentCandidate": "MAP/barometric pressure feedback",
+      "failureModeCandidate": "correlation",
+      "workflowTarget": "Exact actuator/pressure-feedback boundary, documented correction and repeat original monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source and conditional synthetic evidence; independent technical and field review outstanding."
     }
   ]
 }
