@@ -1832,6 +1832,78 @@
       "visualReview": "Original conceptual control circuit boundary and result-to-next-step flowchart; verify actual installed layout",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 180,
+      "code": "P269713",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Injector A Circuit Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 181,
+      "code": "P20D713",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Supply Control Circuit Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 182,
+      "code": "P24F813",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Control Circuit Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 183,
+      "code": "P20DD00",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit Fault",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 184,
+      "code": "P20DD13",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 185,
+      "code": "P20E013",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Pressure Sensor Circuit (published high label; verify suffix)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiCircuit",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "Original conceptual electrical boundary and result-to-next-step flowchart; verify actual installed layout",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

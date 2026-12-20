@@ -1992,11 +1992,15 @@ console.log("EXACT AHI FUEL SUPPLY AND PURGE AIR EVIDENCE REGRESSIONS PASSED");
   ce.circuit_test=e("Component fails applicable isolated test",3,data,true);
   if(!sensor){assert.equal(r().state,"hold");ce.circuit_test.measurements.mackTestEvidence.values["Upstream air / fuel contamination review"]="Synthetic upstream evaluation";}
   assert.equal(r().stepId,"circuit_isolate");
+  assert.ok(!step("test").choices.includes("Current OEM sensor replacement direction confirmed after external checks"));
   if(sensor){
-   const choice="Current OEM sensor replacement direction confirmed after external checks";
-   ce.circuit_test=e(choice,4,{"Current OEM sensor service direction":"Synthetic applicable OEM direction"},true);assert.equal(r().state,"hold");
-   ce.circuit_test=e(choice,4,{"Current OEM sensor service direction":"Synthetic current service direction","External harness / connector check result":"Synthetic passing checks","External circuit integrity / feed and return result":"Synthetic verified external circuits","Confirmed defect / location":"Synthetic affected sensor assembly"},true);assert.equal(r().stepId,"circuit_isolate");
-  }else assert.ok(!step("test").choices.includes("Current OEM sensor replacement direction confirmed after external checks"));
+   // An old saved -00 path must not use the Mack page 5 suffixed-code direction.
+   const saved=structuredClone(plan.steps),savedTest=saved.find(t=>t.id==="circuit_test"),direction="Current OEM sensor replacement direction confirmed after external checks";
+   savedTest.ahiCircuitServiceDirection=true;savedTest.choices.push(direction);savedTest.transitions[direction]="circuit_isolate";
+   ce.circuit_test=e(direction,4,{"Current OEM sensor service direction":"Synthetic current service direction","External harness / connector check result":"Synthetic passing checks","External circuit integrity / feed and return result":"Synthetic verified external circuits","Confirmed defect / location":"Synthetic affected sensor assembly"},true);
+   assert.equal(analyzeDiagnosticCase({entries:ce},saved).recommendation.state,"hold");
+   ce.circuit_test=e("Component fails applicable isolated test",4,data,true);
+  }
   ce.circuit_isolate=e("Defect confirmed and corrected",5,{"Confirmed cause / affected assembly":"Synthetic supported assembly","Actual correction performed":"Synthetic correction"});assert.equal(r().stepId,"circuit_retest");
   ce.circuit_retest=e("Original failed test now meets OEM criteria",6,{"Original failed check":"Synthetic original result"},true);assert.equal(r().state,"hold");
   ce.circuit_retest=e("Original failed test now meets OEM criteria",6,{"Original failed check":"Synthetic original applicable check","Repeat measurement":"Synthetic passing repeat"},true);assert.equal(r().stepId,"circuit_verify");
@@ -2022,19 +2026,22 @@ console.log("EXACT AHI PRESSURE FEEDBACK AND ELECTRICAL CIRCUIT REGRESSIONS PASS
 }
 
 // Both makes use the same electrical evidence engine, but never each other's
-// source or component-service permission. All seven exact suffixes.
+// source or component-service permission. All supported exact suffixes.
 {
- const {ahiElectricalCodes}=await import("../js/fault-guidance-routing.js");
+ const {ahiElectricalCodes,ahiCircuitSupported,ahiPressureSensorCode,ahiSensorServiceDirection}=await import("../js/fault-guidance-routing.js");
  const {renderDefDecisionFlowchart,renderStepActions}=await import("../js/diagnostic-presentation.js");
  const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
  const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
  const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
  const e=(choice,minute,values={},measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,20,16,minute)).toISOString(),measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic approved test conditions",specification:"Synthetic current criterion"}:{})}}});
  for(const make of ["Mack","Volvo"])for(const [code,profile] of Object.entries(ahiElectricalCodes)){
-  const vehicle={make},other={make:make==="Mack"?"Volvo":"Mack"},fault={code,controller:make==="Mack"?"EMS":"ECM"},source=make==="Mack"?/MC-11013431/:/MC-10217029/,sensor=code==="P20E000",direct=sensor&&make==="Mack";
+  if(profile.mackOnly&&make==="Volvo"){assert.equal(getCircuitFaultGuidance({code,controller:"ECM"},"Volvo"),null);continue;}
+  assert.equal(ahiCircuitSupported(code,make),true);
+  const vehicle={make},other={make:make==="Mack"?"Volvo":"Mack"},fault={code,controller:make==="Mack"?"EMS":"ECM"},source=make==="Mack"?/MC-11013431/:/MC-10217029/,sensor=ahiPressureSensorCode(code),direct=ahiSensorServiceDirection(code,make);
   const resolved=resolveExistingFaultGuidance(fault,{vehicle}),plan=resolved.plan,step=x=>plan.steps.find(t=>t.id==="circuit_"+x),ce={},r=()=>analyzeDiagnosticCase({entries:ce},plan.steps).recommendation;
   assert.equal(resolved.route,"circuit",make+code);assert.equal(resolved.mapping.vehicleApplicability,"unconfirmed");
   assert.match(plan.sourceUrl,source);assert.equal(step("test").ahiCircuitMake,make.toLowerCase());
+  if(profile.definitionConflict)assert.match(renderStepActions(step("confirm")),/suffix 13 differ/i);
   assert.equal(step("test").ahiCircuitMode,profile.mode);
   assert.match(step("test").title,new RegExp(profile.mode+"$"));
   assert.match(renderDefDecisionFlowchart(step("test")),/AHI diagnostic flowchart/);
@@ -2050,10 +2057,17 @@ console.log("EXACT AHI PRESSURE FEEDBACK AND ELECTRICAL CIRCUIT REGRESSIONS PASS
   if(!direct)assert.ok(!mackMeasurementFields(fault,vehicle,step("test")).includes("Current OEM sensor service direction"));
   if(make==="Volvo"&&sensor)assert.match(renderStepActions(step("test")),/current Volvo approved sensor test/i);
   ce.circuit_confirm=e("Applicable circuit and procedure confirmed",0,{"Active / OEM Confirmed status":"Synthetic current fault","Applicable circuit / procedure reference":"Synthetic current diagram"});
+  if(profile.definitionConflict){
+   assert.equal(r().state,"hold");assert.ok(mackMeasurementFields(fault,vehicle,step("confirm")).includes("Exact current OEM definition / suffix"));
+   ce.circuit_confirm.measurements.mackTestEvidence.values["Exact current OEM definition / suffix"]="Synthetic verified current exact definition and suffix";
+  }
   ce.circuit_inspect=e("No visible defect; continue circuit test",1);assert.equal(r().stepId,"circuit_test");
   // An attempted Mack service-direction choice cannot advance in a Volvo case.
   if(!direct){
    ce.circuit_test=e(direction,2,{"Current OEM sensor service direction":"Synthetic Mack direction","External harness / connector check result":"Synthetic checked","External circuit integrity / feed and return result":"Synthetic verified external","Confirmed defect / location":"Synthetic assembly"},true);assert.equal(r().state,"hold");
+  }else{
+   ce.circuit_test=e(direction,2,{"Current OEM sensor service direction":"Synthetic confirmed current OEM direction"},true);assert.equal(r().state,"hold");
+   ce.circuit_test=e(direction,2,{"Current OEM sensor service direction":"Synthetic confirmed current OEM direction","External harness / connector check result":"Synthetic checked","External circuit integrity / feed and return result":"Synthetic verified external","Confirmed defect / location":"Synthetic assembly"},true);assert.equal(r().stepId,"circuit_isolate");
   }
   const readings={"Authorized circuit measurement / result":"Synthetic actual localized test result","Documented test points / applicable limit":"Synthetic current reference","Confirmed defect / location":"Synthetic localized conductor"};
   ce.circuit_test=e("Harness or connector fails applicable test",3,readings,true);
@@ -2114,3 +2128,19 @@ console.log("MACK / VOLVO AHI BRAND-SCOPED CIRCUIT AND QUEUE REGRESSIONS PASSED"
  }
 }
 console.log("VOLVO AHI FUNCTIONAL SOURCE, CONTROLLER, MEASUREMENT AND REPAIR-VERIFICATION REGRESSIONS PASSED");
+
+// Exact new AHI circuit prerequisites: independent current fault and controller evidence.
+{
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ for(const make of ["Mack","Volvo"]){
+  const vehicle={make},row=(code,controller=make==="Mack"?"EMS":"ECM",status="active",verified=false)=>({fault:{code,controller,status},verified});
+  for(const [a,b] of [["P269713","P20D000"],["P20D713","P20DC00"],["P24F813","P24F700"],["P20DD00","P20DE00"],["P20DD13","P20DE00"],["P20E013","P20DE00"]]){
+   const supported=make==="Mack"||!["P20DD13","P20E013"].includes(a),pair=[row(b),row(a)];
+   assert.equal(correlateFaults(pair,vehicle).length,supported?1:0);
+   if(supported){assert.equal(correlateFaults(pair,vehicle)[0].status,"current");assert.equal(rankFaults(pair,vehicle)[0].fault.code,a);}
+   assert.equal(correlateFaults([row(b),row(a,"ACM")],vehicle).length,0);
+   assert.equal(correlateFaults([row(b),row(a,make==="Mack"?"EMS":"ECM","inactive")],vehicle).length,0);
+  }
+ }
+}
+console.log("AHI REMAINING CIRCUIT AND SCOPED PRESSURE SENSOR REGRESSIONS PASSED");

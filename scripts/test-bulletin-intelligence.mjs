@@ -364,11 +364,13 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
 }
 
 {
- for(const make of ["Mack","Volvo"])for(const code of ["P20E000","P20DA00","P20D900","P269A00","P269900","P24FB00","P24FA00"]){
+ for(const make of ["Mack","Volvo"])for(const code of ["P20E000","P20DA00","P20D900","P269A00","P269900","P24FB00","P24FA00","P269713","P20D713","P24F813","P20DD00",...(make==="Mack"?["P20DD13","P20E013"]:[])]){
   const vehicle={make},fault={code},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan,step=flow.steps.find(s=>s.id==="circuit_test");
   const refs=stepBulletins(fault,vehicle,step,flow);
   assert.equal(refs.length,1);assert.equal(refs[0].id,make==="Mack"?"CBR-2157":"Volvo AHI troubleshooting guide");
   assert.match(refs[0].url,make==="Mack"?/MC-11013431/:/MC-10217029/);
+  if(["P20DD13","P20E013"].includes(code))assert.match(refs[0].action,/sensor direction on page 5/);
+  if(["P20DD00","P20E000"].includes(code))assert.match(refs[0].action,/No direct replacement instruction/);
   assert.deepEqual(stepBulletins(fault,{make:make==="Mack"?"Volvo":"Mack"},step,flow),[]);
   assert.deepEqual(stepBulletins({...fault,controller:"ACM"},vehicle,step,flow),[]);
   assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
