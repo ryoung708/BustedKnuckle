@@ -14,7 +14,7 @@ import {renderStepBulletins} from "./dcc-step-bulletins.js";
 import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBulletins,diagnosticStepReference} from "./shared-bulletin-research.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {resolveExistingFaultGuidance,procedureSourceEvidence} from "./fault-procedure-selection.js";
-import {classifyFaultGuidanceSystem} from "./fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,ahiMake} from "./fault-guidance-routing.js";
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates,findLegacyReportRepairs,sanitizeFaultDescription} from "./fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./fault-submissions.js";
 import {bindVehicleIdentity} from "./vehicle-identity-ui.js";
@@ -825,8 +825,8 @@ $("export").onclick=()=>download("ironknuckle-case-"+active.id+".json",exportSes
 if($("saveOutcome"))$("saveOutcome").onclick=()=>{
  const result={rootCause:$("rootCause").value.trim(),repairPerformed:$("repairPerformed").value.trim(),verification:$("verification").value};
  const brain=analyzeDiagnosticCase(active,flow.steps,{relatedCases:relatedDiagnosticCases()});
- const ahiSymptomCase=active.workflowId==="aftertreatment_fault"&&Object.keys(active.entries||{}).some(id=>id.startsWith("after_ahi_"));
- if(result.verification==="verified"&&(!result.rootCause||!result.repairPerformed||(ahiSymptomCase&&(brain.recommendation?.state!=="review"||brain.recommendation?.verificationEligible!==true))||((isFaultInvestigation(active)||active.workflowId==="hard_start")&&(brain.recommendation?.state!=="review"||brain.recommendation?.verificationEligible===false)))){result.verification="pending";$("verification").value="pending";alert("Record cause, repair and the applicable verification observation before marking verified.");}
+ const evidenceGatedSymptomCase=active.workflowId==="aftertreatment_fault"&&(Object.keys(active.entries||{}).some(id=>id.startsWith("after_ahi_"))||(ahiMake(active.vehicle?.make)&&active.entries?.complaint?.choice==="PTT Error 43 confirmed during service regeneration"));
+ if(result.verification==="verified"&&(!result.rootCause||!result.repairPerformed||(evidenceGatedSymptomCase&&(brain.recommendation?.state!=="review"||brain.recommendation?.verificationEligible!==true))||((isFaultInvestigation(active)||active.workflowId==="hard_start")&&(brain.recommendation?.state!=="review"||brain.recommendation?.verificationEligible===false)))){result.verification="pending";$("verification").value="pending";alert("Record cause, repair and the applicable verification observation before marking verified.");}
  if(isFaultInvestigation(active)){active.guidedFaultOutcomes||={};active.guidedFaultOutcomes[active.workflowId]=result;active.status="in-progress";}else{Object.assign(active,result);active.status=result.verification==="verified"?"confirmed":result.verification==="unconfirmed"?"needs-more-evidence":"ready-for-review";}
  saveCurrent();alert(isFaultInvestigation(active)?"Fault outcome saved. The overall case remains open.":"Case outcome saved to the Diagnostic Case Library.");};
 $("openVault").onclick=()=>{document.body.classList.remove("case-active");$("cloudVaultPanel").open=true;$("cloudVaultPanel").scrollIntoView({behavior:"smooth",block:"start"})};

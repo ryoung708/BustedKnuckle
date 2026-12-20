@@ -30,6 +30,7 @@ export function classifyDiagnosticComplaint(complaint = "") {
   if (match(/\b(?:engine\s+)?(?:shuts?\s+off|shut\s+down|stalls?|cuts?\s+out|cuts?\s+off|dies?\s+while\s+running|quits?\s+running|unexpected\s+shutdown)\b|runs?\s+(?:for\s+)?(?:a\s+)?(?:few\s+seconds|short\s+time)\s+then\s+dies/)) {
     return { route: "dcc", workflowId: "unexpected_shutdown", label: "Unexpected engine shutdown / stalls while running", reason: "The complaint describes an engine that stops while running. Start with shutdown conditions, exact engine/control architecture, stored events and power/ground integrity before narrowing timing or fuel-control systems." };
   }
+  if (match(/\b(?:ptt|premium tech tool)\s+error(?:\s+code)?\s*[:#-]?\s*43\b/)) return {route:"dcc",workflowId:"aftertreatment_fault",label:"Service regeneration / PTT Error 43",reason:"Confirm the actual tool result during service regeneration and review the applicable prerequisites; Error 43 is not a controller DTC."};
   if (match(/after.?treatment|dpf|diesel particulate|scr system|selective catalytic|def system|diesel exhaust fluid|regen(?:eration)?|soot load|doser|inducement/)) {
     return { route: "dcc", workflowId: "aftertreatment_fault", label: "After-treatment fault / derate", reason: "The complaint identifies an after-treatment, regeneration, DEF or emissions-control concern." };
   }

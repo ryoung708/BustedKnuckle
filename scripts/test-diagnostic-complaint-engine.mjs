@@ -85,3 +85,8 @@ for(const complaint of ["Stuck in neutral; VECU missing from product data","TCM 
 assert.equal(classifyDiagnosticComplaint("VECU is not missing from product data").workflowId,"complaint_triage");
 
 for(const complaint of ["J1587 dropout","J1708 unavailable","J2284 issue","ISO 14229 diagnostic communication","DL2 not responding","DL4 communication fault","CAN network fault","Network communication fault"])assert.equal(classifyDiagnosticComplaint(complaint).route,"wiringhound",complaint);
+
+// An explicitly identified PTT result is not an OBD fault code.
+for(const complaint of ["PTT Error 43","Premium Tech Tool error code 43","PTT Error: 43"])assert.equal(classifyDiagnosticComplaint(complaint).workflowId,"aftertreatment_fault",complaint);
+for(const complaint of ["P0043","Error 43","PTT Error 430"])assert.notEqual(classifyDiagnosticComplaint(complaint).workflowId,"aftertreatment_fault",complaint);
+assert.equal(classifyDiagnosticComplaint("PTT Error 43; EMS offline").route,"wiringhound");

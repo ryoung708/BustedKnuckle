@@ -7,6 +7,9 @@ const SCR="https://static.nhtsa.gov/odi/tsbs/2023/MC-10238786-0001.pdf";
 export function stepBulletins(fault,vehicle,step,flow={}){
  // Symptom-based AHI guidance does not require a synthetic fault code.
  const make=ahiMake(vehicle?.make);
+ if(!fault&&make&&step?.regen43Evidence&&flow.steps?.[0]?.id==="complaint"&&flow.steps?.some(s=>s.id===step.id&&s.regen43Evidence)){
+  return [{id:"K48942471",title:"Mack / Volvo service regeneration fails or stops with PTT Error 43 (November 2021)",scope:"Historical US10+OBD13 and newer, commonly model year 2014 onward; confirm actual build, emissions and current OEM procedure.",action:step.id==="after_regen43_review"?"Review the six published prerequisite categories and any related recurring faults. Evaluate actual findings under current OEM criteria; do not assume a universal coolant threshold.":"Confirm supported prerequisites and correction, then repeat only the authorized service routine and review the original result and fresh scan.",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10203960-0001.pdf"}];
+ }
  const symptomActions={
   after_ahi_scope:"Confirm the regeneration complaint, installed AHI, complete scan and current procedure.",
   after_ahi_factor:"Review the published adaptive-factor comparison; confirm current applicability before interpreting a measured result. Equality is not resolved by these copies.",
