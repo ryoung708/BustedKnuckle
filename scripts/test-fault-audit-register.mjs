@@ -73,7 +73,7 @@ for(const [index,row] of mackRows.entries()){
  assert.ok(plan.steps.some(s=>mackMeasurementFields(fault,vehicle,s).length||renderEgtMeasurementPanel(s)),"No structured measurement stage: "+row.code);
  for(const step of plan.steps){assert.ok(step.instruction&&step.choices?.length,row.code+" "+step.id);assert.match(renderTestVisual(step),/role="img"/,row.code+" "+step.id);}
  const measured=plan.steps.find(s=>mackMeasurementFields(fault,vehicle,s).length);
- if(measured){assert.match(renderMackMeasurements(fault,vehicle,measured),/Record actual test readings/);assert.deepEqual(mackMeasurementFields(fault,{make:"Volvo"},measured),[]);}
+ if(measured){assert.match(renderMackMeasurements(fault,vehicle,measured),measured.egtFocus==="P208064"?/Record actual status &amp; outcome/:/Record actual test readings/);assert.deepEqual(mackMeasurementFields(fault,{make:"Volvo"},measured),[]);}
 }
 for(const row of legacy.entries){const item=premium.legacy.find(x=>x.key===row.key);assert.ok(item);assert.equal(item.definitionFingerprint,row.definitionFingerprint);}
 console.log("MACK EXPERIENCE AUDIT:",mackRows.length,"source rows;",new Set(mackRows.map(r=>r.code)).size,"distinct codes;",legacy.entries.length,"legacy rows separately tracked.");

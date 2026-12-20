@@ -550,6 +550,18 @@ try{
      assert.match(await chart.innerText(),/tube blockage alone is not proof/i);
      await chart.locator("summary").click();
     }
+    if(code==="P242A15"){
+     const chart=page.locator(".ik-def-decision-flow");assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.match(await chart.innerText(),/temperature deviation alone is not proof/i);
+     await chart.locator("summary").click();
+     await dcc("Harness or connector fails applicable test",/Test EGT bank 1 sensor 3 circuit/i);
+     await page.locator('[data-mack-reading="Signal / return open or short-to-supply result"]').fill("Synthetic localized signal open");
+     await page.locator('[data-mack-reading="Confirmed defect / location"]').fill("Synthetic harness defect");
+     await page.locator("#mackTestCondition").fill("Synthetic authorized isolated test");
+     await page.locator("#mackTestSpec").fill("Synthetic applicable OEM procedure");
+     await dcc("Harness or connector fails applicable test",/Localize and correct the proven circuit defect/i);
+    }
     if(code==="P220513"){
      const chart=page.locator(".ik-def-decision-flow");
      assert.equal(await chart.evaluate(el=>el.open),false);
@@ -830,6 +842,12 @@ try{
    await page.locator("#egt_ambient").fill("68");await page.locator("#egt_sensor1").fill("86");await page.locator("#egt_comparison").fill("70");
    await page.locator("#egtComparisonSensor").fill("EGT 2");
    await page.locator("#egtReferenceCondition").fill("Synthetic reference condition");
+   await page.locator('[data-mack-reading="Active / OEM Confirmed status"]').fill("Synthetic current confirmed status");
+   const egtChart=page.locator(".ik-def-decision-flow");assert.equal(await egtChart.evaluate(el=>el.open),false);
+   await egtChart.locator("summary").click();
+   for(const phase of ["first","second","condition"])assert.equal(await egtChart.locator('[data-next-step="functional_egt_'+phase+'"]').count(),1);
+   await egtChart.locator("summary").click();
+
    assert.match(await page.locator("#egtDifferences").innerText(),/18.0°F/);
    await page.locator("#egtUnit").selectOption("C");
    assert.equal(await page.locator("#egt_sensor1").inputValue(),"30");
