@@ -1026,7 +1026,7 @@ try{
     await dcc("Failed regeneration; no active / confirmed AHI faults; current procedure confirms comparison",/Read the AHI adaptive factor/i);
     await fillAhiEvidence("1.2");
     await dcc("Exactly 1.2 / boundary not defined",/Read the AHI adaptive factor/i);
-    assert.match(await page.locator(".guard").innerText(),/undefined boundary/i);
+    assert.match(await page.locator('section.guard[role="status"]').innerText(),/undefined boundary/i);
     await fillAhiEvidence("1.1");
     await dcc("Above 1.2",/Read the AHI adaptive factor/i);
     if(make==="Volvo"){
