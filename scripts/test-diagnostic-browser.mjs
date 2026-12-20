@@ -866,6 +866,7 @@ try{
    }
    for(const [code,heading,choice,next] of [
     ["P103100",/Review software status and PM sensor evidence/i,"Applicable software correction required",/Complete the authorized software direction/i],
+    ["P24D100",/Review PM sensor status and applicable contamination history/i,"Current applicable sensor repair direction and active or Confirmed status documented",/Confirm authorized PM sensor repair/i],
     ["P102600",/Compare cylinder 5 contribution and learning data/i,"Conditions valid; cylinder 5 contribution remains abnormal",/Isolate cylinder 5 contribution fault/i],
     ["P010800",/Compare engine-off pressure and sensor circuit readings/i,"Supply, return or shared reference abnormal",/Isolate sensor supply or return/i],
     ["P011700",/Compare cold-soak temperature and electrical evidence/i,"Circuit supply/return conditions valid; temperature or sensor response implausible",/Compare sensor response against known temperature/i],
@@ -886,6 +887,26 @@ try{
     await dcc("Applicable definition and test procedure confirmed",heading);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     await page.locator("#mackReading0").fill("Synthetic "+code);
+    if(code==="P103100"){
+     await page.locator('[data-mack-reading="Applicable campaign / bulletin status"]').fill("Synthetic applicable software direction");
+     await page.locator('[data-mack-reading="Active / Confirmed PM DTC"]').fill("Synthetic confirmed code");
+     const chart=page.locator(".ik-def-decision-flow");
+     assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.equal(await chart.locator('[data-next-step="functional_pmTip_first"]').count(),1);
+     assert.equal(await chart.locator('[data-next-step="functional_pmTip_second"]').count(),1);
+     await chart.locator("summary").click();
+    }
+    if(code==="P24D100"){
+     await page.locator('[data-mack-reading="Current applicable service direction"]').fill("Synthetic current sensor repair direction");
+     const chart=page.locator(".ik-def-decision-flow");
+     assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.equal(await chart.locator('[data-next-step="functional_pmRegen_first"]').count(),1);
+     assert.equal(await chart.locator('[data-next-step="functional_pmRegen_second"]').count(),1);
+     assert.equal(await chart.locator('[data-next-step="functional_pmRegen_contamination"]').count(),1);
+     await chart.locator("summary").click();
+    }
     if(code==="P103C00"){
      await page.locator('[data-mack-reading="Related SCR fault / monitor finding"]').fill("Synthetic current SCR efficiency fault");
      assert.equal(await page.locator(".ik-def-decision-flow").evaluate(el=>el.open),false);
