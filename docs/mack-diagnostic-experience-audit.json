@@ -1688,6 +1688,18 @@
       "visualReview": "Conceptual heating, temperature feedback and pressure delivery; verify installed design",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 155,
+      "code": "P24F700",
+      "controller": "EMS",
+      "description": "Exhaust Aftertreatment Fuel Air Purge Valve Stuck Closed",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "ahiPurge",
+      "implementation": "measurement-capture-added-pending-ci",
+      "visualReview": "conceptual purge air boundary and result-to-next-step diagram; vehicle-specific visual review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

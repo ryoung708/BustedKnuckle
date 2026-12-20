@@ -891,6 +891,7 @@ try{
     ["P20EE00",/Compare SCR conversion and DEF delivery evidence/i,"DEF quality, delivery or deposit evidence abnormal",/Isolate DEF delivery or crystallization/i],
     ["P103C00",/Review SCR monitor and inducement evidence/i,"SCR monitor failed or related efficiency fault remains",/Investigate SCR efficiency concern/i],
     ["P113712",/Measure isolated Y110 solenoid resistance/i,"Isolated resistance within confirmed range",/Isolate unintended supply on the control circuit/i],
+    ["P20DC00",/Check fuel supply before the AHI module/i,"Fuel supply acceptable; AHI command or response abnormal",/Isolate AHI fuel control/i],
     ["P24F700",/Compare purge command and actual response/i,"Air supply acceptable but purge response abnormal",/Isolate purge valve and control boundary/i],
     ["P05E400",/Compare park brake state and scan input/i,"Source input remains low or disagrees with brake state",/Isolate source switch or signal circuit/i]
    ]){
@@ -905,6 +906,19 @@ try{
     await dcc("Applicable definition and test procedure confirmed",heading);
     assert.ok(await page.locator(".ik-test-visual svg").isVisible());
     await page.locator("#mackReading0").fill("Synthetic "+code);
+    if(["P20DC00","P24F700"].includes(code)){
+     const purge=code==="P24F700",prefix=purge?"ahiPurge":"ahiFuel";
+     const vals=purge?{"Purge response / feedback":"Synthetic abnormal response","Documented air supply pressure / applicable limit":"Synthetic actual air supply pass","Air line / coalescing filter finding":"Synthetic inspected air supply"}:{"Fuel contamination / filter condition":"Synthetic inspected fuel supply","AHI command and actual response":"Synthetic issued command / abnormal response"};
+     for(const [label,value] of Object.entries({...vals,"Test prerequisites / command issued":"Synthetic actual prerequisites met and command issued","Active / OEM Confirmed status":"Synthetic confirmed fault"}))await page.locator('[data-mack-reading="'+label+'"]').fill(value);
+     await page.locator("#mackTestCondition").fill("Synthetic approved stationary test");
+     await page.locator("#mackTestSpec").fill("Synthetic applicable OEM procedure");
+     const chart=page.locator(".ik-def-decision-flow");
+     assert.equal(await chart.evaluate(el=>el.open),false);
+     await chart.locator("summary").click();
+     assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_first"]').count(),1);
+     assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_second"]').count(),1);
+     await chart.locator("summary").click();
+    }
     if(code==="P103100"){
      await page.locator('[data-mack-reading="Applicable campaign / bulletin status"]').fill("Synthetic applicable software direction");
      await page.locator('[data-mack-reading="Active / Confirmed PM DTC"]').fill("Synthetic confirmed code");
