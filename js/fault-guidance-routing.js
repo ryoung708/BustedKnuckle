@@ -203,15 +203,24 @@ export const ahiElectricalCodes=Object.freeze({
  P24FA00:{component:"AHI fuel air purge valve control",mode:"low",subsystem:"ahi_purge_control_circuit"}
 });
 export const ahiMake=value=>/^mack(?: trucks)?$/i.test(String(value||"").trim())?"mack":/^volvo(?: trucks)?$/i.test(String(value||"").trim())?"volvo":"";
-export function ahiCircuitScope(fault={},manufacturer=""){
+export const ahiFunctionalCodes=Object.freeze(["P20DC00","P24F700","P24F600","P20CF7A","P20D000","P20DE00"]);
+export function ahiControllerScope(fault={},manufacturer=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=ahiMake(manufacturer);
- if(!make||!Object.hasOwn(ahiElectricalCodes,code))return {status:"not-assessed",allowed:[],controller:""};
+ if(!make||(!Object.hasOwn(ahiElectricalCodes,code)&&!ahiFunctionalCodes.includes(code)))return {status:"not-assessed",allowed:[],controller:""};
  const raw=String(fault.controller||"").trim().toUpperCase().replace(/\s+/g," ");
  const engine=["EMS","ECM","ENGINE CONTROL MODULE","ENGINE MANAGEMENT SYSTEM","ENGINE CONTROL MODULE (EMS)","MID 128","ENGINE ECU"];
  const incompatible=["ACM","AFTERTREATMENT CONTROL MODULE","AFTER-TREATMENT CONTROL MODULE","VECU","VMCU","VEHICLE ECU","VEHICLE MASTER CONTROL UNIT","TCM","TECU","ABS","APM","CCIOM"];
  const controller=engine.includes(raw)?"EMS":incompatible.includes(raw)?raw:"";
  return {controller,allowed:[make==="volvo"?"ECM":"EMS"],basis:"catalog-candidate",status:!controller?"unconfirmed":controller==="EMS"?"candidate-match":"conflict"};
+}
+export function ahiCircuitScope(fault={},manufacturer=""){
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ return Object.hasOwn(ahiElectricalCodes,code)?ahiControllerScope(fault,manufacturer):{status:"not-assessed",allowed:[],controller:""};
+}
+export function matchesAhiFunctionalStep(fault,vehicle,step){
+ const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),make=ahiMake(vehicle?.make);
+ return Boolean(make&&ahiFunctionalCodes.includes(code)&&(step?.ahiFocus===code||step?.ahiPressureFocus===code)&&(step.ahiFunctionalMake||"mack")===make&&ahiControllerScope(fault,make).status!=="conflict");
 }
 export function matchesAhiCircuitStep(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),make=ahiMake(vehicle?.make);

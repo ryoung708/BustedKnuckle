@@ -3047,6 +3047,78 @@
       "workflowTarget": "Shared AHI circuit evidence; Volvo source and controller applicability",
       "priority": "P0",
       "testEvidence": "Historical make-specific source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 174,
+      "code": "P20DC00",
+      "definitionFingerprint": "fbc2abf8",
+      "status": "triaged",
+      "componentCandidate": "AHI fuel supply and module",
+      "failureModeCandidate": "stuck closed",
+      "workflowTarget": "ahiFuel shared evidence flow; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 175,
+      "code": "P24F700",
+      "definitionFingerprint": "b5674d49",
+      "status": "triaged",
+      "componentCandidate": "AHI purge air and module",
+      "failureModeCandidate": "stuck closed",
+      "workflowTarget": "ahiPurge shared evidence flow; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 176,
+      "code": "P24F600",
+      "definitionFingerprint": "6c394d2e",
+      "status": "triaged",
+      "componentCandidate": "AHI purge air and shutoff",
+      "failureModeCandidate": "stuck open",
+      "workflowTarget": "ahiPurge shared evidence flow; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 177,
+      "code": "P20CF7A",
+      "definitionFingerprint": "69494c91",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector",
+      "failureModeCandidate": "stuck open",
+      "workflowTarget": "ahiFuel shared evidence flow; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 178,
+      "code": "P20D000",
+      "definitionFingerprint": "fd5e01ea",
+      "status": "triaged",
+      "componentCandidate": "AHI exhaust fuel injector",
+      "failureModeCandidate": "stuck closed",
+      "workflowTarget": "ahiFuel shared evidence flow; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 179,
+      "code": "P20DE00",
+      "definitionFingerprint": "fa5ecf3c",
+      "status": "triaged",
+      "componentCandidate": "AHI pressure feedback",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "ahiPressure shared evidence flow; Volvo source and controller applicability",
+      "priority": "P0",
+      "testEvidence": "Historical Volvo source and synthetic regression coverage; full CI, technical and field review outstanding."
     }
   ]
 }

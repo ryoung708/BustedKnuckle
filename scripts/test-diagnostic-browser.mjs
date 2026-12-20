@@ -975,6 +975,34 @@ try{
     const readings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
     assert.ok(readings.some(r=>Object.values(r.values).includes("Synthetic "+code)));
    }
+   // Volvo functional routes must show their own bulletin and evidence controls.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2019",make:"Volvo",model:"VNL",engine:"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   await page.locator("#intakeFaultCodes").fill("P20DC00,P24F700,P24F600,P20CF7A,P20D000,P20DE00");
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();
+   for(const [code,heading,field] of [
+    ["P20DC00",/Check fuel supply before the AHI module/i,"Actual fuel supply pressure / applicable limit"],
+    ["P24F700",/Compare purge command and actual response/i,"Documented air supply pressure / applicable limit"],
+    ["P24F600",/Inspect air supply and check purge shutoff/i,"Expected valve state / actual delivery or shutoff"],
+    ["P20CF7A",/Inspect fuel supply and check injector shutoff/i,"Expected valve state / actual delivery or shutoff"],
+    ["P20D000",/Inspect fuel supply and check commanded delivery/i,"Expected valve state / actual delivery or shutoff"],
+    ["P20DE00",/Compare actual AHI pressure and reported feedback/i,"Approved actual pressure reference / units"]
+   ]){
+    await openFault(code);await dcc("Applicable definition and test procedure confirmed",heading);
+    assert.ok(await page.locator(".ik-test-visual svg").isVisible());
+    assert.ok(await page.locator('[data-mack-reading="'+field+'"]').isVisible());
+    const source=page.locator(".ik-step-bulletins a");
+    assert.equal(await source.count(),1);
+    assert.equal(await source.getAttribute("href"),"https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf");
+    const chart=page.locator(".ik-def-decision-flow");await chart.locator("summary").click();
+    const prefix=code==="P20DE00"?"ahiPressure":["P24F600","P24F700"].includes(code)?"ahiPurge":"ahiFuel";
+    assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_first"]').count(),1);
+    assert.equal(await chart.locator('[data-next-step="functional_'+prefix+'_second"]').count(),1);
+    await chart.locator("summary").click();
+   }
    // Exact AHI electrical faults share a circuit inspection but retain fault-specific evidence.
    for(const make of ["Mack","Volvo"]){
    await page.goto(origin+"/diagnostics.html");

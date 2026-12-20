@@ -1,4 +1,4 @@
-import {matchesAhiCircuitStep} from "./fault-guidance-routing.js";
+import {matchesAhiCircuitStep,matchesAhiFunctionalStep} from "./fault-guidance-routing.js";
 import {currentScanFaults,isArchivedFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Only recommend existing workflows from exact Mack fault + current test.
@@ -11,12 +11,13 @@ const network={PSID200FMI9:["functional_network_second"],SPN639FMI2:["functional
 export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
  if(matchesAhiCircuitStep(fault,vehicle,step)&&["circuit_inspect","circuit_test"].includes(id))return {code,stepId:id,workflow:"general_electrical",label:step.ahiCircuitComponent+" circuit",reason:"Confirm actual architecture, current make-specific diagram and approved electrical test. Carry only fault-specific evidence; do not infer pinout, output polarity or isolated component type."};
+ if(matchesAhiFunctionalStep(fault,vehicle,step)&&code==="P20DE00"&&id==="functional_ahiPressure_second")return {code,stepId:id,workflow:"general_electrical",label:"AHI pressure-feedback circuit",reason:"Use the exact reference comparison and current sensor electrical procedure. Distinguish actual pressure from feedback; no assumed pinout."};
  if(!/\bmack\b/i.test(vehicle?.make||""))return null;
  if(!code||!id)return null;
  let workflow="",label="",reason="";
  if((code==="P004607"&&id==="functional_turbo_first")||(code==="P204713"&&["circuit_inspect","circuit_test","circuit_isolate"].includes(id))){workflow="electronic_actuator";label="Electronic actuator";reason="Confirm actual actuator architecture and applicable procedure. Separate documented electrical control from mechanical or fluid response; no external power or unapproved activation.";}
 
- else if(code==="P20DE00"&&step?.ahiPressureFocus===code&&id==="functional_ahiPressure_second"){workflow="general_electrical";label="AHI pressure-feedback circuit";reason="Use the exact reference comparison and current sensor electrical procedure. Distinguish actual pressure from feedback; no assumed pinout.";}
+
  else if(code==="P242A15"&&id==="circuit_test"){workflow="general_electrical";label="EGT sensor 3 circuit";reason="Confirm passive versus powered sensor architecture, exact diagram and applicable electrical procedure. Localize signal/return open or short to supply using authorized isolated tests; never assume a universal resistance or energize the sensor.";}
  else if(code==="P24D100"&&id==="functional_pmRegen_second"){workflow="smart_sensor";label="PM sensor external circuits";reason="Confirm the documented PM sensor supply, return and interface. Carry the exact fault context; do not probe internal elements or assume a universal pinout.";}
  else if(["P22FE00","P229E13","P220F93","P225E00","P22A600","P22A313"].includes(code)&&id==="functional_outletNox_second"){workflow="smart_sensor";label="Outlet NOx external circuits";reason="Confirm the installed downstream NOx2 sensor, applicable procedure and documented external supply, return and data interface. Do not test internal heater or sensing elements, substitute the inlet sensor procedure or infer a failed sensor.";}

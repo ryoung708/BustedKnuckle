@@ -374,3 +374,15 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
   assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
  }
 }
+
+{
+ const vehicle={make:"Volvo"},url="https://static.nhtsa.gov/odi/tsbs/2022/MC-10217029-0001.pdf";
+ for(const code of ["P20DC00","P24F700","P24F600","P20CF7A","P20D000","P20DE00"]){
+  const fault={code,controller:"ECM"},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan,step=flow.steps.find(s=>s.id.endsWith("_compare"));
+  const refs=stepBulletins(fault,vehicle,step,flow);
+  assert.equal(refs.length,1);assert.equal(refs[0].url,url);
+  assert.deepEqual(stepBulletins(fault,{make:"Mack"},step,flow),[]);
+  assert.deepEqual(stepBulletins({...fault,controller:"ACM"},vehicle,step,flow),[]);
+  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
+ }
+}
