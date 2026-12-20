@@ -99,7 +99,7 @@ const MACK_SENSOR_PROFILES={
  P245213:{component:"DPF pressure sensor A",subsystem:"dpf_pressure_sensor_circuit",
   relatedSources:[{title:"Mack Group 28 · P2452-13 historical ACM monitor",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page=221",scope:"Electrical System Version 4, Release 03, build-date coverage beginning in 2016; printed page 214. Confirm exact controller, build and calibration.",note:"Historical monitor information supports circuit-open interpretation, not a VIN-specific repair procedure. Do not apply the historical terminal or monitor threshold as a universal test specification."}],
   confirm:"Identify sensor A using the build-specific diagram. Confirm its supply, return and signal architecture and capture its reported value and related reference-voltage faults. The historical Mack ACM monitor identifies an electrical circuit check, not measured DPF restriction. Reconcile the actual reporting controller with the current OEM scan and diagram.",
-  test:"For a documented powered analog sensor, compare supply and return at the connector and check signal against the OEM pressure/voltage relationship. With the system safely depressurized, use the approved reference-pressure or zero-pressure procedure if specified. Check isolated wiring for opens only as prescribed. Do not diagnose DPF restriction or force regeneration from an open-circuit code.",
+  test:"For a documented powered analog sensor, compare supply and return at the connector and check signal against the OEM pressure/voltage relationship. With the system safely depressurized, use the approved reference-pressure or zero-pressure procedure if specified. Check isolated wiring for opens only as prescribed. Inspect cooled, safely isolated pressure tubes/ports for blockage, leakage, kinks or incorrect routing if pressure readings are suspect; a tube defect alone does not prove an electrical open. Do not diagnose DPF restriction or force regeneration from an open-circuit code.",
   isolate:"Use the failed check to distinguish the sensor, connector, open supply/return/signal path or controller input. Verify shared reference and return circuits before replacing parts. Resolve the circuit defect before relying on differential-pressure data for a separate soot or restriction investigation."},
  P242A15:{component:"EGT bank 1 sensor 3",subsystem:"egt_sensor_circuit",
   confirm:"Locate bank 1 sensor 3 using the exact aftertreatment layout. Confirm the sensor technology and circuit diagram; save its reading and related EGT faults. Allow exhaust to cool before handling.",
@@ -154,6 +154,23 @@ const inletNoxEvidence={
  retest:["Sensor readiness","Original applicable repeat result"],
  verify:["Fresh scan / original fault status","Completed verification / complaint outcome"]
 };
+// DPF pressure-sensor A circuit-open diagnosis remains electrical. Sensing
+// line inspection is diagnostic context, not proof of the reported open.
+const dpfPressureRoutes={
+ confirm:{"Applicable circuit and procedure confirmed":"circuit_inspect"},
+ inspect:inletNoxRoutes.inspect,
+ test:{"Component fails applicable isolated test":"circuit_isolate","Harness or connector fails applicable test":"circuit_isolate","Supply or control output fails applicable test":"circuit_isolate"},
+ isolate:inletNoxRoutes.isolate,
+ retest:{"Original failed test now meets OEM criteria":"circuit_verify","Original failure remains":"circuit_inspect"},
+ verify:{"Cause and repair verified":"review","Fault remains or returns":"circuit_inspect"}
+};
+const dpfPressureEvidence={
+ inspect:["Connector / harness finding and location"],
+ test:["Documented supply voltage (V)","Documented return reading","Signal reading","Applied reference pressure, if specified","Applicable sensor test / verdict","Supply / return integrity result","Confirmed defect / location"],
+ isolate:inletNoxEvidence.isolate,
+ retest:["Original failed check","Repeat measurement"],
+ verify:["Fresh scan / original fault status","Completed pressure feedback verification"]
+};
 // Circuit-specific guidance preserves the subsystem; never infer pinout or topology.
 export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const route=classifyFaultGuidanceSystem(fault,manufacturer);
@@ -165,11 +182,12 @@ export function getCircuitFaultGuidance(fault={},manufacturer=""){
  const component=dosing?"DEF dosing valve":profile?.component||"Indicated component";
  const nox=!!profile?.nox;
  const exactInlet=nox&&/^mack(?: trucks)?$/i.test(String(manufacturer).trim());
+ const exactDpf=code==="P245213"&&/^mack(?: trucks)?$/i.test(String(manufacturer).trim());
  const related=code==="P204713"&&/mack|volvo/i.test(manufacturer);
  const exactDoser=code==="P204713"&&/^mack(?: trucks)?$/i.test(String(manufacturer).trim());
  const family=profile?"Aftertreatment · "+component:dosing?"Aftertreatment · DEF dosing valve circuit":({aftertreatment:"Aftertreatment",fuel_supply:"Fuel system",cooling:"Cooling",lubrication:"Lubrication",drivetrain:"Drivetrain",braking:"Braking",wheel_speed:"Wheel speed",air_boost:"Air / boost",electrical:"Electrical"})[route.system]||"Electrical";
- const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction:exactDoser?doserInstructions[id]:instruction,choices:exactInlet&&id==="test"?["Harness or connector fails applicable test","Supply or control output fails applicable test","Current OEM internal-failure direction established; revisit confirmation","All applicable circuit tests pass","Test incomplete or architecture uncertain"]:choices,...(profile?{visualType:profile.subsystem}:{}),...(exactDoser?{visualType:"def_doser_circuit",defDoserFocus:code,transitions:{...doserRoutes[id]},doserEvidence:[...(doserEvidenceFields[id]||[])]}:{}),...(exactInlet?{inletNoxFocus:true,transitions:{...inletNoxRoutes[id]},inletEvidence:[...(inletNoxEvidence[id]||[])]}:{}),...extra});
- return {title:"Diagnose "+fault.code+" · "+(dosing?(code==="P204713"?"DEF dosing valve open circuit":"DEF dosing valve circuit fault"):family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:profile?.subsystem||(dosing?"def_doser_circuit":"component_circuit"),routingVersion:exactDoser||exactInlet?6:profile?5:4,faultGuidance:true,
+ const step=(id,title,instruction,choices,extra={})=>({id:"circuit_"+id,title,instruction:exactDoser?doserInstructions[id]:instruction,choices:exactInlet&&id==="test"?["Harness or connector fails applicable test","Supply or control output fails applicable test","Current OEM internal-failure direction established; revisit confirmation","All applicable circuit tests pass","Test incomplete or architecture uncertain"]:choices,...(profile?{visualType:profile.subsystem}:{}),...(exactDoser?{visualType:"def_doser_circuit",defDoserFocus:code,transitions:{...doserRoutes[id]},doserEvidence:[...(doserEvidenceFields[id]||[])]}:{}),...(exactInlet?{inletNoxFocus:true,transitions:{...inletNoxRoutes[id]},inletEvidence:[...(inletNoxEvidence[id]||[])]}:{}),...(exactDpf?{dpfPressureFocus:true,transitions:{...dpfPressureRoutes[id]},dpfEvidence:[...(dpfPressureEvidence[id]||[])]}:{}),...extra});
+ return {title:"Diagnose "+fault.code+" · "+(dosing?(code==="P204713"?"DEF dosing valve open circuit":"DEF dosing valve circuit fault"):family+" circuit fault"),category:dosing?family:family+" · circuit diagnosis",system:route.system,subsystem:profile?.subsystem||(dosing?"def_doser_circuit":"component_circuit"),routingVersion:exactDoser||exactInlet||exactDpf?6:profile?5:4,faultGuidance:true,
  caution:"Use the exact wiring diagram, shutdown procedure and OEM test limits. No guessed pins, resistance values, external power or bypasses. For hot or pressurized systems, follow safe shutdown and isolation. Do not road-test an unsafe vehicle.",
  ...(profile?.sourceTitle?{sourceTitle:profile.sourceTitle,sourceUrl:profile.sourceUrl,sourceReference:profile.sourceReference,applicability:profile.applicability}:{}),
  ...(nox?{sourceTitle:"Mack NOx sensor troubleshooting guide",sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10238787-0001.pdf",sourceReference:"July 2023 public copy; inlet sensor failure category distinguishes internal faults from supply and data-link faults.",applicability:"US10+OBD13 and newer per historical guide; confirm exact vehicle and current service direction."}:{}),
@@ -181,8 +199,8 @@ export function getCircuitFaultGuidance(fault={},manufacturer=""){
  step("inspect","Inspect "+component.toLowerCase()+" connector and harness","With the vehicle secured and system in the specified safe state, inspect terminal retention, corrosion, contamination and heat/chafe damage along the documented circuit. Use approved terminal tools.",["Connector or harness defect identified","No visible defect; continue circuit test","Inspection incomplete"]),
  step("test","Test "+component.toLowerCase()+" circuit",nox?"Use the designated smart-sensor diagnostic procedure: establish supply/return and network integrity at documented test points and verify sensor communication/status under the required conditions. Do not ohm-test internal sensing elements or apply external power. The internal-failure code category is not interchangeable with power-supply or lost-communication codes. If current OEM internal-failure direction becomes established, return to confirmation; do not infer it from an external circuit test.":profile?.test||"Use the OEM pinpoint procedure. For a confirmed passive coil, isolate and de-energize before any specified coil resistance check. For smart or integrated electronics use their designated test instead. Check isolated harness continuity or shorts only as prescribed; confirm loaded supply/control using approved equipment. Record exact points and results.",["Component fails applicable isolated test","Harness or connector fails applicable test","Supply or control output fails applicable test","All applicable circuit tests pass","Test incomplete or architecture uncertain"]),
  step("isolate","Localize and correct the proven circuit defect",nox?"If current OEM direction explicitly applies to the documented active/confirmed internal-failure code, perform its authorized inlet-sensor repair. Otherwise isolate the external supply, return, harness or network defect supported by the applicable tests. Record the affected assembly or localized external defect and actual correction. No replacement from inactive status alone.":profile?.isolate||"Follow the supported branch from the failed measurement. Confirm component, terminal, harness or controller-side defect with the exact pinpoint test. Prove controller feeds, grounds, enable and circuit integrity before considering a driver fault.",["Defect confirmed and corrected","Defect confirmed; repair pending","Cause remains unresolved","Procedure unavailable"]),
- step("retest","Repeat failed circuit test",nox?"Repeat the OEM-directed evaluation or reproduce the original monitored fault conditions safely. Record sensor readiness, communication, fault status and applicable before/after evidence. Do not treat an unready sensor or cleared scan as a pass.":"Repeat the original failed measurement or related circuit test with the same applicable setup and operating conditions. Record before/after readings.",["Original failed test now meets OEM criteria","Original failure remains","Retest incomplete"]),
- step("verify","Verify circuit operation and rescan",nox?"Confirm inlet sensor readiness and operation under OEM-defined conditions; rescan and verify the selected fault does not recur. Confirm any required OEM post-repair procedure.":dosing?"Run the applicable authorized dosing functional test only after circuit integrity is confirmed. Verify the original fault conditions, fresh controller scan and proper operation. Do not force regeneration or assume clearing codes proves repair.":"Repeat the original operating conditions safely, perform the applicable functional test and rescan. Verify the fault does not return.",["Cause and repair verified","Fault remains or returns","Verification incomplete"],{terminal:true})
+ step("retest","Repeat failed circuit test",nox?"Repeat the OEM-directed evaluation or reproduce the original monitored fault conditions safely. Record sensor readiness, communication, fault status and applicable before/after evidence. Do not treat an unready sensor or cleared scan as a pass.":exactDpf?"Repeat the original failed electrical measurement or approved sensor evaluation under comparable conditions; record before/after evidence. Confirm pressure feedback at the prescribed operating/reference condition before assessing restriction.":"Repeat the original failed measurement or related circuit test with the same applicable setup and operating conditions. Record before/after readings.",["Original failed test now meets OEM criteria","Original failure remains","Retest incomplete"]),
+ step("verify","Verify circuit operation and rescan",nox?"Confirm inlet sensor readiness and operation under OEM-defined conditions; rescan and verify the selected fault does not recur. Confirm any required OEM post-repair procedure.":exactDpf?"Confirm valid pressure feedback under the applicable OEM conditions and record a fresh scan. Verify the selected electrical fault independently; do not force a regeneration or assume DPF restriction is resolved.":dosing?"Run the applicable authorized dosing functional test only after circuit integrity is confirmed. Verify the original fault conditions, fresh controller scan and proper operation. Do not force regeneration or assume clearing codes proves repair.":"Repeat the original operating conditions safely, perform the applicable functional test and rescan. Verify the fault does not return.",["Cause and repair verified","Fault remains or returns","Verification incomplete"],{terminal:true})
  ]};
 }
 export function circuitFaultRecommendation(record,steps,step,choice){
@@ -190,7 +208,8 @@ export function circuitFaultRecommendation(record,steps,step,choice){
  const hold=(reason,action)=>({stepId:step.id,state:"hold",reason,action});
  const go=(id,reason)=>{const target=steps.find(s=>s.id==="circuit_"+id);return target?{stepId:target.id,state:"next",reason,action:target.instruction}:hold("Required step missing","Restore the applicable plan.");};
  const c=norm(choice);
- if(step.inletNoxFocus){
+ if(step.inletNoxFocus||step.dpfPressureFocus){
+  const dpf=step.dpfPressureFocus===true;
   const selected=step.choices.find(answer=>norm(answer)===c),route=step.transitions?.[selected];
   const entry=phase=>entries["circuit_"+phase]||{},time=phase=>entry(phase).skipped?NaN:recordedEvidenceTime(entry(phase));
   const picked=(phase,answer)=>norm(entry(phase).choice)===norm(answer);
@@ -198,31 +217,34 @@ export function circuitFaultRecommendation(record,steps,step,choice){
   const value=(phase,label)=>has(entry(phase).measurements?.mackTestEvidence?.values?.[label]);
   const complete=(phase,labels=[])=>Number.isFinite(time(phase))&&labels.every(label=>value(phase,label));
   const measured=(phase,labels=[])=>complete(phase,labels)&&has(entry(phase).measurements?.mackTestEvidence?.condition)&&has(entry(phase).measurements?.mackTestEvidence?.specification);
-  const authorized=complete("confirm",["Active / OEM Confirmed status","Current applicable OEM sensor direction"])&&picked("confirm","Current OEM internal-failure direction confirmed; active or confirmed fault documented");
+  const authorized=!dpf&&complete("confirm",["Active / OEM Confirmed status","Current applicable OEM sensor direction"])&&picked("confirm","Current OEM internal-failure direction confirmed; active or confirmed fault documented");
   const external=complete("confirm")&&picked("confirm","Applicable circuit and procedure confirmed");
   const inspected=external&&complete("inspect")&&time("inspect")>=time("confirm");
   const visible=inspected&&picked("inspect","Connector or harness defect identified")&&complete("inspect",["Connector / harness finding and location"]);
   const externalTest=inspected&&picked("inspect","No visible defect; continue circuit test")&&time("test")>=time("inspect");
-  const actual=["Documented supply / return reading","Inlet sensor communication / status","Applicable network test result"].some(label=>value("test",label));
-  const failed=externalTest&&actual&&measured("test",["Confirmed defect / location"])&&["Harness or connector fails applicable test","Supply or control output fails applicable test"].some(answer=>picked("test",answer));
+  const actual=(dpf?["Documented supply voltage (V)","Documented return reading","Signal reading","Applicable sensor test / verdict"]:["Documented supply / return reading","Inlet sensor communication / status","Applicable network test result"]).some(label=>value("test",label));
+  const component=dpf&&picked("test","Component fails applicable isolated test");
+  const externalFailure=["Harness or connector fails applicable test","Supply or control output fails applicable test"].some(answer=>picked("test",answer));
+  const componentProof=component&&measured("test",["Applicable sensor test / verdict","Supply / return integrity result"]);
+  const failed=externalTest&&actual&&measured("test",["Confirmed defect / location"])&&(externalFailure||componentProof);
   const correctionBoundary=authorized||visible||failed;
   const corrected=correctionBoundary&&picked("isolate","Defect confirmed and corrected")&&complete("isolate",["Confirmed cause / affected assembly","Actual correction performed"])&&time("isolate")>=Math.max(authorized?time("confirm"):-Infinity,visible?time("inspect"):-Infinity,failed?time("test"):-Infinity);
   const newest=Math.max(-Infinity,...["confirm","inspect","test","isolate"].map(time).filter(Number.isFinite));
   const currentCorrection=corrected&&time("isolate")>=newest;
-  const repeated=currentCorrection&&picked("retest","Original failed test now meets OEM criteria")&&measured("retest",["Sensor readiness","Original applicable repeat result"])&&time("retest")>=time("isolate");
+  const repeated=currentCorrection&&picked("retest","Original failed test now meets OEM criteria")&&measured("retest",dpf?["Original failed check","Repeat measurement"]:["Sensor readiness","Original applicable repeat result"])&&time("retest")>=time("isolate");
   const stop=reason=>hold(reason,reason);
-  if(!route)return stop("Record the current applicable finding. Inactive-only faults, unavailable procedures and passing external tests do not by themselves prove a failed NOx1 sensor.");
+  if(!route)return stop(dpf?"Record the current applicable electrical finding. A passing circuit or tube blockage alone does not establish the cause of P2452-13.":"Record the current applicable finding. Inactive-only faults, unavailable procedures and passing external tests do not by themselves prove a failed NOx1 sensor.");
   if(step.id==="circuit_confirm"&&route==="circuit_isolate"&&!authorized)return stop("Record the current Active/Confirmed status and applicable OEM internal-sensor service direction.");
   if(route==="circuit_test"&&!inspected)return stop("Confirm the current procedure and complete the physical connector/harness inspection first.");
   if(step.id==="circuit_inspect"&&route==="circuit_isolate"&&!visible)return stop("Record the observed connector or harness defect and location.");
-  if(step.id==="circuit_test"&&route==="circuit_isolate"&&!failed)return stop("Record the actual applicable external circuit measurement, criteria, conditions and localized defect.");
-  if(route==="circuit_retest"&&!currentCorrection)return stop("Record the authorized sensor repair or proven external defect and actual correction.");
-  if(route==="circuit_verify"&&!repeated)return stop("Record the original repeat result and sensor readiness after the current correction.");
+  if(step.id==="circuit_test"&&route==="circuit_isolate"&&!failed)return stop(component?"Record the actual applicable sensor test verdict, confirmed feed/return integrity, conditions, reference and localized defect.":"Record the actual applicable circuit measurement, criteria, conditions and localized defect.");
+  if(route==="circuit_retest"&&!currentCorrection)return stop(dpf?"Record the supported circuit defect and actual correction.":"Record the authorized sensor repair or proven external defect and actual correction.");
+  if(route==="circuit_verify"&&!repeated)return stop(dpf?"Record the original failed check and repeat measurement after the current correction.":"Record the original repeat result and sensor readiness after the current correction.");
   if(route==="review"){
-   if(!repeated||!complete("verify",["Fresh scan / original fault status","Completed verification / complaint outcome"])||time("verify")<time("retest"))return stop("Record the fresh scan and completed original fault verification after the repeat test.");
-   return {stepId:step.id,state:"review",reason:"Supported inlet NOx correction and original verification recorded.",action:"Review the applicable OEM direction or external test, actual repair and fresh scan."};
+   if(!repeated||!complete("verify",dpf?["Fresh scan / original fault status","Completed pressure feedback verification"]:["Fresh scan / original fault status","Completed verification / complaint outcome"])||time("verify")<time("retest"))return stop("Record the fresh scan and completed original fault verification after the repeat test.");
+   return {stepId:step.id,state:"review",reason:dpf?"Supported DPF pressure circuit correction and original verification recorded.":"Supported inlet NOx correction and original verification recorded.",action:"Review the applicable OEM direction or external test, actual repair and fresh scan."};
   }
-  return go(route.replace(/^circuit_/,""),"Recorded observation directs the next applicable inlet NOx check.");
+  return go(route.replace(/^circuit_/,""),dpf?"Recorded observation directs the next applicable pressure-sensor circuit check.":"Recorded observation directs the next applicable inlet NOx check.");
  }
  if(step.defDoserFocus==="P204713"){
   const selected=step.choices.find(answer=>norm(answer)===c),route=step.transitions?.[selected];

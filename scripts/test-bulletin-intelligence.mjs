@@ -299,3 +299,15 @@ import {resolveExistingFaultGuidance} from "../js/fault-procedure-selection.js";
  assert.deepEqual(stepBulletins(fault,{make:"Volvo"},compare,flow),[]);
  assert.deepEqual(stepBulletins(fault,vehicle,flow.steps.at(-1),flow),[]);
 }
+
+// The public P103C source is a related SCR investigation reference, not
+// blanket VIN applicability or a verified inducement recovery procedure.
+{
+ const fault={code:"P103C00"},vehicle={make:"Mack"},flow=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+ const step=flow.steps.find(s=>s.id==="functional_scrInducement_compare");
+ const refs=stepBulletins(fault,vehicle,step,flow);
+ assert.deepEqual(refs.map(r=>r.id),["SCR troubleshooting guide"]);
+ assert.match(refs[0].action,/does not establish a complete inducement recovery procedure/);
+ assert.deepEqual(stepBulletins(fault,{make:"Volvo"},step,flow),[]);
+ assert.deepEqual(stepBulletins({code:"P103C"},vehicle,step,flow),[]);
+}

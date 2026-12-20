@@ -365,7 +365,7 @@ import {getMackFunctionalFaultGuidance} from "../js/mack-functional-fault-guidan
  }
  assert.match(renderStepActions(plan.steps.find(s=>s.id==="functional_scrEfficiency_compare")),/screens and filters/);
  assert.match(renderDefDecisionFlowchart(plan.steps.find(s=>s.id==="functional_scrEfficiency_compare")),/functional_scrEfficiency_first/);
- assert.equal(renderDefDecisionFlowchart(getMackFunctionalFaultGuidance({code:"P103C00"},"Mack").steps[1]),"");
+ assert.match(renderDefDecisionFlowchart(getMackFunctionalFaultGuidance({code:"P103C00"},"Mack").steps[1]),/SCR diagnostic flowchart/);
 }
 
 // One compact, optional, read-only NOx decision chart per stage.
@@ -395,4 +395,16 @@ for(const code of ["P220013","P220513"]){
   assert.doesNotMatch(chart,/valve circuit|dosing operation|<button/);
   for(const choice of step.choices)assert.ok(chart.includes(choice),choice);
  }
+}
+
+for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C00"},"Mack")],["P24A400",getMackFunctionalFaultGuidance({code:"P24A400"},"Mack")],["P245213",correlationCircuitPlan({code:"P245213"},"Mack")]]){
+ for(const step of plan.steps){
+  const chart=renderDefDecisionFlowchart(step);
+  assert.match(chart,code==="P103C00"?/SCR diagnostic flowchart/:/DPF diagnostic flowchart/);
+  assert.doesNotMatch(chart,/ik-def-decision-flow" open/);
+  assert.ok(renderStepActions(step).includes(chart));
+  assert.doesNotMatch(chart,/<(?:button|input|a)\b/);
+  for(const choice of step.choices)assert.ok(chart.includes(choice),choice);
+ }
+ if(code==="P103C00")assert.match(renderDefDecisionFlowchart(plan.steps.at(-1)),/normal_recovery/);
 }

@@ -197,7 +197,7 @@ assert.equal(classifyFaultGuidanceSystem({code:"P2038"},"").failureMode,"plausib
 assert.equal(getCircuitFaultGuidance({code:"P2038"},""),null);
 
 for(const [code,subsystem,pattern] of [["P245213","dpf_pressure_sensor_circuit",/pressure\/voltage relationship/],["P242A15","egt_sensor_circuit",/resistance at a known temperature/],["P220013","inlet_nox_sensor",/smart-sensor/],["P220513","inlet_nox_sensor",/smart-sensor/]]){
- const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,subsystem==="inlet_nox_sensor"?6:5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
+ const plan=getCircuitFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem,code);assert.equal(plan.routingVersion,subsystem==="inlet_nox_sensor"||subsystem==="dpf_pressure_sensor_circuit"?6:5);assert.match(plan.steps.find(s=>s.id==="circuit_test").instruction,pattern);assert.equal(plan.steps.find(s=>s.id==="circuit_test").visualType,subsystem);
  const generic=getCircuitFaultGuidance({code,description:code.startsWith("P22")?"NOx sensor circuit open":"Sensor circuit open"},"Other");assert.notEqual(generic?.subsystem,subsystem);
  const brain=choice=>analyzeDiagnosticCase({entries:{circuit_confirm:{choice}}},plan.steps).recommendation;
  assert.equal(brain("Fault inactive or intermittent; capture conditions").state,"hold");
@@ -460,7 +460,7 @@ assert.equal(getMackFunctionalFaultGuidance({code:"P2080-00"},"Mack").steps[0].i
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64"},"Volvo"),null);
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64",description:"Fuel rail pressure too low"},"Mack"),null);
 
-for(const [code,subsystem,first] of [["P228F00","regulator_learning","Low-side delivery or applicable filter/vent defect established"],["P24A400","dpf_soot","Valid pressure/soot evidence indicates restriction or excessive soot"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;assert.equal(result.stepId,step.id.replace("_compare","_first"));}
+for(const [code,subsystem,first] of [["P228F00","regulator_learning","Low-side delivery or applicable filter/vent defect established"],["P24A400","dpf_soot","Valid pressure/soot evidence indicates restriction or excessive soot"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;if(code==="P24A400")assert.equal(result.state,"hold");else assert.equal(result.stepId,step.id.replace("_compare","_first"));}
 
 for(const [code,subsystem,first] of [["P103100","pm_tip","Applicable software correction required"],["P102600","injector_offset","Conditions valid; cylinder 5 contribution remains abnormal"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const target=first.startsWith("Applicable software")?"_first":"_second";assert.equal(analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation.stepId,step.id.replace("_compare",target));}
 for(const code of ["P226E00","P149600","P102A00"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
@@ -1643,3 +1643,79 @@ console.log("EXACT OUTLET NOX EVIDENCE REGRESSIONS PASSED");
  }
 }
 console.log("EXACT INLET NOX EVIDENCE REGRESSIONS PASSED");
+
+// SCR inducement recovery does not authorize a new component repair; DPF soot
+// is not established from invalid pressure feedback or a fault code alone.
+{
+ const e=(choice,minute,values,measured=false)=>({choice,recordedAt:new Date(Date.UTC(2026,11,19,15,minute)).toISOString(),...(values?{measurements:{mackTestEvidence:{values,...(measured?{condition:"Synthetic applicable test condition",specification:"Synthetic OEM procedure"}:{})}}}:{})});
+ for(const code of ["P103C00","P24A400"]){
+  const induce=code==="P103C00",plan=getMackFunctionalFaultGuidance({code},"Mack");
+  const id=phase=>"functional_"+(induce?"scrInducement_":"soot_")+phase;
+  const entries={[id("confirm")]:e("Applicable definition and test procedure confirmed",0)};
+  const analyze=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+  const choice=induce?"SCR monitor failed or related efficiency fault remains":"Valid pressure/soot evidence indicates restriction or excessive soot";
+  entries[id("compare")]=e(choice,1);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("compare")]=e(choice,1,induce?{"Inducement status":"Synthetic warning active","Related SCR fault / monitor finding":"Synthetic active related fault"}:{"Estimated soot load":"Synthetic load","DPF differential pressure":"Synthetic reading","Exhaust flow / engine state":"Synthetic approved condition"},true);
+  if(!induce){
+   assert.equal(analyze().state,"hold",code);
+   entries[id("compare")].measurements.mackTestEvidence.values["Pressure feedback / sensing passage finding"]="Synthetic validated pressure boundary";
+  }
+  assert.equal(analyze().stepId,id("first"),code);
+  entries[id("first")]=e("Defect identified by applicable tests",2);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("first")]=e("Defect identified by applicable tests",2,{"Applicable investigation / actual result":"Synthetic applicable failed test","Supported cause / location":"Synthetic localized cause"},true);
+  assert.equal(analyze().stepId,id("isolate"),code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",3);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("isolate")]=e("Defect confirmed and corrected",3,{"Supported cause / location":"Synthetic cause","Actual correction performed":"Synthetic documented correction"});
+  assert.equal(analyze().stepId,id("retest"),code);
+  entries[id("retest")]=e("Original condition meets applicable criteria",4,induce?{"Repeat SCR monitor verdict":"Synthetic complete/pass","Authorized recovery criteria / completion":"Synthetic authorized completed","Inducement warning / derate result":"Synthetic resolved"}:{"Estimated soot load":"Synthetic within limits","DPF differential pressure":"Synthetic repeat","Original monitor / inhibit outcome":"Synthetic completed"},true);
+  assert.equal(analyze().stepId,id("verify"),code);
+  entries[id("verify")]=e("Repair and original test verified",5);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("verify")]=e("Repair and original test verified",5,{"Fresh scan / original fault status":"Synthetic fresh scan","Original complaint / monitor outcome":"Synthetic resolved"});
+  assert.equal(analyze().verificationEligible,true,code);
+  const other=induce?"SCR monitor passes but inducement remains":"Pressure feedback, soot estimate or event evidence inconsistent";
+  entries[id("compare")]=e(other,6);
+  assert.equal(analyze().state,"hold",code);
+  entries[id("compare")]=e(other,6,induce?{"SCR monitor status / verdict":"Synthetic applicable complete/pass","Inducement status":"Synthetic warning remains"}:{"Pressure feedback / sensing passage finding":"Synthetic blocked sensing passage"},true);
+  assert.equal(analyze().stepId,id("second"),code);
+  if(induce){
+   entries[id("second")]=e("Normal operating condition confirmed; no defect found",7);
+   assert.equal(analyze().state,"hold",code);
+   entries[id("second")]=e("Normal operating condition confirmed; no defect found",7,{"Applicable investigation / actual result":"Synthetic applicable recovery prerequisites","Authorized recovery completed / observed outcome":"Synthetic normal authorized recovery completed"},true);
+   assert.equal(analyze().stepId,id("retest"),code);
+   entries[id("retest")]=e("Original condition meets applicable criteria",8,{"Repeat SCR monitor verdict":"Synthetic complete/pass","Authorized recovery criteria / completion":"Synthetic completed","Inducement warning / derate result":"Synthetic resolved"},true);
+   assert.equal(analyze().stepId,id("verify"),code);
+   entries[id("verify")]=e("Repair and original test verified",9,{"Fresh scan / original fault status":"Synthetic fresh scan","Original complaint / monitor outcome":"Synthetic resolved"});
+   assert.equal(analyze().state,"hold",code);
+   entries[id("verify")]=e("Original condition resolved; no component defect established",9,{"Fresh scan / original fault status":"Synthetic fresh scan","Original complaint / monitor outcome":"Synthetic resolved"});
+   assert.equal(analyze().state,"review",code);assert.equal(analyze().verificationEligible,false,code);
+  }else{
+   entries[id("second")]=e("Defect identified by applicable tests",7,{"Applicable investigation / actual result":"Synthetic passage check"},true);
+   assert.equal(analyze().state,"hold",code);
+   entries[id("second")]=e("Defect identified by applicable tests",7,{"Applicable investigation / actual result":"Synthetic confirmed sensing passage fault","Supported cause / location":"Synthetic localized passage fault"},true);
+   assert.equal(analyze().stepId,id("isolate"),code);
+  }
+ }
+ const plan=getCircuitFaultGuidance({code:"P245213"},"Mack");
+ const entries={circuit_confirm:e("Applicable circuit and procedure confirmed",0),circuit_inspect:e("No visible defect; continue circuit test",1)};
+ const analyze=()=>analyzeDiagnosticCase({entries},plan.steps).recommendation;
+ assert.equal(analyze().stepId,"circuit_test");
+ entries.circuit_test=e("Component fails applicable isolated test",2,{"Confirmed defect / location":"Synthetic pressure sensor","Applicable sensor test / verdict":"Synthetic failed sensor test"},true);
+ assert.equal(analyze().state,"hold");
+ entries.circuit_test.measurements.mackTestEvidence.values["Supply / return integrity result"]="Synthetic confirmed feed and return";
+ assert.equal(analyze().stepId,"circuit_isolate");
+ entries.circuit_isolate=e("Defect confirmed and corrected",3,{"Confirmed cause / affected assembly":"Synthetic pressure sensor","Actual correction performed":"Synthetic correction"});
+ assert.equal(analyze().stepId,"circuit_retest");
+ entries.circuit_retest=e("Original failed test now meets OEM criteria",4,{"Original failed check":"Synthetic original failure","Repeat measurement":"Synthetic repeat passes"},true);
+ assert.equal(analyze().stepId,"circuit_verify");
+ entries.circuit_verify=e("Cause and repair verified",5,{"Fresh scan / original fault status":"Synthetic scan"});
+ assert.equal(analyze().state,"hold");
+ entries.circuit_verify.measurements.mackTestEvidence.values["Completed pressure feedback verification"]="Synthetic completed feedback verification";
+ assert.equal(analyze().state,"review");
+ entries.circuit_test=e("All applicable circuit tests pass",6,{"Applicable sensor test / verdict":"Synthetic pass; unrelated tube found blocked"},true);
+ assert.equal(analyze().state,"hold");
+}
+console.log("SCR INDUCEMENT AND DPF PRESSURE/SOOT EVIDENCE REGRESSIONS PASSED");
