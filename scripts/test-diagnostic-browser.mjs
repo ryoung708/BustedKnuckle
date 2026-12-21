@@ -739,9 +739,12 @@ try{
    await screen("dcc-p016f",".ik-test-visual");
    await page.locator(".ik-source-details > summary").click();
    const railReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
-   assert.equal(await railReferences.locator("a").count(),6,"Every curated common-rail reference must appear once");
-   for(const title of ["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567","CBR-2606-1"]){
-    assert.ok(await railReferences.locator("a").filter({hasText:title}).isVisible(),title);
+   const expectedRailReferences=["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567","CBR-2606-1","K12213022"];
+   assert.equal(await railReferences.locator("a").count(),expectedRailReferences.length,"Every curated common-rail reference must appear once");
+   for(const title of expectedRailReferences){
+    const link=railReferences.locator("a").filter({hasText:title});
+    assert.equal(await link.count(),1,title+" must have exactly one link");
+    assert.ok(await link.isVisible(),title);
    }
    await page.locator(".ik-source-details > summary").click();
 
@@ -894,6 +897,30 @@ try{
     await fill();await dcc("Defect identified by applicable tests",/Correct the proven/i);
     await fill();await dcc("Defect confirmed and corrected",/Repeat /i);
     await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
+   }
+   for(const [make,code] of [["Mack","P025900"],["Volvo","P009B13"]]){
+    const relief=code==="P009B13";
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2019",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill(code);await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();await openFault(code);
+    const fill=async()=>{
+     for(const field of await page.locator("[data-mack-reading]").all()){const key=await field.getAttribute("data-mack-reading");await field.fill(key.startsWith("Original circuit test verdict")||key.startsWith("Original monitor verdict")?"pass":key.startsWith("Fresh exact DTC status")?"inactive":"Synthetic documented case-specific result");}
+     await page.locator("#mackTestCondition").fill("Synthetic approved condition");await page.locator("#mackTestSpec").fill("Synthetic current procedure");
+    };
+    await fill();await dcc("Applicable definition and test procedure confirmed",/Establish documented circuit and test availability/i);
+    assert.equal(await page.locator('figure[aria-label="Common-rail control diagnostic flowchart"]').count(),1);
+    assert.equal(await page.locator("[data-fuel-circuit-focus]").getAttribute("data-fuel-circuit-focus"),"prerequisite");
+    const choice=relief?"Documented external defect or current authorized relief service direction":"Documented external circuit abnormal";
+    await dcc(choice,/Establish documented circuit and test availability/i);
+    await fill();await dcc(choice,relief?/Localize external defect or confirm relief service direction/i:/Isolate the documented external control circuit/i);
+    assert.equal(await page.locator("[data-fuel-circuit-focus]").getAttribute("data-fuel-circuit-focus"),"external");
+    await screen(relief?"dcc-volvo-relief-control":"dcc-mack-fuel-control",".ik-test-visual");
+    await fill();await dcc("Defect identified by applicable tests",/Correct the proven/i);
+    await fill();await dcc("Defect confirmed and corrected",/Repeat original control circuit and monitor/i);
+    await fill();await dcc("Original condition meets applicable criteria",/Verify /i);
    }
    for(const code of ["P064200","P222613"]){
     const supply=code==="P064200";

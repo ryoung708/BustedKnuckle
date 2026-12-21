@@ -93,6 +93,13 @@ export function renderFuelDiagnosticVisual(step,wf="",context={}){
 
 export function renderTestVisual(step,wf="",context={}){
  const fuelVisual=renderFuelDiagnosticVisual(step,wf,context);if(fuelVisual)return fuelVisual;
+ if(step?.fuelCircuitFocus){
+  const phase=step.id.split("_").at(-1),focus=phase==="first"?"external":phase==="second"?"component":phase==="retest"||phase==="verify"?"verification":"prerequisite",channel=step.fuelCircuitChannel,relief=channel==="ePRV",edge=a=>a?"#f5c66a":"#8396a9";
+  const box=(x,y,w,h,a)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="#253746" stroke="'+edge(a)+'" stroke-width="'+(a?2.5:1.3)+'"/>';
+  const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'" fill="#e2e8f0" text-anchor="middle" font-size="10.5">'+esc(t)+'</text>';
+  const line=(d,a,dash=false)=>'<path d="'+d+'" stroke="'+edge(a)+'" stroke-width="2" fill="none"'+(dash?' stroke-dasharray="4 3"':'')+'/>';
+  return '<figure class="ik-test-visual" data-illustration="common-rail-control" data-fuel-circuit-focus="'+focus+'"><svg role="img" aria-label="Fuel control electrical boundary and separate leak test prerequisite" viewBox="0 0 340 217" style="width:100%;max-width:500px;display:block;margin:auto"><rect width="340" height="217" rx="9" fill="#14202c"/>'+box(10,15,120,53,focus==="component")+label(70,34,"Engine ECU")+label(70,50,"Command / monitor")+box(211,15,119,53,focus==="external"||focus==="component")+label(270,34,relief?"Relief control":"Metering "+channel)+label(270,50,"Installed hardware")+line("M130 39H211",focus==="external")+label(170,29,"Control")+label(170,56,"Path varies")+box(10,84,320,37,focus==="prerequisite")+label(170,99,"Active listed electrical DTC?")+label(170,113,"Confirm current PTT test permission")+line("M170 68V84",true,true)+box(10,137,153,52,focus==="external"||focus==="component")+label(86,155,"Electrical diagnosis")+label(86,170,"Prove actual defect")+box(177,137,153,52,focus==="verification")+label(254,155,"OEM leak test")+label(254,170,"Only when permitted")+line("M170 121V130H86V137M170 130H254V137",true)+label(170,204,"Exception ≠ leakage · no pin / pressure spec assigned")+'</svg><figcaption class="small">Conceptual boundary only. Use actual VIN-specific wiring and permitted electrical tests. Never bypass a test prerequisite or open pressurized fuel lines.</figcaption></figure>';
+ }
  if(step?.referenceFocus){
   const phase=step.id.split("_").at(-1),focus=phase==="first"?"branch":phase==="second"?"source":"comparison",supply=step.referencePrefix==="referenceSupply",amber="#f5c66a",muted="#8396a9";
   const box=(x,y,w,h,active)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="#253746" stroke="'+(active?amber:muted)+'" stroke-width="'+(active?2.5:1.3)+'"/>';

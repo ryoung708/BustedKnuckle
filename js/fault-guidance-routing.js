@@ -1,4 +1,5 @@
 import {currentScanFaults,recordedEvidenceTime} from "./fault-evidence-scope.js";
+import {mackProcedureController} from "./oem-fault-guidance.js";
 import { interpretFaultCode } from "./fault-interpreter.js";
 
 // Identify the affected subsystem before interpreting the failure mode.
@@ -472,6 +473,26 @@ export function mackCommonRailReferenceScope(vehicle={}){
   engineManufacturerConflict,engineMatch
  };
 }
+// K12213022 explicitly lists base DTCs that prevent the historical PTT dye
+// test. Only exact suffixes documented in tags get specialized candidates.
+export const FUEL_LEAK_PREREQUISITE_REFERENCE={title:"K12213022 · common-rail leak test prerequisites",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10207552-0001.pdf#page=1",scope:"Mack/Volvo common rail, US17+OBD16 and newer at publication, commonly MY2018 onward; confirm installed engine and currently supported PTT operation.",note:"Active listed electrical codes can prevent the approved dye test. A PTT exception is not a mechanical leak measurement. Resolve applicable electrical prerequisites using current OEM guidance; never bypass the test or loosen pressurized lines."};
+export const FUEL_CIRCUIT_CODES=Object.freeze({
+ P025614:{channel:"B",mode:"tag 14"},P025900:{channel:"B",mode:"high"},
+ P2A1614:{channel:"D",mode:"tag 14"},P2A1900:{channel:"D",mode:"high"},
+ P2A1E14:{channel:"F",mode:"tag 14"},P2A2100:{channel:"F",mode:"high"},
+ P009B13:{channel:"ePRV",mode:"open"}
+});
+export const FUEL_DYE_PREREQUISITE_BASES=Object.freeze(["P0259","P0256","P2A16","P2A19","P2A1E","P2A21","P009D","P009C","P009B","P0191","P0192","P0190"]);
+export const FUEL_FILTER_WARNING_REFERENCE={title:"KC-2055 · Check Fuel Filter warning",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10189863-0001.pdf",scope:"Historical Mack MY2021 warning implementation; confirm listed cluster/EMS software and configuration.",note:"A filter warning can exist without a DTC. Review history and actual supply pressure in the applicable PTT Fuel Pressure operation; a warning or DTC clear does not establish a filter restriction or successful repair."};
+export function fuelReliefReference(make){
+ const m=ahiMake(make);if(!m)return null;
+ return {title:(m==="mack"?"Mack":"Volvo")+" FSB 237-021 rev 2 · common-rail relief control",url:m==="mack"?"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195320-0001.pdf":"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195311-0001.pdf",scope:"May 2021 release 02; listed "+(m==="mack"?"MP7/MP8 Mack models":"D11/D13 Volvo VAH/VHD/VN")+" built November 14, 2016 through May 4, 2020; verify actual VIN, hardware and latest authorized direction.",note:"This historical bulletin describes an OEM-authorized hardware and software remedy for applicable vehicles. Confirm actual ePRV configuration, current eligibility and service direction; do not install a kit, bypass the circuit or alter calibration based on the DTC alone."};
+}
+export function fuelCircuitControllerScope(fault={},make=""){
+ const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),controller=mackProcedureController(fault).controller;
+ if(!ahiMake(make)||!Object.hasOwn(FUEL_CIRCUIT_CODES,code))return {status:"not-assessed",controller,allowed:[]};
+ return {status:controller?controller==="EMS"?"candidate-match":"conflict":"unconfirmed",controller,allowed:["EMS"],basis:"existing-procedure"};
+}
 // Public historical guidance, shared by the existing common-rail paths.
 export const MACK_COMMON_RAIL_REFERENCE={
  title:"K40914241 · common-rail fuel-system fault family",
@@ -508,6 +529,7 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
     applicability: "K01029637: model year 2018 and newer, US17+OBD16 and newer common-rail configurations; confirm exact model, engine and emissions. K40914241: 2018–2020, US17+OBD16/18/19, Mack/Volvo listed models, 11L/13L, MP7/MP8. K94743326 applies only when P009B-13 is also present and its own vehicle/emissions scope is met.",
     caution: "Public Mack CBR references are historical repair information, not a replacement for current PTT Guided Diagnostics. Confirm VIN, engine serial, emissions/calibration and current Tech Tool version. Do not assume the CBR applies to every P016F00 case. Never loosen high-pressure fuel lines while the system is running or pressurized.",
     relatedSources: [
+      FUEL_LEAK_PREREQUISITE_REFERENCE,
       {title:"K01029637 · damaged secondary fuel-filter lip seal",url:"https://oemdtc.com/tsb/10153480/"},
       MACK_COMMON_RAIL_REFERENCE,
       MACK_PRIMER_REFERENCE,
@@ -572,7 +594,7 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
       {
         id: "p016f_high_side",
         title: "If low side passes, compare commanded vs. actual rail pressure",
-        instruction: "Because low-side supply has been verified within specification, move to the high-pressure system. Use PTT or another scan tool that supports the required engine parameters to monitor commanded and actual rail pressure together during the same crank / idle / loaded condition that sets P016F00. Record both values, units, engine speed/load and applicable OEM limits. Determine whether actual rail pressure follows the commanded target. If actual pressure falls behind, continue with the current engine-specific PTT high-pressure generation/control and leakage tests. If values track but the fault remains, investigate sensor plausibility, signal integrity and intermittent conditions using the OEM procedure. Never loosen a high-pressure line to check for flow.",
+        instruction: "Before an applicable common-rail leak test, review active electrical metering, relief and pressure-sensor prerequisites in current PTT. A test exception is not a leak result; do not bypass it. Because low-side supply has been verified within specification, move to the high-pressure system. Use PTT or another scan tool that supports the required engine parameters to monitor commanded and actual rail pressure together during the same crank / idle / loaded condition that sets P016F00. Record both values, units, engine speed/load and applicable OEM limits. Determine whether actual rail pressure follows the commanded target. If actual pressure falls behind, continue with the current engine-specific PTT high-pressure generation/control and leakage tests. If values track but the fault remains, investigate sensor plausibility, signal integrity and intermittent conditions using the OEM procedure. Never loosen a high-pressure line to check for flow.",
         test: "Commanded vs. actual fuel rail pressure under the fault conditions",
         prompt: "Use supported scan-tool live data and the correct Mack/Volvo service procedure for test conditions and limits.",
         choices: ["Actual rail pressure falls below commanded / cannot track target", "Actual rail pressure tracks commanded within OEM specification", "Rail-pressure data is implausible or sensor / circuit concern exists", "High-side test incomplete / specification unavailable"]

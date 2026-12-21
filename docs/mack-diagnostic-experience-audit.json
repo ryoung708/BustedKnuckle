@@ -2048,6 +2048,90 @@
       "visualReview": "Conceptual reference/pressure aid; current exact layout review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 209,
+      "code": "P025614",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control B — Exact 14 tag (confirm current suffix definition)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 210,
+      "code": "P025900",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control B — High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 211,
+      "code": "P2A1614",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control D — Exact 14 tag (confirm current suffix definition)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 212,
+      "code": "P2A1900",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control D — High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 213,
+      "code": "P2A1E14",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control F — Exact 14 tag (confirm current suffix definition)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 214,
+      "code": "P2A2100",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control F — High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 215,
+      "code": "P009B13",
+      "controller": "Engine control module (EMS)",
+      "description": "Fuel Pressure Relief Control — Circuit Open",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

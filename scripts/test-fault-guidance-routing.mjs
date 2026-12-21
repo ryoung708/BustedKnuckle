@@ -2546,3 +2546,71 @@ console.log("EXACT VGT, ACTUATOR COMMUNICATION, MAP CORRELATION AND INDEPENDENT 
  }
 }
 console.log("EXACT REFERENCE GROUP AND BAROMETRIC ARCHITECTURE, CHRONOLOGICAL EVIDENCE AND CHARGE-AIR BULLETINS PASSED");
+
+// Exact common-rail electrical candidates use shared chronology and separate
+// OEM leak-test availability from evidence of actual mechanical leakage.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const {FUEL_CIRCUIT_CODES,FUEL_DYE_PREREQUISITE_BASES}=await import("../js/fault-guidance-routing.js");
+ for(const make of ["Mack","Volvo"])for(const code of Object.keys(FUEL_CIRCUIT_CODES)){
+  const vehicle={make,engine:make==="Mack"?"MP8":"D13",emissions:"US17+OBD18"},fault={code,controller:"EMS",status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan,id=p=>"functional_fuelCircuit_"+p,step=p=>plan.steps.find(s=>s.id===id(p));
+  assert.equal(plan.steps[0].fuelCircuitFocus,code);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  assert.equal(getMackFunctionalFaultGuidance(fault,"Freightliner"),null);
+  if(code==="P009B13")assert.match(plan.sourceUrl,make==="Mack"?/MC-10195320/:/MC-10195311/);
+  const all=p=>Object.fromEntries(step(p).fuelCircuitEvidence.map(k=>[k,k.startsWith("Original circuit test verdict")||k.startsWith("Original monitor verdict")?"pass":k.startsWith("Fresh exact DTC status")?"inactive":"Synthetic documented case-specific result"]));
+  const r={vehicle,entries:{},workflowId:"fault_guidance_fuelCircuit"};
+  const entry=(p,choice,values={})=>{const t=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(r.entries).map(x=>Date.parse(x.updatedAt)||0))+1000).toISOString();r.entries[id(p)]={choice,updatedAt:t,measurements:{mackTestEvidence:{values,condition:"Synthetic approved condition",specification:"Synthetic current OEM procedure"}}};};
+  const expect=(p,state)=>{const rec=analyzeDiagnosticCase(r,plan.steps).recommendation;assert.equal(rec.stepId,id(p),make+" "+code);assert.equal(rec.state,state,code+" "+p+" "+rec.reason);return rec;};
+  for(const p of ["confirm","compare","first","second","isolate","retest","verify"]){
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(p)),step(p).fuelCircuitEvidence);
+   assert.deepEqual(mackMeasurementFields({...fault,controller:"ABS"},vehicle,step(p)),[]);
+   assert.deepEqual(stepBulletins({...fault,controller:"ABS"},vehicle,step(p),plan),[]);
+   assert.match(renderStepActions(step(p)),/Common-rail control diagnostic flowchart/);
+   assert.match(renderTestVisual(step(p)),/data-illustration="common-rail-control"/);
+  }
+  assert.ok(stepBulletins(fault,vehicle,step("compare"),plan).some(x=>x.id==="K12213022"));
+  assert.deepEqual(stepBulletins(fault,{make:make==="Mack"?"Volvo":"Mack"},step("compare"),plan),[]);
+  assert.ok(focusedWiringTarget(vehicle,fault,step("first")));
+  entry("confirm",step("confirm").choices[0]);expect("confirm","hold");
+  entry("confirm",step("confirm").choices[0],all("confirm"));expect("compare","next");
+  entry("compare",step("compare").choices[0]);expect("compare","hold");
+  entry("compare",step("compare").choices[0],all("compare"));expect("first","next");
+  entry("first",step("first").choices[0]);expect("first","hold");
+  entry("first",step("first").choices[0],all("first"));expect("isolate","next");
+  entry("isolate",step("isolate").choices[0],all("isolate"));expect("retest","next");
+  entry("retest",step("retest").choices[0]);expect("retest","hold");
+  entry("retest",step("retest").choices[0],{...all("retest"),"Original circuit test verdict (pass / fail / not run)":"not run"});expect("retest","hold");
+  entry("retest",step("retest").choices[0],all("retest"));expect("verify","next");
+  entry("verify","Repair and original test verified",{...all("verify"),"Fresh exact DTC status (inactive / absent / active / unknown)":"active"});expect("verify","hold");
+  entry("verify","Repair and original test verified",all("verify"));assert.equal(expect("verify","review").verificationEligible,true);
+  entry("compare",step("compare").choices[1],all("compare"));expect("second","next");
+  entry("verify","Repair and original test verified",all("verify"));expect("verify","hold");
+  const pair=[{fault},{fault:{code:"P008700",controller:"EMS",status:"active"}}];
+  const related=(rows,v=vehicle)=>correlateFaults(rows,v).filter(x=>x.railPrerequisite);
+  assert.equal(related(pair).length,1);
+  assert.equal(rankFaults(pair.slice().reverse(),vehicle)[0].fault.code,code);
+  assert.equal(related([{fault:{...fault,status:"inactive"}},pair[1]]).length,0);
+  assert.equal(related([{fault:{...fault,status:"unknown"}},pair[1]]).length,0);
+  assert.equal(related([{fault:{...fault,controller:"ABS"}},pair[1]]).length,0);
+  assert.equal(related([{fault:{...fault,reportEvidence:{reportBatchId:"a"}}},{fault:{...pair[1].fault,reportEvidence:{reportBatchId:"b"}}}]).length,0);
+  assert.equal(related(pair,{make:"Freightliner"}).length,0);
+ }
+ // Base-only source references are advisory; no invented exact suffix path.
+ const vehicle={make:"Mack"},target={fault:{code:"P008700",controller:"EMS",status:"active"}};
+ for(const code of FUEL_DYE_PREREQUISITE_BASES){
+  assert.equal(correlateFaults([{fault:{code,controller:"EMS",status:"active"}},target],vehicle).filter(x=>x.railPrerequisite).length,1);
+  assert.equal(getMackFunctionalFaultGuidance({code,controller:"EMS"},"Mack")?.steps?.[0]?.fuelCircuitFocus,undefined);
+ }
+ for(const [code,phase,bulletin] of [["P008A00","first","KC-2055"],["P008700","second","K12213022"],["P228F00","second","K12213022"]]){
+  const vehicle={make:"Mack"},fault={code,controller:"EMS"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan;
+  assert.ok(stepBulletins(fault,vehicle,plan.steps.find(s=>s.id.endsWith("_"+phase)),plan).some(x=>x.id===bulletin));
+ }
+}
+console.log("MACK AND VOLVO EXACT FUEL METERING / RELIEF AND LEAK-TEST PREREQUISITE REGRESSIONS PASSED");

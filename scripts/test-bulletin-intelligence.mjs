@@ -93,7 +93,7 @@ import {getMackP205B64Guidance} from "../js/oem-fault-guidance.js";
  const ids=id=>stepBulletins(fault,vehicle,flow.steps.find(s=>s.id===id),flow).map(r=>r.id);
  assert.deepEqual(ids("p016f_confirm"),["K40914241","CBR-2606-1"]);
  assert.deepEqual(ids("p016f_cbr_filter"),["K01029637"]);
- assert.deepEqual(ids("p016f_high_side"),["K40914241"]);
+ assert.deepEqual(ids("p016f_high_side"),["K40914241","K12213022"]);
  assert.deepEqual(ids("p016f_verify"),[]);
  assert.deepEqual(ids("p016f_eprv_scope"),["K94743326","Mack FSB 237-021 rev 2","Mack S7567"]);
  assert.deepEqual(ids("p016f_eprv_repair"),["Mack FSB 237-021 rev 2"]);

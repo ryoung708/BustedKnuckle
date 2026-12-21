@@ -1,4 +1,4 @@
-import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep} from "./fault-guidance-routing.js";
+import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,fuelCircuitControllerScope} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {currentScanFaults,isArchivedFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {escapeHtml as esc} from "./html-escape.js";
@@ -13,6 +13,10 @@ export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
  if(matchesAhiCircuitStep(fault,vehicle,step)&&["circuit_inspect","circuit_test"].includes(id))return {code,stepId:id,workflow:"general_electrical",label:step.ahiCircuitComponent+" circuit",reason:"Confirm actual architecture, current make-specific diagram and approved electrical test. Carry only fault-specific evidence; do not infer pinout, output polarity or isolated component type."};
  if(matchesAhiFunctionalStep(fault,vehicle,step)&&code==="P20DE00"&&id==="functional_ahiPressure_second")return {code,stepId:id,workflow:"general_electrical",label:"AHI pressure-feedback circuit",reason:"Use the exact reference comparison and current sensor electrical procedure. Distinguish actual pressure from feedback; no assumed pinout."};
+ if(step?.fuelCircuitFocus){
+  if(step.fuelCircuitFocus!==code||step.fuelCircuitMake!==ahiMake(vehicle?.make)||fuelCircuitControllerScope(fault,vehicle?.make).status==="conflict"||!["first","second"].includes(id.split("_").at(-1)))return null;
+  return {code,stepId:id,workflow:"general_electrical",label:"Documented fuel control "+step.fuelCircuitChannel+" circuit",reason:"Confirm actual circuit, command and OEM test criteria. No assumed component mapping, pin, external power or fuel-system bypass."};
+ }
  if(step?.referenceFocus){
   if(step.referenceFocus!==code||step.referenceMake!==ahiMake(vehicle?.make)||mackProcedureController(fault).status==="conflict")return null;
   const phase=id.split("_").at(-1),supply=step.referencePrefix==="referenceSupply";
