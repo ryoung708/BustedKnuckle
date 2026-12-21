@@ -257,3 +257,83 @@ assert.equal(success(await request(docs+eqId(proDoc.id),{method:"DELETE",token:a
 const unpaidCase=await createCase(b);
 success(await request("/storage/v1/object/ironknuckle-case-files/"+b.id+"/"+unpaidCase+"/fixture.txt",{method:"POST",token:b.token,headers:{"Content-Type":"text/plain","x-upsert":"false"},body:"fixture"}),"unentitled library user can still upload owned case evidence");
 console.log("Staged paid library RPC, owner separation, write enforcement, expiry, founder revocation, and downgrade API acceptance passed.");
+
+
+// Third phase: rights-reviewed company references are a separate release
+// projection of the existing private review, never a personal-library read.
+localFixtureSql(
+ readFileSync(new URL("../supabase/staging/company-specification-publication.sql",import.meta.url),"utf8")+"\n"+
+ readFileSync(new URL("../supabase/staging/company-library-delivery.sql",import.meta.url),"utf8")+"\nnotify pgrst, 'reload schema';\n"
+);
+const companyEndpoint="/rest/v1/rpc/company_library_references";
+const companyRequest=(user,manufacturer="Mack",code=null)=>request(companyEndpoint,{method:"POST",token:user.token,body:{p_manufacturer:manufacturer,p_fault_code:code}});
+const companyRows=async(user,manufacturer="Mack",code=null)=>success(await companyRequest(user,manufacturer,code),"shared library reference RPC");
+let companyReady=false;
+for(let attempt=0;attempt<20;attempt++){
+ const r=await companyRequest(a);
+ if(r.ok){assert.deepEqual(r.data,[]);companyReady=true;break;}
+ assert.ok([404,503].includes(r.status),"company reference RPC cache reload failed (HTTP "+r.status+")");
+ await new Promise(resolve=>setTimeout(resolve,500));
+}
+assert.ok(companyReady,"shared library RPC must become available");
+
+// Only synthetic local accounts and content. The founder fixture's existing
+// document is an isolated canonical source; this is NOT a founder grant path.
+const companyReview=randomUUID();
+localFixtureSql(`
+ update public.technical_documents set source_type='oem_bulletin',manufacturer='Mack',
+ revision='fixture-r1',extraction_status='extracted',extracted_at=now(),extracted_text='PRIVATE SYNTHETIC TEXT'
+ where id=:'d'::uuid;
+ insert into public.bulletin_intelligence(id,owner_id,document_id,review_status,reviewed_at,extracted_data)
+ select :'r'::uuid,d.owner_id,d.id,'approved',now(),
+ jsonb_build_object('reviewStatus','approved','document',jsonb_build_object('bulletinNumber','SYNTHETIC','manufacturer','Mack','revision',d.revision),
+ 'faultCodes',jsonb_build_array('P000100'),'reviewBinding',jsonb_build_object('version',1,'documentId',d.id::text,'ownerId',d.owner_id::text,
+ 'revision',d.revision,'storagePath',d.storage_path,'extractedAt',to_jsonb(d)->>'extracted_at','manufacturer','mack','model','','modelYear',''))
+ from public.technical_documents d where d.id=:'d'::uuid;
+ update ironknuckle_access.account_entitlements set status='active',valid_until=now()+interval '1 day' where account_id=:'a'::uuid;
+ `,{d:founderDoc.id,r:companyReview,a:a.id});
+assert.deepEqual(await companyRows(a),[],"personal approvals never publish automatically");
+localFixtureSql(`
+ insert into ironknuckle_company_knowledge.bulletin_publications
+ (master_review_id,master_digest,source_digest,reviewer_id,distribution_basis,manufacturer,fault_codes,
+ release_label,release_revision,publication_date,release_scope,release_summary,release_citation,source_url,approved_at,valid_until)
+ select b.id,sha256(convert_to(to_jsonb(b)::text,'UTF8')),sha256(convert_to(to_jsonb(d)::text,'UTF8')),
+ d.owner_id,'SYNTHETIC PRIVATE RIGHTS EVIDENCE','Mack',array['P000100'],
+ 'Synthetic published reference',d.revision,'2000-01-01','Synthetic scope; verify applicability','Synthetic original summary',
+ 'Synthetic citation','https://www.nhtsa.gov/synthetic-fixture',now(),now()+interval '1 day'
+ from public.bulletin_intelligence b join public.technical_documents d on d.id=b.document_id
+ where b.id=:'r'::uuid;
+ `,{r:companyReview});
+const released=await companyRows(a,"Mack","P000100");
+assert.equal(released.length,1,"Pro reads approved company reference");
+assert.deepEqual(Object.keys(released[0]).sort(),["publication_id","manufacturer","fault_codes","release_label","release_revision","publication_date","release_scope","release_summary","release_citation","source_url"].sort(),"strict reference projection");
+assert.equal(released[0].release_summary,"Synthetic original summary");
+assert.equal(released[0].source_url,"https://www.nhtsa.gov/synthetic-fixture");
+assert.deepEqual(released[0].fault_codes,["P000100"]);
+assert.deepEqual(await companyRows(a),released,"eligible account can browse");
+assert.deepEqual(await companyRows(a,"Mack","P0001"),[],"no suffix fallback");
+assert.deepEqual(await companyRows(a,"Volvo","P000100"),[],"no cross-make fault match");
+assert.deepEqual(await companyRows(a,"Mack","%"),[],"no wildcard matching");
+assert.deepEqual(await companyRows(b),[],"past due cannot read approved company content");
+assert.deepEqual(await companyRows(founder),[],"revoked founder cannot read company content");
+assert.ok(!(await companyRequest({token:anon})).ok,"signed-out cannot invoke company RPC");
+assert.ok(!(await request(companyEndpoint,{method:"POST",token:service,key:service,body:{p_manufacturer:"Mack"}})).ok,"service role cannot impersonate a paid account");
+hidden(await request(docs+eqId(founderDoc.id),{token:a.token}),"company reference never authorizes original metadata");
+hidden(await request(bulletins+eqId(companyReview),{token:a.token}),"company reference never authorizes raw analysis");
+denied(await request(privateLibraryObject(founderDoc.storage_path),{token:a.token}),"company reference never authorizes original bytes");
+assert.ok(!(await request("/rest/v1/bulletin_publications",{token:a.token,headers:{"Accept-Profile":"ironknuckle_company_knowledge"}})).ok,"private release ledger not exposed");
+localFixtureSql("update ironknuckle_access.account_entitlements set plan='free',status='active' where account_id=:'b'::uuid;",{b:b.id});
+assert.deepEqual(await companyRows(b),[],"Free with feature label cannot read company release");
+localFixtureSql("update ironknuckle_access.account_entitlements set plan='shop',status='trialing',valid_until=now()+interval '1 day' where account_id=:'b'::uuid; update ironknuckle_access.founder_grants set status='active' where account_id=:'f'::uuid;",{b:b.id,f:founder.id});
+assert.deepEqual(await companyRows(b),released,"eligible Shop trial reads same safe release");
+assert.deepEqual(await companyRows(founder),released,"active founder accesses released reference without billing");
+localFixtureSql("update ironknuckle_access.account_entitlements set valid_until=now() where account_id=:'a'::uuid; update ironknuckle_access.founder_grants set status='revoked' where account_id=:'f'::uuid;",{a:a.id,f:founder.id});
+assert.deepEqual(await companyRows(a),[],"expired Pro denied immediately with same token");
+assert.deepEqual(await companyRows(founder),[],"founder revocation denies same token");
+localFixtureSql("update ironknuckle_company_knowledge.bulletin_publications set revoked_at=now() where master_review_id=:'r'::uuid;",{r:companyReview});
+assert.deepEqual(await companyRows(b),[],"distribution revocation denies even eligible account");
+localFixtureSql("update ironknuckle_company_knowledge.bulletin_publications set revoked_at=null where master_review_id=:'r'::uuid;",{r:companyReview});
+assert.deepEqual(await companyRows(b),released,"synthetic release restored as positive control");
+localFixtureSql("update public.technical_documents set revision='fixture-r2' where id=:'d'::uuid;",{d:founderDoc.id});
+assert.deepEqual(await companyRows(b),[],"new original revision requires new authorized release");
+console.log("Staged company library delivery: API access, strict projection, tenant isolation, current revision, entitlement and distribution revocation passed.");

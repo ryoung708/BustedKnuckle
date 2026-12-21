@@ -60,6 +60,14 @@ jobs:
             cat supabase/staging/technical-library-entitlements.test.sql
             printf 'rollback;\n'
           } > supabase/tests/database/technical_library_entitlements.test.sql
+          {
+            printf 'begin;\n'
+            cat supabase/staging/company-specification-publication.sql
+            cat supabase/staging/technical-library-entitlements.sql
+            cat supabase/staging/company-library-delivery.sql
+            cat supabase/staging/company-library-delivery.test.sql
+            printf 'rollback;\n'
+          } > supabase/tests/database/company_library_delivery.test.sql
       - name: Verify replayed database schema and staging authorization gates
         run: supabase test db
       - name: Set up Node.js for API acceptance
@@ -68,7 +76,7 @@ jobs:
           node-version: 22
       - name: Ensure disposable database client is available
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
-      - name: Verify independent customer accounts and staged library entitlement via local APIs
+      - name: Verify independent accounts, library entitlement and company release via local APIs
         run: supabase status -o json | node scripts/test-commercial-account-isolation.mjs
       - name: Stop disposable stack
         if: always()
