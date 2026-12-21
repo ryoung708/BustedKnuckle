@@ -4,6 +4,13 @@ const now=1000;
 const free={plan:"free",status:"active",validUntil:2000,features:["fault_lookup"]};
 const check=(feature,entitlement,clock=now)=>evaluateEntitlement({feature,entitlement,now:clock});
 assert.equal(new Set(FEATURE_IDS).size,FEATURE_IDS.length);
+// The staged authoritative database must recognize precisely the same
+// capability IDs as this existing contract, even while deployment is inactive.
+const {readFile}=await import("node:fs/promises");
+const draft=await readFile(new URL("../supabase/staging/technical-library-entitlements.sql",import.meta.url),"utf8");
+const sqlFeatureList=draft.match(/features\s+<@\s+array\[([\s\S]*?)\]::text\[\]/)?.[1];
+assert.ok(sqlFeatureList,"Staged feature allowlist must exist");
+assert.deepEqual([...sqlFeatureList.matchAll(/'([^']+)'/g)].map(m=>m[1]).sort(),[...FEATURE_IDS].sort());
 assert.deepEqual(check("fault_lookup",free),{allowed:true,reason:"explicit_grant"});
 assert.equal(check("dcc_guided",free).allowed,false);
 assert.equal(check("constructor",free).allowed,false);
@@ -16,6 +23,11 @@ assert.equal(check("fault_lookup",free,NaN).allowed,false);
 assert.equal(check("dcc_guided",{...free,plan:"pro"}).allowed,false,"Plan name alone cannot authorize a feature");
 assert.equal(check("shop_sharing",{...free,plan:"shop"}).allowed,false,"Shop membership must not be inferred from a plan label");
 assert.equal(check("dcc_guided",{...free,plan:"pro",status:"trialing",features:["dcc_guided"]}).allowed,true);
+assert.equal(check("technical_library",{...free,features:["technical_library"]}).allowed,false,"An erroneous Free grant cannot unlock the paid library");
+for(const plan of ["pro","shop"]){
+ assert.equal(check("technical_library",{...free,plan,features:["technical_library"]}).allowed,true);
+ assert.equal(check("technical_library",{...free,plan,features:[]}).allowed,false);
+}
 assert.deepEqual(free,{plan:"free",status:"active",validUntil:2000,features:["fault_lookup"]});
 console.log("Inactive entitlement contract regression tests passed.");
 
@@ -81,6 +93,15 @@ console.log("Inactive entitlement contract regression tests passed.");
  assert.equal((await run("expired","case.export","case-expired")).allowed,true);
  assert.equal((await run("expired","document.export","document-expired")).allowed,true);
  assert.equal((await run("expired","document.analyze","document-expired")).allowed,false);
+ assert.equal((await run("expired","library.access")).allowed,false);
+ assert.equal((await run("tech-b","document.create")).allowed,false);
+ assert.equal((await run("tech-a","library.access")).allowed,true);
+ assert.equal((await run("tech-a","document.create")).allowed,true);
+ assert.equal((await run("tech-a","document.update","document-a")).allowed,true);
+ assert.equal((await run("tech-a","document.update","document-expired")).allowed,false);
+ assert.equal((await run("founder","library.access")).allowed,true);
+ assert.equal((await run("founder","document.update","document-a")).allowed,false);
+ assert.equal((await run("expired","document.update","document-expired")).allowed,false);
  assert.equal((await run("expired","case.sync","case-expired")).allowed,false);
  assert.equal((await run("expired","dcc.guidance")).allowed,false);
  assert.equal((await run("invalid","case.read","case-a")).allowed,false);
