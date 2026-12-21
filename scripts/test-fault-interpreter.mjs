@@ -123,7 +123,12 @@ for(const raw of ["Mack P20E8-13","Mack P20E813","Volvo P20E8-00","P20E800"])ass
 for(const raw of ["Mack P040100","Mack P0401-00","Volvo P040100","Volvo P0401-00"]){const result=interpretFaultCode(raw);assert.equal(result.status,"source-referenced");assert.match(result.description,/EGR.*Flow Insufficient/i);assert.doesNotMatch(result.description,/particulate matter/i);}
 assert.equal(interpretFaultCode("P0401").status,"standardized-obd");
 
-for(const [code,pattern] of [["P228F-00",/regulator.*learning/i],["P24A4-00",/particulate filter.*soot/i]]){assert.equal(interpretFaultCode("Mack "+code).status,"source-referenced");assert.match(interpretFaultCode("Mack "+code).description,pattern);assert.notEqual(interpretFaultCode("Volvo "+code).status,"source-referenced");}
+for(const [code,pattern] of [["P228F-00",/regulator.*learning/i],["P24A4-00",/particulate filter.*soot/i]]){assert.equal(interpretFaultCode("Mack "+code).status,"source-referenced");assert.match(interpretFaultCode("Mack "+code).description,pattern);}
+assert.notEqual(interpretFaultCode("Volvo P24A4-00").status,"source-referenced");
+for(const [code,pattern] of [["P008A-00",/low.pressure fuel system pressure/i],["P0087-00",/fuel rail\/system pressure/i],["P016F-00",/closed.loop fuel pressure control/i],["P228F-00",/regulator.*learning/i]]){
+ for(const spelling of [code,code.replace("-","")]){const r=interpretFaultCode("Volvo "+spelling);assert.equal(r.status,"source-referenced",spelling);assert.match(r.description,pattern);assert.equal(r.confidence,"source-referenced");assert.match(r.sourceUrl,/static\.nhtsa\.gov/);}
+ assert.notEqual(interpretFaultCode("Volvo "+code.replace("-00","-13")).status,"source-referenced",code+" unsupported suffix");
+}
 assert.doesNotMatch(interpretFaultCode("Mack P24A4-00").description,/PM sensor/i);
 
 for(const [code,pattern] of [["P1031-00",/particulate matter.*clogged tip/i],["P1026-00",/cylinder 5.*offset learning/i]]){const r=interpretFaultCode("Mack "+code);assert.equal(r.status,"source-referenced");assert.match(r.description,pattern);}
