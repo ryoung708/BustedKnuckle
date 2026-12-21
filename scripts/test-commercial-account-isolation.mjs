@@ -295,13 +295,15 @@ localFixtureSql(`
 assert.deepEqual(await companyRows(a),[],"personal approvals never publish automatically");
 localFixtureSql(`
  insert into ironknuckle_company_knowledge.bulletin_publications
- (master_review_id,master_digest,source_digest,reviewer_id,distribution_basis,manufacturer,fault_codes,
+ (master_review_id,master_digest,source_digest,source_object_id,source_object_version,source_bytes_sha256,reviewer_id,distribution_basis,manufacturer,fault_codes,
  release_label,release_revision,publication_date,release_scope,release_summary,release_citation,source_url,approved_at,valid_until)
  select b.id,sha256(convert_to(to_jsonb(b)::text,'UTF8')),sha256(convert_to(to_jsonb(d)::text,'UTF8')),
+ o.id,o.version::text,sha256(convert_to('fixture','UTF8')),
  d.owner_id,'SYNTHETIC PRIVATE RIGHTS EVIDENCE','Mack',array['P000100'],
  'Synthetic published reference',d.revision,'2000-01-01','Synthetic scope; verify applicability','Synthetic original summary',
  'Synthetic citation','https://www.nhtsa.gov/synthetic-fixture',now(),now()+interval '1 day'
  from public.bulletin_intelligence b join public.technical_documents d on d.id=b.document_id
+ join storage.objects o on o.bucket_id='ironknuckle-technical-library' and o.name=d.storage_path and o.owner_id=d.owner_id::text
  where b.id=:'r'::uuid;
  `,{r:companyReview});
 const released=await companyRows(a,"Mack","P000100");
@@ -336,4 +338,15 @@ localFixtureSql("update ironknuckle_company_knowledge.bulletin_publications set 
 assert.deepEqual(await companyRows(b),released,"synthetic release restored as positive control");
 localFixtureSql("update public.technical_documents set revision='fixture-r2' where id=:'d'::uuid;",{d:founderDoc.id});
 assert.deepEqual(await companyRows(b),[],"new original revision requires new authorized release");
+// Restore the fixture row, including its updated fingerprint, before checking
+// the independent real Storage update. Do not mutate Storage metadata via SQL.
+localFixtureSql(`update public.technical_documents set revision='fixture-r1' where id=:'d'::uuid;
+ update ironknuckle_company_knowledge.bulletin_publications p set source_digest=sha256(convert_to(to_jsonb(d)::text,'UTF8'))
+ from public.technical_documents d join public.bulletin_intelligence b on b.document_id=d.id
+ where d.id=:'d'::uuid and p.master_review_id=b.id;
+ update ironknuckle_access.founder_grants set status='active' where account_id=:'f'::uuid;`,{d:founderDoc.id,f:founder.id});
+assert.deepEqual(await companyRows(b),released,"restored synthetic source positive control");
+success(await request(libraryObject(founderDoc.storage_path),{method:"PUT",token:founder.token,headers:{"Content-Type":"text/plain","x-upsert":"true"},body:"fixture"}),"replace actual private original with same size and bytes");
+assert.deepEqual(await companyRows(b),[],"new Storage object version invalidates old release even without source row edit");
+localFixtureSql("update ironknuckle_access.founder_grants set status='revoked' where account_id=:'f'::uuid;",{f:founder.id});
 console.log("Staged company library delivery: API access, strict projection, tenant isolation, current revision, entitlement and distribution revocation passed.");
