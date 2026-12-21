@@ -38,3 +38,8 @@ The related-evidence increment adds parent ownership checks for case attachments
 ## Company knowledge publication
 
 The [staging-only company specification publication increment](company-specification-publication.md) adds a server-only release projection and lookup contract, without migrating production or authorizing public distribution. Validate the full trusted publisher and customer HTTP path in a separate staging project before commercial use.
+
+
+## Paid Technical Library staging increment
+
+After unmodified migration replay and the baseline two-account API acceptance, the same local-only test installs the transaction-tested entitlement draft in the disposable stack (never the production project). It exercises actual Auth, RPC, table REST and Storage requests with synthetic identities: absent and erroneously granted Free access denied, current explicit Pro/Shop grants allowed, plan without feature denied, expiry and past-due deny new writes immediately, founder without billing can use own paid tools but cannot bypass tenant ownership, and grant revocation takes effect on the next request with the same token. Existing owned metadata/file exports and historical private reviews remain accessible on downgrade. Cross-owner bulletin parent associations and storage namespaces are rejected. Case Vault remains unaffected. Separate rolled-back SQL tests check privilege boundaries and forged/anonymous claims. A passing result is evidence for this draft in the disposable environment only, not a production entitlement or deployed paywall.
