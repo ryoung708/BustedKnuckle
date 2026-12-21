@@ -1,0 +1,419 @@
+// Public source-link metadata only. No OEM document copies, personal data or paid/private content.
+// Curated references are candidates, not approval, a diagnostic outcome, or VIN applicability.
+// Update a superseded bulletin in place; preserve NHTSA record aliases for deduplication.
+export const PUBLIC_BULLETIN_REFERENCES = [
+  {
+    "number": "CBR-2585-3",
+    "title": "Wheel speed sensor harness clearance",
+    "system": "Brakes / ABS",
+    "date": "2026-07-07",
+    "recordIds": [
+      "11035504"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11035504-0001.pdf",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [
+      "C106718",
+      "C106818"
+    ],
+    "scope": "Mack AN (4), PR; Volvo VN (4)",
+    "summary": "Check whether the harness contacts the shock or shows abrasion; confirm the applicable bracket guidance before replacing a sensor.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2606-1",
+    "title": "Low fuel pressure: hand primer contamination",
+    "system": "Fuel",
+    "date": "2026-11-23",
+    "recordIds": [
+      "11040311",
+      "11040297"
+    ],
+    "url": "https://oemdtc.com/tsb/11040311/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2017,
+    "maxYear": null,
+    "codes": [
+      "P016F00",
+      "P008A00",
+      "P00BA00"
+    ],
+    "scope": "US17 onward; Mack AN, PI, PR (4), GR, TE, LR; Volvo VN and VN (4)",
+    "summary": "Consider debris in the primer/check valve before deeper testing. Follow the current service instructions; if no debris is found or faults recur, continue normal diagnostics.",
+    "modelGroup": "fuel",
+    "dccCovered": true
+  },
+  {
+    "number": "CBR-2568-7",
+    "title": "Ultracapacitor communication and starting difficulty",
+    "system": "Starting / Electrical",
+    "date": "2026-11-03",
+    "recordIds": [
+      "11040310"
+    ],
+    "url": "https://oemdtc.com/tsb/11040310/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [
+      "U100687"
+    ],
+    "scope": "Mack AN (4), PR; Volvo VN (4); CCIOM fault with startability concern",
+    "summary": "Confirm the complaint and CCIOM reporting source. Review service-pack guidance and the applicable power, ground and LIN checks; do not infer module failure.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2603-2",
+    "title": "Starting or cluster failure after programming",
+    "system": "Programming / Starting",
+    "date": "2026-10-13",
+    "recordIds": [
+      "11038981"
+    ],
+    "url": "https://oemdtc.com/tsb/11038981/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2025,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Mack AN (4), PR (4); Volvo VN (4); after shop or OTA programming",
+    "summary": "Ask whether the symptom followed programming. Consult the OEM recovery sequence rather than treating this as ordinary starter failure.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2592-1",
+    "title": "Intermittent loss of throttle",
+    "system": "Transmission / Software",
+    "date": "2026-06-22",
+    "recordIds": [
+      "11034135"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034135-0001.pdf",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [
+      "P107B86"
+    ],
+    "scope": "Mack AN, GR, LR, PI, TE; Volvo VN, VHD, VNM, VNX; transmission DTC with intermittent throttle loss",
+    "summary": "Confirm transmission reporting controller and actual throttle symptom; assess applicable VECU software before condemning pedal circuitry.",
+    "modelGroup": "throttle",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2408-23",
+    "title": "Air production modulator excessive flow",
+    "system": "Air / Brakes",
+    "date": "2026-10-29",
+    "recordIds": [
+      "11038976",
+      "11038978"
+    ],
+    "url": "https://oemdtc.com/tsb/11038976/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [
+      "C10129B"
+    ],
+    "scope": "Mack PR (4); Volvo VN (4); APM",
+    "summary": "Follow current guided diagnostics first. Distinguish truck/trailer air demand and leakage from an internal APM fault; use OEM safety procedures for air tests.",
+    "modelGroup": "apm",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2502-7",
+    "title": "Mack battery sensor calibration and configuration",
+    "system": "Starting / Electrical",
+    "date": "2026-05-06",
+    "recordIds": [
+      "11033133"
+    ],
+    "url": "https://oemdtc.com/tsb/11033133/",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": 2025,
+    "maxYear": null,
+    "codes": [
+      "C118454",
+      "C118056",
+      "C118057"
+    ],
+    "scope": "Mack PR and AN (4); examples of calibration/configuration codes",
+    "summary": "Check sensor configuration, harness and relevant software before replacement; use the applicable OEM calibration procedure.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2435-20",
+    "title": "Volvo battery sensor calibration and configuration",
+    "system": "Starting / Electrical",
+    "date": "2026-05-06",
+    "recordIds": [
+      "11033135"
+    ],
+    "url": "https://oemdtc.com/tsb/11033135/",
+    "makes": [
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [
+      "C118454",
+      "C118056",
+      "C118057"
+    ],
+    "scope": "Volvo VN (4); version 20; examples of calibration/configuration codes",
+    "summary": "Check sensor installation, configuration and LIN integrity before attempting the applicable OEM calibration.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2590-2",
+    "title": "Instrument cluster blackout",
+    "system": "Electrical / Software",
+    "date": "2026-06-16",
+    "recordIds": [
+      "11034121",
+      "11034132"
+    ],
+    "url": "https://oemdtc.com/tsb/11034121/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Mack AN (4), PR; Volvo VN (4)",
+    "summary": "Review service-pack and cluster software guidance for the blackout complaint; preserve conventional supply and communication checks.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "M-371-005A",
+    "title": "ELD jumper harness and key-off battery drain",
+    "system": "Electrical",
+    "date": "2026-09-12",
+    "recordIds": [
+      "11037821"
+    ],
+    "url": "https://oemdtc.com/tsb/11037821/",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": null,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Version 4 Mack; build dates 2024-09-09 to 2026-09-04",
+    "summary": "Investigate whether the RP1226-connected ELD remains powered after shutdown. Confirm build date and applicable OEM harness remedy.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "M-258-040",
+    "title": "DEF level sensor harness routing (Mack)",
+    "system": "Aftertreatment / Electrical",
+    "date": "2021-06",
+    "recordIds": [
+      "10217015"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10217015-0001.pdf#page=6",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": null,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Certain DEF-equipped Mack trucks built before 2019-10-21",
+    "summary": "Review routing and water-ingress guidance for the applicable tank and build; no blanket sensor replacement.",
+    "modelGroup": "",
+    "dccCovered": false
+  },
+  {
+    "number": "V-258-040",
+    "title": "DEF level sensor harness routing (Volvo)",
+    "system": "Aftertreatment / Electrical",
+    "date": "2021-06",
+    "recordIds": [
+      "11018813"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11018813-0001.pdf#page=7",
+    "makes": [
+      "Volvo"
+    ],
+    "minYear": null,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Certain DEF-equipped Volvo trucks built before 2019-10-21",
+    "summary": "Review routing and water-ingress guidance for the applicable tank and build; no blanket sensor replacement.",
+    "modelGroup": "",
+    "dccCovered": false
+  },
+  {
+    "number": "26V620 / SC0500",
+    "title": "Braking software safety recall",
+    "system": "Brakes / Recall",
+    "date": "2026-09-30",
+    "recordIds": [
+      "26V620"
+    ],
+    "url": "https://static.nhtsa.gov/odi/rcl/2026/RCAK-26V620-5954.pdf",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": 2026,
+    "maxYear": 2027,
+    "codes": [],
+    "scope": "Certain AN (4) and PR (4) with tanker package; NHTSA acknowledgment date",
+    "summary": "Confirm open campaign by VIN and applicable dealer remedy. Do not infer wiring or hardware failure.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2107-22",
+    "title": "DEF level / quality sensor troubleshooting",
+    "system": "Aftertreatment",
+    "date": "2026-01-07",
+    "recordIds": [
+      "11028032"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11028032-0001.pdf",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": 2017,
+    "maxYear": 2024,
+    "codes": [
+      "P205B64",
+      "P203A13",
+      "P203C00",
+      "P206A13",
+      "P206C00",
+      "P206B64",
+      "P205A13",
+      "P205C00",
+      "P204364",
+      "P203F00",
+      "P203B00",
+      "U02A200",
+      "P24FF00",
+      "P207F00"
+    ],
+    "scope": "US17+OBD16 to US22+OBD2023; excludes AN (4) and PR (4)",
+    "summary": "Distinguish communication, fluid level/quality, temperature and sensor-specific faults; the code alone is not a replacement decision.",
+    "modelGroup": "uqls",
+    "dccCovered": true
+  },
+  {
+    "number": "CBR-2596-1",
+    "title": "ECM-related no crank / no start",
+    "system": "Starting / Engine",
+    "date": "2026-08-07",
+    "recordIds": [
+      "11036585",
+      "11036575"
+    ],
+    "url": "https://oemdtc.com/tsb/11036585/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [
+      "U010000",
+      "P062B00",
+      "U300001"
+    ],
+    "scope": "Mack AN (4), PR; Volvo VN (4); specific starting complaint and controller profiles",
+    "summary": "Confirm the symptom, reporting controllers and voltage, power and ground integrity; distinguish isolated ECM loss from multiple offline modules. No automatic ECM replacement.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2591-1",
+    "title": "Engine ECU software release notes",
+    "system": "Engine / Software",
+    "date": "2026-06-16",
+    "recordIds": [
+      "11034133"
+    ],
+    "url": "https://oemdtc.com/tsb/11034133/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Mack AN (4), PR; Volvo VN (4)",
+    "summary": "Review applicable software status when unexplained faults or changed injection testing are reported; no automatic fault routing without exact evidence.",
+    "modelGroup": "v4",
+    "dccCovered": false
+  },
+  {
+    "number": "CBR-2411-1",
+    "title": "SCR deposits versus actual leakage",
+    "system": "Aftertreatment",
+    "date": "2024-10-23",
+    "recordIds": [
+      "11009707"
+    ],
+    "url": "https://oemdtc.com/tsb/11009707/",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2024,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Mack AN, GR, GU, CHU, CXU, PI; Volvo VN, VAH, VHD",
+    "summary": "Distinguish visible residue from confirmed leakage using the applicable OEM diagnostic procedure before condemning the assembly.",
+    "modelGroup": "",
+    "dccCovered": false
+  },
+  {
+    "number": "26V747 / SC0503",
+    "title": "Driveline separation safety recall",
+    "system": "Driveline / Recall",
+    "date": "2026-11-17",
+    "recordIds": [
+      "26V747"
+    ],
+    "url": "https://static.nhtsa.gov/odi/rcl/2026/RCAK-26V747-2073.pdf",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": 2027,
+    "maxYear": 2027,
+    "codes": [],
+    "scope": "Certain 2027 Mack AN (4), PR (4), PI/PN, GR, TE, LR; NHTSA acknowledgment date",
+    "summary": "Verify campaign status by VIN and arrange the authorized inspection/remedy; do not treat a model match as proof of coverage.",
+    "modelGroup": "",
+    "dccCovered": false
+  }
+];

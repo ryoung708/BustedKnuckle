@@ -1,4 +1,5 @@
 import {escapeHtml as esc} from "./html-escape.js";
+import {PUBLIC_BULLETIN_REFERENCES} from "./public-bulletin-catalog.js";
 // Public source references only: no excerpts, VIN, customer identifiers or
 // private document URLs in the handoff. A link is never an approved bulletin.
 const domains=["nhtsa.gov","oemdtc.com","macktrucks.com","volvotrucks.us","volvo.com","volvotrucks.com","cummins.com","detroitdiesel.com","daimlertruck.com","international.com","navistar.com","freightliner.com","westernstartrucks.com","peterbilt.com","kenworth.com","paccar.com","isuzucv.com","hino-trucks.com","allisontransmission.com","eaton.com","bendix.com","wabco-customercentre.com","meritor.com"];
@@ -45,6 +46,53 @@ export function mountBulletinSearch(panel,vehicle,codes,stepRef=null){
 const exactCode=value=>{const v=String(value??"").trim().toUpperCase().replace(/[-_–—]/g,"");return /^[PBCU][0-9A-F]{4}(?:[0-9A-F]{2})?$/.test(v)?v:"";};
 const identity=value=>String(value??"").trim().toLowerCase().replace(/\s+/g," ");
 const makeIdentity=value=>identity(value).replace(/ trucks$/,"");
+
+const modelGroups={
+ v4:{mack:["an","an4","anthem","anthem an","anthem an4","anthem4","pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
+ fuel:{mack:["an","an4","anthem","anthem an","anthem an4","anthem4","pi","pn","pinnacle","pioneer","pr","pr4","pioneer pr4","gr","gr4","granite","te","terrapro","lr"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
+ throttle:{mack:["an","an4","anthem","anthem an","anthem an4","gr","gr4","granite","lr","pi","pn","pinnacle","te","terrapro"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4","vhd","vnm","vnx"]},
+ apm:{mack:["pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
+ uqls:{mack:["an","anthem","anthem an","gr","granite","gu","chu","cxu","pi","pn","pinnacle","te","terrapro","lr"]}
+};
+const modelKey=value=>identity(value).replace(/[^a-z0-9]/g,"");
+const normalizedReference=value=>String(value??"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+export function catalogSourceMatches(row,ref){
+ const raw=[row?.source_reference,row?.number,row?.title].filter(Boolean);
+ const url=publicBulletinUrl(ref.url);
+ if(raw.some(x=>publicBulletinUrl(x)&&publicBulletinUrl(x)===url))return true;
+ // Only exact version identifiers or known filing IDs; never collapse an older private revision.
+ const ids=[ref.number,...ref.recordIds].map(normalizedReference);
+ return raw.some(x=>ids.includes(normalizedReference(x))||
+   ref.recordIds.some(id=>/^[0-9]{8}$/.test(id)&&new RegExp("(^|[^0-9])"+id+"([^0-9]|$)").test(x))||
+   String(x).toUpperCase().startsWith(ref.number.toUpperCase()+" ·")||String(x).toUpperCase().startsWith(ref.number.toUpperCase()+" "));
+}
+export function libraryCatalogRows(existing=[]){
+ return PUBLIC_BULLETIN_REFERENCES.filter(ref=>publicBulletinUrl(ref.url)&&!existing.some(row=>catalogSourceMatches(row,ref))).map(ref=>({
+  curated:ref,id:"public-reference:"+ref.number,title:ref.number+" · "+ref.title,category:"technical_bulletin",
+  manufacturer:ref.makes.join(" / "),model:ref.scope,model_year:ref.minYear?ref.minYear+"–"+(ref.maxYear||"current"):"",
+  system:ref.system,source_reference:ref.number+" "+ref.recordIds.join(" "),revision:ref.date,
+  notes:ref.summary,tags:ref.codes,source_type:"other"
+ }));
+}
+export function matchCatalogBulletins(vehicle={},faultCode,{currentTest=false}={}){
+ const code=exactCode(faultCode),make=makeIdentity(vehicle.make),model=modelKey(vehicle.model),year=Number(vehicle.year);
+ if(!code||!["mack","volvo"].includes(make)||!model||!Number.isInteger(year)||year<1900||year>2100)return [];
+ return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&ref.makes.some(m=>makeIdentity(m)===make)&&
+  ref.minYear&&year>=ref.minYear&&(!ref.maxYear||year<=ref.maxYear)&&modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)&&
+  !(currentTest&&ref.dccCovered)&&publicBulletinUrl(ref.url));
+}
+export function catalogReferenceMatches(row,query){
+ const ref=PUBLIC_BULLETIN_REFERENCES.find(item=>normalizedReference(item.number)===normalizedReference(query));
+ return Boolean(ref&&catalogSourceMatches(row,ref));
+}
+export function catalogLibraryHref(ref){
+ return "./technical-library.html?"+new URLSearchParams({category:"technical_bulletin",reference:ref.number});
+}
+export function catalogDiagnosticMarkup(vehicle,code,reviewed=[],options={}){
+ const refs=matchCatalogBulletins(vehicle,code,options).filter(ref=>!reviewed.some(row=>catalogSourceMatches(row,ref)));
+ return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(ref.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
+}
+
 // A step link is a reviewer-selected reading aid, never a procedure or pass.
 // Fingerprint the public test definition rather than a private case ID; changed
 // instructions or choices invalidate the link until explicitly reviewed again.
@@ -157,7 +205,7 @@ export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,ste
    const matches=currentTest?references.filter(m=>m.revisionBound):references;
    const check=await client.auth.getSession();
    if(!valid()||token!==request.token||check.error||check.data?.session?.user?.id!==owner)return;
-   panel.innerHTML='<b>'+ (currentTest?'Reviewed library sources':'Reviewed private references')+' · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><p class="small">'+(m.revisionBound?"Review bound to original revision and extraction.":"Legacy review · revision binding not established; re-review original before use.")+'</p><a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef))+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a>'+(m.sourcePages?.length?'<p class="small"><b>Reviewer-linked pages for this test:</b></p>'+m.sourcePages.map(page=>'<a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef,page))+'" target="_blank" rel="noopener noreferrer">Source page '+page+' ↗</a>').join(" "):m.revisionBound&&validStepReference(stepRef)?'<p class="small">Fault-level reference only · no page linked to this test yet.</p>':"")+'</article>').join("")+(matches.length?"":'<p class="small">No matching '+(currentTest?"revision-bound ":"")+'reviewed reference was found. This does not mean no bulletin exists.</p>');
+   panel.innerHTML='<b>'+ (currentTest?'Reviewed library sources':'Reviewed private references')+' · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><p class="small">'+(m.revisionBound?"Review bound to original revision and extraction.":"Legacy review · revision binding not established; re-review original before use.")+'</p><a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef))+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a>'+(m.sourcePages?.length?'<p class="small"><b>Reviewer-linked pages for this test:</b></p>'+m.sourcePages.map(page=>'<a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef,page))+'" target="_blank" rel="noopener noreferrer">Source page '+page+' ↗</a>').join(" "):m.revisionBound&&validStepReference(stepRef)?'<p class="small">Fault-level reference only · no page linked to this test yet.</p>':"")+'</article>').join("")+(matches.length?"":'<p class="small">No matching '+(currentTest?"revision-bound ":"")+'reviewed reference was found. This does not mean no bulletin exists.</p>')+catalogDiagnosticMarkup(vehicle,code,matches,{currentTest});
   }catch(error){if(valid()&&token===request.token)panel.textContent="Private bulletin retrieval unavailable. Open the Technical Library to check your references.";}
  }
  import("./supabase-client.js").then(({supabase:client})=>{
