@@ -23,6 +23,9 @@ export function evaluateEntitlement({feature,entitlement,now,actorId,founderGran
  // Explicit finite validity is mandatory, even for free entitlements.
  if(!Number.isFinite(entitlement.validUntil)||entitlement.validUntil<=now)
   return {allowed:false,reason:"expired_or_invalid_entitlement"};
+ // Technical Library is an explicitly paid customer capability; a mistaken
+ // free-plan grant cannot unlock it. The separate founder grant above still applies.
+ if(feature==="technical_library"&&entitlement.plan==="free")return {allowed:false,reason:"paid_plan_required"};
  if(!Array.isArray(entitlement.features)||entitlement.features.some(id=>!FEATURES.has(id)))
   return {allowed:false,reason:"invalid_feature_grants"};
  return entitlement.features.includes(feature)
