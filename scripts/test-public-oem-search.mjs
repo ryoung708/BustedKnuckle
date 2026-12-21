@@ -144,7 +144,25 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  assert.deepEqual(m({...v,make:"Peterbilt"},"U100687"),[]);
  assert.deepEqual(m({...v,model:""},"U100687"),[]);
  assert.deepEqual(m({...v,year:""},"U100687"),[]);
- assert.deepEqual(m(v,"P016F00",{currentTest:true}),[]);
+ // Former blanket DCC suppression hid the reference on unrelated steps
+ // and in routes without a curated source. Only the actual displayed filing
+ // suppresses the duplicate. Never suppress a different revision or code.
+ const primerStep={id:"CBR-2606-1",url:fuel.url};
+ for(const code of ["P016F00","P008A00","P00BA00"]){
+  assert.deepEqual(m(v,code,{currentTest:true}),["CBR-2606-1"],"current test without a linked reference still offers the fault-level lead");
+  assert.deepEqual(m(v,code,{stepReferences:[primerStep]}),[]);
+  assert.deepEqual(m(v,code,{stepReferences:[{id:"Linked OEM reference",url:"https://static.oemdtc.com/NHTSA-PDFs/MC-11040311-0001.pdf"}]}),[],"alternate link to the same known filing is deduplicated");
+  assert.deepEqual(m(v,code,{stepReferences:[{id:"CBR-2606-0",url:"https://oemdtc.com/tsb/11000000/"}]}),["CBR-2606-1"]);
+  assert.deepEqual(m({...v,make:"Volvo",model:"VNL"},code),["CBR-2606-1"]);
+ }
+ assert.deepEqual(m(v,"P016F01"),[]);
+ assert.deepEqual(m(v,"P016F00",{stepReferences:[{id:"CBR-2606-1",url:"https://untrusted.invalid/source"}]}),["CBR-2606-1"]);
+ const uqls=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2107-22");
+ const uqlsVehicle={...v,year:"2023"};
+ assert.deepEqual(m(uqlsVehicle,"U02A200",{currentTest:true}),["CBR-2107-22"]);
+ assert.deepEqual(m(uqlsVehicle,"U02A200",{stepReferences:[{id:"CBR 2107-22",url:uqls.url+"#page=2"}]}),[]);
+ assert.match(catalogDiagnosticMarkup(v,"P016F00"),/fault-level reading aids, not linked test instructions/);
+ assert.equal(catalogDiagnosticMarkup(v,"P016F00",[],{stepReferences:[primerStep]}),"");
  assert.deepEqual(m(v,"P016F00"),["CBR-2606-1"]);
  assert.deepEqual(m({...v,model:"Granite"},"C10129B"),[]);
  assert.deepEqual(m({...v,make:"Volvo",model:"VNL (4)"},"C10129B"),["CBR-2408-23"]);
@@ -219,6 +237,20 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  assert.match(p.innerHTML,/Sign in/);
  assert.match(p.innerHTML,/CBR-2568-7/);
  assert.deepEqual(guest.calls,[],"signed-out never queries personal or company RPC");
+
+ // The actual displayed step remains authoritative for deduplication through
+ // auth transitions; switching steps restores the candidate, not old content.
+ const fuelVehicle={make:"Mack",model:"Anthem",year:"2022"};
+ const fuelGuest=mock(),fuelPanel=panel();
+ const primerStep={id:"CBR-2606-1",url:"https://oemdtc.com/tsb/11040311/"};
+ await mountReviewedBulletins(fuelPanel,fuelVehicle,"P016F00",{currentTest:true,stepReferences:[primerStep],clientLoader:async()=>fuelGuest});
+ assert.doesNotMatch(fuelPanel.innerHTML,/CBR-2606-1/);
+ fuelGuest.setOwner(null,"SIGNED_OUT");
+ assert.doesNotMatch(fuelPanel.innerHTML,/CBR-2606-1/);
+ await mountReviewedBulletins(fuelPanel,fuelVehicle,"P016F00",{currentTest:true,clientLoader:async()=>fuelGuest});
+ assert.match(fuelPanel.innerHTML,/CBR-2606-1/);
+ assert.match(fuelPanel.innerHTML,/fault-level reading aids, not linked test instructions/);
+ assert.deepEqual(fuelGuest.calls,[]);
  const offline=panel();
  await mountReviewedBulletins(offline,v,"U100687",{clientLoader:async()=>{throw Error("offline");}});
  assert.match(offline.innerHTML,/retrieval unavailable/);

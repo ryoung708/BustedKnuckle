@@ -79,12 +79,16 @@ export function libraryCatalogRows(existing=[]){
   notes:ref.summary,tags:ref.codes,source_type:"other"
  }));
 }
-export function matchCatalogBulletins(vehicle={},faultCode,{currentTest=false}={}){
+export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={}){
+ // Suppress only an exact filing already displayed in this test. A
+ // fault-level match must not disappear merely because some other step
+ // has a curated association, or because the route has no linked source.
+ const shown=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url));
  const code=exactCode(faultCode),make=makeIdentity(vehicle.make),model=modelKey(vehicle.model),year=Number(vehicle.year);
  if(!code||!["mack","volvo"].includes(make)||!model||!Number.isInteger(year)||year<1900||year>2100)return [];
  return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&ref.makes.some(m=>makeIdentity(m)===make)&&
   ref.minYear&&year>=ref.minYear&&(!ref.maxYear||year<=ref.maxYear)&&modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)&&
-  !(currentTest&&ref.dccCovered)&&publicBulletinUrl(ref.url));
+  publicBulletinUrl(ref.url)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref)));
 }
 export function filterCatalogSearchResults(rows,vehicle,code){
  const shown=matchCatalogBulletins(vehicle,code);
@@ -99,7 +103,7 @@ export function catalogLibraryHref(ref){
 }
 export function catalogDiagnosticMarkup(vehicle,code,reviewed=[],options={}){
  const refs=matchCatalogBulletins(vehicle,code,options).filter(ref=>!reviewed.some(row=>catalogSourceMatches(row,ref))&&!((options.company||[]).some(row=>row.publication_date===ref.date&&catalogSourceMatches({source_reference:row.source_url,number:row.release_citation,title:row.release_label},ref))));
- return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(ref.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
+ return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only · fault-level reading aids, not linked test instructions. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(ref.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
 }
 
 // A step link is a reviewer-selected reading aid, never a procedure or pass.
@@ -241,17 +245,19 @@ function reviewedDiagnosticMarkup(matches,code,stepRef,currentTest){
 // owner's private content on a previously mounted panel.
 let currentReviewedPanel=null;
 const observedClients=new WeakSet();
-export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,stepRef=null,clientLoader=()=>import("./supabase-client.js").then(m=>m.supabase),companyLoader=null}={}){
+export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,stepRef=null,stepReferences=[],clientLoader=()=>import("./supabase-client.js").then(m=>m.supabase),companyLoader=null}={}){
  if(!panel)return;
  // Capture only the public matching context, never a case/VIN/customer object.
  vehicle=Object.freeze({make:clean(vehicle?.make,80),model:clean(vehicle?.model,100),year:clean(vehicle?.year,20)});
  stepRef=validStepReference(stepRef)?Object.freeze({workspace:stepRef.workspace,stepId:stepRef.stepId,testRevision:stepRef.testRevision}):null;
+ // Retain only the identities of the public references rendered by this step.
+ stepReferences=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url)).map(row=>Object.freeze({id:clean(row.id,200),url:publicBulletinUrl(row.url)}));
  const previous=currentReviewedPanel;
  if(previous?.panel!==panel&&previous?.panel.isConnected)previous.clear("Private references cleared when another diagnostic panel opened.");
  const request={panel,token:0,owner:null,client:null};
  currentReviewedPanel=request;
  const valid=()=>currentReviewedPanel===request&&panel.isConnected;
- const publicMarkup=(matches=[],company=[])=>catalogDiagnosticMarkup(vehicle,code,matches,{currentTest,company});
+ const publicMarkup=(matches=[],company=[])=>catalogDiagnosticMarkup(vehicle,code,matches,{stepReferences,company});
  const clear=(message)=>{request.token++;panel.innerHTML='<p class="small">'+esc(message)+'</p>'+publicMarkup();};
  request.clear=clear;
  clear("Checking for reviewed private bulletin references…");

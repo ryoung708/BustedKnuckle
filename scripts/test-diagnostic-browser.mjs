@@ -942,6 +942,23 @@ try{
     assert.match(await refs.innerText(),/Volvo|K01029637/);
     assert.doesNotMatch(await refs.innerText(),/Mack S7567|Mack GDC25-002|CBR-2606-1/);
     await page.locator(".ik-source-details > summary").click();
+    // The Volvo case's existing route lacks the primer bulletin. Its exact
+    // matching public candidate must remain available without a step link.
+    const libraryPanel=page.locator("#dccReviewedBulletins");
+    const primerCard=libraryPanel.locator(".case-card").filter({hasText:"CBR-2606-1"});
+    const primerMatch=["P008A00","P016F00"].includes(code);
+    assert.equal(await primerCard.count(),primerMatch?1:0);
+    if(primerMatch){
+     const libraryDetails=libraryPanel.locator("xpath=..");
+     assert.match(await libraryDetails.locator("summary").innerText(),/1 published lead/);
+     await libraryDetails.locator("summary").click();
+     assert.ok(await primerCard.isVisible());
+     assert.match(await libraryPanel.innerText(),/fault-level reading aids, not linked test instructions/);
+     assert.match(await primerCard.getByRole("link",{name:/Technical Library/}).getAttribute("href"),/reference=CBR-2606-1/);
+     assert.equal(await page.locator(".ik-step-bulletins strong").filter({hasText:"CBR-2606-1"}).count(),0);
+     assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
+     await libraryDetails.locator("summary").click();
+    }
     if(code==="P016F00")assert.ok(await page.getByText("Confirm related fault status from the current scan",{exact:true}).isVisible());
    }
    for(const [make,code] of [["Mack","P025900"],["Volvo","P009B13"]]){

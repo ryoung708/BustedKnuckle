@@ -311,8 +311,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(step.id===flow.steps?.[0]?.id&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:"Linked OEM reference",title:flow.sourceTitle,scope:flow.applicability||"Verify current vehicle-specific applicability.",action:"Review this reference and its applicability before the relevant test.",url:flow.sourceUrl});
  return rows;
 }
-export function renderStepBulletins(fault,vehicle,step,flow){
- const rows=stepBulletins(fault,vehicle,step,flow);
+export function renderStepBulletins(fault,vehicle,step,flow,rows=stepBulletins(fault,vehicle,step,flow)){
  if(!rows.length)return "";
  return '<details class="ik-step-bulletins" open><summary>Service bulletin guidance · '+rows.length+' reference'+(rows.length===1?"":"s")+'</summary><p class="small">Relevant published guidance — applicability not confirmed. No campaign or repair authorization inferred.</p>'+rows.map(r=>'<article><strong>'+esc(r.id)+' · '+esc(r.title)+'</strong><p>'+esc(r.action)+'</p><details><summary class="small">Applicability &amp; original source</summary><p class="small">'+esc(r.scope)+'</p><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">Open original source ↗</a></details></article>').join("")+'</details>';
 }
