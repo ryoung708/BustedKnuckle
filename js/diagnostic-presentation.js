@@ -68,6 +68,13 @@ const legacyRepairActions={
 // Read-only visual projection of the existing result-to-test transitions.
 const defFlowFocus=new Set(["P202D00","P20E892","SPN4374FMI0","SPN5392FMI31"]);
 const defFlowDestinations={
+ functional_fuelCircuit_confirm:"Confirm exact control / channel",
+ functional_fuelCircuit_compare:"Check circuit & test availability",
+ functional_fuelCircuit_first:"Localize external defect / service direction",
+ functional_fuelCircuit_second:"Evaluate component / controller boundary",
+ functional_fuelCircuit_isolate:"Correct supported cause",
+ functional_fuelCircuit_retest:"Repeat original circuit test",
+ functional_fuelCircuit_verify:"Verify monitor & fresh scan",
  functional_referenceSupply_confirm:"Confirm group & current wiring",
  functional_referenceSupply_compare:"Measure actual reference",
  functional_referenceSupply_first:"Localize reference group branch",
@@ -227,10 +234,11 @@ export function renderDefDecisionFlowchart(step={}){
  const egtCircuit=step.egtCircuitFocus===true&&step.id?.startsWith("circuit_")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahi=(["P20DC00","P24F700","P24F600","P20CF7A","P20D000"].includes(step.ahiFocus)||step.ahiPressureFocus==="P20DE00")&&Object.hasOwn(defFlowDestinations,step.id);
  const ahiCircuit=!!step.ahiCircuitFocus&&!!step.ahiCircuitMake&&Object.hasOwn(defFlowDestinations,step.id);
+ const fuelCircuit=!!step.fuelCircuitFocus&&Object.hasOwn(defFlowDestinations,step.id);
  const reference=!!step.referenceFocus&&Object.hasOwn(defFlowDestinations,step.id);
  const turbo=!!step.turboFocus&&Object.hasOwn(defFlowDestinations,step.id);
  const boost=!!step.boostFocus&&Object.hasOwn(defFlowDestinations,step.id);
- if(!reference&&!turbo&&!boost&&!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
+ if(!fuelCircuit&&!reference&&!turbo&&!boost&&!ahi&&!ahiCircuit&&!egt&&!egtCircuit&&!pm&&!dpf&&!induce&&!soot&&!inlet&&!outlet&&!scr&&!doser&&!level&&!branch&&!(focused&&["def_pressure_test","def_pressure_isolate","def_pressure_verify"].includes(step.id)))return "";
  if(!Array.isArray(step.choices)||!step.choices.length)return "";
  const rows=step.choices.flatMap(choice=>{
   if(step.id==="def_pressure_test"&&choice==="Pressure meets OEM criteria"){
@@ -238,8 +246,8 @@ export function renderDefDecisionFlowchart(step={}){
    return [{choice:choice+" · before correction",next:initial,note:initial==="def_pressure_pump"?"Pressure alone does not verify speed.":initial==="def_pressure_supply"?"Pressure alone does not verify prime.":"No cause established."},{choice:choice+" · after supported correction",next:"def_pressure_verify",note:"Original fault-specific repeat test and applicable limits must be recorded."}];
   }
   let next=step.transitions?.[choice];
-  if((level||scr||outlet||induce||soot||pm||egt||ahi||boost||turbo||reference)&&typeof next==="string"){
-   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":reference||turbo||boost||scr||outlet||soot||pm||ahi?"hold":"normal_review";
+  if((level||scr||outlet||induce||soot||pm||egt||ahi||boost||turbo||reference||fuelCircuit)&&typeof next==="string"){
+   if(next==="review-condition")next=egt?"egt_no_repair":induce?"normal_recovery":fuelCircuit||reference||turbo||boost||scr||outlet||soot||pm||ahi?"hold":"normal_review";
    else if(next==="review-repair")next="review";
    else next="functional_"+next;
   }
@@ -262,10 +270,14 @@ export function renderDefDecisionFlowchart(step={}){
   group.choices.push(row.choice);groups.set(key,group);
  }
  const box='padding:8px 10px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere;min-width:0;font-size:.88em;line-height:1.35';
- return '<details class="ik-step-reference ik-def-decision-flow"'+(reference||turbo||boost||scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit||ahi||ahiCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(reference?"Reference and barometric diagnostic flowchart":turbo?"Turbo and feedback diagnostic flowchart":boost?"Boost diagnostic flowchart":ahi||ahiCircuit?"AHI diagnostic flowchart":egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
+ return '<details class="ik-step-reference ik-def-decision-flow"'+(fuelCircuit||reference||turbo||boost||scr||outlet||inlet||dpf||induce||soot||pm||egt||egtCircuit||ahi||ahiCircuit?'':' open')+'><summary>Diagnostic flowchart · result → next step</summary><figure aria-label="'+(fuelCircuit?"Common-rail control diagnostic flowchart":reference?"Reference and barometric diagnostic flowchart":turbo?"Turbo and feedback diagnostic flowchart":boost?"Boost diagnostic flowchart":ahi||ahiCircuit?"AHI diagnostic flowchart":egt||egtCircuit?"EGT diagnostic flowchart":pm?"PM sensor diagnostic flowchart":dpf||soot?"DPF diagnostic flowchart":outlet||inlet?"NOx diagnostic flowchart":scr||induce?"SCR diagnostic flowchart":"DEF diagnostic flowchart")+'" style="margin:12px 0 4px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:6px;align-items:center"><strong style="font-size:.8em">TEST RESULT</strong><span></span><strong style="font-size:.8em">NEXT STEP</strong>'+[...groups.values()].map(row=>'<div style="'+box+'">'+row.choices.map(item=>'<div>'+esc(item)+'</div>').join('<div style="margin:3px 0;font-size:.8em">OR</div>')+'</div><span aria-hidden="true" style="text-align:center;font-weight:700">→</span><div data-next-step="'+esc(row.next)+'" style="'+box+';border-color:'+(row.next==="hold"?"#a97838":"#647b83")+'"><strong>'+esc(destination(row.next))+'</strong>'+(row.note?'<div style="font-size:.92em;margin-top:4px">'+esc(row.note)+'</div>':'')+'</div>').join("")+'</div><figcaption style="font-size:.8em;margin-top:8px">Possible paths only. Actual progression requires the recorded observation, applicable OEM criteria and supporting evidence.</figcaption></figure></details>';
 }
 export function renderStepActions(step={}){
  let short=step.visualType==="egr_flow"?egrActions[step.id]:step.visualType==="egt1_plausibility"?egtActions[step.id]:legacyRepairActions[step.id];
+ if(step.fuelCircuitFocus){
+  const phase=step.id.split("_").at(-1),relief=step.fuelCircuitChannel==="ePRV";
+  short={confirm:["Confirm exact DTC and actual "+step.fuelCircuitChannel+" channel / current wiring.",relief?"Confirm installed relief hardware and current VIN-specific direction.":"Confirm the exact current suffix definition; do not assume pinout."],compare:["Record actual circuit finding, test criterion and leak-test permission.","A PTT exception is not a leak result."],first:[relief?"Prove external wiring defect or record current authorized relief service direction.":"Check actual documented connector, harness, supply and command state.","Record measured result and applicable limit; no external voltage."],second:["Confirm external circuits before component or ECU testing.","Use current OEM pinpoint test; record actual result."],isolate:["Correct proven cause or applicable authorized service direction.",relief?"Confirm required hardware and software configuration.":"Restore connections according to current OEM repair procedure."],retest:["Repeat original authorized circuit test and monitor.","Record actual repeat criterion and explicit pass/fail/not run."],verify:["Save fresh exact scan and completed monitor verdict.","Verify fuel pressure or leakage independently; never bypass prerequisite."]}[phase]||short;
+ }
  if(step.referenceFocus){
   const phase=step.id.split("_").at(-1),supply=step.referencePrefix==="referenceSupply";
   const actions=supply?{confirm:["Identify group "+step.referenceGroup+" on actual current wiring.","Confirm exact code, related faults and safe test condition."],compare:["Measure documented reference point; record actual and current limits in volts.","Check loaded ECU supply/return; if inaccessible, choose authorized source test."],first:["Inspect documented branches and isolate only as authorized.","Record before/after and localized defect; never inject voltage."],second:["Check loaded source/return and event data.","Use current OEM fault trace; no automatic module replacement."],isolate:["Correct only the proven cause; restore every branch."],retest:["Repeat actual voltage with all branches restored and current limits."],verify:["Save fresh original monitor and affected sensor plausibility; keep independent faults open."]}:{confirm:["Confirm internal versus external BARO sensing.","Confirm current authorized procedure."],compare:["Compare actual BARO to independent absolute ambient pressure in matching units.","Use ECU-level path if feedback is unavailable."],first:["Check loaded ECU power/return and only documented external sensing boundary."],second:["Use authorized ECU-level monitor.","Never open or probe internal circuits."],isolate:["Correct documented cause; complete required setup."],retest:["Repeat independent absolute pressure comparison with current allowed difference and original monitor."],verify:["Save fresh monitor, scan and complaint outcome."]};

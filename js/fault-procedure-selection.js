@@ -3,7 +3,7 @@
 // certify a procedure or infer applicability from a code match.
 import {getMackP205B64Guidance,mackProcedureController,mackUqlsScope} from "./oem-fault-guidance.js";
 import {getMackFunctionalFaultGuidance,getCaseDefinitionReviewGuidance} from "./mack-functional-fault-guidance.js";
-import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance,mackCommonRailReferenceScope,ahiControllerScope,dpfControllerScope} from "./fault-guidance-routing.js";
+import {getP016F00Guidance,getCircuitFaultGuidance,getDefPressureGuidance,mackCommonRailReferenceScope,ahiControllerScope,dpfControllerScope,fuelCircuitControllerScope} from "./fault-guidance-routing.js";
 
 import {buildVehicleContext} from "./vehicle-context.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
@@ -25,7 +25,7 @@ import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
  
 function selectExistingFaultGuidance(fault={},record={}){
  const vehicle=record.vehicle||{},make=vehicle.make||"";
- const ahi=ahiControllerScope(fault,make),dpf=dpfControllerScope(fault,make),controller=ahi.status!=="not-assessed"?ahi:dpf.status!=="not-assessed"?dpf:(/\bmack\b/i.test(make)||(/^volvo(?: trucks)?$/i.test(make)&&["P040100","P040200","P029900","P023400","P004607","P226C00"].includes(String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""))))?mackProcedureController(fault):{status:"not-assessed"};
+ const ahi=ahiControllerScope(fault,make),dpf=dpfControllerScope(fault,make),fuel=fuelCircuitControllerScope(fault,make),controller=ahi.status!=="not-assessed"?ahi:dpf.status!=="not-assessed"?dpf:fuel.status!=="not-assessed"?fuel:(/\bmack\b/i.test(make)||(/^volvo(?: trucks)?$/i.test(make)&&["P040100","P040200","P029900","P023400","P004607","P226C00"].includes(String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""))))?mackProcedureController(fault):{status:"not-assessed"};
  if(controller.status==="conflict"){
   const reason=controller.basis==="catalog-candidate"?"The reporting ECU differs from the existing catalog candidate ("+controller.allowed.join(" / ")+"). This is a source-coverage gap, not proof that the fault is invalid. Confirm the exact reporting ECU, code suffix and VIN/build in the current OEM source; correct the scan entry only if it was entered incorrectly. Continue independent symptom diagnosis if needed.":"The reported controller does not match the reporting-controller scope of this existing Mack procedure candidate. Confirm the exact reporting ECU (not a controller named in the fault description), code suffix and VIN/build in the current OEM source. Continue independent symptom diagnosis if needed.";
   const plan={title:"Review "+String(fault.code||"")+" · reporting controller",category:"Fault identity review",faultGuidance:true,routingVersion:1001,caution:reason,steps:[{id:"functional_procedure_controller_review",title:"Reconcile reporting controller",instruction:reason,choices:["Controller or OEM applicability still unconfirmed","Reporting identity confirmed; correct case fault or review current OEM procedure"],transitions:{"Controller or OEM applicability still unconfirmed":{hold:reason},"Reporting identity confirmed; correct case fault or review current OEM procedure":{hold:reason}}}]};
@@ -60,7 +60,7 @@ export function resolveExistingFaultGuidance(fault={},record={}){
  const vehicle=record.vehicle||{},context=buildVehicleContext(vehicle),identity=context.identity;
  const make=manufacturerKey(identity.make),code=exactCode(fault.code);
  const rows=oemCatalog.records.filter(row=>manufacturerKey(row.manufacturer)===make&&exactCode(row.code)===code);
- const ahi=ahiControllerScope(fault,make),dpf=dpfControllerScope(fault,make),controller=ahi.status!=="not-assessed"?ahi:dpf.status!=="not-assessed"?dpf:(make==="mack"||(make==="volvo"&&["P040100","P040200","P029900","P023400","P004607","P226C00"].includes(code)))?mackProcedureController(fault):{status:"not-assessed",allowed:[]};
+ const ahi=ahiControllerScope(fault,make),dpf=dpfControllerScope(fault,make),fuel=fuelCircuitControllerScope(fault,make),controller=ahi.status!=="not-assessed"?ahi:dpf.status!=="not-assessed"?dpf:fuel.status!=="not-assessed"?fuel:(make==="mack"||(make==="volvo"&&["P040100","P040200","P029900","P023400","P004607","P226C00"].includes(code)))?mackProcedureController(fault):{status:"not-assessed",allowed:[]};
  const missing=[...context.missing];
  if(!identity.emissionsFamily)missing.push("emissionsFamily");
  if(!String(fault.controller||"").trim())missing.push("reportingController");

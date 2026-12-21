@@ -1,4 +1,4 @@
-import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE} from "./fault-guidance-routing.js";
+import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE,FUEL_LEAK_PREREQUISITE_REFERENCE,FUEL_FILTER_WARNING_REFERENCE,fuelReliefReference,fuelCircuitControllerScope} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
@@ -24,6 +24,14 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(step.fuelCircuitFocus){
+  if(!make||step.fuelCircuitMake!==make||key!==step.fuelCircuitFocus||fuelCircuitControllerScope(fault,make).status==="conflict"||flow.steps?.[0]?.fuelCircuitFocus!==key||flow.steps?.[0]?.fuelCircuitMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
+  const phase=step.id.split("_").at(-1),relief=key==="P009B13",ref=relief?fuelReliefReference(make):FUEL_LEAK_PREREQUISITE_REFERENCE;
+  if(!ref||flow.sourceUrl!==ref.url)return rows;
+  if(["confirm","compare","first","second"].includes(phase))rows.push({id:relief?"FSB 237-021 rev 2":"K12213022",title:ref.title,scope:ref.scope,action:ref.note,url:ref.url});
+  if(relief&&phase==="compare"){const r=FUEL_LEAK_PREREQUISITE_REFERENCE;rows.push({id:"K12213022",title:r.title,scope:r.scope,action:r.note,url:r.url});}
+  return rows;
+ }
  if(step.referenceFocus){
   const pages={P064200:178,P064300:179,P065200:179,P222613:54,P222900:54},url="https://static.nhtsa.gov/odi/tsbs/2022/MC-10225625-0001.pdf#page="+pages[key];
   if(make!=="mack"||step.referenceMake!==make||key!==step.referenceFocus||!pages[key]||mackProcedureController(fault).status==="conflict"||flow.steps?.[0]?.referenceFocus!==key||flow.steps?.[0]?.referenceMake!==make||!flow.steps.some(s=>s.id===step.id)||flow.sourceUrl!==url)return rows;
@@ -183,7 +191,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  // source metadata to a different code or manufacturer.
  if(flow.steps?.[0]?.id==="functional_fuel_confirm"&&["low_side_pressure","rail_pressure"].includes(flow.subsystem)){
   const expectedCode=flow.subsystem==="low_side_pressure"?"P008A00":"P008700";
-  if(!/\bmack\b/i.test(vehicle?.make||"")||key!==expectedCode||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(!/\bmack\b/i.test(vehicle?.make||"")||key!==expectedCode||mackProcedureController(fault).status==="conflict"||!flow.steps.some(s=>s.id===step.id))return rows;
   const addRelated=(id,action)=>{
    const source=flow.relatedSources?.find(s=>s.title?.startsWith(id+" ·"));
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope:source.scope,action:action||source.note,url:source.url});
@@ -196,17 +204,20 @@ export function stepBulletins(fault,vehicle,step,flow={}){
    if(key==="P008A00")addRelated("K40914241","Use the current applicable OEM low-pressure diagnostic procedure.");
    addRelated("Mack GDC25-002");
   }
+  if(key==="P008A00"&&step.id==="functional_fuel_first")addRelated("KC-2055");
+  if(key==="P008700"&&step.id==="functional_fuel_second")addRelated("K12213022");
   return rows;
  }
  // Reuse the existing procedure's source metadata, not another copy of the
  // bulletin registry. A step association is a reading prompt, not proof of
  // scope or current campaign eligibility.
- if(/\bmack\b/i.test(vehicle?.make||"")&&key==="P016F00"&&flow.steps?.[0]?.id==="p016f_confirm"&&flow.steps.some(s=>s.id===step.id)){
+ if(/\bmack\b/i.test(vehicle?.make||"")&&key==="P016F00"&&mackProcedureController(fault).status!=="conflict"&&flow.steps?.[0]?.id==="p016f_confirm"&&flow.steps.some(s=>s.id===step.id)){
   const related=(id,scope,action)=>{
    const source=flow.relatedSources?.find(s=>String(s.title||"").startsWith(id+" ·"));
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope,action,url:source.url});
   };
   if(["p016f_confirm","p016f_low_side","p016f_high_side"].includes(step.id))related("K40914241","Historical common-rail fault-family reference; verify current VIN, engine and emissions applicability.","Review current PTT guided diagnostics and applicable test information before interpreting pressure evidence.");
+  if(step.id==="p016f_high_side")related("K12213022",FUEL_LEAK_PREREQUISITE_REFERENCE.scope,FUEL_LEAK_PREREQUISITE_REFERENCE.note);
   if(step.id==="p016f_confirm"){
    const primer=flow.relatedSources?.find(s=>s.title?.startsWith("CBR-2606-1 ·"));
    if(primer&&/^https:\/\//i.test(primer.url||""))rows.push({id:"CBR-2606-1",title:primer.title,scope:primer.scope,action:primer.note,url:primer.url});
@@ -269,6 +280,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  // Extend already-curated procedure references to the relevant test, not
  // every stage. The exact code, manufacturer and owning plan must all match.
  // Do not convert a historical source into a required repair or a new test.
+ if(make==="mack"&&key==="P228F00"&&mackProcedureController(fault).status!=="conflict"&&flow.steps?.[0]?.id==="functional_regulator_confirm"&&step.id==="functional_regulator_second"&&flow.steps.some(s=>s.id===step.id)){const r=flow.relatedSources?.find(s=>s.url===FUEL_LEAK_PREREQUISITE_REFERENCE.url);return r?[{id:"K12213022",title:r.title,scope:r.scope,action:r.note,url:r.url}]:[];}
  const scopedStages={
   P040100:{first:"functional_egr_confirm",stages:{functional_egr_compare:"Review the applicable EGR analysis, engine architecture and software reference before interpreting commanded/actual flow."}},
   P228F00:{first:"functional_regulator_confirm",stages:{functional_regulator_compare:"Check current common-rail procedure and applicable code combination before using historical filter/vent guidance or interpreting pressure and learning data."}},

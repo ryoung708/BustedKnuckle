@@ -1,4 +1,4 @@
-import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctionalStep,dpfFunctionalCodes} from "./fault-guidance-routing.js";
+import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctionalStep,dpfFunctionalCodes,fuelCircuitControllerScope} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
@@ -84,7 +84,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P004607": "turbo",
   "P220013": "nox",
   "P05E662":"parkBrakeDual",
-  "P064200":"referenceSupply","P064300":"referenceSupply","P065200":"referenceSupply","P222613":"baroCircuit","P222900":"baroCircuit","P021700":"overtemp","P02D100":"offset3","P226C00":"turbo","U010C00":"turboComm","P006964":"mapCorrelation",
+  "P025614":"fuelCircuit","P025900":"fuelCircuit","P2A1614":"fuelCircuit","P2A1900":"fuelCircuit","P2A1E14":"fuelCircuit","P2A2100":"fuelCircuit","P009B13":"fuelCircuit","P064200":"referenceSupply","P064300":"referenceSupply","P065200":"referenceSupply","P222613":"baroCircuit","P222900":"baroCircuit","P021700":"overtemp","P02D100":"offset3","P226C00":"turbo","U010C00":"turboComm","P006964":"mapCorrelation",
   "P22FE00":"outletNox","P229E13":"outletNox","P220F93":"outletNox","P22A600":"outletNox","P22A313":"outletNox","P225E00":"outletNox",
   "P220513": "nox",
   "P203F00": "level",
@@ -274,6 +274,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(step?.fuelCircuitFocus)return ahiMake(vehicle?.make)===step.fuelCircuitMake&&code===step.fuelCircuitFocus&&fuelCircuitControllerScope(fault,vehicle?.make).status!=="conflict"?fields(...step.fuelCircuitEvidence):[];
  if(step?.referenceFocus)return ahiMake(vehicle?.make)===step.referenceMake&&code===step.referenceFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.referenceEvidence):[];
  if(step?.turboFocus)return ahiMake(vehicle?.make)===step.turboMake&&code===step.turboFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.turboEvidence):[];
  if(step?.boostFocus)return ahiMake(vehicle?.make)===step.boostMake&&code===step.boostFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.boostEvidence):[];
