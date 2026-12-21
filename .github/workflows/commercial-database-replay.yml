@@ -68,6 +68,16 @@ jobs:
             cat supabase/staging/company-library-delivery.test.sql
             printf 'rollback;\n'
           } > supabase/tests/database/company_library_delivery.test.sql
+          {
+            printf 'begin;\n'
+            cat supabase/staging/company-specification-publication.sql
+            cat supabase/staging/company-specification-publisher.sql
+            cat supabase/staging/technical-library-entitlements.sql
+            cat supabase/staging/company-library-delivery.sql
+            cat supabase/staging/company-library-publisher.sql
+            cat supabase/staging/company-library-publisher.test.sql
+            printf 'rollback;\n'
+          } > supabase/tests/database/company_library_publisher.test.sql
       - name: Verify replayed database schema and staging authorization gates
         run: supabase test db
       - name: Set up Node.js for API acceptance

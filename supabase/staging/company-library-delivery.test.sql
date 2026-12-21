@@ -20,8 +20,13 @@ insert into ironknuckle_access.account_entitlements(account_id,plan,status,valid
 insert into public.technical_documents
  (id,owner_id,title,storage_path,original_name,mime_type,size_bytes,category,source_type,manufacturer,revision,extraction_status,extracted_at,extracted_text)
 values ('66000000-0000-4000-8000-000000000004','66000000-0000-4000-8000-000000000001',
- 'Private synthetic original','synthetic/private.pdf','private.pdf','application/pdf',100,
+ 'Private synthetic original','66000000-0000-4000-8000-000000000001/private.pdf','private.pdf','application/pdf',100,
  'technical_bulletin','oem_bulletin','Mack','fixture-r1','extracted',now()-interval '3 days','PRIVATE SYNTHETIC TEXT');
+-- Synthetic metadata fixture only: no actual file or production Storage writes.
+insert into storage.objects(id,bucket_id,name,owner_id,version,metadata) values
+ ('66000000-0000-4000-8000-000000000006','ironknuckle-technical-library',
+  '66000000-0000-4000-8000-000000000001/private.pdf','66000000-0000-4000-8000-000000000001',
+  '66000000-0000-4000-8000-000000000007','{"size":100}');
 insert into public.bulletin_intelligence(id,owner_id,document_id,review_status,reviewed_at,extracted_data)
 select '66000000-0000-4000-8000-000000000005',d.owner_id,d.id,'approved',now()-interval '2 days',
  jsonb_build_object('reviewStatus','approved','document',jsonb_build_object('bulletinNumber','SYNTHETIC','manufacturer','Mack','revision',d.revision),
@@ -36,9 +41,10 @@ select is((select count(*) from public.company_library_references('Mack')),0::bi
 reset role;
 
 insert into ironknuckle_company_knowledge.bulletin_publications
- (master_review_id,master_digest,source_digest,reviewer_id,distribution_basis,manufacturer,fault_codes,
+ (master_review_id,master_digest,source_digest,source_object_id,source_object_version,source_bytes_sha256,reviewer_id,distribution_basis,manufacturer,fault_codes,
  release_label,release_revision,publication_date,release_scope,release_summary,release_citation,source_url,approved_at,valid_until)
 select b.id,sha256(convert_to(to_jsonb(b)::text,'UTF8')),sha256(convert_to(to_jsonb(d)::text,'UTF8')),
+ '66000000-0000-4000-8000-000000000006','66000000-0000-4000-8000-000000000007',sha256(convert_to('synthetic bytes','UTF8')),
  d.owner_id,'SYNTHETIC PRIVATE RIGHTS EVIDENCE','Mack',array['P000100'],
  'Synthetic published reference',d.revision,'2000-01-01','Synthetic scope; verify applicability','Synthetic original summary',
  'Synthetic citation','https://www.nhtsa.gov/synthetic-fixture',now()-interval '1 day',now()+interval '1 day'
