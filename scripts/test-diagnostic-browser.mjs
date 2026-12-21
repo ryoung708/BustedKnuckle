@@ -2808,8 +2808,19 @@ try{
    assert.equal(await curatedPanel.count(),1);
    assert.match(await reviewPage.locator("#fixtureReviewed").innerText(),/Source-referenced only/);
    assert.match(await curatedPanel.getByRole("link",{name:/Technical Library/}).getAttribute("href"),/reference=CBR-2606-1/);
+   const publicLibraryHref=await curatedPanel.getByRole("link",{name:/Technical Library/}).getAttribute("href");
+   const publicSourceHref=await curatedPanel.getByRole("link",{name:/Source/}).getAttribute("href");
+   assert.ok(publicSourceHref,"Public bulletin must link to its source");
    await reviewPage.evaluate(async()=>{const {simulateSignOut}=await import("./js/supabase-client.js");simulateSignOut();});
-   assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/Fixture reviewed bulletin|CBR-2606-1/);
+   const signedOutPanel=reviewPage.locator("#fixtureReviewed");
+   assert.match(await signedOutPanel.innerText(),/Private bulletin references cleared after account change/);
+   assert.doesNotMatch(await signedOutPanel.innerHTML(),/Fixture reviewed bulletin|Fixture TSB|fixture-bulletin|PRIVATE PROCEDURE|Reviewed private references/,"Sign-out must remove private record content and links");
+   assert.equal(await signedOutPanel.getByRole("link",{name:/Review original in Technical Library/}).count(),0);
+   assert.equal(await signedOutPanel.locator(".case-card").count(),1,"Only the public reference remains");
+   assert.equal(await curatedPanel.count(),1,"Public source evidence survives sign-out");
+   assert.match(await signedOutPanel.innerText(),/Source-referenced only/);
+   assert.equal(await curatedPanel.getByRole("link",{name:/Technical Library/}).getAttribute("href"),publicLibraryHref);
+   assert.equal(await curatedPanel.getByRole("link",{name:/Source/}).getAttribute("href"),publicSourceHref);
    await reviewPage.close();
 
    // VIN lookup populates the existing editable truck model in the primary
