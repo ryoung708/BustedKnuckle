@@ -2674,7 +2674,7 @@ console.log("MACK AND VOLVO EXACT FUEL METERING / RELIEF AND LEAK-TEST PREREQUIS
 console.log("MACK AND VOLVO CRANK PRESSURE, INDEPENDENT LEAK VERDICT AND CAM METERING REGRESSIONS PASSED");
 
 // Volvo exact common-rail pressure candidates use the existing visual and
-// decision paths, without Mack-specific campaign, filter warning or primer direction.
+// decision paths, without Mack-specific campaigns, filter warnings or filings.
 {
  const {resolveExistingFaultGuidance:resolve}=await import("../js/fault-procedure-selection.js");
  const {mackCommonRailReferenceScope:scope}=await import("../js/fault-guidance-routing.js");
@@ -2692,6 +2692,22 @@ console.log("MACK AND VOLVO CRANK PRESSURE, INDEPENDENT LEAK VERDICT AND CAM MET
   assert.equal(resolve({...fault,code:code.slice(0,5)},{vehicle}).mapping.exactCatalogRows,0);
   const refs=[plan.sourceUrl,...plan.relatedSources.map(x=>x.url)];
   assert.ok(!refs.some(url=>/10195320|10243451|10189863|11040311|11023377/.test(url)));
+  const primerRows=(f,v,step=plan.steps[0])=>stepBulletins(f,v,step,plan).filter(r=>r.id==="CBR-2606-1");
+  const primerExpected=["P008A00","P016F00"].includes(code);
+  const early=primerRows(fault,vehicle);
+  assert.equal(early.length,primerExpected?1:0);
+  if(primerExpected){
+   assert.equal(early[0].url,"https://oemdtc.com/tsb/11040297/");
+   assert.match(early[0].scope,/US17 onward/);
+   assert.match(early[0].action,/no automatic correction or test credit/);
+   for(const patch of [{emissions:"US16"},{emissions:""},{year:"2016"},{model:"VHD"},{engine:"X15"},{engine:""},{engineMake:"Cummins"}]){
+    assert.deepEqual(primerRows(fault,{...vehicle,...patch}),[],JSON.stringify(patch));
+   }
+   for(const changed of [{controller:""},{controller:"ABS"},{code:code.slice(0,5)},{code:code.slice(0,-2)+"01"},{code:"P00BA00"}]){
+    assert.deepEqual(primerRows({...fault,...changed},vehicle),[],JSON.stringify(changed));
+   }
+   for(const later of plan.steps.slice(1))assert.deepEqual(primerRows(fault,vehicle,later),[],later.id);
+  }
   const compare=plan.steps.find(s=>s.id===(code==="P016F00"?"p016f_low_side":code==="P228F00"?"functional_regulator_compare":"functional_fuel_compare"));
   assert.ok(fields(fault,vehicle,compare).length>=5);assert.match(renderTestVisual(compare),/role="img"/);
   assert.deepEqual(fields(fault,{make:"Detroit Diesel"},compare),[]);

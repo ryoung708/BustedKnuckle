@@ -1,10 +1,26 @@
 import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE,FUEL_LEAK_PREREQUISITE_REFERENCE,FUEL_FILTER_WARNING_REFERENCE,fuelReliefReference,fuelSystemControllerScope,FUEL_MECHANICAL_CODES,FUEL_SMALL_LEAK_REFERENCE,FUEL_CAM_REFERENCE,FUEL_SOFTWARE_REFERENCE,fuelSoftwareCandidate,MACK_COMMON_RAIL_REFERENCE} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {escapeHtml as esc} from "./html-escape.js";
+import {matchCatalogBulletins,catalogBulletinSourceUrl} from "./shared-bulletin-research.js";
 // Curated published sources only. Applicability is a technician check, not a
 // VIN decode or a claim that a campaign is open.
 
 const SCR="https://static.nhtsa.gov/odi/tsbs/2023/MC-10238786-0001.pdf";
+
+// CBR-2606-1 (23 Nov 2026; Volvo filing 11040297) lists the three exact
+// low-delivery DTCs. Only promote the existing fault-level catalog lead
+// at the initial test of an owning Volvo P016F/P008A plan with recorded
+// US17+ and compatible engine/EMS context; no new test or repair decision.
+// For incomplete/conflicting context the separate catalog remains advisory.
+function volvoPrimerStepReference(fault,vehicle){
+ const gen=String(vehicle?.emissions||vehicle?.emissionsFamily||"").toUpperCase().replace(/\s/g,"").match(/^US(\d{2})(?:\+OBD(?:20)?\d{2})?$/);
+ const engine=String(vehicle?.engineModel||vehicle?.engine||"").trim();
+ const engineMake=String(vehicle?.engineManufacturer||vehicle?.engineMake||"").trim();
+ if(ahiMake(vehicle?.make)!=="volvo"||!gen||Number(gen[1])<17||!/^(?:D11|D13|11L|13L)$/i.test(engine)||(engineMake&&!/^volvo(?: trucks)?$/i.test(engineMake))||fuelSystemControllerScope(fault,"volvo").status!=="candidate-match")return null;
+ const ref=matchCatalogBulletins(vehicle,fault.code).find(item=>item.number==="CBR-2606-1");
+ if(!ref)return null;
+ return {id:ref.number,title:ref.title,scope:ref.date+" · "+ref.scope+". Confirm actual VIN/build, installed primer and current Volvo service direction.",action:ref.summary+" Review the preliminary inspection under the applicable authorized procedure; no automatic correction or test credit.",url:catalogBulletinSourceUrl(ref,vehicle)};
+}
 export function stepBulletins(fault,vehicle,step,flow={}){
  // Symptom-based AHI guidance does not require a synthetic fault code.
  const make=ahiMake(vehicle?.make);
@@ -210,7 +226,10 @@ export function stepBulletins(fault,vehicle,step,flow={}){
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope:source.scope,action:action||source.note,url:source.url});
   };
   if(step.id==="functional_fuel_confirm"){
-   if(key==="P008A00")addRelated("CBR-2606-1");
+   if(key==="P008A00"){
+    if(make==="volvo"){const primer=volvoPrimerStepReference(fault,vehicle);if(primer)rows.push(primer);}
+    else addRelated("CBR-2606-1");
+   }
    if(flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:key==="P008A00"&&make==="mack"?"GDC18-059":"K40914241",title:flow.sourceTitle,scope:flow.applicability,action:key==="P008A00"?"Review the applicable fuel delivery and pressure feedback causes; prove the defect before replacing a component.":"Use current applicable PTT guided diagnosis for the confirmed common-rail configuration.",url:flow.sourceUrl});
   }
   if(step.id==="functional_fuel_compare"){
@@ -232,8 +251,11 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   if(["p016f_confirm","p016f_low_side","p016f_high_side"].includes(step.id))related("K40914241","Historical common-rail fault-family reference; verify current VIN, engine and emissions applicability.","Review current PTT guided diagnostics and applicable test information before interpreting pressure evidence.");
   if(step.id==="p016f_high_side")related("K12213022",FUEL_LEAK_PREREQUISITE_REFERENCE.scope,FUEL_LEAK_PREREQUISITE_REFERENCE.note);
   if(step.id==="p016f_confirm"){
-   const primer=flow.relatedSources?.find(s=>s.title?.startsWith("CBR-2606-1 ·"));
-   if(primer&&/^https:\/\//i.test(primer.url||""))rows.push({id:"CBR-2606-1",title:primer.title,scope:primer.scope,action:primer.note,url:primer.url});
+   if(make==="volvo"){const primer=volvoPrimerStepReference(fault,vehicle);if(primer)rows.push(primer);}
+   else{
+    const primer=flow.relatedSources?.find(s=>s.title?.startsWith("CBR-2606-1 ·"));
+    if(primer&&/^https:\/\//i.test(primer.url||""))rows.push({id:"CBR-2606-1",title:primer.title,scope:primer.scope,action:primer.note,url:primer.url});
+   }
   }
   if(step.id==="p016f_cbr_filter")related("K01029637","Applicable listed code combination and vehicle configuration must be confirmed.","Consult the original inspection and documentation requirements. This reference does not establish that the filter or seal is defective.");
   if(["p016f_eprv_scope","p016f_eprv_alternate"].includes(step.id))related("K94743326","Historical P009B-13 reference; confirm actual installed hardware and separate applicability.","Review the current circuit procedure. Do not extrapolate historical pinouts or infer conversion eligibility.");

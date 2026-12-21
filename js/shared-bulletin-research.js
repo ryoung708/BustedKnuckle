@@ -122,12 +122,19 @@ export function catalogReferenceMatches(row,query){
  const ref=PUBLIC_BULLETIN_REFERENCES.find(item=>normalizedReference(item.number)===normalizedReference(query));
  return Boolean(ref&&catalogSourceMatches(row,ref));
 }
+// A single catalog entry can have manufacturer-specific public filings of
+// the same revision. Keep one reference identity, but open the relevant filing.
+export function catalogBulletinSourceUrl(ref,vehicle={}){
+ const specific=ref?.sourceByMake?.[makeIdentity(vehicle?.make)];
+ if(publicBulletinUrl(specific))return specific;
+ return publicBulletinUrl(ref?.url)?ref.url:"";
+}
 export function catalogLibraryHref(ref){
  return "./technical-library.html?"+new URLSearchParams({category:"technical_bulletin",reference:ref.number});
 }
 export function catalogDiagnosticMarkup(vehicle,code,reviewed=[],options={}){
  const refs=matchCatalogBulletins(vehicle,code,options).filter(ref=>!reviewed.some(row=>catalogSourceMatches(row,ref))&&!((options.company||[]).some(row=>row.publication_date===ref.date&&catalogSourceMatches({source_reference:row.source_url,number:row.release_citation,title:row.release_label},ref))));
- return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only · fault-level reading aids, not linked test instructions. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(ref.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
+ return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only · fault-level reading aids, not linked test instructions. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(catalogBulletinSourceUrl(ref,vehicle))+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
 }
 
 // A step link is a reviewer-selected reading aid, never a procedure or pass.

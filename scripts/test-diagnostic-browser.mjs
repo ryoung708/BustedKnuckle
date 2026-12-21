@@ -933,7 +933,7 @@ try{
     await page.goto(origin+"/diagnostics.html");
     await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
     await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
-    for(const [id,value] of Object.entries({year:"2019",make:"Volvo",model:"VNL",engine:"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    for(const [id,value] of Object.entries({year:"2019",make:"Volvo",model:"VNL",engine:"D13",emissions:"US17+OBD19",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
     await page.locator("#intakeFaultCodes").fill(code);await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
     await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();await openFault(code);
     assert.equal(await page.locator('.ik-test-visual [data-illustration="fuel-system"], .ik-test-visual[data-illustration="fuel-system"]').count(),1);
@@ -942,8 +942,9 @@ try{
     assert.match(await refs.innerText(),/Volvo|K01029637/);
     assert.doesNotMatch(await refs.innerText(),/Mack S7567|Mack GDC25-002|CBR-2606-1/);
     await page.locator(".ik-source-details > summary").click();
-    // The Volvo case's existing route lacks the primer bulletin. Its exact
-    // matching public candidate must remain available without a step link.
+    // Code-only intake must keep the matching public candidate at fault
+    // level until the reported EMS is recorded. Then the existing initial
+    // test can show the Volvo-specific filing without duplicating the card.
     const libraryPanel=page.locator("#dccReviewedBulletins");
     const primerCard=libraryPanel.locator(".case-card").filter({hasText:"CBR-2606-1"});
     const primerMatch=["P008A00","P016F00"].includes(code);
@@ -957,7 +958,23 @@ try{
      assert.match(await primerCard.getByRole("link",{name:/Technical Library/}).getAttribute("href"),/reference=CBR-2606-1/);
      assert.equal(await page.locator(".ik-step-bulletins strong").filter({hasText:"CBR-2606-1"}).count(),0);
      assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
+     assert.equal(await primerCard.getByRole("link",{name:/Source/}).getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
      await libraryDetails.locator("summary").click();
+     const identityDetails=page.locator(".ik-controller-details");
+     if(await identityDetails.count())await identityDetails.locator("summary").click();
+     await page.locator("[data-guided-controller-input]").fill("EMS");
+     await page.locator("[data-save-guided-controller]").click();
+     const stepPrimer=page.locator(".ik-step-bulletins article").filter({hasText:"CBR-2606-1"});
+     assert.equal(await stepPrimer.count(),1);
+     assert.ok(await stepPrimer.isVisible());
+     assert.match(await stepPrimer.innerText(),/no automatic correction or test credit/);
+     await stepPrimer.locator("summary").click();
+     const original=stepPrimer.getByRole("link",{name:/Open original source/});
+     assert.ok(await original.isVisible());
+     assert.equal(await original.getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
+     await stepPrimer.locator("summary").click();
+     assert.equal(await primerCard.count(),0,"Same filing must not be duplicated in the library disclosure");
+     assert.equal(await page.locator("#work .choice-list input:checked").count(),0);
     }
     if(code==="P016F00")assert.ok(await page.getByText("Confirm related fault status from the current scan",{exact:true}).isVisible());
    }
