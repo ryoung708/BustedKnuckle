@@ -895,6 +895,33 @@ try{
     await fill();await dcc("Defect confirmed and corrected",/Repeat /i);
     await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
    }
+   for(const code of ["P064200","P222613"]){
+    const supply=code==="P064200";
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2017",make:"Mack",model:"Anthem",engine:"MP8",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill(code);await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();await openFault(code);
+    const fill=async(repeat=false)=>{
+     for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic documented result");
+     await page.locator("#mackTestCondition").fill("Synthetic approved condition");await page.locator("#mackTestSpec").fill("Synthetic current procedure");
+     for(const [label,value] of Object.entries(supply?{"Measured reference voltage (V)":repeat?"4.5":"3","Applicable minimum (V)":"4","Applicable maximum (V)":"5"}:{"Reported BARO absolute pressure":repeat?"100 kPa":"80 kPa","Independent ambient absolute pressure":"100 kPa","Applicable absolute pressure difference limit":"1 kPa"})){
+      const field=page.locator('[data-mack-reading="'+label+'"]');if(await field.count())await field.fill(value);
+     }
+    };
+    await fill();const compare=supply?/Measure reference supply against current criteria/i:/Compare reported barometric pressure with actual ambient/i;
+    await dcc("Applicable definition and test procedure confirmed",compare);
+    assert.equal(await page.locator('figure[aria-label="Reference and barometric diagnostic flowchart"]').count(),1);
+    const choice=supply?"Measured reference abnormal in exact fault direction":"Actual reference comparison or documented external boundary abnormal";
+    await dcc(choice,compare);
+    await fill();await dcc(choice,supply?/Localize affected reference branch/i:/Check applicable power, return and sensing boundary/i);
+    assert.equal(await page.locator("[data-reference-focus]").getAttribute("data-reference-focus"),"branch");
+    await screen(supply?"dcc-reference-group":"dcc-baro-architecture",".ik-test-visual");
+    await fill();await dcc("Defect identified by applicable tests",/Correct the proven/i);
+    await fill();await dcc("Defect confirmed and corrected",/Repeat /i);
+    await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
+   }
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();

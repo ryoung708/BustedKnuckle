@@ -84,7 +84,7 @@ export const MACK_MEASUREMENT_PROFILES=Object.freeze({
   "P004607": "turbo",
   "P220013": "nox",
   "P05E662":"parkBrakeDual",
-  "P021700":"overtemp","P02D100":"offset3","P226C00":"turbo","U010C00":"turboComm","P006964":"mapCorrelation",
+  "P064200":"referenceSupply","P064300":"referenceSupply","P065200":"referenceSupply","P222613":"baroCircuit","P222900":"baroCircuit","P021700":"overtemp","P02D100":"offset3","P226C00":"turbo","U010C00":"turboComm","P006964":"mapCorrelation",
   "P22FE00":"outletNox","P229E13":"outletNox","P220F93":"outletNox","P22A600":"outletNox","P22A313":"outletNox","P225E00":"outletNox",
   "P220513": "nox",
   "P203F00": "level",
@@ -274,6 +274,7 @@ const profiles={
 export function mackMeasurementFields(fault,vehicle,step){
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
+ if(step?.referenceFocus)return ahiMake(vehicle?.make)===step.referenceMake&&code===step.referenceFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.referenceEvidence):[];
  if(step?.turboFocus)return ahiMake(vehicle?.make)===step.turboMake&&code===step.turboFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.turboEvidence):[];
  if(step?.boostFocus)return ahiMake(vehicle?.make)===step.boostMake&&code===step.boostFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.boostEvidence):[];
  if(step?.egrFocus)return ahiMake(vehicle?.make)===step.egrMake&&code===step.egrFocus&&mackProcedureController(fault).status!=="conflict"?fields(...step.egrEvidence):[];
@@ -341,6 +342,8 @@ const comparisons={
  functional_idle_retest:pair("Requested idle (rpm)","Actual idle (rpm)","Idle speed difference",["rpm"],"rpm"),
  functional_ecu_module:pair("Battery-post voltage (V)","Effective ECU voltage (V)","Battery-to-ECU voltage difference",["v"],"v"),
  functional_ecu_retest:pair("Battery-post voltage (V)","Effective ECU voltage (V)","Battery-to-ECU voltage difference",["v"],"v"),
+ functional_baroCircuit_compare:pair("Reported BARO absolute pressure","Independent ambient absolute pressure","Actual absolute pressure difference",pressureUnits),
+ functional_baroCircuit_retest:pair("Reported BARO absolute pressure","Independent ambient absolute pressure","Repeat absolute pressure difference",pressureUnits),
  functional_mapCorrelation_compare:pair("MAP absolute pressure","Barometric reference pressure","Actual absolute pressure difference",pressureUnits),
  functional_mapCorrelation_retest:pair("MAP absolute pressure","Barometric reference pressure","Repeat absolute pressure difference",pressureUnits),
  functional_mapHigh_compare:pair("MAP absolute pressure","Barometric reference pressure","Engine-off absolute pressure difference",pressureUnits),
@@ -414,6 +417,7 @@ const differencePassChoices=Object.freeze({
  functional_turbo_retest:"Original condition meets applicable criteria",
  functional_egr_retest:"Original condition meets applicable criteria",
  functional_boost_retest:"Original condition meets applicable criteria",
+ functional_baroCircuit_retest:"Original condition meets applicable criteria",
  functional_mapCorrelation_retest:"Original condition meets applicable criteria",
  functional_mapHigh_retest:"Original condition meets applicable criteria",
  functional_ectLow_retest:"Original condition meets applicable criteria",

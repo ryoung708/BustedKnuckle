@@ -1988,6 +1988,66 @@
       "visualReview": "Existing network or pressure-sensor visual retained; current exact layout review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 204,
+      "code": "P064200",
+      "controller": "Engine control module (EMS)",
+      "description": "Sensor Reference Voltage A Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "referenceSupply",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual reference/pressure aid; current exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 205,
+      "code": "P064300",
+      "controller": "Engine control module (EMS)",
+      "description": "Sensor Reference Voltage A Circuit High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "referenceSupply",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual reference/pressure aid; current exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 206,
+      "code": "P065200",
+      "controller": "Engine control module (EMS)",
+      "description": "Sensor Reference Voltage B Circuit Low",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "referenceSupply",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual reference/pressure aid; current exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 207,
+      "code": "P222613",
+      "controller": "Engine control module (EMS)",
+      "description": "Barometric Pressure Sensor A Circuit — Open Circuit",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "baroCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual reference/pressure aid; current exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 208,
+      "code": "P222900",
+      "controller": "Engine control module (EMS)",
+      "description": "Barometric Pressure Sensor A Circuit High",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "baroCircuit",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual reference/pressure aid; current exact layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
