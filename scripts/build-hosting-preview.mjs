@@ -105,6 +105,7 @@ const files=Object.freeze([
   "js/mack-measurement-profiles.js",
   "js/oem-fault-guidance.js",
   "js/oem-spec-categories.js",
+  "js/public-bulletin-catalog.js",
   "js/shared-bulletin-research.js",
   "js/recorded-vehicle-markup.js",
   "js/supabase-client.js",
