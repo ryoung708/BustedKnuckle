@@ -156,3 +156,113 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  assert.match(catalogDiagnosticMarkup(v,"U100687",[{number:"CBR-2568-6"}]),/CBR-2568-7/);
  console.log("Curated public bulletin catalog regression tests passed.");
 }
+
+
+// Public evidence must remain visible during private lookup, sign-out,
+// service failure, and account transitions. The opt-in company path exercises
+// only synthetic records and a mock RPC; shipped callers never enable it.
+import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryReferences,companyDiagnosticMarkup,filterCatalogSearchResults} from "../js/shared-bulletin-research.js";
+{
+ const v={make:"Mack Trucks",model:"Anthem",year:"2026",vin:"PRIVATE-VIN",customer:"PRIVATE-CUSTOMER"};
+ const company={
+  publication_id:"66000000-0000-4000-8000-000000000001",manufacturer:"Mack",fault_codes:["U100687"],
+  release_label:"Fixture <svg onload=alert(1)>",release_revision:"fixture-r1",publication_date:"2026-11-03",
+  release_scope:"Fixture scope; confirm vehicle",release_summary:"Original synthetic summary",release_citation:"Synthetic reference",
+  source_url:"https://www.nhtsa.gov/synthetic-fixture"
+ };
+ assert.deepEqual(matchCompanyLibraryReferences([company],v,"U1006-87"),[company]);
+ for(const change of [{manufacturer:"Volvo"},{fault_codes:["U1006"]},{fault_codes:["U1006-87"]},{fault_codes:["U100687",null]},{publication_id:"bad"},{publication_id:{toString:null}},{publication_date:"2026-02-30"},{release_scope:""},{source_url:"https://evil.test/x"},{source_url:"https://nhtsa.gov/x?private=secret"},{source_url:"https://nhtsa.gov.evil.test/x"},{source_url:"https://user:pass@nhtsa.gov/x"},{original_text:"PRIVATE ORIGINAL"}]){
+  assert.deepEqual(matchCompanyLibraryReferences([{...company,...change}],v,"U100687"),[],JSON.stringify(change));
+ }
+ assert.deepEqual(matchCompanyLibraryReferences([company],v,"U1006"),[]);
+ assert.deepEqual(matchCompanyLibraryReferences([company],{...v,make:"Volvo"},"U100687"),[]);
+ assert.equal(matchCompanyLibraryReferences([company,{...company,publication_id:"66000000-0000-4000-8000-000000000002"}],v,"U100687").length,1,"identical safe releases deduplicated");
+ assert.equal(matchCompanyLibraryReferences([company,{...company,publication_id:"66000000-0000-4000-8000-000000000002",release_revision:"fixture-r2"}],v,"U100687").length,2,"distinct revisions retained");
+ const html=companyDiagnosticMarkup([company],v,"U100687");
+ assert.match(html,/Company-reviewed references/);
+ assert.match(html,/Fault-level reading aid/);
+ assert.match(html,/Confirm VIN\/build/);
+ assert.match(html,/&lt;svg/);
+ assert.doesNotMatch(html,/<svg|PRIVATE|66000000|document=|sourcePage=/);
+ const rpcCalls=[];
+ const rpc={rpc:async(name,args)=>{rpcCalls.push([name,args]);return {data:[company],error:null};}};
+ assert.deepEqual(await loadCompanyLibraryReferences(rpc,v,"U1006-87"),[company]);
+ assert.deepEqual(rpcCalls,[["company_library_references",{p_manufacturer:"Mack",p_fault_code:"U100687"}]]);
+ assert.deepEqual(await loadCompanyLibraryReferences(rpc,v,"invalid"),[]);
+ assert.equal(rpcCalls.length,1,"invalid codes never query");
+ await assert.rejects(loadCompanyLibraryReferences({rpc:async()=>({error:{message:"PRIVATE raw error"}})},v,"U100687"),/Company reference retrieval unavailable/);
+
+ const indexed=[{url:"https://oemdtc.com/tsb/11040310/",title:"Current public filing"},{url:"https://static.nhtsa.gov/odi/tsbs/fixture-old.pdf",title:"CBR-2568-6 old revision"},{url:"https://evil.test/invalid",title:"Invalid"}];
+ assert.deepEqual(filterCatalogSearchResults(indexed,v,"U100687"),[indexed[1]],"same already-shown public filing removed, earlier revision retained");
+ assert.deepEqual(filterCatalogSearchResults(indexed,{...v,year:"2023"},"U100687"),indexed.slice(0,2),"do not hide results when curated applicability match is absent");
+ const {catalogDiagnosticMarkup}=await import("../js/shared-bulletin-research.js");
+ const same={...company,fault_codes:["C106718"],release_citation:"CBR-2585-3",publication_date:"2026-07-07",source_url:"https://static.nhtsa.gov/odi/tsbs/2026/MC-11035504-0001.pdf"};
+ assert.equal(matchCompanyLibraryReferences([same],v,"C106718").length,1);
+ assert.equal(catalogDiagnosticMarkup(v,"C106718",[],{company:[same]}),"","same filing/date rendered once");
+ assert.match(catalogDiagnosticMarkup(v,"C106718",[],{company:[{...same,publication_date:"2026-10-01"}]}),/CBR-2585-3/,"different publication dates not collapsed");
+
+ const panel=()=>({isConnected:true,innerHTML:""});
+ const mock=(owner=null,{privateError=false}={})=>{
+  let who=owner,listener;const calls=[];
+  return {
+   calls,setOwner(id,event="SIGNED_IN"){who=id;listener?.(event,id?{user:{id}}:null);},
+   auth:{getSession:async()=>({data:{session:who?{user:{id:who}}:null},error:null}),onAuthStateChange(cb){listener=cb;}},
+   from(table){calls.push(table);const q={select(){return q;},eq(){return q;},order(){return q;},limit(){return Promise.resolve(privateError?{error:{message:"PRIVATE backend error"}}:{data:[],error:null});}};return q;},
+   rpc:async()=>{calls.push("rpc");return {data:[company],error:null};}
+  };
+ };
+ // No client import or network dependency is required for public cards.
+ const guest=mock(),p=panel();
+ const opening=mountReviewedBulletins(p,v,"U100687",{clientLoader:async()=>guest});
+ assert.match(p.innerHTML,/CBR-2568-7/,"public reference available before auth lookup");
+ await opening;
+ assert.match(p.innerHTML,/Sign in/);
+ assert.match(p.innerHTML,/CBR-2568-7/);
+ assert.deepEqual(guest.calls,[],"signed-out never queries personal or company RPC");
+ const offline=panel();
+ await mountReviewedBulletins(offline,v,"U100687",{clientLoader:async()=>{throw Error("offline");}});
+ assert.match(offline.innerHTML,/retrieval unavailable/);
+ assert.match(offline.innerHTML,/CBR-2568-7/);
+
+ const failing=mock("owner",{privateError:true}),f=panel();
+ await mountReviewedBulletins(f,v,"U100687",{clientLoader:async()=>failing});
+ assert.match(f.innerHTML,/retrieval unavailable/);
+ assert.match(f.innerHTML,/CBR-2568-7/);
+ assert.ok(!failing.calls.includes("rpc"),"default live path never calls unpublished company RPC");
+
+ const staged=mock("owner",{privateError:true}),g=panel();
+ await mountReviewedBulletins(g,v,"U100687",{clientLoader:async()=>staged,companyLoader:loadCompanyLibraryReferences});
+ assert.match(g.innerHTML,/Company-reviewed references/);
+ assert.match(g.innerHTML,/CBR-2568-7/);
+ assert.match(g.innerHTML,/Private bulletin retrieval unavailable/);
+ staged.setOwner(null,"SIGNED_OUT");
+ assert.doesNotMatch(g.innerHTML,/Company-reviewed|Original synthetic summary/,"sign-out immediately removes released content");
+ assert.match(g.innerHTML,/CBR-2568-7/,"public references survive sign-out");
+
+ const live=mock("new-owner"),normal=panel();
+ await mountReviewedBulletins(normal,v,"U100687",{clientLoader:async()=>live,companyLoader:async()=>{throw Error("offline");}});
+ assert.match(normal.innerHTML,/Reviewed private references/);
+ assert.match(normal.innerHTML,/Company references temporarily unavailable/);
+ assert.match(normal.innerHTML,/CBR-2568-7/);
+
+ // Late success must not repopulate a signed-out or superseded workspace.
+ let resolveCompany,started;
+ const begun=new Promise(r=>{started=r;});
+ const late=mock("owner"),h=panel();
+ const inflight=mountReviewedBulletins(h,v,"U100687",{clientLoader:async()=>late,companyLoader:()=>new Promise(r=>{resolveCompany=r;started();})});
+ await begun;late.setOwner(null,"SIGNED_OUT");resolveCompany([company]);await inflight;
+ assert.doesNotMatch(h.innerHTML,/Company-reviewed|Original synthetic summary/);
+ assert.match(h.innerHTML,/CBR-2568-7/);
+ let finishOld,oldStarted;
+ const oldBegun=new Promise(r=>{oldStarted=r;});
+ const old=mock("owner"),oldPanel=panel();
+ const oldRequest=mountReviewedBulletins(oldPanel,v,"U100687",{clientLoader:async()=>old,companyLoader:()=>new Promise(r=>{finishOld=r;oldStarted();})});
+ await oldBegun;
+ const newPanel=panel();
+ await mountReviewedBulletins(newPanel,{...v,year:"2022"},"U100687",{clientLoader:async()=>mock()});
+ finishOld([company]);await oldRequest;
+ assert.doesNotMatch(oldPanel.innerHTML,/Company-reviewed|Original synthetic summary/);
+ assert.match(oldPanel.innerHTML,/CBR-2568-7/);
+ assert.doesNotMatch(newPanel.innerHTML,/CBR-2568-7/);
+ console.log("Public bulletin availability, staged company projection, exact matching and stale account regressions passed.");
+}
