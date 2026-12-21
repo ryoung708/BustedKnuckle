@@ -23,8 +23,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack AN (4), PR; Volvo VN (4)",
     "summary": "Check whether the harness contacts the shock or shows abrasion; confirm the applicable bracket guidance before replacing a sensor.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2606-1",
@@ -49,8 +48,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "US17 onward; Mack AN, PI, PR (4), GR, TE, LR; Volvo VN and VN (4)",
     "summary": "Consider debris in the primer/check valve before deeper testing. Follow the current service instructions; if no debris is found or faults recur, continue normal diagnostics.",
-    "modelGroup": "fuel",
-    "dccCovered": true
+    "modelGroup": "fuel"
   },
   {
     "number": "CBR-2568-7",
@@ -72,8 +70,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack AN (4), PR; Volvo VN (4); CCIOM fault with startability concern",
     "summary": "Confirm the complaint and CCIOM reporting source. Review service-pack guidance and the applicable power, ground and LIN checks; do not infer module failure.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2603-2",
@@ -93,8 +90,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Mack AN (4), PR (4); Volvo VN (4); after shop or OTA programming",
     "summary": "Ask whether the symptom followed programming. Consult the OEM recovery sequence rather than treating this as ordinary starter failure.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2592-1",
@@ -116,8 +112,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack AN, GR, LR, PI, TE; Volvo VN, VHD, VNM, VNX; transmission DTC with intermittent throttle loss",
     "summary": "Confirm transmission reporting controller and actual throttle symptom; assess applicable VECU software before condemning pedal circuitry.",
-    "modelGroup": "throttle",
-    "dccCovered": false
+    "modelGroup": "throttle"
   },
   {
     "number": "CBR-2408-23",
@@ -140,8 +135,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack PR (4); Volvo VN (4); APM",
     "summary": "Follow current guided diagnostics first. Distinguish truck/trailer air demand and leakage from an internal APM fault; use OEM safety procedures for air tests.",
-    "modelGroup": "apm",
-    "dccCovered": false
+    "modelGroup": "apm"
   },
   {
     "number": "CBR-2502-7",
@@ -164,8 +158,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack PR and AN (4); examples of calibration/configuration codes",
     "summary": "Check sensor configuration, harness and relevant software before replacement; use the applicable OEM calibration procedure.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2435-20",
@@ -188,8 +181,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Volvo VN (4); version 20; examples of calibration/configuration codes",
     "summary": "Check sensor installation, configuration and LIN integrity before attempting the applicable OEM calibration.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2590-2",
@@ -210,8 +202,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Mack AN (4), PR; Volvo VN (4)",
     "summary": "Review service-pack and cluster software guidance for the blackout complaint; preserve conventional supply and communication checks.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "M-371-005A",
@@ -230,8 +221,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Version 4 Mack; build dates 2024-09-09 to 2026-09-04",
     "summary": "Investigate whether the RP1226-connected ELD remains powered after shutdown. Confirm build date and applicable OEM harness remedy.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "M-258-040",
@@ -250,8 +240,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Certain DEF-equipped Mack trucks built before 2019-10-21",
     "summary": "Review routing and water-ingress guidance for the applicable tank and build; no blanket sensor replacement.",
-    "modelGroup": "",
-    "dccCovered": false
+    "modelGroup": ""
   },
   {
     "number": "V-258-040",
@@ -270,8 +259,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Certain DEF-equipped Volvo trucks built before 2019-10-21",
     "summary": "Review routing and water-ingress guidance for the applicable tank and build; no blanket sensor replacement.",
-    "modelGroup": "",
-    "dccCovered": false
+    "modelGroup": ""
   },
   {
     "number": "26V620 / SC0500",
@@ -290,8 +278,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Certain AN (4) and PR (4) with tanker package; NHTSA acknowledgment date",
     "summary": "Confirm open campaign by VIN and applicable dealer remedy. Do not infer wiring or hardware failure.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2107-22",
@@ -325,8 +312,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "US17+OBD16 to US22+OBD2023; excludes AN (4) and PR (4)",
     "summary": "Distinguish communication, fluid level/quality, temperature and sensor-specific faults; the code alone is not a replacement decision.",
-    "modelGroup": "uqls",
-    "dccCovered": true
+    "modelGroup": "uqls"
   },
   {
     "number": "CBR-2596-1",
@@ -351,8 +337,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack AN (4), PR; Volvo VN (4); specific starting complaint and controller profiles",
     "summary": "Confirm the symptom, reporting controllers and voltage, power and ground integrity; distinguish isolated ECM loss from multiple offline modules. No automatic ECM replacement.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2591-1",
@@ -372,8 +357,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Mack AN (4), PR; Volvo VN (4)",
     "summary": "Review applicable software status when unexplained faults or changed injection testing are reported; no automatic fault routing without exact evidence.",
-    "modelGroup": "v4",
-    "dccCovered": false
+    "modelGroup": "v4"
   },
   {
     "number": "CBR-2411-1",
@@ -393,8 +377,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Mack AN, GR, GU, CHU, CXU, PI; Volvo VN, VAH, VHD",
     "summary": "Distinguish visible residue from confirmed leakage using the applicable OEM diagnostic procedure before condemning the assembly.",
-    "modelGroup": "",
-    "dccCovered": false
+    "modelGroup": ""
   },
   {
     "number": "26V747 / SC0503",
@@ -413,7 +396,6 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "codes": [],
     "scope": "Certain 2027 Mack AN (4), PR (4), PI/PN, GR, TE, LR; NHTSA acknowledgment date",
     "summary": "Verify campaign status by VIN and arrange the authorized inspection/remedy; do not treat a model match as proof of coverage.",
-    "modelGroup": "",
-    "dccCovered": false
+    "modelGroup": ""
   }
 ];
