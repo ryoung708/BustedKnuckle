@@ -2723,12 +2723,27 @@ try{
    await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {eq(column,value){if(column!==\"owner_id\"||value!==\"fixture\")throw Error(\"Expected signed-in owner scope\");return this;},order:async()=>({data:[{id:\"fixture-manual\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));
    await knowledge.goto(origin+"/technical-library.html");
    await knowledge.locator("#libraryApp").waitFor({state:"visible"});
-   await knowledge.waitForFunction(()=>document.getElementById("docCount").textContent==="2 of 2 documents");
+   const catalogCount=await knowledge.evaluate(async()=>(await import("./js/public-bulletin-catalog.js")).PUBLIC_BULLETIN_REFERENCES.length);
+   assert.ok(catalogCount>=18,"Expected curated Mack/Volvo bulletin references");
+   const totalLibraryItems=2+catalogCount;
+   await knowledge.waitForFunction(total=>document.getElementById("docCount").textContent===total+" of "+total+" items",totalLibraryItems);
+   assert.equal(await knowledge.locator("#documentList .doc").count(),totalLibraryItems);
+   await knowledge.locator("#filterCategory").selectOption("technical_bulletin");
+   assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+totalLibraryItems+" items");
+   const primerReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2606-1"});
+   assert.equal(await primerReference.count(),1);
+   assert.match(await primerReference.innerText(),/Public source reference/);
+   assert.match(await primerReference.innerText(),/Confirm current revision and vehicle applicability/);
+   assert.equal(await primerReference.getByRole("link",{name:/Open source/}).count(),1);
+   assert.equal(await primerReference.locator("button").count(),0,"Curated source links must not expose private document actions");
+   await knowledge.locator("#filterReference").fill("CBR-2606-1");
+   assert.equal(await knowledge.locator("#docCount").innerText(),"1 of "+totalLibraryItems+" items");
+   await knowledge.locator("#filterReference").fill("");
    assert.equal(await knowledge.locator("#documentUpload").evaluate(el=>el.open),false);
    assert.ok(await knowledge.locator("#search").isVisible());
    assert.equal(await knowledge.locator("#uploadForm").isVisible(),false);
    await knowledge.locator("#filterCategory").selectOption("wiring_diagram");
-   assert.equal(await knowledge.locator("#docCount").innerText(),"1 of 2 documents");
+   assert.equal(await knowledge.locator("#docCount").innerText(),"1 of "+totalLibraryItems+" items");
    assert.match(await knowledge.locator("#documentList").innerText(),/Fixture wiring diagram/);
    await knowledge.locator("#documentUpload summary").click();
    assert.ok(await knowledge.locator("#uploadForm").isVisible());
@@ -2766,9 +2781,13 @@ try{
    await reviewPage.locator("#fixtureReviewed").getByText("Fixture reviewed bulletin",{exact:true}).waitFor({state:"visible"});
    assert.match(await reviewPage.locator("#fixtureReviewed").innerText(),/applicability remain unconfirmed/);
    assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/PRIVATE PROCEDURE/);
-   assert.equal(await reviewPage.locator("#fixtureReviewed a").getAttribute("href"),"./technical-library.html?document=fixture-bulletin");
+   assert.equal(await reviewPage.locator("#fixtureReviewed").getByRole("link",{name:/Review original in Technical Library/}).getAttribute("href"),"./technical-library.html?document=fixture-bulletin");
+   const curatedPanel=reviewPage.locator("#fixtureReviewed .case-card").filter({hasText:"CBR-2606-1"});
+   assert.equal(await curatedPanel.count(),1);
+   assert.match(await reviewPage.locator("#fixtureReviewed").innerText(),/Source-referenced only/);
+   assert.match(await curatedPanel.getByRole("link",{name:/Technical Library/}).getAttribute("href"),/reference=CBR-2606-1/);
    await reviewPage.evaluate(async()=>{const {simulateSignOut}=await import("./js/supabase-client.js");simulateSignOut();});
-   assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/Fixture reviewed bulletin/);
+   assert.doesNotMatch(await reviewPage.locator("#fixtureReviewed").innerText(),/Fixture reviewed bulletin|CBR-2606-1/);
    await reviewPage.close();
 
    // VIN lookup populates the existing editable truck model in the primary
