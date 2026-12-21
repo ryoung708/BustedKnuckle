@@ -24,7 +24,7 @@ Founder feature access does not bypass authentication, other account ownership, 
 
 This adapter is not imported by the site, deployed or connected to live accounts. The tests use synthetic resolver functions only. Production request verification, resource queries, authorization of actual writes, quota enforcement, race-safe database policies, private-code delivery, billing, shop membership and real cross-account acceptance remain separate release requirements. A successful prototype decision must never be used as a replacement for authorization at the actual resource operation.
 
-## Proposed plan decisions (not approved)
+## Plan decisions for staging (other allocations remain proposed)
 
 | Capability | Free candidate | Pro candidate | Shop candidate |
 |---|---|---|---|
@@ -32,11 +32,12 @@ This adapter is not imported by the site, deployed or connected to live accounts
 | DCC and WiringHound | Limited guided access | Full | Full |
 | Multi-fault correlation | To decide | Included | Included |
 | Academy / Virtual Workshop | Selected lessons | Full | Full |
-| Technical Library / OEM specifications | To decide | Included | Included |
+| Technical Library (paid tools) | No; existing owned records/export only | Included | Included |
+| OEM specifications | To decide | Proposed | Proposed |
 | Private Case Vault | Local history | Cloud storage | Cloud storage |
 | Shop sharing / administration | No | No | Future, separate authorization |
 
-No limits, pricing, trial length, grace period, storage quotas or customer-facing claims are established by this proposal. Never gate safety warnings or degrade diagnostic correctness by plan. Preserve access to existing case data and a safe export path during subscription changes; define retention and downgrade behavior before release.
+The owner has selected paid Technical Library access for Pro/Shop with separate founder access. Existing owner retrieval/export and deletion remain available in the staging draft after downgrade; new additions and updates require a paid grant. Other allocations, limits, pricing, trial length, grace period, storage quotas and customer-facing claims remain undecided. Never gate safety warnings or degrade diagnostic correctness by plan. Preserve access to existing case data and a safe export path during subscription changes; define retention and downgrade behavior before release.
 
 ## Release prerequisites
 
@@ -47,8 +48,17 @@ No limits, pricing, trial length, grace period, storage quotas or customer-facin
 5. Connect the UI to a server-authorized feature projection; protect every corresponding server operation, not only navigation.
 6. Verify owner access, trial, expiration, downgrade, billing failure, export, offline behavior and isolation before enabling a paywall.
 
-The regression tests exercise the pure entitlement decision only. Production billing, data authorization, enforcement, subscription lifecycle and staging tests remain outstanding.
+The pure entitlement and operation tests are supplemented by a staged Technical Library database policy draft and disposable real-API acceptance. Production billing, verified administrative grant provisioning, deployed rights-approved shared content, the connected access UI, all other feature enforcement and production release remain outstanding.
 
 ## Commercial isolation acceptance
 
 Use [the staging acceptance matrix](commercial-release-acceptance.md) before provisioning real founder grants or enabling a paywall. This is the next increment of the existing architecture, not a second entitlement system.
+
+
+## Staged Technical Library database access
+
+`supabase/staging/technical-library-entitlements.sql` is a disposable test draft, not a migration. It stages the authoritative account entitlement record and a separate revocable founder record in a non-exposed schema. No client or generic service role can assign grants. The private no-argument boolean check resolves only the verified actor's own current database grant; missing identities, anonymous sessions, Free, absent feature, expired, inactive and past-due subscriptions deny access. Founder grants are independent of billing, not independent of ownership. The authenticated-only `technical_library_access()` RPC is an invoker-only boolean projection for eventual UI use; it is not a new entitlement authority.
+
+Restrictive RLS policies preserve existing ownership checks and require the library feature for document insertion/update, bulletin analysis insertion/update (with matching owned parent), and uploads/updates in the library bucket. Other buckets and Case Vault are unchanged. Existing owner metadata, original bytes, historical private review and deletion are preserved on lapse. Publicly shipped reference-link metadata remains public; no OEM original, private data, or paid company knowledge is placed into a static asset. Browser-side extraction code is not protected by these database policies. The later paid workspace must use verified rights-reviewed server-delivered company intelligence and the same grant, not claim the public link catalog is secret.
+
+Do not apply to production yet. No founder is provisioned, no billing provider or commercial grant administration is connected, and no UI paywall is active. Require the existing CI, browser acceptance, disposable database replay/real-API tests, independent staging session/API tests, explicit verified founder provisioning with MFA and recovery, an audited grant change path, legal source rights review, and release approval. Once implemented, old signed URLs can remain usable until expiry; private customer exports are intentionally maintained.
