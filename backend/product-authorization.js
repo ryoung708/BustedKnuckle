@@ -9,6 +9,9 @@ const operations=Object.freeze({
  "case.read":Object.freeze({resource:"case"}),
  "case.export":Object.freeze({resource:"case"}),
  "case.sync":Object.freeze({resource:"case",feature:"case_vault"}),
+ "library.access":Object.freeze({feature:"technical_library"}),
+ "document.create":Object.freeze({feature:"technical_library"}),
+ "document.update":Object.freeze({resource:"document",feature:"technical_library"}),
  "document.read":Object.freeze({resource:"document"}),
  "document.export":Object.freeze({resource:"document"}),
  "document.analyze":Object.freeze({resource:"document",feature:"technical_library"})
