@@ -33,7 +33,7 @@ assert.match(p016f.sourceReference,/K01029637/);
 assert.match(p016f.sourceUrl,/10153480/);
 assert.equal(p016f.steps[1].id,"p016f_cbr_filter");
 assert.match(p016f.steps[1].instruction,/secondary fuel filter/i);
-assert.equal(getP016F00Guidance({code:"P016F-00"},{vehicle:{make:"Volvo"}}),null);
+assert.equal(getP016F00Guidance({code:"P016F-00"},{vehicle:{make:"Volvo"}}).commonRailMake,"volvo");
 const pBase={workflowId:"fault_guidance_p016f",vehicle:{make:"Mack",model:"Anthem",year:"2020",engine:"MP8",emissions:"US17+OBD16"}};
 const precursor=analyzeDiagnosticCase({...pBase,entries:{codes:{faultCodes:[{code:"P016F-00",status:"active"},{code:"P009B-13",status:"active"}]},p016f_confirm:{choice:"P009B-13 is also active; diagnose EPRV circuit first"}}},p016f.steps);
 assert.equal(precursor.recommendation.state,"next");
@@ -460,7 +460,7 @@ assert.equal(getMackFunctionalFaultGuidance({code:"P2080-00"},"Mack").steps[0].i
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64"},"Volvo"),null);
 assert.equal(getMackFunctionalFaultGuidance({code:"P2080-64",description:"Fuel rail pressure too low"},"Mack"),null);
 
-for(const [code,subsystem,first] of [["P228F00","regulator_learning","Low-side delivery or applicable filter/vent defect established"],["P24A400","dpf_soot","Valid pressure/soot evidence indicates restriction or excessive soot"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;if(code==="P24A400")assert.equal(result.state,"hold");else assert.equal(result.stepId,step.id.replace("_compare","_first"));}
+for(const [code,subsystem,first] of [["P228F00","regulator_learning","Low-side delivery or applicable filter/vent defect established"],["P24A400","dpf_soot","Valid pressure/soot evidence indicates restriction or excessive soot"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(Boolean(getMackFunctionalFaultGuidance({code},"Volvo")),code==="P228F00");const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;if(code==="P24A400")assert.equal(result.state,"hold");else assert.equal(result.stepId,step.id.replace("_compare","_first"));}
 
 for(const [code,subsystem,first] of [["P103100","pm_tip","Applicable software correction required"],["P102600","injector_offset","Conditions valid; cylinder 5 contribution remains abnormal"]]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.subsystem,subsystem);assert.equal(getMackFunctionalFaultGuidance({code},"Volvo"),null);const step=plan.steps.find(s=>s.id.endsWith("_compare"));assert.ok(step.choices.includes(first));assert.match(renderTestVisual(step),/role="img"/);const target=first.startsWith("Applicable software")?"_first":"_second";const result=analyzeDiagnosticCase({entries:{[step.id]:{choice:first}}},plan.steps).recommendation;if(code==="P103100")assert.equal(result.state,"hold");else assert.equal(result.stepId,step.id.replace("_compare",target));}
 for(const code of ["P226E00","P149600","P102A00"]){const plan=getMackFunctionalFaultGuidance({code},"Mack");assert.equal(plan.steps.length,1);assert.equal(analyzeDiagnosticCase({entries:{[plan.steps[0].id]:{choice:plan.steps[0].choices[0]}}},plan.steps).recommendation.state,"hold");}
@@ -852,7 +852,8 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   assert.equal(correlateFaults([a,row(target,"EMS","inactive")],vehicle).length,0);
   assert.equal(correlateFaults([a,row(target,"EMS","active",true)],vehicle).length,0);
   assert.equal(correlateFaults([a,b,b],vehicle).length,0);
-  assert.equal(correlateFaults([a,b],{make:"Volvo"}).length,0);
+  assert.equal(correlateFaults([a,b],{make:"Volvo"})[0].status,"current");
+  assert.equal(correlateFaults([a,row(target,"ACM")],{make:"Volvo"}).length,0);
  }
  for(const code of ["P204713","P220013","P220513"]){
   const a=row(code,"EMS"),b=row("P20EE00","EMS");
@@ -877,7 +878,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   for(const raw of ["5 psi","25 psi"])assert.match(lowSideMeasurementConflict(vehicle,id,choice,readings(raw)),/Reconcile the observation/);
   assert.equal(lowSideMeasurementConflict(vehicle,id,choice,readings("15 psi")),null);
   assert.equal(lowSideMeasurementConflict(vehicle,id,choice,{}),null);
-  assert.equal(lowSideMeasurementConflict({make:"Volvo"},id,choice,readings("5 psi")),null);
+  assert.equal(Boolean(lowSideMeasurementConflict({make:"Volvo"},id,choice,readings("5 psi"))),/^(p016f_|functional_fuel_|functional_regulator_)/.test(id));
   assert.equal(lowSideMeasurementConflict(vehicle,id,choice,readings("5 psi","Actual rail pressure")),null);
   assert.equal(lowSideMeasurementConflict(vehicle,id,"Different observation",readings("5 psi")),null);
   const stale=readings("5 psi");stale.mackTestEvidence.values[label]="15 psi";
@@ -2671,3 +2672,40 @@ console.log("MACK AND VOLVO EXACT FUEL METERING / RELIEF AND LEAK-TEST PREREQUIS
  }
 }
 console.log("MACK AND VOLVO CRANK PRESSURE, INDEPENDENT LEAK VERDICT AND CAM METERING REGRESSIONS PASSED");
+
+// Volvo exact common-rail pressure candidates use the existing visual and
+// decision paths, without Mack-specific campaign, filter warning or primer direction.
+{
+ const {resolveExistingFaultGuidance:resolve}=await import("../js/fault-procedure-selection.js");
+ const {mackCommonRailReferenceScope:scope}=await import("../js/fault-guidance-routing.js");
+ const {mackMeasurementFields:fields,volvoPressureRetestComplete:complete,assessIndividualReading}=await import("../js/mack-measurement-profiles.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const vehicle={make:"Volvo",model:"VNL",engine:"D13",year:"2019",emissions:"US17+OBD16"};
+ assert.equal(scope(vehicle).k010Candidate,true);
+ for(const patch of [{engine:"X15"},{model:"Unlisted"},{emissions:"US24"},{year:"2017"}])assert.equal(scope({...vehicle,...patch}).k010Candidate,false);
+ for(const code of ["P008A00","P008700","P016F00","P228F00"]){
+  const fault={code,controller:"EMS",status:"active"},mapping=resolve(fault,{vehicle});
+  assert.equal(mapping.mapping.exactCatalogRows,1);assert.equal(mapping.procedureConfidence,"source-referenced");assert.equal(mapping.applicability,"unconfirmed");
+  const plan=mapping.plan;assert.equal(plan.commonRailMake,"volvo");
+  assert.equal(mapping.mapping.controllerStatus,"candidate-match");
+  assert.equal(resolve({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  assert.equal(resolve({...fault,code:code.slice(0,5)},{vehicle}).mapping.exactCatalogRows,0);
+  const refs=[plan.sourceUrl,...plan.relatedSources.map(x=>x.url)];
+  assert.ok(!refs.some(url=>/10195320|10243451|10189863|11040311|11023377/.test(url)));
+  const compare=plan.steps.find(s=>s.id===(code==="P016F00"?"p016f_low_side":code==="P228F00"?"functional_regulator_compare":"functional_fuel_compare"));
+  assert.ok(fields(fault,vehicle,compare).length>=5);assert.match(renderTestVisual(compare),/role="img"/);
+  assert.deepEqual(fields(fault,{make:"Detroit Diesel"},compare),[]);
+  assert.deepEqual(stepBulletins(fault,{make:"Mack"},plan.steps[0],plan),[]);
+ }
+ const primary={code:"P016F00",controller:"EMS",status:"active"},related={code:"P009B13",controller:"EMS",status:"active"};
+ const plan=resolve(primary,{vehicle}).plan;
+ const rec=analyzeDiagnosticCase({vehicle,entries:{codes:{faultCodes:[primary,related]},p016f_confirm:{choice:"P009B-13 is also active; diagnose EPRV circuit first"}}},plan.steps).recommendation;
+ assert.equal(rec.stepId,"p016f_eprv_scope");assert.match(rec.action,/Volvo FSB/);assert.doesNotMatch(rec.action,/S7567|85156544|85156014/);
+ const values={"Actual low-side fuel pressure":"400 kPa","Applicable low-side pressure limit":"300 kPa minimum","Engine operating state / test conditions":"synthetic same condition","Documented low-side test point":"synthetic documented point","OEM procedure / specification reference":"synthetic OEM procedure","Requested rail pressure":"500 bar","Actual rail pressure":"495 bar","Applicable rail tracking tolerance":"20 bar","Original pressure test verdict":"pass"};
+ const e={condition:"synthetic same condition",specification:"synthetic OEM procedure",values,comparison:{sameCondition:true},individualAssessment:{label:"Actual low-side fuel pressure",...assessIndividualReading("400 kPa","kpa",300,"","synthetic OEM procedure","synthetic same condition",true)}};
+ assert.equal(complete("P008700",{mackTestEvidence:e}),true);
+ assert.equal(complete("P008700",{mackTestEvidence:{...e,values:{...values,"Actual rail pressure":"400 bar"}}}),false);
+ assert.equal(complete("P008700",{mackTestEvidence:{...e,comparison:{sameCondition:false}}}),false);
+ assert.equal(complete("P008700",{}),false);
+ console.log("VOLVO EXACT COMMON-RAIL PRESSURE ROUTING, SOURCE SCOPE, AND NUMERICAL RETEST REGRESSIONS PASSED");
+}

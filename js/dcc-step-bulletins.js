@@ -8,6 +8,7 @@ const SCR="https://static.nhtsa.gov/odi/tsbs/2023/MC-10238786-0001.pdf";
 export function stepBulletins(fault,vehicle,step,flow={}){
  // Symptom-based AHI guidance does not require a synthetic fault code.
  const make=ahiMake(vehicle?.make);
+ if(flow.commonRailMake&&flow.commonRailMake!==make)return [];
  if(!fault&&make&&step?.regen43Evidence&&flow.steps?.[0]?.id==="complaint"&&flow.steps?.some(s=>s.id===step.id&&s.regen43Evidence)){
   return [{id:"K48942471",title:"Mack / Volvo service regeneration fails or stops with PTT Error 43 (November 2021)",scope:"Historical US10+OBD13 and newer, commonly model year 2014 onward; confirm actual build, emissions and current OEM procedure.",action:step.id==="after_regen43_review"?"Review the six published prerequisite categories and any related recurring faults. Evaluate actual findings under current OEM criteria; do not assume a universal coolant threshold.":"Confirm supported prerequisites and correction, then repeat only the authorized service routine and review the original result and fresh scan.",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10203960-0001.pdf"}];
  }
@@ -203,14 +204,14 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  // source metadata to a different code or manufacturer.
  if(flow.steps?.[0]?.id==="functional_fuel_confirm"&&["low_side_pressure","rail_pressure"].includes(flow.subsystem)){
   const expectedCode=flow.subsystem==="low_side_pressure"?"P008A00":"P008700";
-  if(!/\bmack\b/i.test(vehicle?.make||"")||key!==expectedCode||mackProcedureController(fault).status==="conflict"||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(!make||flow.commonRailMake!==make||key!==expectedCode||mackProcedureController(fault).status==="conflict"||!flow.steps.some(s=>s.id===step.id))return rows;
   const addRelated=(id,action)=>{
    const source=flow.relatedSources?.find(s=>s.title?.startsWith(id+" ·"));
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope:source.scope,action:action||source.note,url:source.url});
   };
   if(step.id==="functional_fuel_confirm"){
    if(key==="P008A00")addRelated("CBR-2606-1");
-   if(flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:key==="P008A00"?"GDC18-059":"K40914241",title:flow.sourceTitle,scope:flow.applicability,action:key==="P008A00"?"Review the applicable fuel delivery and pressure feedback causes; prove the defect before replacing a component.":"Use current applicable PTT guided diagnosis for the confirmed common-rail configuration.",url:flow.sourceUrl});
+   if(flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||""))rows.push({id:key==="P008A00"&&make==="mack"?"GDC18-059":"K40914241",title:flow.sourceTitle,scope:flow.applicability,action:key==="P008A00"?"Review the applicable fuel delivery and pressure feedback causes; prove the defect before replacing a component.":"Use current applicable PTT guided diagnosis for the confirmed common-rail configuration.",url:flow.sourceUrl});
   }
   if(step.id==="functional_fuel_compare"){
    if(key==="P008A00")addRelated("K40914241","Use the current applicable OEM low-pressure diagnostic procedure.");
@@ -223,7 +224,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  // Reuse the existing procedure's source metadata, not another copy of the
  // bulletin registry. A step association is a reading prompt, not proof of
  // scope or current campaign eligibility.
- if(/\bmack\b/i.test(vehicle?.make||"")&&key==="P016F00"&&mackProcedureController(fault).status!=="conflict"&&flow.steps?.[0]?.id==="p016f_confirm"&&flow.steps.some(s=>s.id===step.id)){
+ if(make&&flow.commonRailMake===make&&key==="P016F00"&&mackProcedureController(fault).status!=="conflict"&&flow.steps?.[0]?.id==="p016f_confirm"&&flow.steps.some(s=>s.id===step.id)){
   const related=(id,scope,action)=>{
    const source=flow.relatedSources?.find(s=>String(s.title||"").startsWith(id+" ·"));
    if(source&&/^https:\/\//i.test(source.url||""))rows.push({id,title:source.title,scope,action,url:source.url});
@@ -236,7 +237,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   }
   if(step.id==="p016f_cbr_filter")related("K01029637","Applicable listed code combination and vehicle configuration must be confirmed.","Consult the original inspection and documentation requirements. This reference does not establish that the filter or seal is defective.");
   if(["p016f_eprv_scope","p016f_eprv_alternate"].includes(step.id))related("K94743326","Historical P009B-13 reference; confirm actual installed hardware and separate applicability.","Review the current circuit procedure. Do not extrapolate historical pinouts or infer conversion eligibility.");
-  if(["p016f_eprv_scope","p016f_eprv_repair"].includes(step.id))related("Mack FSB 237-021 rev 2","Technical repair reference; verify current VIN-specific procedure and hardware.","Review the authorized procedure and hardware/software requirements before repair.");
+  if(["p016f_eprv_scope","p016f_eprv_repair"].includes(step.id))related(make==="volvo"?"Volvo FSB 237-021 rev 2":"Mack FSB 237-021 rev 2","Technical repair reference; verify current VIN-specific procedure and hardware.","Review the authorized procedure and hardware/software requirements before repair.");
   if(step.id==="p016f_eprv_scope")related("Mack S7567","Historical campaign document; public copy notes 2024 expiration.","Check current VIN-specific campaign status with the OEM. Do not infer an open campaign or coverage from this document.");
   return rows;
  }
@@ -292,7 +293,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  // Extend already-curated procedure references to the relevant test, not
  // every stage. The exact code, manufacturer and owning plan must all match.
  // Do not convert a historical source into a required repair or a new test.
- if(make==="mack"&&key==="P228F00"&&mackProcedureController(fault).status!=="conflict"&&flow.steps?.[0]?.id==="functional_regulator_confirm"&&step.id==="functional_regulator_second"&&flow.steps.some(s=>s.id===step.id)){const r=flow.relatedSources?.find(s=>s.url===FUEL_LEAK_PREREQUISITE_REFERENCE.url);return r?[{id:"K12213022",title:r.title,scope:r.scope,action:r.note,url:r.url}]:[];}
+ if(make&&flow.commonRailMake===make&&key==="P228F00"&&mackProcedureController(fault).status!=="conflict"&&flow.steps?.[0]?.id==="functional_regulator_confirm"&&step.id==="functional_regulator_second"&&flow.steps.some(s=>s.id===step.id)){const r=flow.relatedSources?.find(s=>s.url===FUEL_LEAK_PREREQUISITE_REFERENCE.url);return r?[{id:"K12213022",title:r.title,scope:r.scope,action:r.note,url:r.url}]:[];}
  const scopedStages={
   P040100:{first:"functional_egr_confirm",stages:{functional_egr_compare:"Review the applicable EGR analysis, engine architecture and software reference before interpreting commanded/actual flow."}},
   P228F00:{first:"functional_regulator_confirm",stages:{functional_regulator_compare:"Check current common-rail procedure and applicable code combination before using historical filter/vent guidance or interpreting pressure and learning data."}},
@@ -300,8 +301,9 @@ export function stepBulletins(fault,vehicle,step,flow={}){
   P103100:{first:"functional_pmTip_confirm",stages:{functional_pmTip_compare:"Review the existing PM sensor/software reference for the confirmed emissions and SCR architecture before judging sensor condition.",functional_pmTip_second:"Review the applicable smart-sensor and water-ingress guidance only where the current OEM procedure supports it."}}
  };
  const mapping=Object.hasOwn(scopedStages,key)?scopedStages[key]:null;
- if(/\bmack\b/i.test(vehicle?.make||"")&&mapping&&flow.steps?.[0]?.id===mapping.first&&flow.steps.some(s=>s.id===step.id)&&Object.hasOwn(mapping.stages,step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
+ if((make==="mack"||make==="volvo"&&flow.commonRailMake===make&&key==="P228F00")&&mapping&&flow.steps?.[0]?.id===mapping.first&&flow.steps.some(s=>s.id===step.id)&&Object.hasOwn(mapping.stages,step.id)&&flow.sourceTitle&&/^https:\/\//i.test(flow.sourceUrl||"")){
   rows.push({id:"Linked OEM reference",title:flow.sourceTitle,scope:flow.applicability||"Verify current vehicle-specific applicability.",action:mapping.stages[step.id],url:flow.sourceUrl});
+  if(make==="volvo"&&key==="P228F00"){const ref=flow.relatedSources?.find(s=>s.title?.startsWith("K01029637 ·"));if(ref)rows.push({id:"K01029637",title:ref.title,scope:ref.scope,action:"Verify the code combination and current applicability before inspecting vent and filter seal.",url:ref.url});}
   return rows;
  }
  // Other already curated fault-specific references are surfaced on the initial
