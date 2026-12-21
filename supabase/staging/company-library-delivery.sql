@@ -8,6 +8,9 @@ create table ironknuckle_company_knowledge.bulletin_publications (
  master_review_id uuid not null references public.bulletin_intelligence(id) on delete cascade,
  master_digest bytea not null check (octet_length(master_digest)=32),
  source_digest bytea not null check (octet_length(source_digest)=32),
+ source_object_id uuid not null,
+ source_object_version text not null check (length(btrim(source_object_version)) between 1 and 200),
+ source_bytes_sha256 bytea not null check (octet_length(source_bytes_sha256)=32),
  reviewer_id uuid not null references auth.users(id),
  distribution_basis text not null check (length(btrim(distribution_basis)) between 1 and 4000),
  manufacturer text not null check (manufacturer in ('Mack','Volvo')),
@@ -40,28 +43,23 @@ revoke all on ironknuckle_company_knowledge.bulletin_publications from public, a
 -- audited publisher must verify actual source bytes, commercial rights,
 -- independent review, exact scope/exclusions and original customer wording.
 
--- Fixed read-only projection; scoped by canonical manufacturer and exact
--- normalized fault (null means browse). Never infer vehicle applicability.
--- Keep the definer in the already non-exposed access schema. The publication
--- schema and source tables receive NO additional customer grants.
-create function ironknuckle_access.company_library_references(p_manufacturer text, p_fault_code text)
-returns table (
- publication_id uuid, manufacturer text, fault_codes text[], release_label text,
- release_revision text, publication_date date, release_scope text, release_summary text,
- release_citation text, source_url text
-)
-language sql stable security definer set search_path='' set timezone='UTC'
-as $$
- select p.id, p.manufacturer, p.fault_codes, p.release_label, p.release_revision,
+-- One private eligibility projection, reused by subscriber and publisher.
+-- Object version binding is necessary but is not a hash of the original.
+create view ironknuckle_company_knowledge.eligible_bulletin_references
+with (security_invoker=true,security_barrier=true) as
+ select p.id as publication_id, p.manufacturer, p.fault_codes, p.release_label, p.release_revision,
         p.publication_date, p.release_scope, p.release_summary, p.release_citation, p.source_url
  from ironknuckle_company_knowledge.bulletin_publications p
  join public.bulletin_intelligence b on b.id=p.master_review_id
  join public.technical_documents d on d.id=b.document_id and d.owner_id=b.owner_id
- where (select ironknuckle_access.can_use_technical_library())
-   and p.manufacturer=p_manufacturer
-   and p_manufacturer in ('Mack','Volvo')
-   and (p_fault_code is null or
-     (p_fault_code ~ '^[PBCU][0-9A-F]{4}([0-9A-F]{2})?$' and p_fault_code=any(p.fault_codes)))
+ join storage.objects o on o.id=p.source_object_id and o.bucket_id='ironknuckle-technical-library'
+   and o.name=d.storage_path and o.owner_id=d.owner_id::text and o.version::text=p.source_object_version
+   and (to_jsonb(o)->>'archived_at') is null
+ join storage.buckets k on k.id=o.bucket_id and k.public=false
+ where o.metadata->>'size'=d.size_bytes::text
+   and split_part(d.storage_path,'/',1)=d.owner_id::text
+   and p.reviewer_id=b.owner_id
+   and p.publication_date<=current_date
    and p.revoked_at is null and p.approved_at<=now() and p.valid_until>now()
    and b.review_status='approved' and b.reviewed_at is not null
    and b.reviewed_at>=d.extracted_at and b.reviewed_at<=p.approved_at
@@ -83,8 +81,30 @@ as $$
    and jsonb_typeof(b.extracted_data->'faultCodes')='array'
    and b.extracted_data->'faultCodes' @> to_jsonb(p.fault_codes)
    and p.master_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(b)::text,'UTF8'))
-   and p.source_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(d)::text,'UTF8'))
- order by p.publication_date desc,p.id
+   and p.source_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(d)::text,'UTF8'));
+revoke all on ironknuckle_company_knowledge.eligible_bulletin_references from public, anon, authenticated, service_role;
+
+-- Fixed read-only projection; scoped by canonical manufacturer and exact
+-- normalized fault (null means browse). Never infer vehicle applicability.
+-- Keep the definer in the already non-exposed access schema. The publication
+-- schema and source tables receive NO additional customer grants.
+create function ironknuckle_access.company_library_references(p_manufacturer text, p_fault_code text)
+returns table (
+ publication_id uuid, manufacturer text, fault_codes text[], release_label text,
+ release_revision text, publication_date date, release_scope text, release_summary text,
+ release_citation text, source_url text
+)
+language sql stable security definer set search_path='' set timezone='UTC'
+as $$
+ select v.publication_id,v.manufacturer,v.fault_codes,v.release_label,v.release_revision,
+        v.publication_date,v.release_scope,v.release_summary,v.release_citation,v.source_url
+ from ironknuckle_company_knowledge.eligible_bulletin_references v
+ where (select ironknuckle_access.can_use_technical_library())
+   and v.manufacturer=p_manufacturer
+   and p_manufacturer in ('Mack','Volvo')
+   and (p_fault_code is null or
+     (p_fault_code ~ '^[PBCU][0-9A-F]{4}([0-9A-F]{2})?$' and p_fault_code=any(v.fault_codes)))
+ order by v.publication_date desc,v.publication_id
  limit 50;
 $$;
 revoke all on function ironknuckle_access.company_library_references(text,text) from public, anon, authenticated, service_role;
