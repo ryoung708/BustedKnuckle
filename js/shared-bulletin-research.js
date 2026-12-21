@@ -34,12 +34,17 @@ export function mountBulletinSearch(panel,vehicle,codes,stepRef=null){
  panel.innerHTML='<details><summary>OEM bulletin research</summary><p class="small">Search exact attached or handed-off fault codes. Results are leads, not verified repair instructions.</p>'+(!unique.length?'<p class="small">Attach a fault code to search.</p>':'<label>Fault code <select data-bulletin-code>'+unique.map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
  const button=panel.querySelector("[data-search-bulletin]");if(!button)return;
  const result=panel.querySelector("[data-bulletin-results]"),select=panel.querySelector("[data-bulletin-code]");
+ const summary=panel.querySelector("summary");
+ const updateSummary=()=>{const n=matchCatalogBulletins(vehicle,select.value).length;summary.textContent=n?`OEM bulletin research · ${n} published reference${n===1?"":"s"}`:"OEM bulletin research";};
+ updateSummary();
  const reviewed=document.createElement("div");reviewed.className="testbox";reviewed.setAttribute("aria-live","polite");result.before(reviewed);
  mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});
- select.addEventListener("change",()=>{result.textContent="Search the selected fault.";mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});});
+ select.addEventListener("change",()=>{result.textContent="Search the selected fault.";updateSummary();mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});});
  button.addEventListener("click",async()=>{const code=select.value;button.disabled=true;result.textContent="Searching public OEM sources…";try{
   const data=await searchPublicBulletins(vehicle,code);if(!panel.isConnected||select.value!==code)return;
-  result.innerHTML=data.results.length?data.results.slice(0,5).map(item=>'<article class="testbox"><b>'+esc(item.title||"Public source")+'</b><p class="small">Possible match — applicability unconfirmed.</p><a class="btn" href="'+esc(publicBulletinUrl(item.url))+'" target="_blank" rel="noopener noreferrer">Open source ↗</a> <a class="btn" href="'+esc(libraryLeadHref(item,vehicle,code))+'" target="_blank" rel="noopener noreferrer">Save to Technical Library ↗</a></article>').join(""):'<p class="small">'+(data.searchStatus==="provider-unavailable"?"Search provider unavailable.":"No indexed matches returned.")+' This does not mean no bulletin exists.</p>';
+  // Filter only references already surfaced for this exact vehicle and code.
+  const distinct=filterCatalogSearchResults(data.results,vehicle,code);
+  result.innerHTML=distinct.length?distinct.slice(0,5).map(item=>'<article class="testbox"><b>'+esc(item.title||"Public source")+'</b><p class="small">Possible match — applicability unconfirmed.</p><a class="btn" href="'+esc(publicBulletinUrl(item.url))+'" target="_blank" rel="noopener noreferrer">Open source ↗</a> <a class="btn" href="'+esc(libraryLeadHref(item,vehicle,code))+'" target="_blank" rel="noopener noreferrer">Save to Technical Library ↗</a></article>').join(""):'<p class="small">'+(data.results.length?"Matching filings are already listed above.":data.searchStatus==="provider-unavailable"?"Search provider unavailable.":"No indexed matches returned. This does not mean no bulletin exists.")+'</p>';
  }catch(error){if(panel.isConnected&&select.value===code)result.textContent="Search failed: "+error.message;}finally{button.disabled=false;}});
 }
 
@@ -81,6 +86,10 @@ export function matchCatalogBulletins(vehicle={},faultCode,{currentTest=false}={
   ref.minYear&&year>=ref.minYear&&(!ref.maxYear||year<=ref.maxYear)&&modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)&&
   !(currentTest&&ref.dccCovered)&&publicBulletinUrl(ref.url));
 }
+export function filterCatalogSearchResults(rows,vehicle,code){
+ const shown=matchCatalogBulletins(vehicle,code);
+ return (Array.isArray(rows)?rows:[]).filter(item=>item&&publicBulletinUrl(item.url)&&!shown.some(ref=>catalogSourceMatches({source_reference:item.url,title:item.title},ref)));
+}
 export function catalogReferenceMatches(row,query){
  const ref=PUBLIC_BULLETIN_REFERENCES.find(item=>normalizedReference(item.number)===normalizedReference(query));
  return Boolean(ref&&catalogSourceMatches(row,ref));
@@ -89,7 +98,7 @@ export function catalogLibraryHref(ref){
  return "./technical-library.html?"+new URLSearchParams({category:"technical_bulletin",reference:ref.number});
 }
 export function catalogDiagnosticMarkup(vehicle,code,reviewed=[],options={}){
- const refs=matchCatalogBulletins(vehicle,code,options).filter(ref=>!reviewed.some(row=>catalogSourceMatches(row,ref)));
+ const refs=matchCatalogBulletins(vehicle,code,options).filter(ref=>!reviewed.some(row=>catalogSourceMatches(row,ref))&&!((options.company||[]).some(row=>row.publication_date===ref.date&&catalogSourceMatches({source_reference:row.source_url,number:row.release_citation,title:row.release_label},ref))));
  return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(ref.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
 }
 
@@ -183,46 +192,115 @@ export async function loadReviewedBulletins(client,owner,vehicle,code,stepRef=nu
  if(docError)throw docError;
  return matchReviewedBulletins(reviews,docs,owner,vehicle,code,stepRef);
 }
-// DOM-only retrieval: no private content in a case, local storage, public search
-// or diagnostic outcome. Keep one current panel per workspace and invalidate
-// responses when a case/fault or signed-in account changes.
-let currentReviewedPanel=null,authObserverInstalled=false;
-export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,stepRef=null}={}){
+// Staged company reference reader. This is an opt-in transport contract,
+// not a deployed paywall, and is NOT invoked by the shipped workspaces.
+// No identifiers for private originals, extracted data or rights records.
+// The actual RPC independently authorizes the signed-in caller every time.
+const companyFields=["publication_id","manufacturer","fault_codes","release_label","release_revision","publication_date","release_scope","release_summary","release_citation","source_url"];
+function companyManufacturer(value){const make=makeIdentity(value);return make==="mack"?"Mack":make==="volvo"?"Volvo":"";}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function strictText(v,max){return typeof v==="string"&&v.trim()&&v.length<=max;}
+function companySourceUrl(value){
+ if(typeof value!=="string"||value.length>1000||!/^https:\/\/([a-z0-9-]+\.)*(macktrucks\.com|volvotrucks\.us|volvotrucks\.com|volvo\.com|nhtsa\.gov)(\/[^?#\s]*)?$/.test(value))return "";
+ return publicBulletinUrl(value);
+}
+function exactDate(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;}
+export function matchCompanyLibraryReferences(rows,vehicle,code){
+ const make=companyManufacturer(vehicle?.make),fault=exactCode(code);
+ if(!make||!fault||!Array.isArray(rows)||rows.length>50)return [];
+ const seen=new Set(),ids=new Set(),matches=[];
+ for(const row of rows){
+  // Reject unexpected projection fields rather than render or persist them.
+  if(!row||typeof row!=="object"||Object.keys(row).length!==companyFields.length||!companyFields.every(k=>Object.hasOwn(row,k)))continue;
+  if(typeof row.publication_id!=="string"||!UUID.test(row.publication_id)||row.manufacturer!==make||!Array.isArray(row.fault_codes)||row.fault_codes.length>32||!row.fault_codes.every(c=>typeof c==="string"&&c===exactCode(c)&&c)||!row.fault_codes.includes(fault))continue;
+  if(!strictText(row.release_label,200)||!strictText(row.release_revision,100)||!exactDate(row.publication_date)||!strictText(row.release_scope,1000)||!strictText(row.release_summary,2000)||!strictText(row.release_citation,300)||!companySourceUrl(row.source_url))continue;
+  const safe=Object.fromEntries(companyFields.map(k=>[k,k==="fault_codes"?[...new Set(row[k])].sort():row[k]]));
+  const fingerprint=JSON.stringify(companyFields.slice(1).map(k=>safe[k]));
+  if(seen.has(fingerprint)||ids.has(safe.publication_id.toLowerCase()))continue;
+  seen.add(fingerprint);ids.add(safe.publication_id.toLowerCase());matches.push(safe);
+ }
+ return matches;
+}
+export async function loadCompanyLibraryReferences(client,vehicle,code){
+ const manufacturer=companyManufacturer(vehicle?.make),fault=exactCode(code);
+ if(!manufacturer||!fault)return [];
+ const {data,error}=await client.rpc("company_library_references",{p_manufacturer:manufacturer,p_fault_code:fault});
+ if(error)throw Error("Company reference retrieval unavailable");
+ return matchCompanyLibraryReferences(data,vehicle,code);
+}
+export function companyDiagnosticMarkup(rows,vehicle,code){
+ const refs=matchCompanyLibraryReferences(rows,vehicle,code);
+ return refs.length?'<div class="testbox"><b>Company-reviewed references · '+refs.length+'</b><p class="small">Exact manufacturer and fault match only. Confirm VIN/build, controller, emissions, symptom, exclusions and revision in the authorized source. Fault-level reading aid; not a verified test-step instruction or repair decision.</p>'+refs.map(row=>'<article class="case-card"><strong>'+esc(row.release_label)+'</strong><p class="small">'+esc([row.release_citation,row.release_revision,row.publication_date].join(" · "))+'</p><p class="small">'+esc(row.release_scope)+'</p><p>'+esc(row.release_summary)+'</p><a class="btn" href="'+esc(companySourceUrl(row.source_url))+'" target="_blank" rel="noopener noreferrer">Open public source ↗</a></article>').join("")+'</div>':"";
+}
+function reviewedDiagnosticMarkup(matches,code,stepRef,currentTest){
+ return '<b>'+ (currentTest?'Reviewed library sources':'Reviewed private references')+' · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><p class="small">'+(m.revisionBound?"Review bound to original revision and extraction.":"Legacy review · revision binding not established; re-review original before use.")+'</p><a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef))+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a>'+(m.sourcePages?.length?'<p class="small"><b>Reviewer-linked pages for this test:</b></p>'+m.sourcePages.map(page=>'<a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef,page))+'" target="_blank" rel="noopener noreferrer">Source page '+page+' ↗</a>').join(" "):m.revisionBound&&validStepReference(stepRef)?'<p class="small">Fault-level reference only · no page linked to this test yet.</p>':"")+'</article>').join("")+(matches.length?"":'<p class="small">No matching '+(currentTest?"revision-bound ":"")+'reviewed reference was found. This does not mean no bulletin exists.</p>');
+}
+
+// Public evidence is independent of private session/network state. Render
+// immediately, preserve it on auth transitions/errors, and never keep old
+// owner's private content on a previously mounted panel.
+let currentReviewedPanel=null;
+const observedClients=new WeakSet();
+export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,stepRef=null,clientLoader=()=>import("./supabase-client.js").then(m=>m.supabase),companyLoader=null}={}){
  if(!panel)return;
- const request={panel,vehicle,code,token:0,owner:null};
+ // Capture only the public matching context, never a case/VIN/customer object.
+ vehicle=Object.freeze({make:clean(vehicle?.make,80),model:clean(vehicle?.model,100),year:clean(vehicle?.year,20)});
+ stepRef=validStepReference(stepRef)?Object.freeze({workspace:stepRef.workspace,stepId:stepRef.stepId,testRevision:stepRef.testRevision}):null;
+ const previous=currentReviewedPanel;
+ if(previous?.panel!==panel&&previous?.panel.isConnected)previous.clear("Private references cleared when another diagnostic panel opened.");
+ const request={panel,token:0,owner:null,client:null};
  currentReviewedPanel=request;
- panel.textContent="Checking for reviewed private bulletin references…";
  const valid=()=>currentReviewedPanel===request&&panel.isConnected;
+ const publicMarkup=(matches=[],company=[])=>catalogDiagnosticMarkup(vehicle,code,matches,{currentTest,company});
+ const clear=(message)=>{request.token++;panel.innerHTML='<p class="small">'+esc(message)+'</p>'+publicMarkup();};
+ request.clear=clear;
+ clear("Checking for reviewed private bulletin references…");
  async function load(client){
   const token=++request.token;
   try{
    const {data,error}=await client.auth.getSession();if(error)throw error;
    if(!valid()||token!==request.token)return;
    const owner=data?.session?.user?.id||null;request.owner=owner;
-   if(!owner){panel.textContent="Sign in to the Technical Library to retrieve your reviewed bulletins.";return;}
-   if(!exactCode(code)||!makeIdentity(vehicle?.make)){panel.textContent="An exact fault code and manufacturer are required to match reviewed bulletins.";return;}
-   const references=await loadReviewedBulletins(client,owner,vehicle,code,stepRef);
-   const matches=currentTest?references.filter(m=>m.revisionBound):references;
+   if(!owner){clear("Sign in to the Technical Library to retrieve your reviewed bulletins.");return;}
+   if(!exactCode(code)||!makeIdentity(vehicle?.make)){clear("An exact fault code and manufacturer are required to match reviewed bulletins.");return;}
+   const results=await Promise.allSettled([
+    loadReviewedBulletins(client,owner,vehicle,code,stepRef),
+    companyLoader?Promise.resolve().then(()=>companyLoader(client,vehicle,code)):Promise.resolve([])
+   ]);
    const check=await client.auth.getSession();
-   if(!valid()||token!==request.token||check.error||check.data?.session?.user?.id!==owner)return;
-   panel.innerHTML='<b>'+ (currentTest?'Reviewed library sources':'Reviewed private references')+' · '+matches.length+'</b><p class="small">Exact code and manufacturer match among up to 200 recently approved records. Current VIN/build, exclusions and controller applicability remain unconfirmed. These links do not change test decisions.</p>'+matches.map(m=>'<article class="case-card"><strong>'+esc(m.title||"Reviewed bulletin")+'</strong><p class="small">'+esc([m.number,m.revision,m.publicationDate,m.model].filter(Boolean).join(" · "))+'</p><p class="small">'+(m.revisionBound?"Review bound to original revision and extraction.":"Legacy review · revision binding not established; re-review original before use.")+'</p><a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef))+'" target="_blank" rel="noopener noreferrer">Review original in Technical Library ↗</a>'+(m.sourcePages?.length?'<p class="small"><b>Reviewer-linked pages for this test:</b></p>'+m.sourcePages.map(page=>'<a class="btn" href="'+esc(stepReferenceHref(m.id,code,stepRef,page))+'" target="_blank" rel="noopener noreferrer">Source page '+page+' ↗</a>').join(" "):m.revisionBound&&validStepReference(stepRef)?'<p class="small">Fault-level reference only · no page linked to this test yet.</p>':"")+'</article>').join("")+(matches.length?"":'<p class="small">No matching '+(currentTest?"revision-bound ":"")+'reviewed reference was found. This does not mean no bulletin exists.</p>')+catalogDiagnosticMarkup(vehicle,code,matches,{currentTest});
-  }catch(error){if(valid()&&token===request.token)panel.textContent="Private bulletin retrieval unavailable. Open the Technical Library to check your references.";}
+   if(!valid()||token!==request.token)return;
+   if(check.error||check.data?.session?.user?.id!==owner){clear("Private references cleared because the current account could not be confirmed.");return;}
+   const [personal,companyResult]=results;
+   const references=personal.status==="fulfilled"?personal.value:[];
+   const matches=currentTest?references.filter(m=>m.revisionBound):references;
+   const company=companyResult.status==="fulfilled"?matchCompanyLibraryReferences(companyResult.value,vehicle,code):[];
+   // Exact same release revision may be hidden by an owner's original, but
+   // never suppress a distinct revision or remove reviewer-linked source pages.
+   const distinct=company.filter(row=>!matches.some(m=>m.revisionBound&&m.revision===row.release_revision&&m.publicationDate===row.publication_date&&normalizedReference(m.number)===normalizedReference(row.release_citation)));
+   const privateMarkup=personal.status==="fulfilled"?reviewedDiagnosticMarkup(matches,code,stepRef,currentTest):'<p class="small">Private bulletin retrieval unavailable. Open the Technical Library to check your references.</p>';
+   const companyStatus=companyLoader&&companyResult.status==="rejected"?'<p class="small">Company references temporarily unavailable.</p>':"";
+   panel.innerHTML=privateMarkup+companyStatus+companyDiagnosticMarkup(distinct,vehicle,code)+publicMarkup(matches,distinct);
+  }catch{
+   if(valid()&&token===request.token)clear("Private bulletin retrieval unavailable. Open the Technical Library to check your references.");
+  }
  }
- import("./supabase-client.js").then(({supabase:client})=>{
+ return Promise.resolve().then(clientLoader).then(client=>{
   if(!valid())return;
-  if(!authObserverInstalled){
-   authObserverInstalled=true;
+  request.client=client;
+  if(!observedClients.has(client)){
+   observedClients.add(client);
    client.auth.onAuthStateChange((event,session)=>{
-    const current=currentReviewedPanel;if(!current||!current.panel.isConnected)return;
-    const owner=session?.user?.id||null;
-    if(current.owner!==owner||event==="SIGNED_OUT"){
-     current.token++;current.owner=owner;current.panel.textContent="Private bulletin references cleared after account change.";
-     // A different account may use the existing panel only after re-query.
+    const current=currentReviewedPanel;
+    if(!current||current.client!==client||!current.panel.isConnected)return;
+    const owner=event==="SIGNED_OUT"?null:session?.user?.id||null;
+    if(current.owner!==owner||event==="SIGNED_OUT"||event==="TOKEN_REFRESHED"){
+     current.owner=owner;
+     current.clear("Private bulletin references cleared after account change.");
      if(owner)current.reload?.();
     }
    });
   }
   request.reload=()=>setTimeout(()=>{if(valid())load(client);},0);
-  load(client);
- }).catch(()=>{if(valid())panel.textContent="Private bulletin retrieval unavailable.";});
+  return load(client);
+ }).catch(()=>{if(valid())clear("Private bulletin retrieval unavailable.");});
 }
