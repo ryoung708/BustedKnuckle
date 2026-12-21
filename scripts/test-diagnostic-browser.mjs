@@ -2732,7 +2732,8 @@ try{
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+totalLibraryItems+" items");
    const primerReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2606-1"});
    assert.equal(await primerReference.count(),1);
-   assert.match(await primerReference.innerText(),/Public source reference/);
+   assert.ok(await primerReference.locator(".pill").isVisible(),"Curated reference classification must be visible");
+   assert.match(await primerReference.locator(".pill").innerText(),/^Public source reference$/i);
    assert.match(await primerReference.innerText(),/Confirm current revision and vehicle applicability/);
    assert.equal(await primerReference.getByRole("link",{name:/Open source/}).count(),1);
    assert.equal(await primerReference.locator("button").count(),0,"Curated source links must not expose private document actions");
