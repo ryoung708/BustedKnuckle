@@ -346,7 +346,13 @@ localFixtureSql(`update public.technical_documents set revision='fixture-r1' whe
  where d.id=:'d'::uuid and p.master_review_id=b.id;
  update ironknuckle_access.founder_grants set status='active' where account_id=:'f'::uuid;`,{d:founderDoc.id,f:founder.id});
 assert.deepEqual(await companyRows(b),released,"restored synthetic source positive control");
-success(await request(libraryObject(founderDoc.storage_path),{method:"PUT",token:founder.token,headers:{"Content-Type":"text/plain","x-upsert":"true"},body:"fixture"}),"replace actual private original with same size and bytes");
-assert.deepEqual(await companyRows(b),[],"new Storage object version invalidates old release even without source row edit");
+// Exercise the existing owner removal/upload API (no new UPDATE privilege).
+// A successful same-path re-upload must not resurrect a previous release.
+assert.equal(success(await request(privateLibraryObject(founderDoc.storage_path),{token:founder.token}),"owner can read original before replacement"),"fixture");
+success(await request("/storage/v1/object/ironknuckle-technical-library",{method:"DELETE",token:founder.token,body:{prefixes:[founderDoc.storage_path]}}),"owner removes actual private original");
+assert.deepEqual(await companyRows(b),[],"missing original immediately hides release");
+success(await uploadLibrary(founder,founderDoc.storage_path),"owner reuploads same path, size and bytes");
+assert.equal(success(await request(privateLibraryObject(founderDoc.storage_path),{token:founder.token}),"owner reads reuploaded original"),"fixture");
+assert.deepEqual(await companyRows(b),[],"recreated Storage identity/version invalidates old release even without source row edit");
 localFixtureSql("update ironknuckle_access.founder_grants set status='revoked' where account_id=:'f'::uuid;",{f:founder.id});
 console.log("Staged company library delivery: API access, strict projection, tenant isolation, current revision, entitlement and distribution revocation passed.");
