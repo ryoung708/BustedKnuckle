@@ -488,9 +488,23 @@ export function fuelReliefReference(make){
  const m=ahiMake(make);if(!m)return null;
  return {title:(m==="mack"?"Mack":"Volvo")+" FSB 237-021 rev 2 · common-rail relief control",url:m==="mack"?"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195320-0001.pdf":"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195311-0001.pdf",scope:"May 2021 release 02; listed "+(m==="mack"?"MP7/MP8 Mack models":"D11/D13 Volvo VAH/VHD/VN")+" built November 14, 2016 through May 4, 2020; verify actual VIN, hardware and latest authorized direction.",note:"This historical bulletin describes an OEM-authorized hardware and software remedy for applicable vehicles. Confirm actual ePRV configuration, current eligibility and service direction; do not install a kit, bypass the circuit or alter calibration based on the DTC alone."};
 }
-export function fuelCircuitControllerScope(fault={},make=""){
+export const FUEL_MECHANICAL_CODES=Object.freeze({
+ P00C600:{kind:"crank",description:"Fuel rail pressure too low during engine cranking"},
+ P009400:{kind:"leak",description:"Fuel system leak detected — small leak"},
+ P025700:{kind:"meter",channel:"B",description:"Injection pump fuel metering control B — range/performance (cam/rotor/injector)"},
+ P2A1700:{kind:"meter",channel:"D",description:"Injection pump fuel metering control D — range/performance (cam/rotor/injector)"},
+ P2A1F00:{kind:"meter",channel:"F",description:"Injection pump fuel metering control F — range/performance (cam/rotor/injector)"}
+});
+export const FUEL_SMALL_LEAK_REFERENCE={title:"K90358413 · small fuel-system leak",url:"https://static.nhtsa.gov/odi/tsbs/2018/MC-10143803-9999.pdf",scope:"Historical listed Mack/Volvo common-rail US17+OBD16/18, commonly MY2018/2019; confirm current vehicle and monitor applicability.",note:"Review applicable software, oil dilution evidence, related fuel pressure DTCs, tank vent and secondary filter seal. If indicated, use the currently authorized leak test only after prerequisites are met. Never infer a physical leak or safe operation from a code or absence of one."};
+export const FUEL_CAM_REFERENCE={title:"K88992892 · assembled camshaft injector-lobe inspection",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10207672-0001.pdf",scope:"Historical Mack/Volvo common-rail US17+OBD16 and later at publication, only applicable assembled camshaft and pumping injector layout.",note:"A shifted assembled injector-pump cam lobe can affect metering performance. Confirm actual channel and current cam/rocker inspection procedure; establish physical evidence before condemning a camshaft or injector."};
+export const FUEL_SOFTWARE_REFERENCE={title:"October 2022 EMS · cranking pressure and small leak monitor",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10228945-0001.pdf",scope:"Historical US21+OBD22 13L VGT/TC or US17+OBD22 11L; confirm actual engine, VIN and current software service direction.",note:"The release lists fewer P00C6-00 occurrences and removal of the P0094-00 monitor on applicable calibrations. No universal software diagnosis: independent physical pressure/leak verification remains necessary. Do not force a calibration change or claim a removed monitor passed."};
+export function fuelSoftwareCandidate(vehicle={}){
+ const em=String(vehicle.emissions||vehicle.emissionsFamily||"").replace(/\s/g,"").toUpperCase(),engine=String(vehicle.engine||vehicle.engineFamily||"");
+ return (em==="US21+OBD22"&&/13l|mp8|d13/i.test(engine))||(em==="US17+OBD22"&&/11l|mp7|d11/i.test(engine));
+}
+export function fuelSystemControllerScope(fault={},make=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),controller=mackProcedureController(fault).controller;
- if(!ahiMake(make)||!Object.hasOwn(FUEL_CIRCUIT_CODES,code))return {status:"not-assessed",controller,allowed:[]};
+ if(!ahiMake(make)||!Object.hasOwn(FUEL_CIRCUIT_CODES,code)&&!Object.hasOwn(FUEL_MECHANICAL_CODES,code))return {status:"not-assessed",controller,allowed:[]};
  return {status:controller?controller==="EMS"?"candidate-match":"conflict":"unconfirmed",controller,allowed:["EMS"],basis:"existing-procedure"};
 }
 // Public historical guidance, shared by the existing common-rail paths.

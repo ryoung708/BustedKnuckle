@@ -39,7 +39,7 @@ export function rankFaults(items,vehicle={}){
  const dpfUpstream=new Set(dpfPairs.map(pair=>pair.faults[0])),dpfTargets=new Set(dpfPairs.map(pair=>pair.faults[1]));
  const boostPairs=pairs.filter(pair=>pair.boostReview&&pair.kind==="prerequisite"&&pair.status==="current");
  const boostUpstream=new Set(boostPairs.map(pair=>pair.faults[0])),boostTargets=new Set(boostPairs.map(pair=>pair.faults[1]));
- const railPairs=pairs.filter(pair=>pair.railPrerequisite&&pair.status==="current"&&pair.faults[0].status==="active");
+ const railPairs=pairs.filter(pair=>(pair.railPrerequisite||pair.fuelMeteringReview)&&pair.status==="current"&&pair.faults[0].status==="active");
  const railUpstream=new Set(railPairs.map(p=>p.faults[0])),railTargets=new Set(railPairs.map(p=>p.faults[1]));
  const fuelPrerequisites=new Set(pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[0]==="P008A00"&&pair.status==="current"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])).map(pair=>pair.faults[0]));
  return items.map((item,index)=>{
@@ -52,9 +52,9 @@ export function rankFaults(items,vehicle={}){
   else if(mack&&defDeliveryOrder[key]&&(!controllerKey(f)||controllerKey(f)===defDeliveryOrder[key][1])){priority=defDeliveryOrder[key][0];reason=defDeliveryOrder[key][2]+" Investigate each code independently; shared cause not confirmed.";}
   else if(absSourceFaults.has(f)){priority=12;reason="Review local ABS wheel-channel data before interpreting the EMS invalid-data fault. Confirm the installed controller, exact FMI and safe test conditions; no common cause is established.";}
   else if(absReceiverFaults.has(f)){priority=25;reason="Check whether the ABS source is online and its local data are valid before interpreting received EMS data. Diagnose the receiver independently; no physical bus failure is inferred.";}
-  else if(railUpstream.has(f)){priority=4;reason="Review current applicable fuel-control or feedback prerequisites before relying on the OEM leak test; no shared repair established.";}
+  else if(railUpstream.has(f)){priority=4;reason="Review current applicable fuel delivery/control or feedback prerequisites before relying on downstream tests; no shared repair established.";}
   else if(fuelPrerequisites.has(f)){priority=5;reason="Review low-side fuel supply before related pressure assessment; verify each fault independently.";}
-  else if(railTargets.has(f)){priority=28;reason="Confirm applicable electrical test prerequisites before leak-test interpretation; continue independent safe supply and pressure checks.";}
+  else if(railTargets.has(f)){priority=28;reason="Confirm applicable upstream delivery or electrical prerequisites before interpreting downstream test results; continue independent safe checks.";}
   else if(ahiUpstream.has(f)){priority=9;reason="Review current applicable AHI circuit evidence before relying on functional response; keep independent faults open.";}
   else if(ahiTargets.has(f)){priority=30;reason="Review related electrical control or feedback before assessing functional response; verify this fault separately.";}
   else if(dpfUpstream.has(f)){priority=9;reason="Review the exact DPF pressure-feedback and sensing-path evidence before interpreting the related soot restriction. Verify both faults independently.";}
@@ -81,6 +81,8 @@ const correlationRules=[
  {codes:["U010087","U010000"],kind:"network-review",title:"Possible common missing engine controller",reason:"Compare current reporting ECU and EMS availability. If EMS and ACM are both offline, check documented feeds, grounds and wake-up for both before network isolation. Do not assume a shared circuit."},
  {codes:["U010087","U103A00"],kind:"network-review",title:"EMS loss on reported communication paths",reason:"Compare actual EMS availability and powertrain CAN evidence; a missing message does not prove a physical bus fault."},
  {codes:["U012900","U024387"],kind:"network-review",title:"Possible brake controller communication loss",reason:"Check ABS controller availability independently. A separate brake-network fault may remain after engine communication is restored."},
+ ...["P00C600","P025700","P2A1700","P2A1F00"].map(target=>({codes:["P008A00",target],kind:"prerequisite",fuelMeteringReview:true,emsOnly:true,strictEmsScope:true,title:"Review actual low-side supply before pressure performance",reason:"Confirm actual low-side delivery and current architecture before interpreting high-side performance. Do not delay safe leak investigation or infer shared failure; verify independent faults."})),
+ ...[["P025614","P025700"],["P025900","P025700"],["P2A1614","P2A1700"],["P2A1900","P2A1700"],["P2A1E14","P2A1F00"],["P2A2100","P2A1F00"]].map(codes=>({codes,kind:"prerequisite",fuelMeteringReview:true,emsOnly:true,strictEmsScope:true,title:"Review same-channel electrical fault before metering performance",reason:"Confirm actual installed control channel and current circuit evidence before relying on pumping contribution. Inspect mechanical cam or injector boundary independently; no shared repair established."})),
  ...FUEL_DYE_PREREQUISITE_BASES.flatMap(source=>["P008700","P016F00","P228F00","P009400","P00C600"].map(target=>({codes:[source,target],kind:"prerequisite",railPrerequisite:true,emsOnly:true,strictEmsScope:true,title:"Review electrical prerequisite before common-rail leak test",reason:"K12213022 lists this base DTC as preventing the historical PTT dye test when active on applicable common-rail builds. Confirm exact suffix and current authorized procedure. A test exception is not a leak result; no shared cause or verification."}))),
  {codes:["P008A00","P008700"],kind:"prerequisite",title:"Low-side fuel supply before rail pressure assessment",reason:"Measure applicable low-side supply pressure before condemning high-pressure components. Confirm both faults independently."},
  {codes:["P008A00","P016F00"],kind:"prerequisite",title:"Fuel supply before pressure regulation assessment",reason:"Review low-side supply evidence and applicable pressure regulation procedure. Do not assume a shared failure."},
@@ -220,7 +222,7 @@ export function correlateFaults(items,vehicle={}){
  const rows=items.filter(x=>x?.fault&&!x.verified&&x.fault.status!=="inactive");
  const pairs=correlationRules.flatMap(rule=>{
   if(rule.mackBoostScope&&!mack)return [];
-  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite&&!rule.dpfPrerequisite&&!rule.boostReview&&!rule.railPrerequisite)return [];
+  if(!mack&&!rule.commonAhi&&!rule.ahiPrerequisite&&!rule.dpfPrerequisite&&!rule.boostReview&&!rule.railPrerequisite&&!rule.fuelMeteringReview)return [];
   const ctrl=f=>rule.dpfPrerequisite?dpfControllerScope(f,make).controller:rule.commonAhi||rule.ahiPrerequisite?ahiControllerScope(f,make).controller:controllerKey(f);
   const first=rows.filter(x=>rule.railPrerequisite?/^P[0-9A-F]{4}(?:[0-9A-F]{2})?$/.test(faultKey(x.fault.code))&&faultKey(x.fault.code).slice(0,5)===rule.codes[0]:faultKey(x.fault.code)===rule.codes[0]);
   const second=rows.filter(x=>faultKey(x.fault.code)===rule.codes[1]);
@@ -257,8 +259,8 @@ export function correlateFaults(items,vehicle={}){
   // require matching known controller identities; cross-controller cases
   // remain advisory until applicability is established.
   if((rule.commonAhi||rule.ahiPrerequisite)&&[a,b].some(f=>ahiControllerScope(f,make).status==="not-assessed"))return [];
-  if(rule.railPrerequisite&&(!ahiMake(vehicle?.make)||a.status!=="active"||!currentStatus(b)||controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
-  if(rule.boostReview||rule.railPrerequisite){
+  if((rule.railPrerequisite||rule.fuelMeteringReview)&&(!ahiMake(vehicle?.make)||a.status!=="active"||!currentStatus(b)||controllerKey(a)!=="EMS"||controllerKey(b)!=="EMS"))return [];
+  if(rule.boostReview||rule.railPrerequisite||rule.fuelMeteringReview){
    const batches=[a,b].map(f=>f.reportEvidence?.reportBatchId||"");
    if(batches.some(Boolean)&&batches[0]!==batches[1])return [];
   }

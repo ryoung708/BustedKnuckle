@@ -2614,3 +2614,60 @@ console.log("EXACT REFERENCE GROUP AND BAROMETRIC ARCHITECTURE, CHRONOLOGICAL EV
  }
 }
 console.log("MACK AND VOLVO EXACT FUEL METERING / RELIEF AND LEAK-TEST PREREQUISITE REGRESSIONS PASSED");
+
+// Mechanical common-rail paths distinguish crank pressure, physical leaks,
+// software monitor disposition, and assembled-cam pumping contribution.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {renderStepActions}=await import("../js/diagnostic-presentation.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const {FUEL_MECHANICAL_CODES}=await import("../js/fault-guidance-routing.js");
+ for(const make of ["Mack","Volvo"])for(const [code,info] of Object.entries(FUEL_MECHANICAL_CODES)){
+  const crank=info.kind==="crank",leak=info.kind==="leak",vehicle={make,engine:make==="Mack"?"MP8":"D13",emissions:"US21+OBD22"},fault={code,controller:"EMS",status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan,id=p=>"functional_fuelMechanical_"+p,step=p=>plan.steps.find(s=>s.id===id(p));
+  assert.equal(plan.steps[0].fuelMechanicalFocus,code);
+  assert.equal(resolveExistingFaultGuidance({...fault,controller:"ABS"},{vehicle}).route,"controller-review");
+  assert.equal(getMackFunctionalFaultGuidance(fault,"Freightliner"),null);
+  const all=p=>Object.fromEntries(step(p).fuelMechanicalEvidence.map(k=>[k,k.startsWith("Original independent test verdict")?"pass":k.startsWith("Original monitor disposition")?"pass":k.startsWith("Fresh exact DTC status")?"inactive":k.startsWith("Oil / fuel safety verdict")?"safe":k.startsWith("OEM monitor removal verified")?"not applicable":"Synthetic documented case-specific result"]));
+  const values=(p,{repeat=false,low=false}={})=>({...all(p),...(crank&&["compare","retest"].includes(p)?{"Actual low-side fuel pressure":repeat||!low?"400 kPa":"200 kPa","Applicable low-side minimum":"300 kPa","Requested rail pressure":"500 bar","Actual rail pressure":repeat?"495 bar":"200 bar","Applicable rail minimum":"450 bar","Applicable rail tracking tolerance":"20 bar"}:{})});
+  const r={vehicle,entries:{},workflowId:"fault_guidance_fuelMechanical"};
+  const entry=(p,choice,values={})=>{const t=new Date(Math.max(Date.parse("2026-01-01"),...Object.values(r.entries).map(x=>Date.parse(x.updatedAt)||0))+1000).toISOString();r.entries[id(p)]={choice,updatedAt:t,measurements:{mackTestEvidence:{values,condition:"Synthetic approved condition",specification:"Synthetic current OEM procedure"}}};};
+  const expect=(p,state)=>{const rec=analyzeDiagnosticCase(r,plan.steps).recommendation;assert.equal(rec.stepId,id(p),make+" "+code);assert.equal(rec.state,state,code+" "+p+" "+rec.reason);return rec;};
+  for(const p of ["confirm","compare","first","second","isolate","retest","verify"]){
+   assert.deepEqual(mackMeasurementFields(fault,vehicle,step(p)),step(p).fuelMechanicalEvidence);
+   assert.deepEqual(mackMeasurementFields({...fault,controller:"ABS"},vehicle,step(p)),[]);
+   assert.deepEqual(stepBulletins({...fault,controller:"ABS"},vehicle,step(p),plan),[]);
+   assert.match(renderStepActions(step(p)),/Common-rail pressure and performance flowchart/);
+   assert.match(renderTestVisual(step(p)),new RegExp('data-illustration="fuel-'+info.kind+'"'));
+  }
+  assert.ok(stepBulletins(fault,vehicle,step("compare"),plan).some(x=>x.id===(crank?"K40914241":leak?"K90358413":"K88992892")));
+  assert.deepEqual(stepBulletins(fault,{make:make==="Mack"?"Volvo":"Mack"},step("compare"),plan),[]);
+  if(crank||leak){assert.ok(stepBulletins(fault,vehicle,step("compare"),plan).some(x=>x.id==="October 2022 EMS"));assert.ok(!stepBulletins(fault,{...vehicle,emissions:"US17+OBD18"},step("compare"),plan).some(x=>x.id==="October 2022 EMS"));}
+  if(crank||!leak)assert.ok(focusedWiringTarget(vehicle,fault,step(crank?"second":"first")));
+  else assert.equal(focusedWiringTarget(vehicle,fault,step("first")),null);
+  entry("confirm",step("confirm").choices[0],all("confirm"));expect("compare","next");
+  entry("compare",step("compare").choices[0]);expect("compare","hold");
+  if(crank){entry("compare",step("compare").choices[0],values("compare"));expect("compare","hold");entry("compare",step("compare").choices[0],{...values("compare",{low:true}),"Actual rail pressure":"200 kPa"});expect("compare","hold");}
+  entry("compare",step("compare").choices[0],values("compare",{low:true}));expect("first","next");
+  entry("first",step("first").choices[0]);expect("first","hold");
+  entry("first",step("first").choices[0],all("first"));expect("isolate","next");
+  entry("isolate",step("isolate").choices[0],all("isolate"));expect("retest","next");
+  entry("retest",step("retest").choices[0],{...values("retest",{repeat:true}),"Original independent test verdict (pass / fail / not run)":"not run"});expect("retest","hold");
+  if(crank){entry("retest",step("retest").choices[0],values("retest"));expect("retest","hold");entry("retest",step("retest").choices[0],{...values("retest",{repeat:true}),"Actual rail pressure":"460 bar"});expect("retest","hold");}
+  if(leak){entry("retest",step("retest").choices[0],{...values("retest"),"Oil / fuel safety verdict (safe / unsafe / unresolved)":"unsafe"});expect("retest","hold");}
+  entry("retest",step("retest").choices[0],values("retest",{repeat:true}));expect("verify","next");
+  const removed={...all("verify"),"Fresh exact DTC status (inactive / absent / active / unknown)":"absent","Original monitor disposition (pass / fail / incomplete / removed by OEM)":"removed by OEM"};
+  entry("verify","Repair and original test verified",removed);expect("verify","hold");
+  if(leak){entry("verify","Repair and original test verified",{...removed,"OEM monitor removal verified (yes / no / not applicable)":"yes"});assert.equal(expect("verify","review").verificationEligible,true);}
+  else{entry("verify","Repair and original test verified",{...all("verify"),"Original monitor disposition (pass / fail / incomplete / removed by OEM)":"removed by OEM"});expect("verify","hold");}
+  entry("verify","Repair and original test verified",all("verify"));assert.equal(expect("verify","review").verificationEligible,true);
+  entry("compare",step("compare").choices[1],values("compare"));expect("second","next");
+  entry("verify","Repair and original test verified",all("verify"));expect("verify","hold");
+  if(crank){entry("compare","Pressure feedback unavailable or implausible; current sensor test needed",all("compare"));expect("second","next");}
+  if(!leak){const upstream={fault:{code:crank?"P008A00":info.channel==="B"?"P025900":info.channel==="D"?"P2A1900":"P2A2100",controller:"EMS",status:"active"}},pair=[{fault},upstream];assert.ok(correlateFaults(pair,vehicle).some(x=>x.fuelMeteringReview));assert.equal(rankFaults(pair,vehicle)[0].fault.code,upstream.fault.code);assert.equal(correlateFaults([{fault},{fault:{...upstream.fault,controller:"ABS"}}],vehicle).filter(x=>x.fuelMeteringReview).length,0);}
+ }
+}
+console.log("MACK AND VOLVO CRANK PRESSURE, INDEPENDENT LEAK VERDICT AND CAM METERING REGRESSIONS PASSED");

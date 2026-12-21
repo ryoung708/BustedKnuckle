@@ -2132,6 +2132,66 @@
       "visualReview": "Conceptual diagram; actual current channel architecture review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 223,
+      "code": "P00C600",
+      "controller": "Engine control module (EMS)",
+      "description": "Fuel rail pressure too low during engine cranking",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelMechanical",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-focused illustration; vehicle-specific layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 224,
+      "code": "P009400",
+      "controller": "Engine control module (EMS)",
+      "description": "Fuel system leak detected — small leak",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelMechanical",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-focused illustration; vehicle-specific layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 225,
+      "code": "P025700",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control B — range/performance (cam/rotor/injector)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelMechanical",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-focused illustration; vehicle-specific layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 226,
+      "code": "P2A1700",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control D — range/performance (cam/rotor/injector)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelMechanical",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-focused illustration; vehicle-specific layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 227,
+      "code": "P2A1F00",
+      "controller": "Engine control module (EMS)",
+      "description": "Injection pump fuel metering control F — range/performance (cam/rotor/injector)",
+      "definitionConfidence": "source-referenced",
+      "measurementProfile": "fuelMechanical",
+      "implementation": "source-specific-evidence-added-pending-ci",
+      "visualReview": "Conceptual stage-focused illustration; vehicle-specific layout review outstanding",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [
