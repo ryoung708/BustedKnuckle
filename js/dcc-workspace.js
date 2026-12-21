@@ -255,7 +255,7 @@ function faultResearchMarkup({identityOnly=false}={}){
  const {fault}=found,flow=workflows[active.workflowId]||{};
  const research=active.faultResearch?.[fault.id]||{};
  const normalizeFaultCode=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
- const isMackP016F=normalizeFaultCode(fault.code)==="P016F00"&&String(active?.vehicle?.make||"").toLowerCase().includes("mack");
+ const isMackP016F=normalizeFaultCode(fault.code)==="P016F00"&&flow.steps?.[0]?.id==="p016f_confirm";
  const isMackUqls=Object.hasOwn(MACK_UQLS_YELLOW_CODES,normalizeFaultCode(fault.code))&&String(active?.vehicle?.make||"").toLowerCase().includes("mack");
  const relatedStatusCodes=isMackUqls?Object.keys(MACK_UQLS_YELLOW_CODES):["P016F00","P008700","P228F00","P009B13"];
  const primaryP016f=collectCaseFaults(active).map(row=>row.fault).filter(item=>relatedStatusCodes.includes(normalizeFaultCode(item.code)));
@@ -536,7 +536,7 @@ function isCurrentlyDiagnosing(fault){return Boolean(active?.activeFaultId&&faul
 function guidedScanEvidenceMarkup(step,flow){
  const found=currentGuidedFault();if(!found)return "";
  const {fault}=found,code=faultKey(fault.code),mack=String(active.vehicle?.make||"").toLowerCase().includes("mack");
- if(mack&&(code==="P016F00"||Object.hasOwn(MACK_UQLS_YELLOW_CODES,code)))return "";
+ if(code==="P016F00"&&flow.steps?.[0]?.id==="p016f_confirm"||mack&&Object.hasOwn(MACK_UQLS_YELLOW_CODES,code))return "";
  if(step.id!==flow.steps?.[0]?.id)return "";
  const report=fault.reportEvidence;
  const reportFacts=report?[["Reported status",report.reportedSection||report.status||"unknown"],["Occurrences",report.occurrenceCount],["Last occurrence",report.lastOccurrence]].filter(([,value])=>value!==null&&value!==undefined&&value!==""):[];

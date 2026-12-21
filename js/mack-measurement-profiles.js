@@ -304,7 +304,14 @@ export function mackMeasurementFields(fault,vehicle,step){
  if(/^mack(?: trucks)?$/.test(make)&&["P220013","P220513"].includes(code)&&step?.inletNoxFocus&&step.inletEvidence?.length)return fields(...step.inletEvidence);
  if(/^mack(?: trucks)?$/.test(make)&&code==="P204713"&&step?.defDoserFocus===code&&step.doserEvidence?.length)return fields(...step.doserEvidence,...aftertreatmentContext);
  if(/^mack(?: trucks)?$/.test(make)&&step?.thermalCode===code&&["P24FF00","P20BA00"].includes(code))return [...(step.thermalEvidence||[])];
- if(make!=="mack")return [];
+ if(make!=="mack"){if(ahiMake(vehicle?.make)==="volvo"&&step?.commonRailMake==="volvo"&&(step.commonRailCode===code||code==="P016F00"&&step.id.startsWith("p016f_"))&&fuelSystemControllerScope(fault,make).status!=="conflict"){
+ const base=profiles[MACK_MEASUREMENT_PROFILES[code]]?.[step.id]||[];
+ if(step.id==="p016f_verify")return fields(...base,"Applicable rail tracking tolerance","Confirmed defect / actual correction","Fresh exact DTC status","Original monitor verdict");
+ if(step.id.endsWith("_isolate")&&step.commonRailCode)return fields("Confirmed defect / location","Actual correction performed");
+ if(step.id.endsWith("_retest")&&step.commonRailCode)return fields(...base,...(code==="P008A00"?[]:["Applicable rail tracking tolerance"]), "Original pressure test verdict");
+ if(step.id.endsWith("_verify")&&step.commonRailCode)return fields("Fresh exact DTC status","Original monitor verdict");
+ return base;
+ }return [];}
  if(!code&&step?.id==="hard_start_fuel")return fields(...supplyContext,"Time parked / temperature","First crank / subsequent attempt","Time to build supply pressure");
  if(!code&&["fuel","fuel_retest"].includes(step?.id))return supplyContext;
  if(!code&&step?.id==="airfuel")return fields(...railContext,"Engine speed / load");
@@ -516,7 +523,7 @@ const lowSidePassChoices=Object.freeze({
  functional_regulator_compare:["low-side supply meets criteria; regulator learning or rail feedback abnormal"]
 });
 export function lowSideMeasurementConflict(vehicle,stepId,choice,measurements={}){
- if(String(vehicle?.make||"").trim().toLowerCase()!=="mack"||!lowSidePassChoices[stepId]?.includes(String(choice||"").trim().toLowerCase()))return null;
+ if(!ahiMake(vehicle?.make)||(!/^mack$/i.test(String(vehicle?.make||"").trim())&&!/^(?:p016f_|functional_fuel_|functional_regulator_)/.test(stepId))||!lowSidePassChoices[stepId]?.includes(String(choice||"").trim().toLowerCase()))return null;
  const actual=currentMackIndividualAssessment(measurements?.mackTestEvidence,["Actual low-side fuel pressure","Low-side fuel pressure"],["psi","kpa","mpa","bar"]);
  if(!actual||actual.relation==="within")return null;
  return "Recorded low-side fuel pressure is "+actual.relation+" the confirmed entered limit. Reconcile the observation or repeat the pressure test at the documented point and original conditions before advancing. This does not identify a failed component.";
@@ -577,3 +584,19 @@ export function readMackMeasurements(root,manual,fault,vehicle,step){
  return {...original,manualActual,actual,mackTestEvidence:{values,condition,specification,...(individualLimit(panel)?{individualAssessment:individualLimit(panel)}:{}),...(comparison?{comparison}:{}),...(resistanceAssessment(panel,resistanceLabel(fault,vehicle,step))?{resistanceAssessment:resistanceAssessment(panel,resistanceLabel(fault,vehicle,step)),resistanceReference:"Technician-supplied 6.5–11.5 ohms; applicability confirmed by technician"}:{})}};
 }
 
+
+// Volvo pressure workflows cannot close from the observation selector alone.
+export function volvoPressureRetestComplete(code,measurements={}){
+ const e=measurements.mackTestEvidence,v=e?.values||{},has=x=>typeof x==="string"&&Boolean(x.trim());
+ const pressure=x=>{const m=/^(\d+(?:\.\d+)?)\s*(psi|kpa|mpa|bar)$/i.exec(String(x||"").trim());return m&&{value:Number(m[1]),unit:m[2].toLowerCase()};};
+ if(!has(e?.condition)||!has(e?.specification)||!has(v["Engine operating state / test conditions"])||!has(v["OEM procedure / specification reference"]))return false;
+ if(code!=="P016F00"){
+  const low=currentMackIndividualAssessment(e,["Actual low-side fuel pressure","Low-side fuel pressure"],pressureUnits);
+  if(!low||low.relation!=="within"||!has(v["Documented low-side test point"])||!has(v["Applicable low-side pressure limit"])||String(v["Original pressure test verdict"]).trim().toLowerCase()!=="pass")return false;
+ }
+ if(code!=="P008A00"){
+  const a=pressure(v["Requested rail pressure"]),b=pressure(v["Actual rail pressure"]),t=pressure(v["Applicable rail tracking tolerance"]);
+  if(!a||!b||!t||a.unit!==b.unit||a.unit!==t.unit||e.comparison?.sameCondition!==true||Math.abs(a.value-b.value)>t.value)return false;
+ }
+ return code!=="P228F00"||has(v["Regulator learning / command"]);
+}

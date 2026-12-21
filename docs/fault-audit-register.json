@@ -3758,6 +3758,54 @@
       "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
       "priority": "P0",
       "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 233,
+      "code": "P008A00",
+      "definitionFingerprint": "3f69ae67",
+      "status": "triaged",
+      "componentCandidate": "Fuel supply delivery / feedback",
+      "failureModeCandidate": "low pressure",
+      "workflowTarget": "Existing common-rail pressure route with Volvo-specific source and make-scoped measurements",
+      "priority": "P0",
+      "testEvidence": "Historical OEM reference and synthetic regression only; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 234,
+      "code": "P008700",
+      "definitionFingerprint": "5b3e47b8",
+      "status": "triaged",
+      "componentCandidate": "Common-rail pressure",
+      "failureModeCandidate": "low pressure",
+      "workflowTarget": "Existing common-rail pressure route with Volvo-specific source and make-scoped measurements",
+      "priority": "P0",
+      "testEvidence": "Historical OEM reference and synthetic regression only; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 235,
+      "code": "P016F00",
+      "definitionFingerprint": "f68447be",
+      "status": "triaged",
+      "componentCandidate": "Common-rail control limit",
+      "failureModeCandidate": "pressure regulation",
+      "workflowTarget": "Existing common-rail pressure route with Volvo-specific source and make-scoped measurements",
+      "priority": "P0",
+      "testEvidence": "Historical OEM reference and synthetic regression only; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 236,
+      "code": "P228F00",
+      "definitionFingerprint": "f057bbf8",
+      "status": "triaged",
+      "componentCandidate": "Fuel regulator learning",
+      "failureModeCandidate": "learning limit",
+      "workflowTarget": "Existing common-rail pressure route with Volvo-specific source and make-scoped measurements",
+      "priority": "P0",
+      "testEvidence": "Historical OEM reference and synthetic regression only; independent technical and field review outstanding."
     }
   ]
 }

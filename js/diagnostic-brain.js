@@ -1,4 +1,4 @@
-import {lowSideMeasurementConflict,guMeasurementConflict} from "./mack-measurement-profiles.js";
+import {lowSideMeasurementConflict,guMeasurementConflict,volvoPressureRetestComplete} from "./mack-measurement-profiles.js";
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {scopeCaptureText} from "./can-scope-capture.js";
 import {fuelIsolationRecommendation,hardStartFailures,recordedHardStartFailures} from "./fuel-isolation-guidance.js";
@@ -484,9 +484,10 @@ function powertrainRecommendation(record, steps) {
     if(!scope.valid||!hasActiveMackUqlsFault(record,true)||app?.skipped||lower(app?.choice)!=="at least one listed yellow uqls fault active/confirmed and applicability verified")return {stepId:"p205b_applicability",state:"hold",reason:"Current vehicle scope, reporting controller or applicability evidence is not established.",action:"Confirm VIN/build, model year, emissions, chassis exclusions and an active/confirmed listed fault reported by the applicable EMS or ACM. Reconfirm applicability before continuing any CBR test."};
   }
   if(step.id.startsWith("p016f_")){
+    if(step.commonRailMake&&record.vehicle?.make&&step.commonRailMake!==ahiMake(record.vehicle?.make))return {stepId:"p016f_confirm",state:"hold",reason:"The saved common-rail workflow does not match the current vehicle make.",action:"Reopen the fault using the current vehicle identity."};
     const scans=currentScanFaults(record).filter(f=>String(f.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"")==="P016F00");
     const selected=record.activeFaultId?scans.find(f=>f.id===record.activeFaultId):scans.length===1?scans[0]:null;
-    if(selected&&mackProcedureController(selected).status==="conflict")return {stepId:"p016f_confirm",state:"hold",reason:"The reporting controller does not match the current Mack common-rail procedure candidate.",action:"Reconcile the actual reporting ECU and exact code in the scan and current OEM source before continuing; do not use another controller's fault to authorize fuel-system testing."};
+    if(selected&&mackProcedureController(selected).status==="conflict")return {stepId:"p016f_confirm",state:"hold",reason:"The reporting controller does not match the current common-rail procedure candidate.",action:"Reconcile the actual reporting ECU and exact code in the scan and current OEM source before continuing; do not use another controller's fault to authorize fuel-system testing."};
   }
   const fuelConflict=lowSideMeasurementConflict(record.vehicle,step.id,choice,entry.measurements);
   if(fuelConflict)return hold("Recorded pressure conflicts with the selected observation.",fuelConflict);
@@ -1145,7 +1146,7 @@ function powertrainRecommendation(record, steps) {
     const vehicle=record.vehicle||{};
     const {k947Candidate:k947Eligible,k010Candidate}=mackCommonRailReferenceScope(vehicle);
     const p009bHoldReason="P009B-13 is active/intermittent and must be diagnosed before continuing the related P016F pressure path.";
-    const p009bHoldAction="Review Mack FSB 237-021 revision 2 and service campaign S7567 for the OEM EPRV conversion (hardware 85156544, software 85156014). FSB candidate production range: 2016-11-14 through 2020-05-04, MP7/MP8, applicable US17–US19 configurations. The public S7567 campaign copy dated March 29, 2021 has a narrower build range ending 2018-12-20 and listed expiration 2024-12-31; verify current coverage separately. Confirm exact build date, emissions, current campaign/bulletin applicability and whether the conversion was already performed. Use the current authorized procedure for P009B-13; do not assume valve replacement or conversion eligibility from a fault alone. Inspect rail-pressure sensor/harness applicability per OEM instructions. Do not program the conversion before completing its required hardware work. After the repair, rescan and reassess P016F-00."+(k947Eligible?" Historical K94743326 scope may be relevant only if still applicable to the original hardware and current OEM instructions.":" Do not apply K94743326 pinouts or replacement instructions outside its verified scope.");
+    const p009bHoldAction=ahiMake(vehicle.make)==="volvo"?"Review the current Volvo P009B-13 circuit procedure and Volvo FSB 237-021 revision 2 only for the confirmed VIN and installed original hardware. Confirm current eligibility and hardware/software requirements independently. Do not infer conversion or campaign coverage. After the supported correction, rescan and reassess P016F-00. Do not apply historical pinouts outside scope.":"Review Mack FSB 237-021 revision 2 and service campaign S7567 for the OEM EPRV conversion (hardware 85156544, software 85156014). FSB candidate production range: 2016-11-14 through 2020-05-04, MP7/MP8, applicable US17–US19 configurations. The public S7567 campaign copy dated March 29, 2021 has a narrower build range ending 2018-12-20 and listed expiration 2024-12-31; verify current coverage separately. Confirm exact build date, emissions, current campaign/bulletin applicability and whether the conversion was already performed. Use the current authorized procedure for P009B-13; do not assume valve replacement or conversion eligibility from a fault alone. Inspect rail-pressure sensor/harness applicability per OEM instructions. Do not program the conversion before completing its required hardware work. After the repair, rescan and reassess P016F-00."+(k947Eligible?" Historical K94743326 scope may be relevant only if still applicable to the original hardware and current OEM instructions.":" Do not apply K94743326 pinouts or replacement instructions outside its verified scope.");
     if(p009bActive&&!/P009B-13 is also active/i.test(choice)) return go(steps.find(item=>item.id==="p016f_eprv_scope"),p009bHoldReason,p009bHoldAction);
     if(/P009B-13 is also active/i.test(choice)){
       if(!p009bActive) return hold(
@@ -1155,8 +1156,8 @@ function powertrainRecommendation(record, steps) {
       return go(steps.find(item=>item.id==="p016f_eprv_scope"),p009bHoldReason,p009bHoldAction);
     }
     if(/vehicle, emissions or engine applicability unknown|outside listed cbr scope/i.test(choice))
-      return hold("The Mack CBR applicability is not established.",
-        "Stop before using the CBR-directed path. Confirm VIN, model, year, engine family/serial, common-rail configuration and emissions generation in PTT, then retrieve the current applicable Mack procedure.");
+      return hold("The historical CBR applicability is not established.",
+        "Stop before using the CBR-directed path. Confirm VIN, model, year, engine family/serial, common-rail configuration and emissions generation in PTT, then retrieve the current applicable OEM procedure.");
     if(/PTT version below 2\.7\.85|current guided diagnostics unavailable|PTT unavailable or below 2\.7\.85/i.test(choice)){
       const triggerCodes=["P008700","P016F00","P228F00"];
       const triggerStatuses=triggerCodes.map(statusesFor);
@@ -1164,7 +1165,7 @@ function powertrainRecommendation(record, steps) {
       const triggerSetNotInactive=triggerStatuses.every(statuses=>!statuses.some(status=>status==="inactive"));
       if(triggerSetAttached&&triggerSetNotInactive&&k010Candidate)
         return go(steps.find(item=>item.id==="p016f_cbr_filter"),
-          "PTT is unavailable, but the three K01029637 trigger codes are attached and the entered Mack model/year/engine/emissions meet its candidate scope.",
+          "PTT is unavailable, but the three K01029637 trigger codes are attached and the entered model/year/engine/emissions meet its candidate scope.",
           "Continue with the K01029637 physical inspection and required photo documentation. Confirm common-rail configuration and exact VIN/build applicability before using the bulletin. After the inspection, use an authorized current engine/serial-specific OEM service procedure for pressure testing; do not invent a substitute for PTT.");
       return go(steps.find(item=>item.id==="p016f_low_side"),
         "PTT is unavailable or below the version specified in the historical CBR update. The PTT-only branch is skipped; the diagnosis can continue using an equivalent authorized OEM procedure.",
@@ -1189,12 +1190,13 @@ function powertrainRecommendation(record, steps) {
       if(!k010Candidate)
         return hold(
           "The vehicle details entered in the case do not establish K01029637 applicability.",
-          "Before using the CBR filter inspection, verify the Mack model code, model year (2018 or newer), MP7/MP8 or 11L/13L engine family, and US17+OBD16/18/19 emissions from VIN/build data. If any item is outside scope or unknown, do not apply K01029637; use current PTT Guided Diagnostics and the correct vehicle-specific procedure."
+          "Before using the CBR filter inspection, verify the listed model code, model year (2018 or newer), applicable MP7/MP8 or D11/D13 engine family, and US17+OBD16/18/19 emissions from VIN/build data. If any item is outside scope or unknown, do not apply K01029637; use current PTT Guided Diagnostics and the correct vehicle-specific procedure."
         );
       return go(steps.find(item=>item.id==="p016f_cbr_filter"),"The selected K01029637 code combination is documented and entered vehicle details meet candidate scope; confirm current OEM applicability and common-rail configuration.",
         "Follow CBR K01029637 only after the VIN/build confirms common-rail configuration and exact applicability: inspect the fuel-tank vent filter and both hose connections, then remove and inspect the secondary fuel-filter lip seal. Photograph the required locations and attach them to the eService case.");
     }
     if(/P016F-00 present; K01029637 combination not present/i.test(choice)){
+      if(ahiMake(vehicle.make)==="volvo"&&k010Candidate&&[k010Statuses[0],k010Statuses[2]].some(statuses=>statusActive(statuses)))return hold("The current scan and entered Volvo configuration support review of the historical K01029637 code combination.","Confirm current VIN-specific applicability and choose the relevant combination branch; a historical reference is not proof of a filter defect.");
       if(hasK010Combination&&k010Statuses.every(statuses=>statuses.length>0&&statuses.every(status=>status==="active"||status==="intermittent"))) return hold(
         "All three K01029637 trigger codes are attached with active/intermittent status, but the selected result says the combination is not present.",
         "Review the complete scan and select the K01029637 applicability option if the VIN/build scope is confirmed. Do not bypass the CBR trigger combination by selecting the low-side-only path."
@@ -1211,7 +1213,7 @@ function powertrainRecommendation(record, steps) {
         "Complete the vent-filter and connection inspection, inspect the secondary-filter lip seal, photograph both vent connections, filter top and date code, and attach findings to the eService case before proceeding.");
     if(/restriction or damage found|lip seal damaged/i.test(choice))
       return hold("A CBR inspection abnormality was found; the fuel supply/filter condition needs to be resolved and documented.",
-        "Record the exact defect and photos in the Mack eService case. Follow the CBR and current Mack parts/service direction for correction. After the repair, repeat the prescribed fuel-pressure diagnostics; do not assume the defect alone proves the entire cause.");
+        "Record the exact defect and photos in the applicable OEM eService case. Follow the CBR and current OEM parts/service direction for correction. After the repair, repeat the prescribed fuel-pressure diagnostics; do not assume the defect alone proves the entire cause.");
     if(/both cbr inspection areas checked; no defect found/i.test(choice))
       return go(steps[steps.findIndex(item=>item.id==="p016f_low_side")],"The CBR vent-filter and secondary-filter lip-seal inspections found no defect.",
         "Continue with PTT or an authorized current engine/serial-specific OEM service procedure. Verify low-side supply pressure under the fault conditions using the exact specification.");
@@ -1233,7 +1235,7 @@ function powertrainRecommendation(record, steps) {
     if(/no low-side cause isolated/i.test(choice))
       return hold("The low-side pressure is abnormal, but the cause has not been isolated.","Continue the applicable PTT or authorized OEM low-pressure pinpoint tests. Verify test equipment and connections, supply/transfer-pump command and output, filter condition, tank pickup/vent, line restriction and air ingress only as prescribed for this engine. Record each result; do not guess or replace parts.");
     if(/incomplete|procedure unavailable|specification unavailable/i.test(choice))
-      return hold("The low-side isolation procedure is incomplete or unavailable.","Obtain current engine/serial-specific Mack service information and complete the prescribed low-pressure pinpoint tests. Keep the case open; do not infer a failed component.");
+      return hold("The low-side isolation procedure is incomplete or unavailable.","Obtain current engine/serial-specific OEM service information and complete the prescribed low-pressure pinpoint tests. Keep the case open; do not infer a failed component.");
   }
   if(step.id==="p016f_low_side_retest"){
     if(/low-side pressure meets oem specification under the original fault conditions/i.test(choice))
@@ -1244,7 +1246,7 @@ function powertrainRecommendation(record, steps) {
       return hold("The repaired low-side supply has not been verified under the original fault conditions.","Repeat the specified pressure test with the correct test equipment, operating conditions and engine-specific limit. Do not advance until the low-side result is conclusive.");
   }
   if(step.id==="p016f_verify"){
-    if(choice==="cause and repair verified under original conditions"&&String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+    if(choice==="cause and repair verified under original conditions"&&ahiMake(record.vehicle?.make)){
       const conflict=guMeasurementConflict(step.id,choice,entry.measurements);
       if(conflict)return hold("Recorded rail pressure conflicts with final verification.",conflict);
       const repeat=entries.p016f_low_side_retest||{};
@@ -1261,11 +1263,12 @@ function powertrainRecommendation(record, steps) {
       }
     }
     const corrected=lower(entries.p016f_low_side_isolate?.choice)==="defect confirmed and corrected"&&lower(entries.p016f_low_side_retest?.choice)==="low-side pressure meets oem specification under the original fault conditions"||["specific high-pressure fault repaired","sensor circuit repaired"].includes(lower(entries.p016f_high_side_isolate?.choice))||lower(entries.p016f_confirm?.choice)==="both faults inactive after eprv repair; original conditions reproduced"&&lower(entries.p016f_eprv_retest?.choice)==="p009b inactive after repair; reassess p016f";
+    if(choice==="cause and repair verified under original conditions"&&ahiMake(record.vehicle?.make)==="volvo"){const v=entry.measurements?.mackTestEvidence?.values||{};if(!volvoPressureRetestComplete("P016F00",entry.measurements)||!String(v["Confirmed defect / actual correction"]||"").trim()||lower(v["Fresh exact DTC status"])!=="inactive"||lower(v["Original monitor verdict"])!=="pass")return hold("Record comparable post-repair rail pressure, current tracking tolerance, actual correction, fresh inactive DTC and completed original monitor.","Repeat the original OEM test under comparable safe conditions. Do not infer a repair from cleared codes.");}
     if(choice==="cause and repair verified under original conditions"&&corrected)return {stepId:step.id,state:"review",verificationEligible:true,reason:"Correction and original-condition verification recorded.",action:"Save measured before/after evidence, exact repair and fresh EMS scan."};
     return hold("Fuel-pressure repair is not established or verified.","Document the confirmed correction and repeat the original pressure test before marking verified. Passing data alone is not proof of repair.");
   }
   if(step.id==="p016f_high_side"){
-    if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+    if(ahiMake(record.vehicle?.make)){
       const conflict=guMeasurementConflict(step.id,choice,entry.measurements);
       if(conflict)return hold("Recorded rail pressure conflicts with the selected observation.",conflict);
     }

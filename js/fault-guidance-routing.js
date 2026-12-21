@@ -463,13 +463,13 @@ export function mackCommonRailReferenceScope(vehicle={}){
  const engineMake=clean(vehicle.engineManufacturer||vehicle.engineMake).toUpperCase();
  const engineManufacturerConflict=Boolean(engineMake&&!/^(?:MACK|MACK TRUCKS|VOLVO|VOLVO TRUCKS)$/.test(engineMake));
  const emissions=clean(vehicle.emissions||vehicle.emissionsFamily).toUpperCase().replace(/\s/g,"");
- const make=/^mack(?: trucks)?$/i.test(clean(vehicle.make));
- const modelMatch=/\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(model);
- const engineMatch=/^(?:MP7|MP8|11L|13L)$/i.test(engine)&&!engineManufacturerConflict;
+ const make=ahiMake(vehicle.make);
+ const modelMatch=make==="volvo"?/^(?:VN|VNL|VNM|VNR|VNX|VAH|VHD)(?:$|[\s-]|[0-9])/i.test(model):/\b(?:TE|LR|MRU|AN|CHU|CXU|GR|GU|PI)(?:\b|[0-9])|\b(?:ANTHEM|GRANITE|PINNACLE|TERRAPRO)\b/i.test(model);
+ const engineMatch=(make==="volvo"?/^(?:D11|D13|11L|13L)$/i:/^(?:MP7|MP8|11L|13L)$/i).test(engine)&&!engineManufacturerConflict;
  const obd=emissions.match(/^US17\+OBD(?:20)?(16|18|19)$/);
  return {
-  k010Candidate:make&&year>=2018&&modelMatch&&engineMatch&&Boolean(obd),
-  k947Candidate:make&&year>=2018&&year<=2019&&engineMatch&&Boolean(obd&&["16","18"].includes(obd[1])),
+  k010Candidate:Boolean(make)&&year>=2018&&modelMatch&&engineMatch&&Boolean(obd),
+  k947Candidate:Boolean(make)&&year>=2018&&year<=2019&&(make==="volvo"?/^(?:VNL|VNR|VNX|VAH|VHD)(?:$|[\s-]|[0-9])/i.test(model):modelMatch)&&engineMatch&&Boolean(obd&&["16","18"].includes(obd[1])),
   engineManufacturerConflict,engineMatch
  };
 }
@@ -502,9 +502,12 @@ export function fuelSoftwareCandidate(vehicle={}){
  const em=String(vehicle.emissions||vehicle.emissionsFamily||"").replace(/\s/g,"").toUpperCase(),engine=String(vehicle.engine||vehicle.engineFamily||"");
  return (em==="US21+OBD22"&&/13l|mp8|d13/i.test(engine))||(em==="US17+OBD22"&&/11l|mp7|d11/i.test(engine));
 }
+export const COMMON_RAIL_PRESSURE_CODES=Object.freeze(["P008A00","P008700","P016F00","P228F00"]);
+export const VOLVO_COMMON_RAIL_REFERENCE={title:"Volvo K40914241 · common-rail fuel-system fault family (June 2022)",url:"https://static.nhtsa.gov/odi/tsbs/2022/MC-10213671-0001.pdf",scope:"Published Volvo common-rail US17+OBD16/18/19, MY2018–2020; verify actual engine, VIN/build and current PTT procedure."};
+export const VOLVO_FILTER_SEAL_REFERENCE={title:"K01029637 · damaged secondary fuel-filter lip seal",url:"https://static.nhtsa.gov/odi/tsbs/2018/MC-10153480-9999.pdf",scope:"Historical listed Volvo/Mack common-rail MY2018 onward and US17+OBD16/18/19; confirm actual code combination, engine and current service direction."};
 export function fuelSystemControllerScope(fault={},make=""){
  const code=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,""),controller=mackProcedureController(fault).controller;
- if(!ahiMake(make)||!Object.hasOwn(FUEL_CIRCUIT_CODES,code)&&!Object.hasOwn(FUEL_MECHANICAL_CODES,code))return {status:"not-assessed",controller,allowed:[]};
+ if(!ahiMake(make)||!Object.hasOwn(FUEL_CIRCUIT_CODES,code)&&!Object.hasOwn(FUEL_MECHANICAL_CODES,code)&&!(ahiMake(make)==="volvo"&&COMMON_RAIL_PRESSURE_CODES.includes(code)))return {status:"not-assessed",controller,allowed:[]};
  return {status:controller?controller==="EMS"?"candidate-match":"conflict":"unconfirmed",controller,allowed:["EMS"],basis:"existing-procedure"};
 }
 // Public historical guidance, shared by the existing common-rail paths.
@@ -522,8 +525,8 @@ export const MACK_PRIMER_REFERENCE={
 export function getP016F00Guidance(fault = {}, caseRecord = {}) {
   const code = String(fault.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const vehicle = caseRecord.vehicle || {};
-  const make = String(vehicle.make || "").trim().toLowerCase();
-  if (code !== "P016F00" || !make.includes("mack")) return null;
+  const make=ahiMake(vehicle.make),volvo=make==="volvo";
+  if (code !== "P016F00" || !make || fuelSystemControllerScope(fault,make).status==="conflict") return null;
 
   const allFaults = currentScanFaults(caseRecord);
   const codes = new Set(allFaults.map(item => String(item.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "")));
@@ -533,23 +536,25 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
   const hasK010Combination = has("P016F00") && (has("P008700") || has("P228F00"));
   const {k010Candidate}=mackCommonRailReferenceScope(vehicle);
   return {
-    title: "Mack P016F00 · Common-rail fuel pressure diagnosis",
+    title: (volvo?"Volvo":"Mack")+" P016F00 · Common-rail fuel pressure diagnosis",
+    commonRailMake:make,
+    ...(volvo?{routingVersion:11}:{}),
     category: "Fuel system · common rail",
     faultGuidance: true,
     faultSpecific: true,
-    sourceTitle: "Mack CBR K01029637 / K40914241 · Common Rail Fuel System",
+    sourceTitle: volvo?VOLVO_FILTER_SEAL_REFERENCE.title:"Mack CBR K01029637 / K40914241 · Common Rail Fuel System",
     sourceReference: "K01029637 (2019) · K40914241 (2019; updated PTT guidance noted January 2020)",
-    sourceUrl: "https://oemdtc.com/tsb/10153480/",
+    sourceUrl: volvo?VOLVO_FILTER_SEAL_REFERENCE.url:"https://oemdtc.com/tsb/10153480/",
     applicability: "K01029637: model year 2018 and newer, US17+OBD16 and newer common-rail configurations; confirm exact model, engine and emissions. K40914241: 2018–2020, US17+OBD16/18/19, Mack/Volvo listed models, 11L/13L, MP7/MP8. K94743326 applies only when P009B-13 is also present and its own vehicle/emissions scope is met.",
-    caution: "Public Mack CBR references are historical repair information, not a replacement for current PTT Guided Diagnostics. Confirm VIN, engine serial, emissions/calibration and current Tech Tool version. Do not assume the CBR applies to every P016F00 case. Never loosen high-pressure fuel lines while the system is running or pressurized.",
+    caution: "Public historical CBR references are historical repair information, not a replacement for current PTT Guided Diagnostics. Confirm VIN, engine serial, emissions/calibration and current Tech Tool version. Do not assume the CBR applies to every P016F00 case. Never loosen high-pressure fuel lines while the system is running or pressurized.",
     relatedSources: [
       FUEL_LEAK_PREREQUISITE_REFERENCE,
-      {title:"K01029637 · damaged secondary fuel-filter lip seal",url:"https://oemdtc.com/tsb/10153480/"},
-      MACK_COMMON_RAIL_REFERENCE,
-      MACK_PRIMER_REFERENCE,
+      volvo?VOLVO_FILTER_SEAL_REFERENCE:{title:"K01029637 · damaged secondary fuel-filter lip seal",url:"https://oemdtc.com/tsb/10153480/"},
+      volvo?VOLVO_COMMON_RAIL_REFERENCE:MACK_COMMON_RAIL_REFERENCE,
+      ...(!volvo?[MACK_PRIMER_REFERENCE]:[]),
       {title:"K94743326 · historical P009B-13 EPRV circuit open",url:"https://static.nhtsa.gov/odi/tsbs/2019/MC-10160190-9999.pdf"},
-      {title:"Mack FSB 237-021 rev 2 · EPRV technical repair",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195320-0001.pdf"},
-      {title:"Mack S7567 · March 2021 campaign document, public copy with 2024 expiration",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10243451-0001.pdf"}
+      ...(volvo?[fuelReliefReference(make)]:[{title:"Mack FSB 237-021 rev 2 · EPRV technical repair",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10195320-0001.pdf"},
+      {title:"Mack S7567 · March 2021 campaign document, public copy with 2024 expiration",url:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10243451-0001.pdf"}])
     ],
     steps: [
       {
@@ -635,7 +640,7 @@ export function getP016F00Guidance(fault = {}, caseRecord = {}) {
       {id:"p016f_eprv_alternate",title:"Diagnose the current P009B circuit configuration",instruction:"Use current VIN-specific OEM diagnostics to verify installed hardware, software configuration and the applicable circuit. Investigate connector, harness and electrical faults only with the correct diagram. Do not apply historical EPRV pinouts to a converted or out-of-scope vehicle.",choices:["Authorized repair completed; hardware and software requirements satisfied","Repair pending or incomplete","Procedure or eligibility not confirmed"],optional:true},
       {id:"p016f_eprv_retest",title:"Repeat scan after EPRV repair",instruction:"Save a fresh EMS scan and repeat original fault conditions when safe. Update recorded P009B-13 and P016F-00 statuses from that scan. If P009B remains active/intermittent, continue its current OEM diagnostics before pressure testing.",choices:["P009B inactive after repair; reassess P016F","P009B remains active or intermittent","Retest incomplete or status unknown"],optional:true}
 
-    ],
+    ].map(step=>({...step,commonRailMake:make,...(volvo?{instruction:step.instruction.replaceAll("Mack eService","Volvo eService").replaceAll("Confirm Mack model","Confirm Volvo model").replace("FSB 237-021 revision 2 and S7567 are separate technical and campaign references; check current VIN-specific eligibility.","Review the Volvo FSB 237-021 revision 2 technical reference and current VIN-specific service direction."),...(step.id==="p016f_verify"?{instruction:step.instruction+" Enter comparable measured rail pressures, current tracking tolerance, confirmed defect/correction and fresh inactive exact DTC plus original monitor verdict (pass)."}:{}),...(step.prompt?{prompt:step.prompt.replaceAll("Mack service portal","Volvo service portal").replaceAll("Mack CBR","Volvo/Mack CBR")}: {})}:{})})),
     caseFlags: {hasEprvPrecursor,hasK010Combination,k010Candidate}
   };
 }

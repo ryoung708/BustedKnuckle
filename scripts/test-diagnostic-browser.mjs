@@ -929,6 +929,21 @@ try{
     await fill(true,true);await dcc("Original condition meets applicable criteria",repeat);
     await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
    }
+   for(const code of ["P008A00","P008700","P016F00","P228F00"]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2019",make:"Volvo",model:"VNL",engine:"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill(code);await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();await openFault(code);
+    assert.equal(await page.locator('.ik-test-visual [data-illustration="fuel-system"], .ik-test-visual[data-illustration="fuel-system"]').count(),1);
+    await page.locator(".ik-source-details > summary").click();
+    const refs=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
+    assert.match(await refs.innerText(),/Volvo|K01029637/);
+    assert.doesNotMatch(await refs.innerText(),/Mack S7567|Mack GDC25-002|CBR-2606-1/);
+    await page.locator(".ik-source-details > summary").click();
+    if(code==="P016F00")assert.ok(await page.getByText("Confirm related fault status from the current scan",{exact:true}).isVisible());
+   }
    for(const [make,code] of [["Mack","P025900"],["Volvo","P009B13"]]){
     const relief=code==="P009B13";
     await page.goto(origin+"/diagnostics.html");

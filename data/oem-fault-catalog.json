@@ -3821,6 +3821,54 @@
       "source_title": "K88992892 · assembled camshaft injector-lobe inspection · P2A1F-00",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10207672-0001.pdf",
       "caution": "Confirm actual pumping channel and assembled camshaft; range/performance alone does not prove failed injector or lobe. Use current authorized procedure."
+    },
+    {
+      "code": "P008A00",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed common-rail D11/D13 engine",
+      "description": "Low-pressure fuel system pressure too low",
+      "vehicle_scope": "Historical Volvo common-rail US17+OBD16/18/19, MY2018–2020; confirm actual installed architecture and current VIN-specific PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo K40914241 · common-rail fuel-system fault family (June 2022)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10213671-0001.pdf",
+      "caution": "Verify actual scan, engine architecture and current OEM pressure/control criteria. Historical references do not prove a filter, sensor, regulator or pump failure; no universal pressure limit."
+    },
+    {
+      "code": "P008700",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed common-rail D11/D13 engine",
+      "description": "Fuel rail/system pressure too low",
+      "vehicle_scope": "Historical Volvo common-rail US17+OBD16/18/19, MY2018–2020; confirm actual installed architecture and current VIN-specific PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo K40914241 · common-rail fuel-system fault family (June 2022)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10213671-0001.pdf",
+      "caution": "Verify actual scan, engine architecture and current OEM pressure/control criteria. Historical references do not prove a filter, sensor, regulator or pump failure; no universal pressure limit."
+    },
+    {
+      "code": "P016F00",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed common-rail D11/D13 engine",
+      "description": "Closed-loop fuel pressure control at limit — pressure too low",
+      "vehicle_scope": "Historical Volvo common-rail US17+OBD16/18/19, MY2018–2020; confirm actual installed architecture and current VIN-specific PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "K01029637 · listed common-rail pressure-control code combination",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2018/MC-10153480-9999.pdf",
+      "caution": "Verify actual scan, engine architecture and current OEM pressure/control criteria. Historical references do not prove a filter, sensor, regulator or pump failure; no universal pressure limit."
+    },
+    {
+      "code": "P228F00",
+      "manufacturer": "Volvo",
+      "controller": "Engine control module (EMS)",
+      "engine_family": "Confirm installed common-rail D11/D13 engine",
+      "description": "Fuel pressure regulator 1 learning limit exceeded — too high",
+      "vehicle_scope": "Historical Volvo common-rail US17+OBD16/18/19, MY2018–2020; confirm actual installed architecture and current VIN-specific PTT procedure.",
+      "confidence": "source-referenced",
+      "source_title": "K01029637 · listed common-rail pressure-control code combination",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2018/MC-10153480-9999.pdf",
+      "caution": "Verify actual scan, engine architecture and current OEM pressure/control criteria. Historical references do not prove a filter, sensor, regulator or pump failure; no universal pressure limit."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

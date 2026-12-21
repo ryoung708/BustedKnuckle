@@ -115,7 +115,7 @@ assert.equal(match("P016F-00").route,"mack-common-rail");
 assert.equal(match("P205B-64").route,"uqls-bulletin");
 assert.notEqual(match("P016F").route,"mack-common-rail");
 assert.notEqual(match("P205B").route,"uqls-bulletin");
-assert.notEqual(match("P016F00","Volvo").route,"mack-common-rail");
+assert.equal(match("P016F00","Volvo").route,"mack-common-rail");
 assert.notEqual(match("P205B64","").route,"uqls-bulletin");
 assert.equal(match("P040100","Volvo").route,"functional");
 const unknown=match("PFFFF99");
