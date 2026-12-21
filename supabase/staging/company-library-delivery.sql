@@ -69,10 +69,10 @@ as $$
    and d.extraction_status='extracted' and d.extracted_at is not null
    and not ('public-source-link'=any(coalesce(d.tags,'{}'::text[])))
    and nullif(btrim(d.revision),'') is not null and p.release_revision=d.revision
-   and regexp_replace(lower(btrim(d.manufacturer)),' trucks
+   and regexp_replace(lower(btrim(d.manufacturer)),' trucks$','')=lower(p.manufacturer)
    and b.extracted_data->>'reviewStatus'='approved'
    and nullif(btrim(b.extracted_data#>>'{document,bulletinNumber}'),'') is not null
-   and regexp_replace(lower(btrim(b.extracted_data#>>'{document,manufacturer}')),' trucks
+   and regexp_replace(lower(btrim(b.extracted_data#>>'{document,manufacturer}')),' trucks$','')=lower(p.manufacturer)
    and b.extracted_data#>>'{document,revision}'=d.revision
    and b.extracted_data->'reviewBinding' @> jsonb_build_object(
      'version',1,'documentId',d.id::text,'ownerId',d.owner_id::text,
@@ -80,102 +80,6 @@ as $$
      'extractedAt',to_jsonb(d)->>'extracted_at','manufacturer',lower(p.manufacturer),
      'model',lower(regexp_replace(btrim(coalesce(d.model,'')),'\s+',' ','g')),
      'modelYear',btrim(coalesce(d.model_year::text,'')))
-   and jsonb_typeof(b.extracted_data->'faultCodes')='array'
-   and b.extracted_data->'faultCodes' @> to_jsonb(p.fault_codes)
-   and p.master_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(b)::text,'UTF8'))
-   and p.source_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(d)::text,'UTF8'))
- order by p.publication_date desc,p.id
- limit 50;
-$$;
-revoke all on function ironknuckle_access.company_library_references(text,text) from public, anon, authenticated, service_role;
-grant execute on function ironknuckle_access.company_library_references(text,text) to authenticated;
-
--- No caller-provided owner, entitlement, revision, or private record IDs.
--- The client receives reviewed reference fields only, never raw OEM material.
-create function public.company_library_references(p_manufacturer text, p_fault_code text default null)
-returns table (
- publication_id uuid, manufacturer text, fault_codes text[], release_label text,
- release_revision text, publication_date date, release_scope text, release_summary text,
- release_citation text, source_url text
-)
-language sql stable security invoker set search_path=''
-as $$ select * from ironknuckle_access.company_library_references(p_manufacturer,p_fault_code); $$;
-revoke all on function public.company_library_references(text,text) from public, anon, authenticated, service_role;
-grant execute on function public.company_library_references(text,text) to authenticated;
-,'')=lower(p.manufacturer)
-   and b.extracted_data->>'reviewStatus'='approved'
-   and nullif(btrim(b.extracted_data#>>'{document,bulletinNumber}'),'') is not null
-   and lower(btrim(b.extracted_data#>>'{document,manufacturer}'))=lower(p.manufacturer)
-   and b.extracted_data#>>'{document,revision}'=d.revision
-   and b.extracted_data->'reviewBinding' @> jsonb_build_object(
-     'version',1,'documentId',d.id::text,'ownerId',d.owner_id::text,
-     'revision',d.revision,'storagePath',d.storage_path,
-     'extractedAt',to_jsonb(d)->>'extracted_at','manufacturer',lower(p.manufacturer),
-     'model',lower(regexp_replace(btrim(coalesce(d.model,'')),'\s+',' ','g')),
-     'modelYear',btrim(coalesce(d.model_year,'')))
-   and jsonb_typeof(b.extracted_data->'faultCodes')='array'
-   and b.extracted_data->'faultCodes' @> to_jsonb(p.fault_codes)
-   and p.master_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(b)::text,'UTF8'))
-   and p.source_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(d)::text,'UTF8'))
- order by p.publication_date desc,p.id
- limit 50;
-$$;
-revoke all on function ironknuckle_access.company_library_references(text,text) from public, anon, authenticated, service_role;
-grant execute on function ironknuckle_access.company_library_references(text,text) to authenticated;
-
--- No caller-provided owner, entitlement, revision, or private record IDs.
--- The client receives reviewed reference fields only, never raw OEM material.
-create function public.company_library_references(p_manufacturer text, p_fault_code text default null)
-returns table (
- publication_id uuid, manufacturer text, fault_codes text[], release_label text,
- release_revision text, publication_date date, release_scope text, release_summary text,
- release_citation text, source_url text
-)
-language sql stable security invoker set search_path=''
-as $$ select * from ironknuckle_access.company_library_references(p_manufacturer,p_fault_code); $$;
-revoke all on function public.company_library_references(text,text) from public, anon, authenticated, service_role;
-grant execute on function public.company_library_references(text,text) to authenticated;
-,'')=lower(p.manufacturer)
-   and b.extracted_data#>>'{document,revision}'=d.revision
-   and b.extracted_data->'reviewBinding' @> jsonb_build_object(
-     'version',1,'documentId',d.id::text,'ownerId',d.owner_id::text,
-     'revision',d.revision,'storagePath',d.storage_path,
-     'extractedAt',to_jsonb(d)->>'extracted_at','manufacturer',lower(p.manufacturer),
-     'model',lower(regexp_replace(btrim(coalesce(d.model,'')),'\s+',' ','g')),
-     'modelYear',btrim(coalesce(d.model_year,'')))
-   and jsonb_typeof(b.extracted_data->'faultCodes')='array'
-   and b.extracted_data->'faultCodes' @> to_jsonb(p.fault_codes)
-   and p.master_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(b)::text,'UTF8'))
-   and p.source_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(d)::text,'UTF8'))
- order by p.publication_date desc,p.id
- limit 50;
-$$;
-revoke all on function ironknuckle_access.company_library_references(text,text) from public, anon, authenticated, service_role;
-grant execute on function ironknuckle_access.company_library_references(text,text) to authenticated;
-
--- No caller-provided owner, entitlement, revision, or private record IDs.
--- The client receives reviewed reference fields only, never raw OEM material.
-create function public.company_library_references(p_manufacturer text, p_fault_code text default null)
-returns table (
- publication_id uuid, manufacturer text, fault_codes text[], release_label text,
- release_revision text, publication_date date, release_scope text, release_summary text,
- release_citation text, source_url text
-)
-language sql stable security invoker set search_path=''
-as $$ select * from ironknuckle_access.company_library_references(p_manufacturer,p_fault_code); $$;
-revoke all on function public.company_library_references(text,text) from public, anon, authenticated, service_role;
-grant execute on function public.company_library_references(text,text) to authenticated;
-,'')=lower(p.manufacturer)
-   and b.extracted_data->>'reviewStatus'='approved'
-   and nullif(btrim(b.extracted_data#>>'{document,bulletinNumber}'),'') is not null
-   and lower(btrim(b.extracted_data#>>'{document,manufacturer}'))=lower(p.manufacturer)
-   and b.extracted_data#>>'{document,revision}'=d.revision
-   and b.extracted_data->'reviewBinding' @> jsonb_build_object(
-     'version',1,'documentId',d.id::text,'ownerId',d.owner_id::text,
-     'revision',d.revision,'storagePath',d.storage_path,
-     'extractedAt',to_jsonb(d)->>'extracted_at','manufacturer',lower(p.manufacturer),
-     'model',lower(regexp_replace(btrim(coalesce(d.model,'')),'\s+',' ','g')),
-     'modelYear',btrim(coalesce(d.model_year,'')))
    and jsonb_typeof(b.extracted_data->'faultCodes')='array'
    and b.extracted_data->'faultCodes' @> to_jsonb(p.fault_codes)
    and p.master_digest=pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.to_jsonb(b)::text,'UTF8'))
