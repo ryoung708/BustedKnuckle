@@ -2737,9 +2737,15 @@ try{
    assert.match(await primerReference.innerText(),/Confirm current revision and vehicle applicability/);
    assert.equal(await primerReference.getByRole("link",{name:/Open source/}).count(),1);
    assert.equal(await primerReference.locator("button").count(),0,"Curated source links must not expose private document actions");
+   const equipmentFilters=knowledge.locator("summary").filter({hasText:"Equipment and document filters"});
+   assert.equal(await knowledge.locator("#filterReference").isVisible(),false);
+   await equipmentFilters.click();
+   assert.ok(await knowledge.locator("#filterReference").isVisible(),"Open equipment filters before entering a document number");
    await knowledge.locator("#filterReference").fill("CBR-2606-1");
    assert.equal(await knowledge.locator("#docCount").innerText(),"1 of "+totalLibraryItems+" items");
    await knowledge.locator("#filterReference").fill("");
+   assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+totalLibraryItems+" items");
+   await equipmentFilters.click();
    assert.equal(await knowledge.locator("#documentUpload").evaluate(el=>el.open),false);
    assert.ok(await knowledge.locator("#search").isVisible());
    assert.equal(await knowledge.locator("#uploadForm").isVisible(),false);
