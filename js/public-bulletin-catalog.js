@@ -35,6 +35,9 @@ export const PUBLIC_BULLETIN_REFERENCES = [
       "11040297"
     ],
     "url": "https://oemdtc.com/tsb/11040311/",
+    "sourceByMake": {
+      "volvo": "https://oemdtc.com/tsb/11040297/"
+    },
     "makes": [
       "Mack",
       "Volvo"

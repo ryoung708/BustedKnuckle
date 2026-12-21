@@ -126,7 +126,7 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
 
 {
  const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
- const {libraryCatalogRows,matchCatalogBulletins,catalogDiagnosticMarkup,catalogReferenceMatches,catalogSourceMatches,catalogFaultCoverage}=await import("../js/shared-bulletin-research.js");
+ const {libraryCatalogRows,matchCatalogBulletins,catalogDiagnosticMarkup,catalogReferenceMatches,catalogSourceMatches,catalogFaultCoverage,catalogBulletinSourceUrl}=await import("../js/shared-bulletin-research.js");
  assert.equal(new Set(PUBLIC_BULLETIN_REFERENCES.map(r=>r.number)).size,PUBLIC_BULLETIN_REFERENCES.length);
  for(const ref of PUBLIC_BULLETIN_REFERENCES){assert.ok(publicBulletinUrl(ref.url),ref.number);assert.ok(ref.date&&ref.scope&&ref.summary);assert.equal(new Set(ref.codes).size,ref.codes.length);}
  const fuel=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2606-1");
@@ -135,6 +135,15 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  assert.equal(libraryCatalogRows([{title:"CBR-2606-0 · old copy"}]).some(r=>r.curated.number===fuel.number),true);
  assert.equal(catalogReferenceMatches({source_reference:fuel.url},fuel.number),true);
  assert.equal(catalogSourceMatches({number:"CBR-2606-10"},fuel),false);
+ const volvoPrimerUrl="https://oemdtc.com/tsb/11040297/";
+ assert.equal(catalogBulletinSourceUrl(fuel,{make:"Volvo Trucks"}),volvoPrimerUrl);
+ assert.equal(catalogBulletinSourceUrl(fuel,{make:"Mack"}),fuel.url);
+ assert.equal(catalogSourceMatches({source_reference:volvoPrimerUrl},fuel),true);
+ const volvoFuel={make:"Volvo",model:"VNL",year:"2019"};
+ assert.match(catalogDiagnosticMarkup(volvoFuel,"P016F00"),/href="https:\/\/oemdtc\.com\/tsb\/11040297\//);
+ assert.doesNotMatch(catalogDiagnosticMarkup(volvoFuel,"P016F00"),/11040311/);
+ assert.equal(catalogDiagnosticMarkup(volvoFuel,"P016F00",[],{stepReferences:[{id:fuel.number,url:volvoPrimerUrl}]}),"");
+ assert.equal(libraryCatalogRows().filter(r=>r.curated.number===fuel.number).length,1,"both filings share one canonical library reference");
  const v={make:"Mack",model:"Anthem",year:"2026"};
  const m=(vehicle,code,opts)=>matchCatalogBulletins(vehicle,code,opts).map(r=>r.number);
  assert.deepEqual(m(v,"U1006-87"),["CBR-2568-7"]);
