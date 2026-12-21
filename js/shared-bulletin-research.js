@@ -30,22 +30,30 @@ export async function searchPublicBulletins(vehicle,code,fetcher=fetch){
 // WiringHound offers explicit search using the existing DCC service. Results
 // are tied to this rendered panel and cannot modify a diagnostic observation.
 export function mountBulletinSearch(panel,vehicle,codes,stepRef=null){
- if(!panel)return;const unique=[...new Set(codes.map(x=>clean(x,40)).filter(Boolean))];
- panel.innerHTML='<details><summary>OEM bulletin research</summary><p class="small">Search exact attached or handed-off fault codes. Results are leads, not verified repair instructions.</p>'+(!unique.length?'<p class="small">Attach a fault code to search.</p>':'<label>Fault code <select data-bulletin-code>'+unique.map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
+ if(!panel)return;
+ const coverage=catalogFaultCoverage(vehicle,codes);
+ const summaryText=coverage.referenceCount?`OEM bulletin research · ${coverage.referenceCount} published lead${coverage.referenceCount===1?"":"s"} · ${coverage.matchedCodeCount} of ${coverage.choices.length} codes`:"OEM bulletin research";
+ panel.innerHTML='<details><summary>'+esc(summaryText)+'</summary><p class="small">Select an attached or handed-off fault code. Published leads are not verified repair instructions; no catalog match does not rule out a bulletin.</p>'+(!coverage.choices.length?'<p class="small">Attach a fault code to search.</p>':'<label>Fault code <select data-bulletin-code>'+coverage.choices.map(({code,referenceCount:n})=>'<option value="'+esc(code)+'">'+esc(code+(n?" · "+n+" published lead"+(n===1?"":"s"):""))+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
  const button=panel.querySelector("[data-search-bulletin]");if(!button)return;
  const result=panel.querySelector("[data-bulletin-results]"),select=panel.querySelector("[data-bulletin-code]");
- const summary=panel.querySelector("summary");
- const updateSummary=()=>{const n=matchCatalogBulletins(vehicle,select.value).length;summary.textContent=n?`OEM bulletin research · ${n} published reference${n===1?"":"s"}`:"OEM bulletin research";};
- updateSummary();
  const reviewed=document.createElement("div");reviewed.className="testbox";reviewed.setAttribute("aria-live","polite");result.before(reviewed);
+ let requestVersion=0;
+ const current=(version,code)=>panel.isConnected&&panel.contains(result)&&requestVersion===version&&select.value===code;
  mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});
- select.addEventListener("change",()=>{result.textContent="Search the selected fault.";updateSummary();mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});});
- button.addEventListener("click",async()=>{const code=select.value;button.disabled=true;result.textContent="Searching public OEM sources…";try{
-  const data=await searchPublicBulletins(vehicle,code);if(!panel.isConnected||select.value!==code)return;
-  // Filter only references already surfaced for this exact vehicle and code.
-  const distinct=filterCatalogSearchResults(data.results,vehicle,code);
-  result.innerHTML=distinct.length?distinct.slice(0,5).map(item=>'<article class="testbox"><b>'+esc(item.title||"Public source")+'</b><p class="small">Possible match — applicability unconfirmed.</p><a class="btn" href="'+esc(publicBulletinUrl(item.url))+'" target="_blank" rel="noopener noreferrer">Open source ↗</a> <a class="btn" href="'+esc(libraryLeadHref(item,vehicle,code))+'" target="_blank" rel="noopener noreferrer">Save to Technical Library ↗</a></article>').join(""):'<p class="small">'+(data.results.length?"Matching filings are already listed above.":data.searchStatus==="provider-unavailable"?"Search provider unavailable.":"No indexed matches returned. This does not mean no bulletin exists.")+'</p>';
- }catch(error){if(panel.isConnected&&select.value===code)result.textContent="Search failed: "+error.message;}finally{button.disabled=false;}});
+ select.addEventListener("change",()=>{
+  requestVersion++;button.disabled=false;result.textContent="Search the selected fault.";
+  mountReviewedBulletins(reviewed,vehicle,select.value,{stepRef});
+ });
+ button.addEventListener("click",async()=>{
+  const code=select.value,version=++requestVersion;button.disabled=true;result.textContent="Searching public OEM sources…";
+  try{
+   const data=await searchPublicBulletins(vehicle,code);if(!current(version,code))return;
+   // Filter only references already surfaced for this exact vehicle and code.
+   const distinct=filterCatalogSearchResults(data.results,vehicle,code);
+   result.innerHTML=distinct.length?distinct.slice(0,5).map(item=>'<article class="testbox"><b>'+esc(item.title||"Public source")+'</b><p class="small">Possible match — applicability unconfirmed.</p><a class="btn" href="'+esc(publicBulletinUrl(item.url))+'" target="_blank" rel="noopener noreferrer">Open source ↗</a> <a class="btn" href="'+esc(libraryLeadHref(item,vehicle,code))+'" target="_blank" rel="noopener noreferrer">Save to Technical Library ↗</a></article>').join(""):'<p class="small">'+(data.results.length?"Matching filings are already listed above.":data.searchStatus==="provider-unavailable"?"Search provider unavailable.":"No indexed matches returned. This does not mean no bulletin exists.")+'</p>';
+  }catch(error){if(current(version,code))result.textContent="Search failed: "+error.message;}
+  finally{if(current(version,code))button.disabled=false;}
+ });
 }
 
 const exactCode=value=>{const v=String(value??"").trim().toUpperCase().replace(/[-_–—]/g,"");return /^[PBCU][0-9A-F]{4}(?:[0-9A-F]{2})?$/.test(v)?v:"";};
@@ -89,6 +97,22 @@ export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={
  return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&ref.makes.some(m=>makeIdentity(m)===make)&&
   ref.minYear&&year>=ref.minYear&&(!ref.maxYear||year<=ref.maxYear)&&modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)&&
   publicBulletinUrl(ref.url)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref)));
+}
+// Coverage is an index of existing public candidates, not diagnostic order.
+// Keep first occurrence and existing search text for distinct exact codes.
+// For other formats retain the original search behavior; never expand suffixes.
+export function catalogFaultCoverage(vehicle,codes){
+ const choices=[],seen=new Set(),filings=new Set();
+ for(const raw of Array.isArray(codes)?codes:[]){
+  const code=clean(raw,40);
+  if(!code)continue;
+  const key=exactCode(code)||code;
+  if(seen.has(key))continue;seen.add(key);
+  const refs=matchCatalogBulletins(vehicle||{},code);
+  for(const ref of refs)filings.add(ref.number);
+  choices.push({code,referenceCount:refs.length});
+ }
+ return {choices,referenceCount:filings.size,matchedCodeCount:choices.filter(choice=>choice.referenceCount>0).length};
 }
 export function filterCatalogSearchResults(rows,vehicle,code){
  const shown=matchCatalogBulletins(vehicle,code);

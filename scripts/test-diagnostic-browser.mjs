@@ -1453,6 +1453,60 @@ try{
    assert.match(await page.locator(".ik-focused-handoff").innerText(),/U010087 · VECU/);
    assert.match(await page.locator(".ik-focused-handoff").innerText(),/U010000 · ACM/);
    assert.doesNotMatch(await page.locator(".ik-focused-handoff").innerText(),/P040100/);
+   // A published lead for the non-selected handed-off code remains discoverable.
+   // The research selector never adds the independent fault or changes the test.
+   const networkBulletins=page.locator("#whBulletinResearch");
+   const networkCode=networkBulletins.locator("[data-bulletin-code]");
+   assert.match(await networkBulletins.locator("summary").innerText(),/1 published lead · 1 of 2 codes/);
+   await networkBulletins.locator("summary").click();
+   assert.deepEqual((await networkCode.locator("option").allTextContents()).sort(),["U010000 · 1 published lead","U010087"].sort());
+   await networkCode.selectOption("U010087");
+   assert.equal(await networkBulletins.getByText("CBR-2596-1",{exact:false}).count(),0);
+   await networkCode.selectOption("U010000");
+   const networkLead=networkBulletins.locator(".case-card").filter({hasText:"CBR-2596-1"});
+   assert.equal(await networkLead.count(),1);
+   assert.ok(await networkLead.isVisible());
+   assert.match(await networkLead.innerText(),/No automatic ECM replacement/);
+   assert.match(await networkBulletins.innerText(),/fault-level reading aids, not linked test instructions/);
+   await networkCode.selectOption("U010087");
+   assert.equal(await networkLead.count(),0);
+   assert.match(await networkBulletins.locator("summary").innerText(),/1 published lead · 1 of 2 codes/);
+   // Hold two synthetic searches for the same code across an A→B→A
+   // switch. A stale completion must neither replace results nor unlock
+   // the newer in-flight search. No request leaves the test browser.
+   await page.evaluate(()=>{
+    const original=window.fetch,pending=[];
+    window.fetch=(url,opts)=>String(url).endsWith("/public-oem-search")?new Promise(resolve=>pending.push({code:JSON.parse(opts.body).code,resolve})):original(url,opts);
+    window.__ikBulletinFixture={pending,original};
+   });
+   try{
+    const search=networkBulletins.getByRole("button",{name:"Search public sources"});
+    const results=networkBulletins.locator("[data-bulletin-results]");
+    await search.click();
+    await page.waitForFunction(()=>window.__ikBulletinFixture.pending.length===1);
+    assert.equal(await search.isDisabled(),true);
+    await networkCode.selectOption("U010000");
+    assert.equal(await search.isEnabled(),true);
+    await networkCode.selectOption("U010087");
+    await search.click();
+    await page.waitForFunction(()=>window.__ikBulletinFixture.pending.length===2);
+    assert.deepEqual(await page.evaluate(()=>window.__ikBulletinFixture.pending.map(p=>p.code)),["U010087","U010087"]);
+    const deliver=async(index,title)=>page.evaluate(async({index,title})=>{
+     window.__ikBulletinFixture.pending[index].resolve({ok:true,json:async()=>({results:[{title,url:"https://static.nhtsa.gov/odi/tsbs/synthetic-network-fixture.pdf"}],searchStatus:"complete"})});
+     await new Promise(resolve=>setTimeout(resolve,0));
+    },{index,title});
+    await deliver(0,"Stale synthetic source");
+    assert.match(await results.innerText(),/Searching public OEM sources/);
+    assert.equal(await search.isDisabled(),true);
+    await deliver(1,"Current synthetic source");
+    await results.getByText("Current synthetic source",{exact:true}).waitFor({state:"visible"});
+    assert.doesNotMatch(await results.innerText(),/Stale synthetic source/);
+    assert.equal(await search.isEnabled(),true);
+   }finally{
+    await page.evaluate(()=>{window.fetch=window.__ikBulletinFixture.original;delete window.__ikBulletinFixture;});
+   }
+   assert.equal(await page.locator("#observation").inputValue(),"");
+   await networkBulletins.locator("summary").click();
    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
    assert.equal(await page.getByText("Previous scan: U010087 · VECU · active",{exact:true}).count(),1);
    await wh(6,/Check affected controller supplies and grounds/i);
