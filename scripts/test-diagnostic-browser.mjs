@@ -739,9 +739,12 @@ try{
    await screen("dcc-p016f",".ik-test-visual");
    await page.locator(".ik-source-details > summary").click();
    const railReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
-   assert.equal(await railReferences.locator("a").count(),6,"Every curated common-rail reference must appear once");
-   for(const title of ["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567","CBR-2606-1"]){
-    assert.ok(await railReferences.locator("a").filter({hasText:title}).isVisible(),title);
+   const expectedRailReferences=["K01029637","K40914241","K94743326","Mack FSB 237-021 rev 2","Mack S7567","CBR-2606-1","K12213022"];
+   assert.equal(await railReferences.locator("a").count(),expectedRailReferences.length,"Every curated common-rail reference must appear once");
+   for(const title of expectedRailReferences){
+    const link=railReferences.locator("a").filter({hasText:title});
+    assert.equal(await link.count(),1,title+" must have exactly one link");
+    assert.ok(await link.isVisible(),title);
    }
    await page.locator(".ik-source-details > summary").click();
 
