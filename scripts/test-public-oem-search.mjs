@@ -123,3 +123,36 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  assert.deepEqual(stepReviewRequest(url.split("?")[1]),{...context,code:"P016F00"});
  assert.doesNotMatch(JSON.stringify(matchReviewedBulletins([review],[doc],"owner",vehicle,"P016F00",context)),/Private procedure|Private excerpt|storagePath/);
 }
+
+{
+ const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
+ const {libraryCatalogRows,matchCatalogBulletins,catalogDiagnosticMarkup,catalogReferenceMatches,catalogSourceMatches}=await import("../js/shared-bulletin-research.js");
+ assert.equal(new Set(PUBLIC_BULLETIN_REFERENCES.map(r=>r.number)).size,PUBLIC_BULLETIN_REFERENCES.length);
+ for(const ref of PUBLIC_BULLETIN_REFERENCES){assert.ok(publicBulletinUrl(ref.url),ref.number);assert.ok(ref.date&&ref.scope&&ref.summary);assert.equal(new Set(ref.codes).size,ref.codes.length);}
+ const fuel=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2606-1");
+ assert.equal(libraryCatalogRows().length,PUBLIC_BULLETIN_REFERENCES.length);
+ assert.equal(libraryCatalogRows([{source_reference:"https://oemdtc.com/tsb/11040297/"}]).some(r=>r.curated.number===fuel.number),false);
+ assert.equal(libraryCatalogRows([{title:"CBR-2606-0 · old copy"}]).some(r=>r.curated.number===fuel.number),true);
+ assert.equal(catalogReferenceMatches({source_reference:fuel.url},fuel.number),true);
+ assert.equal(catalogSourceMatches({number:"CBR-2606-10"},fuel),false);
+ const v={make:"Mack",model:"Anthem",year:"2026"};
+ const m=(vehicle,code,opts)=>matchCatalogBulletins(vehicle,code,opts).map(r=>r.number);
+ assert.deepEqual(m(v,"U1006-87"),["CBR-2568-7"]);
+ assert.deepEqual(m(v,"U100600"),[]);
+ assert.deepEqual(m({...v,year:2023},"U100687"),[]);
+ assert.deepEqual(m({...v,model:"Granite"},"U100687"),[]);
+ assert.deepEqual(m({...v,make:"Peterbilt"},"U100687"),[]);
+ assert.deepEqual(m({...v,model:""},"U100687"),[]);
+ assert.deepEqual(m({...v,year:""},"U100687"),[]);
+ assert.deepEqual(m(v,"P016F00",{currentTest:true}),[]);
+ assert.deepEqual(m(v,"P016F00"),["CBR-2606-1"]);
+ assert.deepEqual(m({...v,model:"Granite"},"C10129B"),[]);
+ assert.deepEqual(m({...v,make:"Volvo",model:"VNL (4)"},"C10129B"),["CBR-2408-23"]);
+ assert.deepEqual(m({...v,model:"Anthem (4)",year:2024},"U02A200"),[]);
+ assert.deepEqual(m({...v,model:"Anthem",year:2023},"U02A200"),["CBR-2107-22"]);
+ assert.match(catalogDiagnosticMarkup(v,"U100687"),/Source-referenced only/);
+ assert.match(catalogDiagnosticMarkup(v,"U100687"),/Confirm current VIN/);
+ assert.equal(catalogDiagnosticMarkup(v,"U100687",[{number:"CBR-2568-7"}]),"");
+ assert.match(catalogDiagnosticMarkup(v,"U100687",[{number:"CBR-2568-6"}]),/CBR-2568-7/);
+ console.log("Curated public bulletin catalog regression tests passed.");
+}
