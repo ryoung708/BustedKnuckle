@@ -898,6 +898,37 @@ try{
     await fill();await dcc("Defect confirmed and corrected",/Repeat /i);
     await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
    }
+   for(const [make,code] of [["Mack","P00C600"],["Volvo","P009400"],["Mack","P2A1700"]]){
+    const crank=code==="P00C600",leak=code==="P009400";
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2019",make,model:make==="Mack"?"Anthem":"VNL",engine:make==="Mack"?"MP8":"D13",complaint:"Check engine light"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill(code);await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption("check_engine_light");await page.locator("#start").click();await openFault(code);
+    const fill=async(repeat=false,notRun=false)=>{
+     for(const field of await page.locator("[data-mack-reading]").all()){
+      const key=await field.getAttribute("data-mack-reading");
+      const pressure={"Actual low-side fuel pressure":repeat?"400 kPa":"200 kPa","Applicable low-side minimum":"300 kPa","Requested rail pressure":"500 bar","Actual rail pressure":repeat?"495 bar":"200 bar","Applicable rail minimum":"450 bar","Applicable rail tracking tolerance":"20 bar"};
+      await field.fill(pressure[key]||(key.startsWith("Original independent test verdict")?(notRun?"not run":"pass"):key.startsWith("Oil / fuel safety verdict")?"safe":key.startsWith("Fresh exact DTC status")?"inactive":key.startsWith("Original monitor disposition")?"pass":key.startsWith("OEM monitor removal verified")?"not applicable":"Synthetic documented case-specific result"));
+     }
+     await page.locator("#mackTestCondition").fill("Synthetic approved condition");await page.locator("#mackTestSpec").fill("Synthetic current procedure");
+    };
+    const compare=crank?/Compare supply and cranking rail-pressure readings/i:leak?/Evaluate actual leak evidence and monitor applicability/i:/Compare supply, control and pumping contribution/i;
+    await fill();await dcc("Applicable definition and test procedure confirmed",compare);
+    assert.equal(await page.locator('figure[aria-label="Common-rail pressure and performance flowchart"]').count(),1);
+    assert.equal(await page.locator("[data-fuel-mechanical-focus]").getAttribute("data-fuel-mechanical-focus"),"compare");
+    const choice=crank?"Cranking rail pressure low and low-side supply below current minimum":leak?"Physical leakage, dilution or documented vent/filter concern":"Supply or documented electrical boundary abnormal";
+    await dcc(choice,compare);
+    await fill();await dcc(choice,crank?/Localize low-side delivery and prime/i:leak?/Localize actual leakage or contamination/i:/Localize supply or documented electrical control/i);
+    assert.equal(await page.locator("[data-fuel-mechanical-focus]").getAttribute("data-fuel-mechanical-focus"),"first");
+    await screen("dcc-fuel-"+(crank?"crank":leak?"leak":"metering"),".ik-test-visual");
+    await fill();await dcc("Defect identified by applicable tests",/Correct the proven/i);
+    await fill();const repeat=crank?/Repeat original cranking pressure test/i:leak?/Repeat authorized independent leak and safety evaluation/i:/Repeat original pumping contribution and pressure test/i;
+    await dcc("Defect confirmed and corrected",repeat);
+    await fill(true,true);await dcc("Original condition meets applicable criteria",repeat);
+    await fill(true);await dcc("Original condition meets applicable criteria",/Verify /i);
+   }
    for(const [make,code] of [["Mack","P025900"],["Volvo","P009B13"]]){
     const relief=code==="P009B13";
     await page.goto(origin+"/diagnostics.html");

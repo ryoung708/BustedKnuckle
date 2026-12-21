@@ -1,4 +1,4 @@
-import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE,FUEL_LEAK_PREREQUISITE_REFERENCE,FUEL_FILTER_WARNING_REFERENCE,fuelReliefReference,fuelCircuitControllerScope} from "./fault-guidance-routing.js";
+import {ahiMake,ahiPressureSensorCode,ahiSensorServiceDirection,matchesAhiCircuitStep,matchesAhiFunctionalStep,MACK_AHI_REFERENCE,VOLVO_AHI_REFERENCE,matchesDpfFunctionalStep,DPF_ONE_BOX_REFERENCE,FUEL_LEAK_PREREQUISITE_REFERENCE,FUEL_FILTER_WARNING_REFERENCE,fuelReliefReference,fuelSystemControllerScope,FUEL_MECHANICAL_CODES,FUEL_SMALL_LEAK_REFERENCE,FUEL_CAM_REFERENCE,FUEL_SOFTWARE_REFERENCE,fuelSoftwareCandidate,MACK_COMMON_RAIL_REFERENCE} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {escapeHtml as esc} from "./html-escape.js";
 // Curated published sources only. Applicability is a technician check, not a
@@ -24,8 +24,20 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ if(step.fuelMechanicalFocus){
+  if(!make||step.fuelMechanicalMake!==make||key!==step.fuelMechanicalFocus||!Object.hasOwn(FUEL_MECHANICAL_CODES,key)||fuelSystemControllerScope(fault,make).status==="conflict"||flow.steps?.[0]?.fuelMechanicalFocus!==key||flow.steps?.[0]?.fuelMechanicalMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
+  const phase=step.id.split("_").at(-1),kind=FUEL_MECHANICAL_CODES[key].kind,ref=kind==="crank"?MACK_COMMON_RAIL_REFERENCE:kind==="leak"?FUEL_SMALL_LEAK_REFERENCE:FUEL_CAM_REFERENCE;
+  if(flow.sourceUrl!==ref.url)return rows;
+  const add=(id,r,action)=>{if(r)rows.push({id,title:r.title,scope:r.scope,action:action||r.note,url:r.url});};
+  if(["confirm","compare","first","second"].includes(phase))add(kind==="crank"?"K40914241":kind==="leak"?"K90358413":"K88992892",ref,ref.note||"Use the current applicable PTT guided diagnostics; preserve actual readings and test conditions.");
+  const related=url=>flow.relatedSources?.find(s=>s.url===url);
+  if(kind!=="meter"&&fuelSoftwareCandidate(vehicle)&&["confirm","compare","second","verify"].includes(phase))add("October 2022 EMS",related(FUEL_SOFTWARE_REFERENCE.url));
+  if(["compare","second","retest"].includes(phase))add("K12213022",related(FUEL_LEAK_PREREQUISITE_REFERENCE.url));
+  if(kind==="leak"&&phase==="first")add("K01029637",flow.relatedSources?.find(s=>s.title.startsWith("K01029637")));
+  return rows;
+ }
  if(step.fuelCircuitFocus){
-  if(!make||step.fuelCircuitMake!==make||key!==step.fuelCircuitFocus||fuelCircuitControllerScope(fault,make).status==="conflict"||flow.steps?.[0]?.fuelCircuitFocus!==key||flow.steps?.[0]?.fuelCircuitMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
+  if(!make||step.fuelCircuitMake!==make||key!==step.fuelCircuitFocus||fuelSystemControllerScope(fault,make).status==="conflict"||flow.steps?.[0]?.fuelCircuitFocus!==key||flow.steps?.[0]?.fuelCircuitMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
   const phase=step.id.split("_").at(-1),relief=key==="P009B13",ref=relief?fuelReliefReference(make):FUEL_LEAK_PREREQUISITE_REFERENCE;
   if(!ref||flow.sourceUrl!==ref.url)return rows;
   if(["confirm","compare","first","second"].includes(phase))rows.push({id:relief?"FSB 237-021 rev 2":"K12213022",title:ref.title,scope:ref.scope,action:ref.note,url:ref.url});

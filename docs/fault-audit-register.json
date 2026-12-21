@@ -3638,6 +3638,126 @@
       "workflowTarget": "Exact fuel circuit and leak-test prerequisite, actual current authorized criterion, correction and repeat monitor",
       "priority": "P0",
       "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 223,
+      "code": "P00C600",
+      "definitionFingerprint": "810feae5",
+      "status": "triaged",
+      "componentCandidate": "Cranking rail pressure",
+      "failureModeCandidate": "low",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 224,
+      "code": "P009400",
+      "definitionFingerprint": "569a51e5",
+      "status": "triaged",
+      "componentCandidate": "Fuel leakage / oil dilution",
+      "failureModeCandidate": "small leak monitor",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 225,
+      "code": "P025700",
+      "definitionFingerprint": "fe8d4c58",
+      "status": "triaged",
+      "componentCandidate": "Metering channel B / cam and pumping contribution",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 226,
+      "code": "P2A1700",
+      "definitionFingerprint": "9c04112c",
+      "status": "triaged",
+      "componentCandidate": "Metering channel D / cam and pumping contribution",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 227,
+      "code": "P2A1F00",
+      "definitionFingerprint": "43b0ad48",
+      "status": "triaged",
+      "componentCandidate": "Metering channel F / cam and pumping contribution",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 228,
+      "code": "P00C600",
+      "definitionFingerprint": "6bf29699",
+      "status": "triaged",
+      "componentCandidate": "Cranking rail pressure",
+      "failureModeCandidate": "low",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 229,
+      "code": "P009400",
+      "definitionFingerprint": "ade46771",
+      "status": "triaged",
+      "componentCandidate": "Fuel leakage / oil dilution",
+      "failureModeCandidate": "small leak monitor",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 230,
+      "code": "P025700",
+      "definitionFingerprint": "06a8fde2",
+      "status": "triaged",
+      "componentCandidate": "Metering channel B / cam and pumping contribution",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 231,
+      "code": "P2A1700",
+      "definitionFingerprint": "0a8512a8",
+      "status": "triaged",
+      "componentCandidate": "Metering channel D / cam and pumping contribution",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 232,
+      "code": "P2A1F00",
+      "definitionFingerprint": "1a5b8952",
+      "status": "triaged",
+      "componentCandidate": "Metering channel F / cam and pumping contribution",
+      "failureModeCandidate": "range/performance",
+      "workflowTarget": "Actual supply, rail, oil or contribution evidence; proven correction and separate repeat monitor",
+      "priority": "P0",
+      "testEvidence": "Historical source, conditional synthetic evidence; independent technical and field review outstanding."
     }
   ]
 }
