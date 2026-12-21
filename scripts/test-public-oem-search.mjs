@@ -126,7 +126,7 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
 
 {
  const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
- const {libraryCatalogRows,matchCatalogBulletins,catalogDiagnosticMarkup,catalogReferenceMatches,catalogSourceMatches}=await import("../js/shared-bulletin-research.js");
+ const {libraryCatalogRows,matchCatalogBulletins,catalogDiagnosticMarkup,catalogReferenceMatches,catalogSourceMatches,catalogFaultCoverage}=await import("../js/shared-bulletin-research.js");
  assert.equal(new Set(PUBLIC_BULLETIN_REFERENCES.map(r=>r.number)).size,PUBLIC_BULLETIN_REFERENCES.length);
  for(const ref of PUBLIC_BULLETIN_REFERENCES){assert.ok(publicBulletinUrl(ref.url),ref.number);assert.ok(ref.date&&ref.scope&&ref.summary);assert.equal(new Set(ref.codes).size,ref.codes.length);}
  const fuel=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2606-1");
@@ -155,6 +155,19 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
   assert.deepEqual(m(v,code,{stepReferences:[{id:"CBR-2606-0",url:"https://oemdtc.com/tsb/11000000/"}]}),["CBR-2606-1"]);
   assert.deepEqual(m({...v,make:"Volvo",model:"VNL"},code),["CBR-2606-1"]);
  }
+ // Multi-code research counts distinct filings across the scan without
+ // changing the fault order, widening exact suffixes, or duplicating aliases.
+ const scan=["U010087","U010000","P016F-00","P016F00","P016F01","P008A00","U100687","SPN 639 FMI 2","U010087",null,""];
+ const coverage=catalogFaultCoverage(v,scan);
+ assert.deepEqual(coverage,{choices:[
+  {code:"U010087",referenceCount:0},{code:"U010000",referenceCount:1},
+  {code:"P016F-00",referenceCount:1},{code:"P016F01",referenceCount:0},
+  {code:"P008A00",referenceCount:1},{code:"U100687",referenceCount:1},
+  {code:"SPN 639 FMI 2",referenceCount:0}
+ ],referenceCount:3,matchedCodeCount:4},"a shared filing counts once across two codes; suffix and other formats preserved");
+ assert.deepEqual(catalogFaultCoverage({...v,model:""},scan).choices.map(c=>c.referenceCount),Array(7).fill(0));
+ assert.deepEqual(catalogFaultCoverage(v,[]),{choices:[],referenceCount:0,matchedCodeCount:0});
+ assert.equal(catalogFaultCoverage({...v,make:"Volvo",model:"VNL"},["U010087","U010000"]).referenceCount,1);
  assert.deepEqual(m(v,"P016F01"),[]);
  assert.deepEqual(m(v,"P016F00",{stepReferences:[{id:"CBR-2606-1",url:"https://untrusted.invalid/source"}]}),["CBR-2606-1"]);
  const uqls=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2107-22");
