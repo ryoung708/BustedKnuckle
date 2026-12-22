@@ -38,6 +38,7 @@ const files=Object.freeze([
   "assets/academy-truck.svg",
   "css/academy-dashboard.css",
   "assets/technical-library-emblem.svg",
+  "assets/library-category-art.webp",
   "assets/wiringhound-emblem.svg",
   "css/academy-workspace.css",
   "css/forged-workspace.css",
