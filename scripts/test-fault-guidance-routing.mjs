@@ -540,7 +540,7 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 
 {const {handoffMeasurementRows}=await import("../js/diagnostic-handoff.js");const rows=handoffMeasurementRows({actual:"duplicated summary",manualActual:"visual inspection",mackTestEvidence:{values:{"Coil resistance":"8.2 ohm"},condition:"Disconnected",specification:"Applicable reference"}});if(!rows.some(([k,v])=>k==="Coil resistance"&&v==="8.2 ohm")||!rows.some(([k,v])=>k==="Condition / point"&&v==="Disconnected")||rows.some(([k])=>k==="mackTestEvidence"||k==="actual"))throw new Error("Readable handoff measurement regression");}
 
-{const {handoffCircuitReference}=await import("../js/diagnostic-handoff.js");const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");const vehicle={make:"Mack",year:"2016"},focus={...focusedWiringTarget(vehicle,{code:"P113713"},{id:"functional_load_second"}),reportedCode:"P113713"};const ref={source:"dcc",target:"wiringhound",vehicle,focus};if(!handoffCircuitReference(ref).includes('data-circuit-focus="supply-control"')||handoffCircuitReference({...ref,vehicle:{...vehicle,year:"2021"}})||handoffCircuitReference({...ref,focus:{...focus,code:"P008A00"}})||handoffCircuitReference({...ref,target:"dcc"}))throw new Error("Shared circuit reference scope regression");}
+{const {handoffCircuitReference}=await import("../js/diagnostic-handoff.js");const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");const vehicle={make:"Mack",year:"2016"},focus={...focusedWiringTarget(vehicle,{code:"P113713"},{id:"functional_load_second"}),reportedCode:"P113713",controller:"EMS",status:"active"};const ref={source:"dcc",target:"wiringhound",sourceCaseId:"synthetic-oil-thermostat",vehicle,focus,rows:[{faults:[{code:focus.reportedCode,controller:focus.controller,status:focus.status}]}]};if(!handoffCircuitReference(ref).includes('data-circuit-focus="supply-control"')||handoffCircuitReference({...ref,vehicle:{...vehicle,year:"2021"}})||handoffCircuitReference({...ref,focus:{...focus,code:"P008A00"}})||handoffCircuitReference({...ref,target:"dcc"}))throw new Error("Shared circuit reference scope regression");}
 
 {const {handoffMeasurementRows}=await import("../js/diagnostic-handoff.js");const rows=handoffMeasurementRows({electricalEvidence:{values:{positive:0,resistance:60},limit:{metric:"resistance",unit:"Ω",source:"Procedure",condition:"Isolated",confirmed:true,lower:"55",upper:"65"},assessment:{relation:"within"}}});if(!rows.some(([k,v])=>k==="Positive-path drop"&&v==="0 V")||!rows.some(([k,v])=>k==="Bus resistance"&&v==="60 Ω")||!rows.some(([k])=>k==="Electrical test condition / point")||rows.some(([k])=>k==="electricalEvidence"))throw new Error("Electrical handoff formatting regression");}
 
@@ -2885,3 +2885,69 @@ console.log("MACK AND VOLVO CRANK PRESSURE, INDEPENDENT LEAK VERDICT AND CAM MET
  assert.equal(symptomHandoffCodes(largerTransfer,"j1939_network").length,41);
 }
 console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSIONS PASSED");
+
+ 
+// Sender-to-receiver round trips use canonical current procedure metadata,
+// not guessed ID-only steps. Saved data remains reference-only and scoped.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {createFocusedDiagnosticHandoff,isValidHandoff,handoffReferenceMarkup}=await import("../js/diagnostic-handoff.js");
+ const {faultFlowKey}=await import("../js/fault-evidence-scope.js");
+ const {FUEL_CIRCUIT_CODES,FUEL_MECHANICAL_CODES}=await import("../js/fault-guidance-routing.js");
+ const cases=[];
+ for(const make of ["Mack","Volvo"]){
+  for(const code of ["P20E000","P20DA00","P20D900"])cases.push([make,code,"EMS",["circuit_inspect","circuit_test"]]);
+  cases.push([make,"P20DE00","EMS",["functional_ahiPressure_second"]]);
+  for(const code of Object.keys(FUEL_CIRCUIT_CODES))cases.push([make,code,"EMS",["functional_fuelCircuit_first","functional_fuelCircuit_second"]]);
+  for(const [code,info] of Object.entries(FUEL_MECHANICAL_CODES))if(info.kind!=="leak")cases.push([make,code,"EMS",["functional_fuelMechanical_"+(info.kind==="crank"?"second":"first")]]);
+  for(const code of ["P004607","P226C00"])cases.push([make,code,"EMS",["functional_turbo_first"]]);
+  cases.push([make,"P20E892","ACM",["def_pressure_pump","def_pressure_feedback"]]);
+ }
+ cases.push(["Mack","U010C00","EMS",["functional_turboComm_first","functional_turboComm_second"]],["Mack","P006964","EMS",["functional_mapCorrelation_second"]]);
+ for(const code of ["P064200","P064300","P065200","P222613","P222900"]){
+  const supply=code.startsWith("P06"),prefix=supply?"functional_referenceSupply_":"functional_baroCircuit_";
+  cases.push(["Mack",code,"EMS",supply?[prefix+"first",prefix+"second"]:[prefix+"first"]]);
+ }
+ for(const [code,controller] of [["P202D00","ACM"],["SPN4374FMI0","SA 61"],["SPN5392FMI31","SA 61"]])cases.push(["Mack",code,controller,["def_pressure_pump","def_pressure_feedback"]]);
+ let tested=0;
+ for(const [make,code,controller,expectedSteps] of cases){
+  const vehicle={make,model:make==="Mack"?"Anthem":"VNL",year:"2019",engine:make==="Mack"?"MP8":"D13",emissions:"US17+OBD2018"},fault={id:"roundtrip",code,controller,status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan,workflowId=faultFlowKey(fault);
+  const owned=plan.steps.filter(step=>focusedWiringTarget(vehicle,fault,step)).map(s=>s.id);
+  assert.deepEqual(owned,expectedSteps,make+" "+code);
+  for(const id of expectedSteps){
+   const step=plan.steps.find(s=>s.id===id);
+   const record={id:"synthetic-case",vehicle,workflowId,activeFaultId:fault.id,guidedFaultFlows:{[workflowId]:plan},entries:{scan:{faultCodes:[fault]},[workflowId+"::"+id]:{choice:"Synthetic source observation",measurements:{actual:"Synthetic recorded measurement"}},unrelated:{notes:"Do not transfer this unrelated test"}}};
+   const before=JSON.stringify(record),ref=createFocusedDiagnosticHandoff(record,step,1000);
+   assert.ok(ref,make+" "+code+" "+id);
+   assert.ok(isValidHandoff(ref,"wiringhound",1001),make+" "+code+" "+id);
+   assert.equal(ref.focus.reportedCode,code);assert.equal(ref.focus.controller,controller);
+   assert.equal(ref.focus.workflow,["P004607","P226C00"].includes(code)?"electronic_actuator":code==="P006964"?"sensor_circuit":"general_electrical");
+   assert.ok(ref.rows.some(row=>row.measurements.some(pair=>pair[1]==="Synthetic recorded measurement")));
+   assert.doesNotMatch(JSON.stringify(ref),/Do not transfer this unrelated test/);
+   assert.match(handoffReferenceMarkup(ref),/No receiving-workflow tests have been marked complete/);
+   assert.equal(JSON.stringify(record),before);
+   const changedReporter={...ref,focus:{...ref.focus,controller:"ABS"},rows:ref.rows.map(row=>({...row,faults:row.faults.map(f=>({...f,controller:"ABS"}))}))};
+   for(const altered of [
+    {...ref,focus:{...ref.focus,controller:"ABS"}},
+    changedReporter,
+    {...ref,focus:{...ref.focus,reportedCode:"P000000"}},
+    {...ref,focus:{...ref.focus,stepId:"unrelated"}},
+    {...ref,focus:{...ref.focus,reason:"Changed decision"}},
+    {...ref,vehicle:{...vehicle,make:"Freightliner"}},
+    {...ref,rows:ref.rows.map(row=>({...row,faults:[]}))},
+    {...ref,focus:{...ref.focus,status:"inactive"}},
+    {...ref,sourceCaseId:""}
+   ])assert.equal(isValidHandoff(altered,"wiringhound",1001),false,make+" "+code+" "+id);
+   assert.equal(isValidHandoff(ref,"wiringhound",601001),false);
+   if(step.defElectricalFocus){
+    assert.match(ref.focus.reason,/only if.*support electrical investigation/i);
+    for(const wrong of [{...fault,controller:""},{...fault,controller:"ABS"},{...fault,status:"inactive"},{...fault,status:"unknown"},{...fault,code:"P20E8"}])assert.equal(focusedWiringTarget(vehicle,wrong,step),null);
+    assert.equal(focusedWiringTarget({...vehicle,make:make==="Mack"?"Volvo":"Mack"},fault,step),null);
+    assert.equal(focusedWiringTarget(vehicle,fault,{...step,defDeliveryBranch:false}),null);
+   }
+   tested++;
+  }
+ }
+ console.log("FOCUSED DCC TO WIRINGHOUND ROUND-TRIP REGRESSIONS PASSED: "+tested+" supported steps");
+}

@@ -4,6 +4,7 @@ import {isArchivedFaultEntry,faultFlowKey,isDirectFaultEntry} from "./fault-evid
 // attachment copying, URL disclosure, or new database permissions.
 import {focusedHandoffContext,scopeFocusedHandoff,focusedWiringTarget} from "./focused-electrical-handoff.js";
 import {renderTestVisual} from "./guided-test-library.js";
+import {resolveExistingFaultGuidance} from "./fault-procedure-selection.js";
 const KEY="ironknuckle.diagnostic-handoff.v1";
 const TTL=10*60*1000;
 const APPS=["dcc","wiringhound"];
@@ -50,7 +51,8 @@ export function createDiagnosticHandoff(record,source,target,now=Date.now()){
 }
 export function createFocusedDiagnosticHandoff(record,step,now=Date.now()){
  const context=focusedHandoffContext(record,step);if(!context)return null;
- return {...createDiagnosticHandoff(scopeFocusedHandoff(record,context),"dcc","wiringhound",now),focus:context};
+ const snapshot={...createDiagnosticHandoff(scopeFocusedHandoff(record,context),"dcc","wiringhound",now),focus:context};
+ return validFocus(snapshot)?snapshot:null;
 }
 // Use the same exact target groups as the DCC queue; the group is not a
 // diagnosis. Forward only the selected scan and uniquely scoped fault tests.
@@ -179,9 +181,22 @@ export function symptomHandoffMarkup(ref,workflowId){
 }
 function validFocus(value){
  if(!value.focus)return true;
- const f=value.focus;if(value.source!=="dcc"||value.target!=="wiringhound"||!f.reportedCode)return false;
- const expected=focusedWiringTarget(value.vehicle,{code:f.reportedCode},{id:f.stepId});
- return !!expected&&expected.code===f.code&&expected.workflow===f.workflow&&expected.label===f.label&&expected.reason===f.reason;
+ const f=value.focus;
+ if(value.source!=="dcc"||value.target!=="wiringhound"||!value.sourceCaseId||!f.reportedCode||!f.stepId||!Array.isArray(value.rows)||value.availability||value.symptom||value.kind)return false;
+ // Re-resolve the exact current procedure. An ID-only placeholder loses the
+ // make, code, controller and component metadata that newer guided steps use.
+ // The originating scan must still contain the same reported identity; this is
+ // a reference consistency check, not proof of a completed receiving test.
+ const fault={code:clean(f.reportedCode,100),controller:clean(f.controller,100),status:clean(f.status,50)||"unknown"};
+ const sameScan=value.rows.some(row=>Array.isArray(row?.faults)&&row.faults.some(saved=>faultKey(saved?.code)===faultKey(fault.code)&&clean(saved?.controller,100).toUpperCase()===fault.controller.toUpperCase()&&(clean(saved?.status,50)||"unknown").toLowerCase()===fault.status.toLowerCase()));
+ if(!sameScan)return false;
+ try{
+  const {plan}=resolveExistingFaultGuidance(fault,{vehicle:value.vehicle});
+  const steps=plan?.steps?.filter(step=>step.id===f.stepId)||[];
+  if(steps.length!==1)return false;
+  const expected=focusedWiringTarget(value.vehicle,fault,steps[0]);
+  return !!expected&&expected.code===f.code&&expected.workflow===f.workflow&&expected.label===f.label&&expected.reason===f.reason;
+ }catch{return false;}
 }
 export function createIntakeHandoff(vehicle,complaint,codes=[],now=Date.now()){
  const seen=new Set();
@@ -227,7 +242,7 @@ export function bindHandoffSender(source,getRecord,getStep){
   const availability=button.hasAttribute("data-ik-availability-handoff");
   const symptom=button.hasAttribute("data-ik-symptom-handoff");
   const value=symptom&&source==="dcc"&&!focused&&!availability?createSymptomDiagnosticHandoff(record,getStep?.()):!symptom&&availability&&source==="dcc"?createAvailabilityDiagnosticHandoff(record,Number(button.dataset.ikAvailabilityHandoff)):!symptom&&focused&&source==="dcc"?createFocusedDiagnosticHandoff(record,getStep?.()):!focused&&!availability&&!symptom?createDiagnosticHandoff(record,source,target):null;
-  if(!value){if(availability||symptom)alert("This saved finding is no longer eligible for the selected transfer. Review the current observation.");return;}
+  if(!value){if(focused||availability||symptom)alert("This saved fault or finding is no longer eligible for the selected transfer. Review the current fault and observation.");return;}
   if(!confirm((value.availability?"Carry the saved "+value.availability.target+" communication findings to the data-link investigation?":value.focus?"Carry saved "+value.focus.reportedCode+" findings to the suggested "+value.focus.label+" workflow?":value.symptom?"Carry the saved complaint observation and retained scan to the "+value.symptom.label+" workflow?":"Carry the saved vehicle, complaint and recorded findings to "+label(target)+"?")+" Files remain in the source case. Unsaved edits are not included."))return;
   navigateHandoff(value);
  });
