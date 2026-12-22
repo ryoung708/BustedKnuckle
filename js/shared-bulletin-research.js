@@ -27,7 +27,7 @@ export async function searchPublicBulletins(vehicle,code,fetcher=fetch){
  const payload=await response.json();if(!response.ok)throw Error(payload.error||"Public source search failed.");
  return {...payload,results:(Array.isArray(payload.results)?payload.results:[]).filter(item=>publicBulletinUrl(item.url))};
 }
-// WiringHound offers explicit search using the existing DCC service. Results
+// Both workspaces offer explicit case-code search using the existing service. Results
 // are tied to this rendered panel and cannot modify a diagnostic observation.
 export function mountBulletinSearch(panel,vehicle,codes,stepRef=null){
  if(!panel)return;

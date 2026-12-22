@@ -946,6 +946,7 @@ try{
     // level until the reported EMS is recorded. Then the existing initial
     // test can show the Volvo-specific filing without duplicating the card.
     const libraryPanel=page.locator("#dccReviewedBulletins");
+    assert.equal(await page.locator("#dccCaseBulletinResearch").count(),0,"focused fault replaces the case-level panel");
     const primerCard=libraryPanel.locator(".case-card").filter({hasText:"CBR-2606-1"});
     const primerMatch=["P008A00","P016F00"].includes(code);
     assert.equal(await primerCard.count(),primerMatch?1:0);
@@ -1454,6 +1455,23 @@ try{
    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
    await page.locator("#workflow").selectOption("check_engine_light");
    await page.locator("#start").click();
+   // Complaint-led DCC retains all case codes even before a guided fault is open.
+   const caseBulletins=page.locator("#dccCaseBulletinResearch");
+   const caseCode=caseBulletins.locator("[data-bulletin-code]");
+   const testStatus=await page.locator("#work .step-status").innerText();
+   assert.match(await caseBulletins.locator("summary").innerText(),/1 published lead · 1 of 3 codes/);
+   await caseBulletins.locator("summary").click();
+   assert.deepEqual((await caseCode.locator("option").allTextContents()).sort(),["U010000 · 1 published lead","U010087","P040100"].sort());
+   await caseCode.selectOption("U010000");
+   const caseLead=caseBulletins.locator(".case-card").filter({hasText:"CBR-2596-1"});
+   assert.equal(await caseLead.count(),1);
+   assert.ok(await caseLead.isVisible());
+   assert.match(await caseBulletins.innerText(),/fault-level reading aids, not linked test instructions/);
+   await caseCode.selectOption("P040100");
+   assert.equal(await caseLead.count(),0);
+   assert.equal(await page.locator("#work .step-status").innerText(),testStatus);
+   assert.equal(await page.locator("#dccReviewedBulletins").count(),0);
+   await caseBulletins.locator("summary").click();
    await page.locator("#showFaultQueue").click();
    await page.locator(".case-faults .ik-fault-correlation > summary").click();
    const availabilityButton=page.getByRole("button",{name:"Investigate EMS availability in WiringHound"});

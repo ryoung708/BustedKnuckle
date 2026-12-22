@@ -59,9 +59,13 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "system": "Starting / Electrical",
     "date": "2026-11-03",
     "recordIds": [
-      "11040310"
+      "11040310",
+      "11040296"
     ],
     "url": "https://oemdtc.com/tsb/11040310/",
+    "sourceByMake": {
+      "volvo": "https://oemdtc.com/tsb/11040296/"
+    },
     "makes": [
       "Mack",
       "Volvo"
@@ -327,6 +331,9 @@ export const PUBLIC_BULLETIN_REFERENCES = [
       "11036575"
     ],
     "url": "https://oemdtc.com/tsb/11036585/",
+    "sourceByMake": {
+      "volvo": "https://oemdtc.com/tsb/11036575/"
+    },
     "makes": [
       "Mack",
       "Volvo"

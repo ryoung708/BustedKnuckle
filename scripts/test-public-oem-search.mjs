@@ -147,6 +147,25 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  const v={make:"Mack",model:"Anthem",year:"2026"};
  const m=(vehicle,code,opts)=>matchCatalogBulletins(vehicle,code,opts).map(r=>r.number);
  assert.deepEqual(m(v,"U1006-87"),["CBR-2568-7"]);
+ // Manufacturer-specific copies of the same revision share one library identity.
+ for(const [number,code,mackId,volvoId] of [
+  ["CBR-2568-7","U100687","11040310","11040296"],
+  ["CBR-2596-1","U010000","11036585","11036575"]
+ ]){
+  const ref=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number===number);
+  const volvo={...v,make:"Volvo Trucks",model:"VN (4)"};
+  const mackUrl="https://oemdtc.com/tsb/"+mackId+"/",volvoUrl="https://oemdtc.com/tsb/"+volvoId+"/";
+  assert.equal(catalogBulletinSourceUrl(ref,v),mackUrl);
+  assert.equal(catalogBulletinSourceUrl(ref,volvo),volvoUrl);
+  assert.ok(catalogDiagnosticMarkup(volvo,code).includes(volvoUrl));
+  assert.ok(!catalogDiagnosticMarkup(volvo,code).includes(mackUrl));
+  assert.deepEqual(m(volvo,code),[number]);
+  assert.equal(libraryCatalogRows().filter(r=>r.curated.number===number).length,1);
+  assert.ok(catalogSourceMatches({source_reference:volvoUrl},ref));
+  assert.ok(catalogSourceMatches({source_reference:"https://static.nhtsa.gov/odi/tsbs/2026/MC-"+volvoId+"-0001.pdf"},ref));
+  assert.equal(libraryCatalogRows([{source_reference:volvoUrl}]).filter(r=>r.curated.number===number).length,0);
+  assert.deepEqual(m(volvo,code,{stepReferences:[{url:volvoUrl}]}),[]);
+ }
  assert.deepEqual(m(v,"U100600"),[]);
  assert.deepEqual(m({...v,year:2023},"U100687"),[]);
  assert.deepEqual(m({...v,model:"Granite"},"U100687"),[]);
