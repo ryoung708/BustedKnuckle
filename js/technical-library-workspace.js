@@ -27,7 +27,7 @@ function initTypes(){
   const label=browseLabel(id),description=id==="technical_bulletin"?"Service updates & recalls":hint;
   const b=document.createElement("button");b.type="button";b.className="library-type";b.dataset.type=id;
   const index=artIndex[id]??11;b.style.setProperty("--sprite-x",(index%4)*100/3+"%");b.style.setProperty("--sprite-y",Math.floor(index/4)*50+"%");
-  b.innerHTML='<span class="library-type-head"><span class="library-type-count" aria-hidden="true"><span data-count></span><small>docs</small></span></span><span class="library-type-copy"><strong>'+esc(label)+'</strong><span class="library-type-hint">'+esc(description)+'</span></span><span class="library-type-art" aria-hidden="true"><span class="library-type-icon">'+esc(icon)+'</span></span>';
+  b.innerHTML='<span class="library-type-head"><span class="library-type-count" aria-hidden="true"><span data-count></span><small data-count-label>docs</small></span></span><span class="library-type-copy"><strong>'+esc(label)+'</strong><span class="library-type-hint">'+esc(description)+'</span></span><span class="library-type-art" aria-hidden="true"><span class="library-type-icon">'+esc(icon)+'</span></span>';
   b.addEventListener("click",()=>selectCategory(id));$("documentTypes").append(b);
  }
  // Load one local, optimized artwork atlas. Text symbols remain if the asset fails.
@@ -46,6 +46,7 @@ function renderTypes(category,collection){
   const count=collection.filter(d=>!b.dataset.type||typeOf(d)===b.dataset.type).length;
   b.setAttribute("aria-pressed",String(b.dataset.type===category));
   b.querySelector("[data-count]").textContent=count;
+  b.querySelector("[data-count-label]").textContent=count===1?"doc":"docs";
   b.setAttribute("aria-label",b.querySelector("strong").textContent+", "+count+" "+(count===1?"item":"items"));
  }
  for(const [id,value] of [["filterSource",browseState.source],["filterKind",browseState.kind]]){
