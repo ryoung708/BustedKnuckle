@@ -408,3 +408,35 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  }
  if(code==="P103C00")assert.match(renderDefDecisionFlowchart(plan.steps.at(-1)),/normal_recovery/);
 }
+
+
+ // Conceptual electrical distribution visuals are shared by DCC and WiringHound.
+ // They must not present universal circuit order, connector IDs, pins or limits.
+ {
+  const distribution=renderTestVisual({id:"main_distribution"},"power_loss");
+  const controller=renderTestVisual({id:"network_feed"},"j1939_network");
+  const switched=renderTestVisual({id:"ignition_feed"},"power_loss");
+  const protection=renderTestVisual({id:"protection"},"light_inop");
+  assert.equal(renderTestVisual({visualType:"power_distribution_path"},"no_crank_no_start"),distribution);
+  assert.equal(renderTestVisual({id:"upstream_feed"},"general_electrical"),distribution);
+  assert.equal(renderTestVisual({id:"protection"},"general_electrical"),protection);
+  for(const [visual,focus] of [[distribution,"distribution-boundary"],[controller,"controller-feed"],[switched,"switched-feed"],[protection,"protection-boundary"]]){
+   assert.ok(visual.includes('data-circuit-focus="'+focus+'"'));
+   assert.match(visual,/same documented reference/i);
+   assert.match(visual,/never .*bypass protection/i);
+   assert.doesNotMatch(visual,/\bpin\s*\d+|\b\d+(?:\.\d+)?\s*(?:psi|volts?|ohms?)\b/i);
+  }
+  assert.match(distribution,/firewall pass-through if fitted/);
+  assert.match(distribution,/sequential voltage readings/);
+  assert.match(distribution,/not a proven defect/);
+  assert.match(controller,/check documented return and wake-up separately/);
+  assert.match(controller,/do not prove a shared feed/);
+  assert.match(switched,/A input · B output · C downstream/);
+  assert.match(switched,/Record command separately/);
+  assert.match(protection,/if input is missing, trace its upstream source/);
+  assert.equal(renderTestVisual({id:"ignition_feed"},"unknown"),"");
+  assert.equal(renderTestVisual({id:"main_distribution"},"unknown"),"");
+  for(const [scenario,id] of [["power_loss","main_distribution"],["power_loss","ignition_feed"],["j1939_network","network_feed"]]){
+   assert.ok(getGuidedTest({id},scenario).procedure.some(line=>/same documented reference/i.test(line)));
+  }
+ }
