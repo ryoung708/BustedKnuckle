@@ -1648,6 +1648,45 @@ try{
    await symptomPickerFits(whSymptomPanel.locator("[data-bulletin-symptom]"));
    assert.match(await whSymptomPanel.locator("[data-symptom-bulletin-results]").innerText(),/CBR-2472-2/);
    assert.equal(await page.locator("#observation").inputValue(),"");
+   // A PDI residue finding is not a confirmed leak or a repair outcome.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="aftertreatment_fault"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2025",make:"Volvo",model:"VHD",engine:"D13",complaint:"Synthetic white residue during one-box PDI"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("aftertreatment_fault");
+   await page.locator("#start").click();
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Define the after-treatment complaint/i);
+   const pdiPanel=page.locator("#dccCaseBulletinResearch");
+   assert.match(await pdiPanel.locator("summary").innerText(),/1 symptom lead/);
+   await pdiPanel.locator("summary").click();
+   const pdiPicker=pdiPanel.locator("[data-bulletin-symptom]"),pdiResults=pdiPanel.locator("[data-symptom-bulletin-results]");
+   assert.equal(await pdiPicker.inputValue(),"");
+   assert.equal(await pdiResults.locator("article").count(),0);
+   assert.equal(await pdiPanel.locator("[data-bulletin-code]").count(),0);
+   await pdiPicker.selectOption("CBR-2411-1");
+   await symptomPickerFits(pdiPicker);
+   assert.match(await pdiResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11009746/);
+   assert.equal(await page.locator(".choice-list input:checked").count(),0);
+   // Cluster blackout sources are optional in the existing electrical path.
+   await page.goto(origin+"/wiringhound.html");
+   await page.locator('#workflowSelect option[value="intermittent"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2025",make:"Mack",model:"Anthem AN (4)",engine:"MP8",complaint:"Synthetic intermittent cluster blackout"})){if(id==="complaint")await page.locator("#whVehicle .wh-continue").click();await page.locator("#"+id).fill(value);}
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflowSelect").selectOption("intermittent");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Capture the failure pattern/i);
+   const clusterPanel=page.locator("#whBulletinResearch");
+   assert.match(await clusterPanel.locator("summary").innerText(),/1 symptom lead/);
+   await clusterPanel.locator("summary").click();
+   const clusterPicker=clusterPanel.locator("[data-bulletin-symptom]"),clusterResults=clusterPanel.locator("[data-symptom-bulletin-results]");
+   assert.equal(await clusterPicker.inputValue(),"");
+   assert.equal(await clusterResults.locator("article").count(),0);
+   await clusterPicker.selectOption("CBR-2590-2");
+   await symptomPickerFits(clusterPicker);
+   assert.match(await clusterResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11034132/);
+   assert.equal(await page.locator("#observation").inputValue(),"");
    // Outlet NOx electrical findings travel only to the existing smart-sensor path.
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
