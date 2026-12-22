@@ -2996,7 +2996,7 @@ try{
    assert.equal(errors.length,0,errors.join("\n"));
    // Knowledge retrieval uses isolated synthetic records, never live account data.
    const knowledge=await context.newPage();
-   await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {eq(column,value){if(column!==\"owner_id\"||value!==\"fixture\")throw Error(\"Expected signed-in owner scope\");return this;},order:async()=>({data:[{id:\"fixture-manual\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));
+   await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {eq(column,value){if(column!==\"owner_id\"||value!==\"fixture\")throw Error(\"Expected signed-in owner scope\");return this;},order:async()=>({data:[{id:\"fixture-manual\",owner_id:\"fixture\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",owner_id:\"fixture\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));
    await knowledge.goto(origin+"/technical-library.html");
    await knowledge.locator("#libraryApp").waitFor({state:"visible"});
    const catalogCount=await knowledge.evaluate(async()=>(await import("./js/public-bulletin-catalog.js")).PUBLIC_BULLETIN_REFERENCES.length);
@@ -3011,7 +3011,21 @@ try{
    assert.ok(await primerReference.locator(".pill").isVisible(),"Curated reference classification must be visible");
    assert.match(await primerReference.locator(".pill").innerText(),/^Public source reference$/i);
    assert.match(await primerReference.innerText(),/Confirm current revision and vehicle applicability/);
-   assert.equal(await primerReference.getByRole("link",{name:/Open source/}).count(),1);
+   assert.equal(await primerReference.getByRole("link",{name:"Open Mack source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040311/");
+   assert.equal(await primerReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
+   await knowledge.locator("#filterSource").selectOption("public");
+   assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+catalogCount+" items");
+   assert.doesNotMatch(await knowledge.locator("#documentList").innerText(),/Fixture (service manual|wiring diagram)/);
+   const wheelReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2585-3"});
+   assert.equal(await wheelReference.count(),1);
+   assert.equal(await wheelReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://static.nhtsa.gov/odi/tsbs/2026/MC-11035481-0001.pdf");
+   assert.ok(await knowledge.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Public bulletins must fit the viewport");
+   await knowledge.locator("#filterSource").selectOption("private");
+   await knowledge.locator("#filterCategory").selectOption("");
+   assert.equal(await knowledge.locator("#docCount").innerText(),"2 of 2 items");
+   assert.match(await knowledge.locator("#documentList").innerText(),/Fixture service manual/);
+   await knowledge.locator("#filterSource").selectOption("all");
+   await knowledge.locator("#filterCategory").selectOption("technical_bulletin");
    assert.equal(await primerReference.locator("button").count(),0,"Curated source links must not expose private document actions");
    const equipmentFilters=knowledge.locator("summary").filter({hasText:"Equipment and document filters"});
    assert.equal(await knowledge.locator("#filterReference").isVisible(),false);

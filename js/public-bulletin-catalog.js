@@ -86,9 +86,13 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "system": "Brakes / ABS",
     "date": "2026-07-07",
     "recordIds": [
-      "11035504"
+      "11035504",
+      "11035481"
     ],
     "url": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11035504-0001.pdf",
+    "sourceByMake": {
+      "volvo": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11035481-0001.pdf"
+    },
     "makes": [
       "Mack",
       "Volvo"

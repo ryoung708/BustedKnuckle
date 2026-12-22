@@ -95,7 +95,15 @@ export function libraryCatalogRows(existing=[]){
   manufacturer:ref.makes.join(" / "),model:ref.scope,model_year:ref.minYear?ref.minYear+"–"+(ref.maxYear||"current"):"",
   system:ref.system,source_reference:ref.number+" "+ref.recordIds.join(" "),revision:ref.date,
   notes:ref.summary,tags:ref.codes,source_type:"other"
- }));
+ })).sort((a,b)=>b.curated.date.localeCompare(a.curated.date)||a.title.localeCompare(b.title));
+}
+// A dedicated public view is a projection of the same catalog, not another
+// store. The combined collection still deduplicates against private copies.
+export function libraryCollectionRows(existing=[],scope="all"){
+ const privateRows=Array.isArray(existing)?existing:[];
+ if(scope==="public")return libraryCatalogRows();
+ if(scope==="private")return privateRows;
+ return [...privateRows,...libraryCatalogRows(privateRows)];
 }
 function catalogVehicleScope(vehicle={}){
  vehicle=vehicle||{};
@@ -181,8 +189,21 @@ export function catalogBulletinSourceUrl(ref,vehicle={}){
  if(publicBulletinUrl(specific))return specific;
  return publicBulletinUrl(ref?.url)?ref.url:"";
 }
+// Display one source action per distinct filing, grouping brands when they
+// point to the same document. Preserve curated page anchors for source reading.
+export function catalogLibrarySources(ref){
+ const sources=new Map();
+ for(const make of ref?.makes||[]){
+  const url=catalogBulletinSourceUrl(ref,{make});
+  if(!url)continue;
+  const key=publicBulletinUrl(url);
+  if(!sources.has(key))sources.set(key,{url,makes:[]});
+  sources.get(key).makes.push(make);
+ }
+ return [...sources.values()];
+}
 export function catalogLibraryHref(ref){
- return "./technical-library.html?"+new URLSearchParams({category:"technical_bulletin",reference:ref.number});
+ return "./technical-library.html?"+new URLSearchParams({category:"technical_bulletin",source:"public",reference:ref.number});
 }
 function catalogReferenceCard(ref,vehicle){
  return '<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(catalogBulletinSourceUrl(ref,vehicle))+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>';
@@ -334,7 +355,7 @@ const observedClients=new WeakSet();
 export function mountReviewedBulletins(panel,vehicle,code,{currentTest=false,stepRef=null,stepReferences=[],clientLoader=()=>import("./supabase-client.js").then(m=>m.supabase),companyLoader=null}={}){
  if(!panel)return;
  // Capture only the public matching context, never a case/VIN/customer object.
- vehicle=Object.freeze({make:clean(vehicle?.make,80),model:clean(vehicle?.model,100),year:clean(vehicle?.year,20)});
+ vehicle=Object.freeze({make:clean(vehicle?.make,80),model:clean(vehicle?.model,100),year:clean(vehicle?.year,20),emissions:clean(vehicle?.emissions||vehicle?.emissionsFamily,80)});
  stepRef=validStepReference(stepRef)?Object.freeze({workspace:stepRef.workspace,stepId:stepRef.stepId,testRevision:stepRef.testRevision}):null;
  // Retain only the identities of the public references rendered by this step.
  stepReferences=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url)).map(row=>Object.freeze({id:clean(row.id,200),url:publicBulletinUrl(row.url)}));

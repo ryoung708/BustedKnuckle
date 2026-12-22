@@ -468,3 +468,56 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  }
  console.log("SCR PDI residue and cluster blackout research scope, explicit selection, source variants and deduplication passed.");
 }
+
+
+// A growing daily catalog must keep filing identities stable, while offering
+// all brand-specific originals in the dedicated source view.
+{
+ const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
+ const {libraryCatalogRows,libraryCollectionRows,catalogLibrarySources,catalogLibraryHref,catalogSourceMatches,catalogBulletinSourceUrl,matchCatalogBulletins}=await import("../js/shared-bulletin-research.js");
+ const refs=PUBLIC_BULLETIN_REFERENCES;
+ const ids=refs.flatMap(ref=>ref.recordIds);
+ assert.equal(new Set(ids).size,ids.length,"public filing aliases must not be duplicated across canonical records");
+ for(const ref of refs){
+  const sources=catalogLibrarySources(ref);
+  assert.deepEqual(sources.flatMap(source=>source.makes).sort(),[...ref.makes].sort(),ref.number);
+  assert.equal(new Set(sources.map(source=>publicBulletinUrl(source.url))).size,sources.length,ref.number);
+  assert.ok(sources.every(source=>publicBulletinUrl(source.url)),ref.number);
+ }
+ const wheel=refs.find(ref=>ref.number==="CBR-2585-3");
+ const volvoUrl="https://static.nhtsa.gov/odi/tsbs/2026/MC-11035481-0001.pdf";
+ assert.equal(catalogBulletinSourceUrl(wheel,{make:"Volvo Trucks"}),volvoUrl);
+ assert.deepEqual(catalogLibrarySources(wheel),[{url:wheel.url,makes:["Mack"]},{url:volvoUrl,makes:["Volvo"]}]);
+ assert.ok(catalogSourceMatches({source_reference:volvoUrl},wheel));
+ const v={make:"Volvo",model:"VNL (4)",year:"2026"};
+ assert.deepEqual(matchCatalogBulletins(v,"C106718").map(ref=>ref.number),[wheel.number]);
+ assert.deepEqual(matchCatalogBulletins(v,"C106718",{stepReferences:[{url:volvoUrl}]}),[]);
+ const saved={id:"private",title:"Private original",source_reference:volvoUrl};
+ assert.equal(libraryCollectionRows([saved],"all").filter(row=>row.curated?.number===wheel.number).length,0,"all-source view suppresses duplicate");
+ assert.deepEqual(libraryCollectionRows([saved],"private"),[saved]);
+ const publicRows=libraryCollectionRows([saved],"public");
+ assert.equal(publicRows.length,refs.length);
+ assert.ok(publicRows.every(row=>row.curated&&row.id.startsWith("public-reference:")));
+ assert.equal(publicRows.filter(row=>row.curated.number===wheel.number).length,1,"public view retains canonical source even with private copy");
+ assert.deepEqual(publicRows.map(row=>row.curated.date),publicRows.map(row=>row.curated.date).sort().reverse(),"latest publications first");
+ assert.equal(new URL(catalogLibraryHref(wheel),"https://example.test/").searchParams.get("source"),"public");
+ assert.equal(new URL(catalogLibraryHref(wheel),"https://example.test/").searchParams.get("reference"),wheel.number);
+ const shared=refs.find(ref=>ref.number==="CBR-2592-1");
+ assert.deepEqual(catalogLibrarySources(shared),[{url:shared.url,makes:shared.makes}],"one shared original produces one source action");
+ assert.equal(libraryCatalogRows().length,refs.length);
+}
+{
+ const v={make:"Mack",model:"LR",year:"2019",vin:"PRIVATE-VIN"};
+ const panel=()=>({isConnected:true,innerHTML:""});
+ const guest={auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}}};
+ const show=async(vehicle,code)=>{
+  const p=panel();await mountReviewedBulletins(p,vehicle,code,{clientLoader:async()=>guest});return p.innerHTML;
+ };
+ assert.match(await show({...v,emissions:"US17+OBD2018"},"P20E892"),/GDC21-010/);
+ assert.match(await show({...v,emissionsFamily:"US21"},"P20E892"),/GDC21-010/);
+ for(const emissions of ["","US12","US24","US17 estimated"])assert.doesNotMatch(await show({...v,emissions},"P20E892"),/GDC21-010/);
+ assert.doesNotMatch(await show({...v,emissions:"US07"},"P202D00"),/CBR-2303/);
+ assert.match(await show({...v,emissions:"US17"},"P202D00"),/CBR-2303/);
+ assert.doesNotMatch(await show({...v,emissions:"US17"},"P20E892"),/PRIVATE-VIN/);
+ console.log("Public catalog collection, filing identity and diagnostic emissions rendering regressions passed.");
+}
