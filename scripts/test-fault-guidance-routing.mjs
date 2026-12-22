@@ -2749,3 +2749,67 @@ console.log("MACK AND VOLVO CRANK PRESSURE, INDEPENDENT LEAK VERDICT AND CAM MET
  assert.equal(complete("P008700",{}),false);
  console.log("VOLVO EXACT COMMON-RAIL PRESSURE ROUTING, SOURCE SCOPE, AND NUMERICAL RETEST REGRESSIONS PASSED");
 }
+
+
+// Complaint-led handoffs select existing electrical workflows from exact
+// saved observations, not complaint wording or an unsupported scan inference.
+{
+ const {createSymptomDiagnosticHandoff,symptomHandoffAction,symptomHandoffMarkup,symptomHandoffCodes,isValidHandoff,matchesHandoffVehicle}=await import("../js/diagnostic-handoff.js");
+ const now=Date.UTC(2026,11,21),vehicle={make:"Mack",model:"Anthem",year:"2026",vinLast6:"123456"};
+ const fault={code:"U010000",controller:"ACM",status:"active"};
+ const hard={id:"synthetic-start",workflowId:"hard_start",status:"in-progress",vehicle,complaint:"Extended cranking",entries:{
+  hard_start_scope:{choice:"Normal crank speed; eventually starts",measurements:{actual:"Synthetic prior observation"},faultCodes:[fault]},
+  hard_start_crank:{choice:"Cranking speed below applicable criteria",measurements:{actual:"Synthetic speed"},faultCodes:[fault,{code:"U100687",controller:"CCIOM",status:"unknown"}]},
+  "fault_guidance_other::functional_compare":{choice:"Unrelated result",notes:"Unrelated fixture finding",faultCodes:[{code:"P040100",controller:"EMS",status:"inactive"}]},
+  "superseded::old":{faultCodes:[{code:"P000000"}],notes:"Archived fixture"}
+ }};
+ const original=structuredClone(hard),step={id:"hard_start_crank"};
+ assert.match(symptomHandoffAction(hard,step),/Starting system/);
+ const transfer=createSymptomDiagnosticHandoff(hard,step,now);
+ assert.deepEqual(hard,original,"source case not modified");
+ assert.ok(isValidHandoff(transfer,"wiringhound",now));
+ assert.ok(matchesHandoffVehicle(transfer,{vehicle}));
+ assert.ok(!matchesHandoffVehicle(transfer,{vehicle:{...vehicle,vinLast6:"000000"}}));
+ assert.equal(transfer.symptom.workflow,"starting_system");
+ assert.equal(transfer.rows.find(r=>r.stage==="hard_start_crank").observation,"Cranking speed below applicable criteria");
+ assert.deepEqual(symptomHandoffCodes(transfer,"starting_system"),["U010000","U100687","P040100"]);
+ assert.deepEqual(symptomHandoffCodes(transfer,"j1939_network"),[]);
+ assert.doesNotMatch(JSON.stringify(transfer),/Unrelated fixture finding|Archived fixture|P000000/);
+ assert.match(symptomHandoffMarkup(transfer,"starting_system"),/no receiving test is complete/i);
+ assert.equal(symptomHandoffMarkup(transfer,"j1939_network"),"");
+ assert.equal(createSymptomDiagnosticHandoff(hard,{id:"hard_start_scope"},now),null);
+ const slowScope={...hard,entries:{hard_start_scope:{choice:"Slow crank or no starter engagement"}}};
+ assert.equal(createSymptomDiagnosticHandoff(slowScope,{id:"hard_start_scope"},now).symptom.workflow,"starting_system");
+ assert.equal(createSymptomDiagnosticHandoff({...slowScope,activeFaultId:"different"},{id:"hard_start_scope"},now),null);
+ assert.equal(createSymptomDiagnosticHandoff({...slowScope,status:"confirmed"},{id:"hard_start_scope"},now),null);
+ assert.equal(createSymptomDiagnosticHandoff({...slowScope,entries:{hard_start_scope:{...slowScope.entries.hard_start_scope,skipped:true}}},{id:"hard_start_scope"},now),null);
+ const crank={...hard,workflowId:"crank_no_start",entries:{codes:{choice:"One or more controllers not communicating",faultCodes:[fault]}}};
+ const network=createSymptomDiagnosticHandoff(crank,{id:"codes"},now);
+ assert.ok(isValidHandoff(network,"wiringhound",now));
+ assert.equal(network.symptom.workflow,"j1939_network");
+ assert.match(symptomHandoffAction(crank,{id:"codes"}),/Data link \/ controller communication/);
+ for(const choice of ["Scan incomplete","No relevant faults found","Relevant active faults present"])assert.equal(createSymptomDiagnosticHandoff({...crank,entries:{codes:{choice}}},{id:"codes"},now),null);
+ for(const choice of ["Engine does not actually crank","Cranking speed below applicable specification"]){
+  const r={...crank,entries:{...crank.entries,enable:{choice}}};
+  assert.equal(createSymptomDiagnosticHandoff(r,{id:"enable"},now).symptom.workflow,"starting_system");
+ }
+ const slow={...crank,entries:{...crank.entries,enable:{choice:"Cranking speed below applicable specification"}}};
+ assert.equal(createSymptomDiagnosticHandoff(slow,{id:"sync_isolate"},now).symptom.workflow,"starting_system");
+ assert.equal(createSymptomDiagnosticHandoff({...slow,entries:{...slow.entries,sync_isolate:{choice:"Speed or synchronization cause corrected"}}},{id:"sync_isolate"},now),null);
+ assert.equal(createSymptomDiagnosticHandoff({...slow,entries:{enable:{choice:"Engine physically turns; scan shows no engine speed"}}},{id:"sync_isolate"},now),null);
+ for(const altered of [
+  {...network,symptom:{...network.symptom,workflow:"starting_system"}},
+  {...network,symptom:{...network.symptom,stage:"enable"}},
+  {...network,rows:network.rows.map(row=>row.stage==="codes"?{...row,observation:"Scan incomplete"}:row)},
+  {...network,rows:[...network.rows,network.rows[0]]},
+  {...network,availability:{workflow:"j1939_network"}},
+  {...network,symptom:null}
+ ])assert.equal(isValidHandoff(altered,"wiringhound",now),false);
+ assert.equal(isValidHandoff(network,"wiringhound",now+10*60*1000+1),false);
+ // Consolidating the scan cannot silently lose the 41st distinct code.
+ const codes=Array.from({length:41},(_,i)=>({code:"P"+i.toString(16).padStart(4,"0").toUpperCase()+"00",status:"unknown"}));
+ const larger={...crank,entries:{codes:{choice:"One or more controllers not communicating",faultCodes:codes}}};
+ const largerTransfer=createSymptomDiagnosticHandoff(larger,{id:"codes"},now);
+ assert.equal(symptomHandoffCodes(largerTransfer,"j1939_network").length,41);
+}
+console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSIONS PASSED");
