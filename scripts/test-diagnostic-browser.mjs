@@ -1546,6 +1546,46 @@ try{
    assert.equal(await page.getByText("Previous scan: U010087 · VECU · active",{exact:true}).count(),1);
    await wh(6,/Check affected controller supplies and grounds/i);
    assert.equal(await page.locator("#observation").inputValue(),"");
+   // Complaint-led DCC can send an actual saved slow-crank or offline
+   // controller observation directly to the existing electrical workflow.
+   for(const [workflow,complaint,observation,destination,firstTitle] of [
+    ["hard_start","Synthetic extended cranking","Slow crank or no starter engagement","starting_system",/What happens when you request a start/i],
+    ["crank_no_start","Synthetic no start","One or more controllers not communicating","j1939_network",/Establish the symptom/i]
+   ]){
+    await page.goto(origin+"/diagnostics.html");
+    await page.locator('#workflow option[value="'+workflow+'"]').waitFor({state:"attached"});
+    await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+    for(const [id,value] of Object.entries({year:"2026",make:"Mack",model:"Anthem",engine:"MP8",complaint})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+    await page.locator("#intakeFaultCodes").fill("U010000,U100687");
+    await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+    await page.locator("#workflow").selectOption(workflow);
+    await page.locator("#start").click();
+    const first=workflow==="hard_start"?/What happens when starting/i:/Scan all relevant/i;
+    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",first);
+    assert.equal(await page.locator("[data-ik-symptom-handoff]").count(),0);
+    if(workflow==="crank_no_start"){
+     await dcc("Scan incomplete",first);
+     assert.equal(await page.locator("[data-ik-symptom-handoff]").count(),0,"an incomplete scan alone does not establish an offline controller");
+    }
+    await dcc(observation,first);
+    const symptomAction=page.locator("[data-ik-symptom-handoff]");
+    assert.equal(await symptomAction.count(),1);
+    await symptomAction.click();
+    await page.getByRole("button",{name:"Use transferred case details"}).click();
+    assert.equal(await page.locator("#workflowSelect").inputValue(),destination);
+    assert.equal(await page.locator("#complaint").inputValue(),complaint);
+    await page.locator("#startCase").click();
+    await title(".step-title",firstTitle);
+    assert.equal(await page.locator("#observation").inputValue(),"");
+    assert.match(await page.locator(".ik-focused-handoff").innerText(),new RegExp(observation,"i"));
+    assert.match(await page.locator("#whBulletinResearch summary").innerText(),/2 published leads · 2 of 2 codes/);
+    await page.locator("#whBulletinResearch summary").click();
+    assert.deepEqual((await page.locator("#whBulletinResearch [data-bulletin-code] option").allTextContents()).sort(),["U010000 · 1 published lead","U100687 · 1 published lead"].sort());
+    await page.locator("#whBulletinResearch summary").click();
+    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
+    assert.equal(await page.getByText("Recorded observation: "+observation,{exact:true}).count(),1);
+    assert.equal(await page.locator("#observation").inputValue(),"");
+   }
    // Outlet NOx electrical findings travel only to the existing smart-sensor path.
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
