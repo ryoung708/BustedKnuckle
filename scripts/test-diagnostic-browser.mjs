@@ -3076,6 +3076,9 @@ try{
     await authPage.locator("#forgotPassword").click();
     assert.match(await authPage.locator("#authStatus").innerText(),/If the account is eligible/);
     assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    // A real recovery link comes from the external auth endpoint, creating a
+    // new document. A same-page hash-only goto would not re-run the SDK fixture.
+    await authPage.goto("about:blank");
     await authPage.goto(origin+"/technical-library.html#fixture-recovery");
     await authPage.locator("#libraryApp").waitFor({state:"visible"});
     await authPage.locator("#newAccountPassword").waitFor({state:"visible"});
