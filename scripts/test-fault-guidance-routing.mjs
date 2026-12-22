@@ -1390,6 +1390,24 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   assert.deepEqual(stepBulletins({...fault,controller:"EMS"},v,step(id),flow),[]);
  }
  assert.deepEqual(stepBulletins(fault,v,step("def_pressure_verify"),flow),[]);
+ const {rankFaults,correlateFaults}=await import("../js/dcc-fault-queue.js");
+ const independent={fault:{code:"P20E800",controller:"ACM",status:"active"}};
+ const pressure={fault};
+ const candidates=[independent,pressure],snapshot=JSON.stringify(candidates);
+ assert.equal(rankFaults(candidates,v)[0].fault,fault);
+ assert.equal(rankFaults(candidates,v)[0].priority,8);
+ assert.match(rankFaults(candidates,v)[0].reason,/RD21-038.*Advisory order only/);
+ assert.equal(correlateFaults(candidates,v).length,0);
+ for(const other of [{...fault,code:"P20E800"},{...fault,code:"P20E8"},{...fault,controller:"EMS"},{...fault,controller:""},{...fault,description:"Fuel rail pressure too low"},{...fault,status:"inactive"},{...fault,status:"unknown"},{...fault,status:"intermittent"}]){
+  const result=rankFaults([{fault:other}],v)[0];
+  assert.doesNotMatch(result.reason,/RD21-038/);
+  assert.ok(result.priority>=20);
+ }
+ for(const vehicle of [{...v,emissions:""},{...v,emissions:"US12"},{...v,emissions:"US24"},{...v,model:""},{...v,year:""},{...v,make:""},{...v,make:"Mack"}]){
+  assert.doesNotMatch(rankFaults([pressure],vehicle)[0].reason,/RD21-038/);
+ }
+ assert.ok(rankFaults([{...pressure,verified:true}],v)[0].priority>=1000);
+ assert.equal(JSON.stringify(candidates),snapshot);
  const stamp=(choice,second,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,22,12,0,second)).toISOString(),...(values?{measurements:{mackTestEvidence:{condition:"Synthetic condition",specification:"Synthetic applicable procedure",values}}}:{})});
  const confirm=stamp("Definition and applicable test confirmed",1);
  const recommend=entries=>analyzeDiagnosticCase({workflowId:"fault_guidance_def",vehicle:v,entries},flow.steps).recommendation;
