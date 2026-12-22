@@ -3004,7 +3004,35 @@ try{
    const totalLibraryItems=2+catalogCount;
    await knowledge.waitForFunction(total=>document.getElementById("docCount").textContent===total+" of "+total+" items",totalLibraryItems);
    assert.equal(await knowledge.locator("#documentList .doc").count(),totalLibraryItems);
+   // Restore every category as a real, count-bearing, keyboard-accessible browse card.
+   const categoryTypes=await knowledge.evaluate(async()=>(await import("./js/technical-library-categories.js")).types.map(type=>type[0]));
+   const typeCards=knowledge.locator("#documentTypes button");
+   assert.equal(await typeCards.count(),categoryTypes.length);
+   assert.ok(categoryTypes.length>=11,"All document categories should be represented as cards");
+   const categoryCounts={"":totalLibraryItems,technical_bulletin:catalogCount,service_manual:1,wiring_diagram:1};
+   for(const type of categoryTypes){
+    const card=knowledge.locator('#documentTypes button[data-type="'+type+'"]');
+    const expected=categoryCounts[type]||0;
+    assert.equal(await card.locator("[data-count]").innerText(),String(expected));
+    await card.click();
+    assert.equal(await knowledge.locator("#filterCategory").inputValue(),type);
+    assert.equal(await card.getAttribute("aria-pressed"),"true");
+    assert.equal(await knowledge.locator('#documentTypes button[aria-pressed="true"]').count(),1);
+    assert.equal(await knowledge.locator("#documentList .doc").count(),expected);
+   }
+   const wiringCard=knowledge.locator('#documentTypes button[data-type="wiring_diagram"]');
+   await wiringCard.focus();
+   await wiringCard.press("Enter");
+   assert.equal(await knowledge.locator("#filterCategory").inputValue(),"wiring_diagram");
+   const knowledgeViewport=knowledge.viewportSize();
+   await knowledge.setViewportSize({width:390,height:844});
+   assert.ok(await knowledge.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1&&[...document.querySelectorAll("#documentTypes button")].every(card=>card.scrollWidth<=card.clientWidth+1)),"Category cards must fit on narrow screens");
+   assert.equal(await knowledge.locator("#documentTypes button").count(),categoryTypes.length);
+   if(knowledgeViewport)await knowledge.setViewportSize(knowledgeViewport);
+   await knowledge.locator('#documentTypes button[data-type=""]').click();
+   assert.equal(await knowledge.locator("#documentList .doc").count(),totalLibraryItems);
    await knowledge.locator("#filterCategory").selectOption("technical_bulletin");
+   assert.equal(await knowledge.locator('#documentTypes button[data-type="technical_bulletin"]').getAttribute("aria-pressed"),"true");
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+totalLibraryItems+" items");
    const primerReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2606-1"});
    assert.equal(await primerReference.count(),1);
@@ -3017,7 +3045,7 @@ try{
    assert.equal(await primerReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
    await knowledge.locator("#filterSource").selectOption("public");
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+catalogCount+" items");
-   assert.equal(await knowledge.locator("#documentTypes button").count(),4);
+   assert.equal(await knowledge.locator("#documentTypes button").count(),categoryTypes.length);
    const kindCounts=await knowledge.evaluate(async()=>{const {PUBLIC_BULLETIN_REFERENCES:refs}=await import("./js/public-bulletin-catalog.js");return Object.fromEntries(["service","recall","software"].map(kind=>[kind,refs.filter(r=>r.documentKind===kind).length]));});
    for(const kind of ["service","recall","software"]){
     await knowledge.locator("#filterKind").selectOption(kind);
