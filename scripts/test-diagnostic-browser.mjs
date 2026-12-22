@@ -3008,6 +3008,12 @@ try{
    const categoryTypes=await knowledge.evaluate(async()=>(await import("./js/technical-library-categories.js")).types.map(type=>type[0]));
    const typeCards=knowledge.locator("#documentTypes button");
    assert.equal(await typeCards.count(),categoryTypes.length);
+   assert.equal(await knowledge.locator("#filterCategory").count(),0,"The clickable cards replace the document category dropdown");
+   assert.equal(await knowledge.locator("#filterSource select, #filterKind select").count(),0,"Collection and publication refinements must be buttons, not dropdowns");
+   await knowledge.locator("#documentTypes.has-art").waitFor({state:"visible"});
+   assert.equal(await knowledge.locator("#documentTypes .library-type-art").count(),categoryTypes.length);
+   assert.match(await knowledge.locator("#documentTypes .library-type-icon").first().evaluate(el=>getComputedStyle(el).backgroundImage),/library-category-art\.webp/);
+   assert.equal(await knowledge.locator("#publicationFilters").isVisible(),false,"Publication filters should stay out of the way outside bulletins");
    assert.ok(categoryTypes.length>=11,"All document categories should be represented as cards");
    const categoryCounts={"":totalLibraryItems,technical_bulletin:catalogCount,service_manual:1,wiring_diagram:1};
    for(const type of categoryTypes){
@@ -3015,7 +3021,7 @@ try{
     const expected=categoryCounts[type]||0;
     assert.equal(await card.locator("[data-count]").innerText(),String(expected));
     await card.click();
-    assert.equal(await knowledge.locator("#filterCategory").inputValue(),type);
+    assert.equal(await knowledge.locator("#resultsTitle").innerText(),await card.locator("strong").innerText());
     assert.equal(await card.getAttribute("aria-pressed"),"true");
     assert.equal(await knowledge.locator('#documentTypes button[aria-pressed="true"]').count(),1);
     assert.equal(await knowledge.locator("#documentList .doc").count(),expected);
@@ -3023,7 +3029,7 @@ try{
    const wiringCard=knowledge.locator('#documentTypes button[data-type="wiring_diagram"]');
    await wiringCard.focus();
    await wiringCard.press("Enter");
-   assert.equal(await knowledge.locator("#filterCategory").inputValue(),"wiring_diagram");
+   assert.equal(await wiringCard.getAttribute("aria-pressed"),"true");
    const knowledgeViewport=knowledge.viewportSize();
    await knowledge.setViewportSize({width:390,height:844});
    assert.ok(await knowledge.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1&&[...document.querySelectorAll("#documentTypes button")].every(card=>card.scrollWidth<=card.clientWidth+1)),"Category cards must fit on narrow screens");
@@ -3031,8 +3037,9 @@ try{
    if(knowledgeViewport)await knowledge.setViewportSize(knowledgeViewport);
    await knowledge.locator('#documentTypes button[data-type=""]').click();
    assert.equal(await knowledge.locator("#documentList .doc").count(),totalLibraryItems);
-   await knowledge.locator("#filterCategory").selectOption("technical_bulletin");
+   await knowledge.locator('#documentTypes button[data-type="technical_bulletin"]').click();
    assert.equal(await knowledge.locator('#documentTypes button[data-type="technical_bulletin"]').getAttribute("aria-pressed"),"true");
+   assert.ok(await knowledge.locator("#publicationFilters").isVisible(),"Bulletins reveal the publication-type refinements");
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+totalLibraryItems+" items");
    const primerReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2606-1"});
    assert.equal(await primerReference.count(),1);
@@ -3043,16 +3050,17 @@ try{
    assert.match(await primerReference.innerText(),/Confirm current revision and vehicle applicability/);
    assert.equal(await primerReference.getByRole("link",{name:"Open Mack source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040311/");
    assert.equal(await primerReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
-   await knowledge.locator("#filterSource").selectOption("public");
+   await knowledge.locator('#filterSource button[data-value="public"]').click();
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+catalogCount+" items");
    assert.equal(await knowledge.locator("#documentTypes button").count(),categoryTypes.length);
    const kindCounts=await knowledge.evaluate(async()=>{const {PUBLIC_BULLETIN_REFERENCES:refs}=await import("./js/public-bulletin-catalog.js");return Object.fromEntries(["service","recall","software"].map(kind=>[kind,refs.filter(r=>r.documentKind===kind).length]));});
    for(const kind of ["service","recall","software"]){
-    await knowledge.locator("#filterKind").selectOption(kind);
+    await knowledge.locator("#filterKind button[data-value="+kind+"]").click();
+    assert.equal(await knowledge.locator("#filterKind button[data-value="+kind+"]").getAttribute("aria-pressed"),"true");
     assert.equal(await knowledge.locator("#docCount").innerText(),kindCounts[kind]+" of "+catalogCount+" items");
     assert.equal(await knowledge.locator("#documentList .doc[data-kind="+kind+"]").count(),kindCounts[kind]);
    }
-   await knowledge.locator("#filterKind").selectOption("all");
+   await knowledge.locator('#filterKind button[data-value="all"]').click();
    await knowledge.locator("#search").fill("P20E8-92");
    assert.match(await knowledge.locator("#documentList").innerText(),/GDC21-010/);
    assert.equal(await knowledge.locator("#documentList .doc").count(),1);
@@ -3062,8 +3070,10 @@ try{
    assert.equal(await wheelReference.count(),1);
    assert.equal(await wheelReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://static.nhtsa.gov/odi/tsbs/2026/MC-11035481-0001.pdf");
    assert.ok(await knowledge.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Public bulletins must fit the viewport");
-   await knowledge.locator("#filterSource").selectOption("private");
-   await knowledge.locator("#filterCategory").selectOption("");
+   await knowledge.locator('#filterSource button[data-value="private"]').click();
+   assert.equal(await knowledge.locator('#filterSource button[data-value="private"]').getAttribute("aria-pressed"),"true");
+   assert.equal(await knowledge.locator("#publicationFilters").isVisible(),false);
+   await knowledge.locator('#documentTypes button[data-type=""]').click();
    assert.equal(await knowledge.locator("#docCount").innerText(),"2 of 2 items");
    assert.match(await knowledge.locator("#documentList").innerText(),/Fixture service manual/);
    const manualCard=knowledge.locator("#documentList .doc").filter({hasText:"Fixture service manual"});
@@ -3071,8 +3081,8 @@ try{
    assert.equal(await manualCard.getByRole("button",{name:"Delete",exact:true}).isVisible(),false);
    await manualCard.getByText("Document tools",{exact:true}).click();
    assert.ok(await manualCard.getByRole("button",{name:"Delete",exact:true}).isVisible());
-   await knowledge.locator("#filterSource").selectOption("all");
-   await knowledge.locator("#filterCategory").selectOption("technical_bulletin");
+   await knowledge.locator('#filterSource button[data-value="all"]').click();
+   await knowledge.locator('#documentTypes button[data-type="technical_bulletin"]').click();
    assert.equal(await primerReference.locator("button").count(),0,"Curated source links must not expose private document actions");
    const equipmentFilters=knowledge.locator("summary").filter({hasText:"Equipment and document filters"});
    assert.equal(await knowledge.locator("#filterReference").isVisible(),false);
@@ -3086,7 +3096,7 @@ try{
    assert.equal(await knowledge.locator("#documentUpload").evaluate(el=>el.open),false);
    assert.ok(await knowledge.locator("#search").isVisible());
    assert.equal(await knowledge.locator("#uploadForm").isVisible(),false);
-   await knowledge.locator("#filterCategory").selectOption("wiring_diagram");
+   await knowledge.locator('#documentTypes button[data-type="wiring_diagram"]').click();
    assert.equal(await knowledge.locator("#docCount").innerText(),"1 of "+totalLibraryItems+" items");
    assert.match(await knowledge.locator("#documentList").innerText(),/Fixture wiring diagram/);
    await knowledge.locator("#documentUpload summary").click();

@@ -13,34 +13,47 @@ const requestedStep=stepReviewRequest(location.search),requestedPage=Number(new 
 import {types,typeOf,typeLabel,payloadFor,visibleTags,matchesMetadata} from "./technical-library-categories.js";
 const filters={filterMake:"manufacturer",filterModel:"model",filterYear:"model_year",filterSystem:"system",filterReference:"source_reference"};
 function options(selected="",all=false){return types.filter(t=>all||t[0]).map(([id,label])=>'<option value="'+esc(id)+'"'+(selected===id?' selected':'')+'>'+esc(label)+'</option>').join("");}
+const browseState={category:"",source:"all",kind:"all"};
+const browseLabel=id=>id==="technical_bulletin"?"Bulletins & notices":types.find(t=>t[0]===id)?.[1]||"All documents";
+const artIndex={"":0,service_manual:1,technical_bulletin:2,wiring_diagram:3,troubleshooting_guide:4,repair_procedure:5,system_description:6,specification:7,technical_reference:8,training_reference:9,other:10};
 function initTypes(){
- $("filterCategory").innerHTML=options("",true);$("category").innerHTML=options("service_manual");
- const requested=new URLSearchParams(location.search).get("category");if(types.some(t=>t[0]===requested))$("filterCategory").value=requested;
- if(requestedDocument){$("showAllDocuments").classList.remove("hidden");$("filterSource").disabled=true;}
- const source=new URLSearchParams(location.search).get("source");if(!requestedDocument&&["public","private"].includes(source))$("filterSource").value=source;
- const reference=new URLSearchParams(location.search).get("reference");if(reference)$("filterReference").value=reference;
- for(const [id,categoryLabel,hint,icon] of types){
-  const label=id==="technical_bulletin"?"Bulletins & notices":categoryLabel;
-  const description=id==="technical_bulletin"?"Service updates & recalls":hint;
+ $("category").innerHTML=options("service_manual");
+ const params=new URLSearchParams(location.search);
+ const requested=params.get("category");if(types.some(t=>t[0]===requested))browseState.category=requested;
+ if(requestedDocument){$("showAllDocuments").classList.remove("hidden");$("libraryRefinements").classList.add("hidden");}
+ const source=params.get("source");if(!requestedDocument&&["public","private"].includes(source))browseState.source=source;
+ const reference=params.get("reference");if(reference)$("filterReference").value=reference;
+ for(const [id,,hint,icon] of types){
+  const label=browseLabel(id),description=id==="technical_bulletin"?"Service updates & recalls":hint;
   const b=document.createElement("button");b.type="button";b.className="library-type";b.dataset.type=id;
-  b.innerHTML='<span class="library-type-head"><span class="library-type-icon" aria-hidden="true">'+esc(icon)+'</span><span class="library-type-count" data-count aria-hidden="true"></span></span><span class="library-type-copy"><strong>'+esc(label)+'</strong><span class="library-type-hint">'+esc(description)+'</span></span>';
-  b.addEventListener("click",()=>{$("filterCategory").value=id;selectCategory();});$("documentTypes").append(b);
+  const index=artIndex[id]??11;b.style.setProperty("--sprite-x",(index%4)*100/3+"%");b.style.setProperty("--sprite-y",Math.floor(index/4)*50+"%");
+  b.innerHTML='<span class="library-type-head"><span class="library-type-count" aria-hidden="true"><span data-count></span><small>docs</small></span></span><span class="library-type-copy"><strong>'+esc(label)+'</strong><span class="library-type-hint">'+esc(description)+'</span></span><span class="library-type-art" aria-hidden="true"><span class="library-type-icon">'+esc(icon)+'</span></span>';
+  b.addEventListener("click",()=>selectCategory(id));$("documentTypes").append(b);
  }
- $("filterCategory").querySelector('option[value="technical_bulletin"]').textContent="Bulletins & notices";
- if(requestedDocument)$("filterKind").disabled=true;
+ // Load one local, optimized artwork atlas. Text symbols remain if the asset fails.
+ const art=new Image();art.onload=()=>{$("documentTypes").classList.add("has-art");};art.src="./assets/library-category-art.webp";
+ for(const button of $("filterSource").querySelectorAll("button"))button.addEventListener("click",()=>selectSource(button.dataset.value));
+ for(const button of $("filterKind").querySelectorAll("button"))button.addEventListener("click",()=>selectKind(button.dataset.value));
  for(const id of Object.keys(filters))$(id).addEventListener("input",renderDocuments);
- $("clearFilters").addEventListener("click",()=>{for(const id of Object.keys(filters))$(id).value="";$("search").value="";$("filterCategory").value="";$("filterSource").value="all";$("filterKind").value="all";renderDocuments();});
+ $("clearFilters").addEventListener("click",()=>{for(const id of Object.keys(filters))$(id).value="";$("search").value="";Object.assign(browseState,{category:"",source:"all",kind:"all"});renderDocuments();});
 }
-function collectionRows(){if(!user)return [];const owned=documents.filter(row=>row.owner_id===user.id);return requestedDocument?owned:libraryCollectionRows(owned,$("filterSource").value);}
-function selectSource(){if($("filterSource").value==="public"){$("filterCategory").value="technical_bulletin";}if($("filterSource").value!=="public")$("filterKind").value="all";renderDocuments();}
-function selectCategory(){if($("filterCategory").value!=="technical_bulletin"){$("filterKind").value="all";if($("filterCategory").value&&$("filterSource").value==="public")$("filterSource").value="all";}renderDocuments();}
-function selectKind(){if($("filterKind").value!=="all"){$("filterSource").value="public";$("filterCategory").value="technical_bulletin";}renderDocuments();}
-function renderTypes(category,collection){for(const b of $("documentTypes").querySelectorAll("button")){
- const count=collection.filter(d=>!b.dataset.type||typeOf(d)===b.dataset.type).length;
- b.setAttribute("aria-pressed",String(b.dataset.type===category));
- b.querySelector("[data-count]").textContent=count;
- b.setAttribute("aria-label",b.querySelector("strong").textContent+", "+count+" "+(count===1?"item":"items"));
-}}
+function collectionRows(){if(!user)return [];const owned=documents.filter(row=>row.owner_id===user.id);return requestedDocument?owned:libraryCollectionRows(owned,browseState.source);}
+function selectSource(source){if(requestedDocument)return;browseState.source=source;if(source==="public")browseState.category="technical_bulletin";if(source!=="public")browseState.kind="all";renderDocuments();}
+function selectCategory(category){browseState.category=category;if(category!=="technical_bulletin"){browseState.kind="all";if(category&&browseState.source==="public")browseState.source="all";}renderDocuments();}
+function selectKind(kind){if(requestedDocument)return;browseState.kind=kind;if(kind!=="all"){browseState.source="public";browseState.category="technical_bulletin";}renderDocuments();}
+function renderTypes(category,collection){
+ for(const b of $("documentTypes").querySelectorAll("button")){
+  const count=collection.filter(d=>!b.dataset.type||typeOf(d)===b.dataset.type).length;
+  b.setAttribute("aria-pressed",String(b.dataset.type===category));
+  b.querySelector("[data-count]").textContent=count;
+  b.setAttribute("aria-label",b.querySelector("strong").textContent+", "+count+" "+(count===1?"item":"items"));
+ }
+ for(const [id,value] of [["filterSource",browseState.source],["filterKind",browseState.kind]]){
+  for(const button of $(id).querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.dataset.value===value));
+ }
+ $("publicationFilters").classList.toggle("hidden",Boolean(requestedDocument)||browseState.source==="private"||(category!=="technical_bulletin"&&browseState.source!=="public"));
+ $("resultsTitle").textContent=browseLabel(category);
+}
 async function recategorize(id,type,button){
  const row=documents.find(d=>d.id===id),owner=user?.id;if(!row||!owner||isBulletinLead(row)||row.source_type==="oem_bulletin")return;
  button.disabled=true;
@@ -65,10 +78,10 @@ function renderCatalogCard(row){
  return '<article class="doc" data-kind="'+esc(kind)+'"><div class="doc-kicker">'+esc(ref.number)+'</div><div class="doc-top"><div class="doc-title">'+esc(ref.title)+'</div><span class="pill">'+esc(publicationLabels[kind]||"Unclassified publication")+'</span></div><p class="doc-meta">'+esc([row.manufacturer,row.system,(kind==="recall"?"Acknowledged ":"")+row.revision].join(" · "))+'</p><p class="doc-note">'+esc(row.notes)+'</p>'+(row.tags.length?'<div class="doc-code-list" aria-label="Referenced fault codes">'+row.tags.map(code=>'<span class="doc-code">'+esc(code)+'</span>').join("")+'</div>':'')+'<div class="doc-actions">'+labels+'</div><details class="doc-detail"><summary>Applicability &amp; filing details</summary><p class="doc-meta">'+esc(row.model)+'<br>'+esc(row.source_reference)+'<br>Confirm current revision and vehicle applicability; not approved private evidence.'+(kind==="recall"?' Verify campaign status by VIN; this is not a repair procedure.':kind==="software"?' Refer to current authorized release instructions; this is not a diagnostic procedure.':'')+'</p></details></article>';
 }
 function renderDocuments(){
- const query=$("search").value.trim().toLowerCase(), category=$("filterCategory").value;
+ const query=$("search").value.trim().toLowerCase(), category=browseState.category;
  const collection=collectionRows();
  renderTypes(category,collection);
- const rows=collection.filter(row=>(!requestedDocument||row.id===requestedDocument)&&matches(row,query,category)&&($("filterKind").value==="all"||row.curated?.documentKind===$("filterKind").value));
+ const rows=collection.filter(row=>(!requestedDocument||row.id===requestedDocument)&&matches(row,query,category)&&(browseState.kind==="all"||row.curated?.documentKind===browseState.kind));
  $("docCount").textContent=rows.length+" of "+collection.length+" items";
  const box=$("documentList");
  if(!rows.length){box.innerHTML='<div class="empty">'+(collection.length?'No documents or references match this search.':'Your Technical Library is empty. Open Add a technical document below to upload your first authorized reference.')+'</div>';return;}
@@ -426,9 +439,6 @@ $("uploadForm").addEventListener("submit",uploadDocument);
 $("refresh").addEventListener("click",loadDocuments);
 $("signOut").addEventListener("click",async()=>{const {error}=await client.auth.signOut();if(error)setStatus("listStatus",error.message,"bad");});
 $("search").addEventListener("input",renderDocuments);
-$("filterCategory").addEventListener("change",selectCategory);
-$("filterSource").addEventListener("change",selectSource);
-$("filterKind").addEventListener("change",selectKind);
 $("closeReader").addEventListener("click",()=>$("readerPanel").classList.add("hidden"));
 $("closeBulletinReader").addEventListener("click",()=>{$("bulletinReader").classList.add("hidden");activeBulletinDocumentId=null;});
 $("addDiagnosticStepLink").addEventListener("click",addDiagnosticStepLink);
