@@ -3020,6 +3020,7 @@ try{
     const card=knowledge.locator('#documentTypes button[data-type="'+type+'"]');
     const expected=categoryCounts[type]||0;
     assert.equal(await card.locator("[data-count]").innerText(),String(expected));
+    assert.equal(await card.locator("[data-count-label]").textContent(),expected===1?"doc":"docs");
     await card.click();
     assert.equal(await knowledge.locator("#resultsTitle").innerText(),await card.locator("strong").innerText());
     assert.equal(await card.getAttribute("aria-pressed"),"true");
@@ -3051,6 +3052,8 @@ try{
    assert.equal(await primerReference.getByRole("link",{name:"Open Mack source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040311/");
    assert.equal(await primerReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
    await knowledge.locator('#filterSource button[data-value="public"]').click();
+   assert.equal(await knowledge.locator('#documentTypes button[data-type="service_manual"] [data-count]').textContent(),"0");
+   assert.equal(await knowledge.locator('#documentTypes button[data-type="service_manual"] [data-count-label]').textContent(),"docs");
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+catalogCount+" items");
    assert.equal(await knowledge.locator("#documentTypes button").count(),categoryTypes.length);
    const kindCounts=await knowledge.evaluate(async()=>{const {PUBLIC_BULLETIN_REFERENCES:refs}=await import("./js/public-bulletin-catalog.js");return Object.fromEntries(["service","recall","software"].map(kind=>[kind,refs.filter(r=>r.documentKind===kind).length]));});
@@ -3071,6 +3074,8 @@ try{
    assert.equal(await wheelReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://static.nhtsa.gov/odi/tsbs/2026/MC-11035481-0001.pdf");
    assert.ok(await knowledge.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Public bulletins must fit the viewport");
    await knowledge.locator('#filterSource button[data-value="private"]').click();
+   assert.equal(await knowledge.locator('#documentTypes button[data-type="service_manual"] [data-count]').textContent(),"1");
+   assert.equal(await knowledge.locator('#documentTypes button[data-type="service_manual"] [data-count-label]').textContent(),"doc");
    assert.equal(await knowledge.locator('#filterSource button[data-value="private"]').getAttribute("aria-pressed"),"true");
    assert.equal(await knowledge.locator("#publicationFilters").isVisible(),false);
    await knowledge.locator('#documentTypes button[data-type=""]').click();
