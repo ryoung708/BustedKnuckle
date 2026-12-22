@@ -1608,18 +1608,29 @@ try{
    await symptomPanel.locator("summary").click();
    const symptomPicker=symptomPanel.locator("[data-bulletin-symptom]"),symptomResults=symptomPanel.locator("[data-symptom-bulletin-results]");
    assert.equal(await symptomPicker.inputValue(),"");
+   // A long native select option must not enlarge the mobile layout viewport.
+   async function symptomPickerFits(picker){
+    const box=await picker.boundingBox();
+    assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=viewport.width+1,"Symptom selector outside viewport: "+JSON.stringify(box));
+    const width=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth));
+    assert.ok(width<=viewport.width+2,"Symptom research caused horizontal overflow: "+width+" > "+viewport.width);
+   }
+   await symptomPickerFits(symptomPicker);
    assert.equal(await symptomPanel.locator("[data-bulletin-code]").count(),0);
    assert.equal(await symptomResults.locator("article").count(),0);
    await symptomPicker.selectOption("CBR-2603-2");
+   await symptomPickerFits(symptomPicker);
    assert.equal(await symptomResults.locator("article").count(),1);
    assert.match(await symptomResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11038981/);
    await symptomPicker.selectOption("CBR-2472-2");
+   await symptomPickerFits(symptomPicker);
    assert.equal(await symptomResults.locator("article").count(),1);
    assert.match(await symptomResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11018846/);
    assert.equal(await page.locator(".choice-list input:checked").count(),0);
    assert.equal(await page.locator("[data-ik-symptom-handoff]").count(),0);
    await symptomPicker.selectOption("");
    assert.equal(await symptomResults.locator("article").count(),0);
+   await symptomPickerFits(symptomPicker);
    await dcc("Scan incomplete",/Scan all relevant/i);
    assert.equal(await page.locator("[data-ik-symptom-handoff]").count(),0);
    await dcc("One or more controllers not communicating",/Scan all relevant/i);
@@ -1632,7 +1643,9 @@ try{
    assert.match(await whSymptomPanel.locator("summary").innerText(),/1 symptom lead/);
    await whSymptomPanel.locator("summary").click();
    assert.equal(await whSymptomPanel.locator("[data-bulletin-code]").count(),0);
+   await symptomPickerFits(whSymptomPanel.locator("[data-bulletin-symptom]"));
    await whSymptomPanel.locator("[data-bulletin-symptom]").selectOption("CBR-2472-2");
+   await symptomPickerFits(whSymptomPanel.locator("[data-bulletin-symptom]"));
    assert.match(await whSymptomPanel.locator("[data-symptom-bulletin-results]").innerText(),/CBR-2472-2/);
    assert.equal(await page.locator("#observation").inputValue(),"");
    // Outlet NOx electrical findings travel only to the existing smart-sensor path.
