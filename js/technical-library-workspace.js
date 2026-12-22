@@ -1,5 +1,6 @@
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
+import {bindEmailCodeSignIn} from "./email-code-sign-in.js";
 import { parseBulletinIntelligence } from "./bulletin-intelligence.js";
 import {bulletinReviewBinding,hasCurrentBulletinBinding,stepReviewRequest,reviewedProcedurePages,validateDiagnosticStepLinks,libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG,libraryCollectionRows,catalogLibrarySources,catalogReferenceMatches} from "./shared-bulletin-research.js";
 const BUCKET = "ironknuckle-technical-library";
@@ -397,12 +398,7 @@ async function uploadDocument(event){
  $("uploadForm").reset();await loadDocuments();setStatus("uploadStatus","Document uploaded. The original remains private; extraction status is shown on its document card.","good");
  button.disabled=false;button.textContent="Upload to Technical Library";
 }
-async function signIn(){
- const email=$("email").value.trim();if(!email){setStatus("authStatus","Enter your authorized account email.","bad");return;}
- $("signIn").disabled=true;setStatus("authStatus","Sending secure one-time sign-in link…");
- const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split("#")[0].split("?")[0]}});
- setStatus("authStatus",error?error.message:"Check your email for the sign-in link, then return to this page. New account creation is disabled.",error?"bad":"good");$("signIn").disabled=false;
-}
+const emailSignIn=bindEmailCodeSignIn({auth:client.auth,emailInput:$("email"),sendButton:$("signIn"),codeInput:$("emailCode"),verifyButton:$("verifyCode"),report:(message,kind)=>setStatus("authStatus",message,kind),redirectTo:location.href.split("#")[0].split("?")[0]});
 // Register the listener immediately so a magic-link redirect cannot be missed.
 client.auth.onAuthStateChange((event,sessionNow)=>{
  const next=sessionNow?.user||null;if(user?.id!==next?.id)showSignedOut();user=next;
@@ -414,7 +410,7 @@ client.auth.onAuthStateChange((event,sessionNow)=>{
      window.setTimeout(()=>loadDocuments().catch(error=>setStatus("listStatus","Could not load documents: "+(error.message||String(error)),"bad")),0);
    }
  }else if(event==="INITIAL_SESSION"||event==="SIGNED_OUT"){
-   showSignedOut();
+   showSignedOut();if(event==="SIGNED_OUT"){emailSignIn.clearCode();setStatus("authStatus","Signed out of IronKnuckle in this browser.");}
  }
 });
 async function init(){
@@ -423,7 +419,7 @@ async function init(){
  if(error)throw error;
  user=session?.user||null;
  if(user){showSignedIn();await loadDocuments();}
- else showSignedOut();
+ else {showSignedOut();setStatus("authStatus","Sign in with your account email and verification code.");}
 }
 
 $("closeVisualViewer").addEventListener("click",()=>{$("visualViewer").classList.add("hidden");if(viewerRenderTask){try{viewerRenderTask.cancel();}catch{}}viewerPdf=null;viewerDocument=null;});
@@ -435,7 +431,6 @@ $("viewerExport").addEventListener("click",exportVisualPage);
 
 initTypes();
 $("saveBulletinLead").addEventListener("click",saveIncomingLead);
-$("signIn").addEventListener("click",signIn);
 $("uploadForm").addEventListener("submit",uploadDocument);
 $("refresh").addEventListener("click",loadDocuments);
 $("signOut").addEventListener("click",async()=>{const {error}=await client.auth.signOut();if(error)setStatus("listStatus",error.message,"bad");});

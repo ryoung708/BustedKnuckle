@@ -3017,6 +3017,51 @@ try{
    await page.locator("#supply").waitFor();
    assert.equal(await page.locator("#verify").isVisible(),false);
    assert.equal(errors.length,0,errors.join("\n"));
+   // Mobile email-code verification stays in the initiating browser. Model
+   // Supabase's own persistent session, not an application-owned token cache.
+   if(name==="mobile"){
+    const authPage=await context.newPage();
+    const authFixture=`
+    const owner={id:"fixture-auth-owner",email:"fixture@example.invalid"}, key="synthetic-auth-session";
+    let onAuth;
+    function session(){return localStorage.getItem(key)==="signed-in"?{user:owner}:null;}
+    export const supabase={auth:{
+     async getSession(){return {data:{session:session()},error:null};},
+     onAuthStateChange(fn){onAuth=fn;return {data:{subscription:{unsubscribe(){}}}};},
+     async signInWithOtp({email,options}){if(email!==owner.email||options.shouldCreateUser!==false||!options.emailRedirectTo.startsWith(location.origin+"/"))throw Error("Unexpected email request");return {error:null};},
+     async verifyOtp({email,token,type}){if(email!==owner.email||token!=="012345"||type!=="email")return {data:{session:null},error:{message:"Invalid or expired code"}};localStorage.setItem(key,"signed-in");onAuth?.("SIGNED_IN",session());return {data:{session:session()},error:null};},
+     async signOut(){localStorage.removeItem(key);onAuth?.("SIGNED_OUT",null);return {error:null};}
+    },from(){if(!session())throw Error("Private query without session");const q={select(){return q;},eq(field,value){if(field==="owner_id"&&value!==owner.id)throw Error("Unexpected owner");return q;},order(){return q;},limit(){return q;},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);}};return q;},rpc:async()=>({data:[],error:null})};
+    `;
+    await authPage.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:authFixture}));
+    await authPage.goto(origin+"/technical-library.html");
+    await authPage.locator("#email").fill("fixture@example.invalid");
+    await authPage.locator("#signIn").click();
+    assert.match(await authPage.locator("#authStatus").innerText(),/same browser/);
+    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    await authPage.locator("#emailCode").fill("999999");await authPage.locator("#verifyCode").click();
+    assert.match(await authPage.locator("#authStatus").innerText(),/Invalid or expired code/);
+    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    await authPage.locator("#emailCode").fill("012345");await authPage.locator("#verifyCode").click();
+    await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    assert.equal(await authPage.locator("#emailCode").inputValue(),"");
+    const visit=async(url)=>{await authPage.locator(".ik-site-trigger").click();await authPage.locator('.ik-site-link[href="./'+url+'"]').click();};
+    await visit("oem-specification-assistant.html");await authPage.locator("#app").waitFor({state:"visible"});
+    assert.equal(await authPage.locator("#authPanel").isVisible(),false);
+    assert.equal(await authPage.locator("#specAccountLabel").innerText(),"fixture@example.invalid");
+    await authPage.reload();await authPage.locator("#app").waitFor({state:"visible"});
+    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await visit("oem-specification-assistant.html");await authPage.locator("#signOut").click();
+    await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#app").isVisible(),false);
+    await visit("technical-library.html");await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    // Sign directly into Specs and carry the same session back to the Library.
+    await visit("oem-specification-assistant.html");
+    await authPage.locator("#email").fill("fixture@example.invalid");await authPage.locator("#signIn").click();
+    await authPage.locator("#emailCode").fill("012345");await authPage.locator("#verifyCode").click();await authPage.locator("#app").waitFor({state:"visible"});
+    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await authPage.locator("#signOut").click();await authPage.locator("#authPanel").waitFor({state:"visible"});
+    await authPage.close();
+   }
    // Knowledge retrieval uses isolated synthetic records, never live account data.
    const knowledge=await context.newPage();
    await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {eq(column,value){if(column!==\"owner_id\"||value!==\"fixture\")throw Error(\"Expected signed-in owner scope\");return this;},order:async()=>({data:[{id:\"fixture-manual\",owner_id:\"fixture\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",owner_id:\"fixture\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));

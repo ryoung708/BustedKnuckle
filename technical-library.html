@@ -79,10 +79,11 @@ input[type=file]{padding:8px;background:var(--raised)}.help{font-size:10px;color
 
 <section id="authPanel" class="panel auth">
   <div class="panel-head"><div class="panel-title">Secure sign-in required</div><span class="muted">PRIVATE LIBRARY</span></div>
-  <p class="muted">Sign in with your Case Vault email. A one-time link will be sent; new account creation is disabled.</p>
+  <p class="muted">Use your IronKnuckle account email. Enter the code from your email here to stay signed in on this browser. New account creation is disabled.</p>
   <div class="field"><label for="email">Account email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-  <div class="actions"><button class="btn primary" id="signIn">Send secure sign-in link</button></div>
-  <div id="authStatus" class="status" role="status">Sign in to upload and view your private technical documents.</div>
+  <div class="actions"><button type="button" class="btn primary" id="signIn">Send sign-in email</button></div>
+  <div class="field"><label for="emailCode">Email verification code</label><input id="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Enter code from email" spellcheck="false"></div><div class="actions"><button type="button" class="btn" id="verifyCode">Verify code &amp; sign in</button></div>
+  <div id="authStatus" class="status" role="status">Checking your shared IronKnuckle session…</div>
 </section>
 
 <div id="libraryApp" class="hidden">
