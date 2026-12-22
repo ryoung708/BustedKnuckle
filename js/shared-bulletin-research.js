@@ -29,11 +29,18 @@ export async function searchPublicBulletins(vehicle,code,fetcher=fetch){
 }
 // Both workspaces offer explicit case-code search using the existing service. Results
 // are tied to this rendered panel and cannot modify a diagnostic observation.
-export function mountBulletinSearch(panel,vehicle,codes,stepRef=null){
+export function mountBulletinSearch(panel,vehicle,codes,stepRef=null,symptomContext=null){
  if(!panel)return;
  const coverage=catalogFaultCoverage(vehicle,codes);
- const summaryText=coverage.referenceCount?`OEM bulletin research · ${coverage.referenceCount} published lead${coverage.referenceCount===1?"":"s"} · ${coverage.matchedCodeCount} of ${coverage.choices.length} codes`:"OEM bulletin research";
- panel.innerHTML='<details><summary>'+esc(summaryText)+'</summary><p class="small">Select an attached or handed-off fault code. Published leads are not verified repair instructions; no catalog match does not rule out a bulletin.</p>'+(!coverage.choices.length?'<p class="small">Attach a fault code to search.</p>':'<label>Fault code <select data-bulletin-code>'+coverage.choices.map(({code,referenceCount:n})=>'<option value="'+esc(code)+'">'+esc(code+(n?" · "+n+" published lead"+(n===1?"":"s"):""))+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
+ const symptomRefs=catalogSymptomCandidates(vehicle,symptomContext);
+ const summaryText=(coverage.referenceCount?`OEM bulletin research · ${coverage.referenceCount} published lead${coverage.referenceCount===1?"":"s"} · ${coverage.matchedCodeCount} of ${coverage.choices.length} codes`:"OEM bulletin research")+(symptomRefs.length?" · "+symptomRefs.length+" symptom lead"+(symptomRefs.length===1?"":"s"):"");
+ const symptomMarkup=symptomRefs.length?'<div class="case-card"><b>Symptom-specific references</b><p class="small">Select only a condition actually observed. This is reference research, not a recorded test result.</p><label class="ik-bulletin-symptom-field">Observed condition <select data-bulletin-symptom><option value="">Select condition</option>'+symptomRefs.map(ref=>'<option value="'+esc(ref.number)+'">'+esc(symptomLabels[ref.symptom])+'</option>').join("")+'</select></label><div data-symptom-bulletin-results aria-live="polite"></div></div>':"";
+ panel.innerHTML='<details><summary>'+esc(summaryText)+'</summary><p class="small">'+(symptomRefs.length?"Choose a condition actually observed or an attached fault code.":"Select an attached or handed-off fault code.")+' Published leads are not verified repair instructions; no catalog match does not rule out a bulletin.</p>'+symptomMarkup+(!coverage.choices.length?'<p class="small">'+(symptomRefs.length?"Attach a fault code for code-specific search.":"Attach a fault code to search.")+'</p>':'<label>Fault code <select data-bulletin-code>'+coverage.choices.map(({code,referenceCount:n})=>'<option value="'+esc(code)+'">'+esc(code+(n?" · "+n+" published lead"+(n===1?"":"s"):""))+'</option>').join("")+'</select></label><button type="button" class="btn" data-search-bulletin>Search public sources</button><div data-bulletin-results role="status"></div>')+'<p><a href="./technical-library.html?category=technical_bulletin" target="_blank" rel="noopener noreferrer">Open saved bulletins ↗</a></p></details>';
+ const symptomChoice=panel.querySelector("[data-bulletin-symptom]"),symptomResult=panel.querySelector("[data-symptom-bulletin-results]");
+ if(symptomChoice&&symptomResult)symptomChoice.addEventListener("change",()=>{
+  const ref=symptomRefs.find(item=>item.number===symptomChoice.value);
+  symptomResult.innerHTML=ref?'<p class="small">Source-referenced only · symptom-level reading aid. Confirm exact chassis generation, VIN/build, observed condition and current OEM revision. This does not change test results or authorize repair.</p>'+catalogReferenceCard(ref,vehicle):"";
+ });
  const button=panel.querySelector("[data-search-bulletin]");if(!button)return;
  const result=panel.querySelector("[data-bulletin-results]"),select=panel.querySelector("[data-bulletin-code]");
  const reviewed=document.createElement("div");reviewed.className="testbox";reviewed.setAttribute("aria-live","polite");result.before(reviewed);
@@ -64,7 +71,7 @@ const modelGroups={
  v4:{mack:["an","an4","anthem","anthem an","anthem an4","anthem4","pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
  fuel:{mack:["an","an4","anthem","anthem an","anthem an4","anthem4","pi","pn","pinnacle","pioneer","pr","pr4","pioneer pr4","gr","gr4","granite","te","terrapro","lr"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
  throttle:{mack:["an","an4","anthem","anthem an","anthem an4","gr","gr4","granite","lr","pi","pn","pinnacle","te","terrapro"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4","vhd","vnm","vnx"]},
- apm:{mack:["pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
+ prVn4:{mack:["pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
  uqls:{mack:["an","anthem","anthem an","gr","granite","gu","chu","cxu","pi","pn","pinnacle","te","terrapro","lr"]},
  defDoser:{mack:["an","anthem","anthem an","chu","cxu","pi","pinnacle","gu","gr","granite","leu","lr","mru","te","terrapro","td","titan"],volvo:["vah","vhd","vnl","vnm","vnr","vnx"]}
 };
@@ -88,19 +95,17 @@ export function libraryCatalogRows(existing=[]){
   notes:ref.summary,tags:ref.codes,source_type:"other"
  }));
 }
-export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={}){
- // Suppress only an exact filing already displayed in this test. A
- // fault-level match must not disappear merely because some other step
- // has a curated association, or because the route has no linked source.
- const shown=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url));
- const code=exactCode(faultCode),make=makeIdentity(vehicle.make),model=modelKey(vehicle.model),year=Number(vehicle.year);
- if(!code||!["mack","volvo"].includes(make)||!model||!Number.isInteger(year)||year<1900||year>2100)return [];
+function catalogVehicleScope(vehicle={}){
+ vehicle=vehicle||{};
+ const make=makeIdentity(vehicle.make),model=modelKey(vehicle.model),year=Number(vehicle.year);
+ if(!["mack","volvo"].includes(make)||!model||!Number.isInteger(year)||year<1900||year>2100)return ()=>false;
  // Some historical publications specify emissions scope rather than model years
  // or chassis. Require the recorded emissions family for those references;
  // never infer it from model year or broaden an absent model group by default.
  const emissions=String(vehicle.emissions||vehicle.emissionsFamily||"").toUpperCase().replace(/\s/g,"").match(/^US(\d{2})(?:\+OBD(?:20)?(\d{2}))?$/);
  const generation=emissions?Number(emissions[1]):null;
- const scopeMatch=ref=>{
+ return ref=>{
+  if(!ref.makes.some(m=>makeIdentity(m)===make)||!publicBulletinUrl(ref.url))return false;
   const range=ref.emissionsRange;
   if(range&&(generation===null||generation<range.min||generation>range.max))return false;
   const minimum=ref.minimumEmissions;
@@ -108,8 +113,33 @@ export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={
   if((!ref.minYear&&!range)||(ref.minYear&&year<ref.minYear)||(ref.maxYear&&year>ref.maxYear))return false;
   return ref.modelGroup?Boolean(modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)):Boolean(range);
  };
- return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&ref.makes.some(m=>makeIdentity(m)===make)&&
-  scopeMatch(ref)&&publicBulletinUrl(ref.url)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref)));
+}
+export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={}){
+ // Suppress only an exact filing already displayed in this test. A
+ // fault-level match must not disappear merely because some other step
+ // has a curated association, or because the route has no linked source.
+ const shown=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url));
+ const code=exactCode(faultCode),scopeMatch=catalogVehicleScope(vehicle);
+ return code?PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&scopeMatch(ref)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref))):[];
+}
+// No synthetic DTCs, inferred observations, or automatic selection. Only
+// explicit symptom research on the owning complaint/scan stage is offered.
+const symptomLabels={
+ post_programming_start:"No crank / no start or blank cluster began after shop or OTA programming",
+ ptt_read_failure:"PTT communication-failed popup while retrieving fault codes"
+};
+const symptomStages={
+ "dcc:hard_start:hard_start_scope":["post_programming_start"],
+ "dcc:hard_start:hard_start_scan":["ptt_read_failure"],
+ "dcc:crank_no_start:codes":["post_programming_start","ptt_read_failure"],
+ "wiringhound:starting_system:start_symptom":["post_programming_start"],
+ "wiringhound:j1939_network:baseline":["ptt_read_failure"]
+};
+export function catalogSymptomCandidates(vehicle={},context=null){
+ const key=[context?.workspace,context?.workflowId,context?.stepId].join(":");
+ const symptoms=Object.hasOwn(symptomStages,key)?symptomStages[key]:[];
+ const scopeMatch=catalogVehicleScope(vehicle);
+ return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.length===0&&symptoms.includes(ref.symptom)&&scopeMatch(ref));
 }
 // Coverage is an index of existing public candidates, not diagnostic order.
 // Keep first occurrence and existing search text for distinct exact codes.
@@ -145,9 +175,12 @@ export function catalogBulletinSourceUrl(ref,vehicle={}){
 export function catalogLibraryHref(ref){
  return "./technical-library.html?"+new URLSearchParams({category:"technical_bulletin",reference:ref.number});
 }
+function catalogReferenceCard(ref,vehicle){
+ return '<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(catalogBulletinSourceUrl(ref,vehicle))+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>';
+}
 export function catalogDiagnosticMarkup(vehicle,code,reviewed=[],options={}){
  const refs=matchCatalogBulletins(vehicle,code,options).filter(ref=>!reviewed.some(row=>catalogSourceMatches(row,ref))&&!((options.company||[]).some(row=>row.publication_date===ref.date&&catalogSourceMatches({source_reference:row.source_url,number:row.release_citation,title:row.release_label},ref))));
- return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only · fault-level reading aids, not linked test instructions. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>'<article class="case-card"><strong>'+esc(ref.number+" · "+ref.title)+'</strong><p class="small">'+esc(ref.date+" · "+ref.scope)+'</p><p>'+esc(ref.summary)+'</p><a class="btn" href="'+esc(catalogLibraryHref(ref))+'" target="_blank" rel="noopener noreferrer">Technical Library ↗</a> <a class="btn" href="'+esc(catalogBulletinSourceUrl(ref,vehicle))+'" target="_blank" rel="noopener noreferrer">Source ↗</a></article>').join("")+'</div>':"";
+ return refs.length?'<div class="testbox"><b>Relevant published references · '+refs.length+'</b><p class="small">Source-referenced only · fault-level reading aids, not linked test instructions. Confirm current VIN/build, generation, emissions, reporting controller, symptom and revision. These references do not change test outcomes or authorize repair.</p>'+refs.map(ref=>catalogReferenceCard(ref,vehicle)).join("")+'</div>':"";
 }
 
 // A step link is a reviewer-selected reading aid, never a procedure or pass.

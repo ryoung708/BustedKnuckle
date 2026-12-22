@@ -163,9 +163,13 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "system": "Programming / Starting",
     "date": "2026-10-13",
     "recordIds": [
-      "11038981"
+      "11038981",
+      "11038995"
     ],
     "url": "https://oemdtc.com/tsb/11038981/",
+    "sourceByMake": {
+      "mack": "https://oemdtc.com/tsb/11038995/"
+    },
     "makes": [
       "Mack",
       "Volvo"
@@ -174,8 +178,34 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "maxYear": null,
     "codes": [],
     "scope": "Mack AN (4), PR (4); Volvo VN (4); after shop or OTA programming",
-    "summary": "Ask whether the symptom followed programming. Consult the OEM recovery sequence rather than treating this as ordinary starter failure.",
-    "modelGroup": "v4"
+    "summary": "Confirm the timing and affected vehicle configuration. Review the current authorized OEM recovery procedure with qualified staff; do not infer a starter or module defect, bypass safeguards or perform programming from this reading aid.",
+    "modelGroup": "v4",
+    "symptom": "post_programming_start"
+  },
+  {
+    "number": "CBR-2472-2",
+    "title": "PTT communication error during fault retrieval",
+    "system": "Diagnostics / Communication",
+    "date": "2025-05-29",
+    "recordIds": [
+      "11018846",
+      "11018821"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11018846-0001.pdf",
+    "sourceByMake": {
+      "mack": "https://oemdtc.com/tsb/11018821/"
+    },
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2025,
+    "maxYear": null,
+    "codes": [],
+    "scope": "Mack PR (4); Volvo VN (4); MY2025 onward; PTT communication-failed popup during DTC retrieval",
+    "summary": "Distinguish the diagnostic-tool error from confirmed controller unavailability. Record the actual popup and tool context; check the current authorized service direction before any recovery action. Do not infer a physical CAN defect or program a module from a failed read alone.",
+    "modelGroup": "prVn4",
+    "symptom": "ptt_read_failure"
   },
   {
     "number": "CBR-2592-1",
@@ -220,7 +250,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     ],
     "scope": "Mack PR (4); Volvo VN (4); APM",
     "summary": "Follow current guided diagnostics first. Distinguish truck/trailer air demand and leakage from an internal APM fault; use OEM safety procedures for air tests.",
-    "modelGroup": "apm"
+    "modelGroup": "prVn4"
   },
   {
     "number": "CBR-2502-7",

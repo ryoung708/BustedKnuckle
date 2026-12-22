@@ -67,3 +67,9 @@
 /* A single optional, collapsed learning link after the actual test actions. */
 .ik-guided .ik-current-test .ik-test-training>summary{min-height:44px;align-content:center;font-size:12px;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
 .ik-guided .ik-current-test .ik-test-training>summary:focus-visible,.ik-guided .ik-current-test .ik-test-training a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Symptom research is optional; long source-specific conditions must not expand
+   the mobile layout or displace the technician's result controls. */
+.ik-guided .ik-bulletin-symptom-field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;max-width:100%;font-size:13px;font-weight:700}
+.ik-guided .ik-bulletin-symptom-field select{display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:44px;padding:10px;color:var(--text);background:#0b1117;border:1px solid var(--line);border-radius:7px;font:inherit;font-weight:500}
+@media(max-width:680px){.ik-guided .ik-bulletin-symptom-field select{font-size:16px}}

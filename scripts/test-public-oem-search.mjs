@@ -362,3 +362,61 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  assert.doesNotMatch(newPanel.innerHTML,/CBR-2568-7/);
  console.log("Public bulletin availability, staged company projection, exact matching and stale account regressions passed.");
 }
+
+
+// Symptom-only references use the same catalog, vehicle checks and source
+// identity as fault research. No invented code or assumed observation.
+{
+ const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
+ const {catalogSymptomCandidates,matchCatalogBulletins,catalogBulletinSourceUrl,catalogSourceMatches,libraryCatalogRows,mountBulletinSearch}=await import("../js/shared-bulletin-research.js");
+ const v={make:"Volvo Trucks",model:"VNL (4)",year:"2026"};
+ const m={make:"Mack",model:"Pioneer PR (4)",year:"2026"};
+ const start={workspace:"dcc",workflowId:"crank_no_start",stepId:"codes"};
+ const hard={workspace:"dcc",workflowId:"hard_start",stepId:"hard_start_scope"};
+ const scan={workspace:"dcc",workflowId:"hard_start",stepId:"hard_start_scan"};
+ const whStart={workspace:"wiringhound",workflowId:"starting_system",stepId:"start_symptom"};
+ const whNetwork={workspace:"wiringhound",workflowId:"j1939_network",stepId:"baseline"};
+ const numbers=(vehicle,ctx)=>catalogSymptomCandidates(vehicle,ctx).map(r=>r.number);
+ for(const vehicle of [v,m]){
+  assert.deepEqual(numbers(vehicle,start),["CBR-2603-2","CBR-2472-2"]);
+  assert.deepEqual(numbers(vehicle,hard),["CBR-2603-2"]);
+  assert.deepEqual(numbers(vehicle,scan),["CBR-2472-2"]);
+  assert.deepEqual(numbers(vehicle,whStart),["CBR-2603-2"]);
+  assert.deepEqual(numbers(vehicle,whNetwork),["CBR-2472-2"]);
+  assert.deepEqual(numbers(vehicle,{...start,stepId:"fuel"}),[]);
+  assert.deepEqual(numbers({...vehicle,year:"2024"},start),[]);
+  assert.deepEqual(numbers({...vehicle,model:""},start),[]);
+  assert.deepEqual(numbers({...vehicle,make:"Kenworth"},start),[]);
+  assert.deepEqual(numbers(vehicle,null),[]);
+  assert.ok(!matchCatalogBulletins(vehicle,"U010000").some(r=>r.number==="CBR-2472-2"||r.number==="CBR-2603-2"));
+  assert.deepEqual(matchCatalogBulletins(vehicle,""),[]);
+ }
+ assert.deepEqual(numbers({...m,model:"Anthem"},start),["CBR-2603-2"],"Mack AN is not in the tool-popup publication");
+ assert.deepEqual(numbers({...v,model:"VHD"},start),[]);
+ for(const [number,mackId,volvoId] of [["CBR-2603-2","11038995","11038981"],["CBR-2472-2","11018821","11018846"]]){
+  const ref=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number===number);
+  assert.deepEqual(ref.codes,[]);
+  assert.match(catalogBulletinSourceUrl(ref,m),new RegExp(mackId));
+  assert.match(catalogBulletinSourceUrl(ref,v),new RegExp(volvoId));
+  assert.ok(catalogSourceMatches({source_reference:"https://oemdtc.com/tsb/"+mackId+"/"},ref));
+  assert.equal(libraryCatalogRows().filter(r=>r.curated.number===number).length,1);
+  assert.equal(libraryCatalogRows([{source_reference:catalogBulletinSourceUrl(ref,m)}]).some(r=>r.curated.number===number),false);
+ }
+ // No-code panel works without a search button, a network request or a DOM
+ // dependency. The chosen reference appears only on an explicit selection.
+ const selector={value:"",addEventListener(event,fn){assert.equal(event,"change");this.change=fn;}};
+ const result={innerHTML:""};
+ const panel={innerHTML:"",querySelector(q){return q==="[data-bulletin-symptom]"?selector:q==="[data-symptom-bulletin-results]"?result:null;}};
+ mountBulletinSearch(panel,v,[],null,start);
+ assert.match(panel.innerHTML,/2 symptom leads/);
+ assert.match(panel.innerHTML,/Select condition/);
+ assert.equal(result.innerHTML,"");
+ selector.value="CBR-2603-2";selector.change();
+ assert.match(result.innerHTML,/CBR-2603-2/);assert.match(result.innerHTML,/11038981/);
+ assert.doesNotMatch(result.innerHTML,/CBR-2472-2/);
+ assert.match(result.innerHTML,/does not change test results or authorize repair/);
+ selector.value="CBR-2472-2";selector.change();
+ assert.match(result.innerHTML,/11018846/);assert.doesNotMatch(result.innerHTML,/CBR-2603-2/);
+ selector.value="";selector.change();assert.equal(result.innerHTML,"");
+ console.log("Symptom-only bulletin applicability, brand aliases and explicit no-code research regressions passed.");
+}
