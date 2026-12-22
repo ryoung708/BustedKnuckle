@@ -1581,11 +1581,60 @@ try{
     assert.match(await page.locator("#whBulletinResearch summary").innerText(),/2 published leads · 2 of 2 codes/);
     await page.locator("#whBulletinResearch summary").click();
     assert.deepEqual((await page.locator("#whBulletinResearch [data-bulletin-code] option").allTextContents()).sort(),["U010000 · 1 published lead","U100687 · 1 published lead"].sort());
+    if(destination==="starting_system"){
+     const programming=page.locator("#whBulletinResearch [data-bulletin-symptom]");
+     assert.equal(await programming.inputValue(),"");
+     await programming.selectOption("CBR-2603-2");
+     assert.match(await page.locator("#whBulletinResearch [data-symptom-bulletin-results]").getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11038995/);
+     assert.equal(await page.locator("#observation").inputValue(),"");
+    }
     await page.locator("#whBulletinResearch summary").click();
     await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
     assert.equal(await page.getByText("Recorded observation: "+observation,{exact:true}).count(),1);
     assert.equal(await page.locator("#observation").inputValue(),"");
    }
+   // No-code Volvo complaint research uses the same panel and does not
+   // count the technician's source selection as a diagnostic observation.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="crank_no_start"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2026",make:"Volvo",model:"VNL (4)",engine:"D13",complaint:"Synthetic no-start without fault codes"})){if(id==="complaint")await page.locator("#dccVehicle .dcc-continue").click();await page.locator("#"+id).fill(value);}
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("crank_no_start");
+   await page.locator("#start").click();
+   await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Scan all relevant/i);
+   const symptomPanel=page.locator("#dccCaseBulletinResearch");
+   assert.match(await symptomPanel.locator("summary").innerText(),/2 symptom leads/);
+   await symptomPanel.locator("summary").click();
+   const symptomPicker=symptomPanel.locator("[data-bulletin-symptom]"),symptomResults=symptomPanel.locator("[data-symptom-bulletin-results]");
+   assert.equal(await symptomPicker.inputValue(),"");
+   assert.equal(await symptomPanel.locator("[data-bulletin-code]").count(),0);
+   assert.equal(await symptomResults.locator("article").count(),0);
+   await symptomPicker.selectOption("CBR-2603-2");
+   assert.equal(await symptomResults.locator("article").count(),1);
+   assert.match(await symptomResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11038981/);
+   await symptomPicker.selectOption("CBR-2472-2");
+   assert.equal(await symptomResults.locator("article").count(),1);
+   assert.match(await symptomResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11018846/);
+   assert.equal(await page.locator(".choice-list input:checked").count(),0);
+   assert.equal(await page.locator("[data-ik-symptom-handoff]").count(),0);
+   await symptomPicker.selectOption("");
+   assert.equal(await symptomResults.locator("article").count(),0);
+   await dcc("Scan incomplete",/Scan all relevant/i);
+   assert.equal(await page.locator("[data-ik-symptom-handoff]").count(),0);
+   await dcc("One or more controllers not communicating",/Scan all relevant/i);
+   await page.locator("[data-ik-symptom-handoff]").click();
+   await page.getByRole("button",{name:"Use transferred case details"}).click();
+   assert.equal(await page.locator("#workflowSelect").inputValue(),"j1939_network");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Establish the symptom/i);
+   const whSymptomPanel=page.locator("#whBulletinResearch");
+   assert.match(await whSymptomPanel.locator("summary").innerText(),/1 symptom lead/);
+   await whSymptomPanel.locator("summary").click();
+   assert.equal(await whSymptomPanel.locator("[data-bulletin-code]").count(),0);
+   await whSymptomPanel.locator("[data-bulletin-symptom]").selectOption("CBR-2472-2");
+   assert.match(await whSymptomPanel.locator("[data-symptom-bulletin-results]").innerText(),/CBR-2472-2/);
+   assert.equal(await page.locator("#observation").inputValue(),"");
    // Outlet NOx electrical findings travel only to the existing smart-sensor path.
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});

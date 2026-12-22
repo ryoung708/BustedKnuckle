@@ -11,7 +11,7 @@ import {analyzeDiagnosticCase} from "./diagnostic-brain.js";
 import {interpretFaultCode,searchFaultSuggestions} from "./fault-interpreter.js";
 import {faultKey,parseFaultIntake,rankFaults,collectCaseFaults,correlateFaults,correlateReportEvents,sharedInspectionReference,sharedPowerReferences,aftertreatmentReferences,fuelSupplyReferences,correctCaseFaultIdentity} from "./dcc-fault-queue.js";
 import {renderStepBulletins,stepBulletins} from "./dcc-step-bulletins.js";
-import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBulletins,mountBulletinSearch,diagnosticStepReference,matchCatalogBulletins} from "./shared-bulletin-research.js";
+import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBulletins,mountBulletinSearch,diagnosticStepReference,matchCatalogBulletins,catalogSymptomCandidates} from "./shared-bulletin-research.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {resolveExistingFaultGuidance,procedureSourceEvidence} from "./fault-procedure-selection.js";
 import {classifyFaultGuidanceSystem,ahiMake} from "./fault-guidance-routing.js";
@@ -597,6 +597,8 @@ function renderWork(){
  // A complaint-led case can have retained scan faults before a guided fault is opened.
  // Reuse the case-code research panel; without a step reference these are reading aids only.
  const caseResearchCodes=focusedFault?[]:collectCaseFaults(active).map(({fault})=>fault.code).filter(Boolean);
+ const symptomContext={workspace:"dcc",workflowId:active.workflowId,stepId:step.id};
+ const caseSymptomLeads=focusedFault?[]:catalogSymptomCandidates(active.vehicle,symptomContext);
  const publishedStepRows=stepBulletins(focusedFault,active.vehicle,step,flow);
  const additionalPublishedCount=focusedFault?matchCatalogBulletins(active.vehicle,focusedFault.code,{stepReferences:publishedStepRows}).length:0;
  const libraryReferenceLabel="Technical Library references"+(additionalPublishedCount?" · "+additionalPublishedCount+" published lead"+(additionalPublishedCount===1?"":"s"):"");
@@ -606,7 +608,7 @@ function renderWork(){
  '<div class="ik-vehicle-strip">'+safe(vehicle)+'</div>'+recordedVehicleMarkup(active.vehicle)+
  '<div class="stephead"><div><div class="eyebrow">'+safe(flow.category)+'</div><div class="step-status '+(entry.choice?"":"pending")+'">'+(entry.choice?"RESULT RECORDED":"CURRENT TEST · ACTION REQUIRED")+'</div></div><span class="counter">'+(step.optional?"OPTIONAL BRANCH":"STEP "+(requiredSteps.findIndex(item=>item.id===step.id)+1)+" / "+requiredSteps.length)+'</span></div>'+
  faultResearchMarkup()+
- '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+guidedScanEvidenceMarkup(step,flow)+guidedRelatedReviewMarkup(step)+renderStepBulletins(focusedFault,active.vehicle,step,flow,publishedStepRows)+(focusedFault?'<details class="details-card"><summary>'+safe(libraryReferenceLabel)+'</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':caseResearchCodes.length?'<div id="dccCaseBulletinResearch" class="case-card"></div>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
+ '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+guidedScanEvidenceMarkup(step,flow)+guidedRelatedReviewMarkup(step)+renderStepBulletins(focusedFault,active.vehicle,step,flow,publishedStepRows)+(focusedFault?'<details class="details-card"><summary>'+safe(libraryReferenceLabel)+'</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':(caseResearchCodes.length||caseSymptomLeads.length)?'<div id="dccCaseBulletinResearch" class="case-card"></div>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  faultResearchMarkup({identityOnly:true})+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
  sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+symptomHandoffAction(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
@@ -840,7 +842,7 @@ $("openVault").onclick=()=>{document.body.classList.remove("case-active");$("clo
 $("new").onclick=()=>{active=null;document.body.classList.remove("case-active");resetDccIntake();document.querySelector(".ik-case-tools").open=true;$("work").innerHTML='<div class="empty">Start another investigation from the left panel.</div>'};
 refreshBulletinAttachments();
  mountReviewedBulletins($("dccReviewedBulletins"),active.vehicle,focusedFault?.code,{currentTest:true,stepRef:diagnosticStepReference("dcc",step,flow.routingVersion||0),stepReferences:publishedStepRows});
- mountBulletinSearch($("dccCaseBulletinResearch"),active.vehicle,caseResearchCodes);
+ mountBulletinSearch($("dccCaseBulletinResearch"),active.vehicle,caseResearchCodes,null,symptomContext);
 }
 
 function openWiringWithComplaint(){if(!applyReviewedIntakeReport({allowEmpty:true}))return;const plan=intakePlan();if(plan.unrecognized.length){alert("Review unrecognized fault input before transferring.");return;}sendIntakeHandoff(plan.ranked.map(row=>row.fault))}$("start").onclick=start;$("openWiring").onclick=openWiringWithComplaint;
