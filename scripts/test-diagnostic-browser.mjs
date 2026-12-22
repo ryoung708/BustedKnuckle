@@ -3017,6 +3017,54 @@ try{
    await page.locator("#supply").waitFor();
    assert.equal(await page.locator("#verify").isVisible(),false);
    assert.equal(errors.length,0,errors.join("\n"));
+   // Mobile password sign-in stays in the initiating browser and shares the
+   // SDK-owned session. A secured mock models the auth server, never live accounts.
+   if(name==="mobile"){
+    const authPage=await context.newPage();
+    const authFixture=`
+    const owner={id:"fixture-auth-owner",email:"fixture@example.invalid"}, key="synthetic-auth-session", flag="synthetic-password-updated";
+    let onAuth;
+    function session(){return localStorage.getItem(key)==="signed-in"?{user:owner}:null;}
+    export const supabase={auth:{
+     async getSession(){return {data:{session:session()},error:null};},
+     onAuthStateChange(fn){onAuth=fn;return {data:{subscription:{unsubscribe(){}}}};},
+     async signInWithOtp({email,options}){if(email!==owner.email||options.shouldCreateUser!==false||!options.emailRedirectTo.startsWith(location.origin+"/"))throw Error("Unexpected email request");return {error:null};},
+     async signInWithPassword({email,password}){const expected=localStorage.getItem(flag)==="yes"?"Fixture-new-password-456":"Fixture-original-password-123";if(email!==owner.email||password!==expected)return {data:{session:null},error:{message:"Invalid credentials"}};localStorage.setItem(key,"signed-in");onAuth?.("SIGNED_IN",session());return {data:{session:session()},error:null};},
+     async updateUser({password}){if(!session()||password!=="Fixture-new-password-456")return {data:{user:null},error:{message:"Password update rejected"}};localStorage.setItem(flag,"yes");onAuth?.("USER_UPDATED",session());return {data:{user:owner},error:null};},
+     async signOut(){localStorage.removeItem(key);onAuth?.("SIGNED_OUT",null);return {error:null};}
+    },from(){if(!session())throw Error("Private query without session");const q={select(){return q;},eq(field,value){if(field==="owner_id"&&value!==owner.id)throw Error("Unexpected owner");return q;},order(){return q;},limit(){return q;},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);}};return q;},rpc:async()=>({data:[],error:null})};
+    `;
+    await authPage.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:authFixture}));
+    await authPage.goto(origin+"/technical-library.html");
+    await authPage.locator("#email").fill("fixture@example.invalid");
+    await authPage.locator("#sendSignInLink").click();assert.match(await authPage.locator("#authStatus").innerText(),/email app/);
+    await authPage.locator("#accountPassword").fill("wrong-password");await authPage.locator("#signIn").click();
+    assert.match(await authPage.locator("#authStatus").innerText(),/Sign-in unsuccessful/);
+    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    await authPage.locator("#accountPassword").fill("Fixture-original-password-123");await authPage.locator("#signIn").click();
+    await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    assert.equal(await authPage.locator("#accountPassword").inputValue(),"");
+    const visit=async(url)=>{await authPage.locator(".ik-site-trigger").click();await authPage.locator('.ik-site-link[href="./'+url+'"]').click();};
+    await visit("oem-specification-assistant.html");await authPage.locator("#app").waitFor({state:"visible"});
+    assert.equal(await authPage.locator("#authPanel").isVisible(),false);
+    assert.equal(await authPage.locator("#specAccountLabel").innerText(),"fixture@example.invalid");
+    await authPage.reload();await authPage.locator("#app").waitFor({state:"visible"});
+    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await authPage.locator("#passwordSettings summary").click();
+    await authPage.locator("#newAccountPassword").fill("Fixture-new-password-456");await authPage.locator("#confirmAccountPassword").fill("Fixture-new-password-456");
+    await authPage.locator("#saveAccountPassword").click();assert.match(await authPage.locator("#passwordSetupStatus").innerText(),/Password set/);
+    assert.equal(await authPage.locator("#newAccountPassword").inputValue(),"");
+    await visit("oem-specification-assistant.html");await authPage.locator("#signOut").click();
+    await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#app").isVisible(),false);
+    await visit("technical-library.html");await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    // Sign directly into Specs with the new password and return to Library.
+    await visit("oem-specification-assistant.html");
+    await authPage.locator("#email").fill("fixture@example.invalid");await authPage.locator("#accountPassword").fill("Fixture-new-password-456");await authPage.locator("#signIn").click();
+    await authPage.locator("#app").waitFor({state:"visible"});
+    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await authPage.locator("#signOut").click();await authPage.locator("#authPanel").waitFor({state:"visible"});
+    await authPage.close();
+   }
    // Knowledge retrieval uses isolated synthetic records, never live account data.
    const knowledge=await context.newPage();
    await knowledge.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:"function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:\"fixture\",email:\"fixture@example.invalid\"}}},error:null})},from(){return {select(){return {eq(column,value){if(column!==\"owner_id\"||value!==\"fixture\")throw Error(\"Expected signed-in owner scope\");return this;},order:async()=>({data:[{id:\"fixture-manual\",owner_id:\"fixture\",title:\"Fixture service manual\",category:\"service_manual\",manufacturer:\"Mack\",original_name:\"manual.pdf\",size_bytes:1024,created_at:\"2026-01-01\",source_type:\"oem_service_info\"},{id:\"fixture-wiring\",owner_id:\"fixture\",title:\"Fixture wiring diagram\",category:\"wiring_diagram\",manufacturer:\"Volvo\",original_name:\"wiring.pdf\",size_bytes:1024,created_at:\"2026-01-02\"}],error:null})}}}}}}\nexport const supabase=createClient();"}));

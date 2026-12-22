@@ -1,6 +1,7 @@
 import {dccRecordIssue} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
+import {bindWorkspaceSignIn} from "./workspace-auth.js";
 import { createCaseRecord } from "./case-schema.js";
 
 const BUCKET = "ironknuckle-case-files";
@@ -473,20 +474,11 @@ async function init() {
   } else { showSignedOut(); status("Sign in to access your private cross-device case vault.", "OFFLINE"); }
   client.auth.onAuthStateChange((_event, sessionNow) => {
     user = sessionNow?.user || null;
-    if (user) { showSignedIn(); loadCloudCases(); }
-    else { showSignedOut(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
+    if (user) { showSignedIn(); setTimeout(()=>loadCloudCases().catch(error=>status(error.message,"ERROR")),0); }
+    else { showSignedOut(); accountSignIn.clear(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
   });
 }
-$("cloudSignIn").addEventListener("click", async () => {
-  const email = $("cloudEmail").value.trim();
-  if (!email) { alert("Enter your authorized account email."); return; }
-  status("Sending secure sign-in link…", "SENDING");
-  const { error } = await client.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: false, emailRedirectTo: location.href.split("#")[0].split("?")[0] }
-  });
-  status(error ? error.message : "Check your email for the one-time sign-in link. New account creation is disabled.", error ? "ERROR" : "EMAIL SENT");
-});
+const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]});
 $("cloudSignOut").addEventListener("click", async () => {
   const { error } = await client.auth.signOut();
   if (error) status(error.message, "ERROR");
