@@ -166,6 +166,29 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
   assert.equal(libraryCatalogRows([{source_reference:volvoUrl}]).filter(r=>r.curated.number===number).length,0);
   assert.deepEqual(m(volvo,code,{stepReferences:[{url:volvoUrl}]}),[]);
  }
+ // Different manufacturer publications are distinct library records, not aliases.
+ const mackDef={make:"Mack",model:"LR",year:"2019",emissions:"US17+OBD2018"};
+ const volvoDef={...mackDef,make:"Volvo",model:"VNL"};
+ for(const code of ["P202D00","P208E00","P103B00"]){
+  assert.deepEqual(m(mackDef,code),["CBR-2303"]);
+  assert.deepEqual(m(volvoDef,code),["CBR-2298"]);
+  assert.deepEqual(m({...mackDef,year:2013},code),[]);
+  assert.deepEqual(m({...mackDef,emissions:"US10+OBD12"},code),[]);
+  assert.deepEqual(m({...volvoDef,emissions:"US07"},code),[]);
+  assert.deepEqual(m({...volvoDef,emissions:""},code),["CBR-2298"],"missing emissions keeps a source candidate only");
+  assert.deepEqual(m({...volvoDef,model:"LR"},code),[]);
+  assert.deepEqual(m(mackDef,code.slice(0,5)+"01"),[]);
+ }
+ const defMack=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2303"),defVolvo=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2298");
+ assert.equal(catalogSourceMatches({source_reference:defVolvo.url},defMack),false);
+ assert.equal(libraryCatalogRows([{source_reference:defMack.url}]).some(r=>r.curated.number===defVolvo.number),true);
+ assert.deepEqual(m(mackDef,"P202D00",{stepReferences:[{id:defMack.number,url:defMack.url}]}),[]);
+ assert.deepEqual(m(mackDef,"P20E8-92"),["GDC21-010"]);
+ assert.deepEqual(m({...mackDef,year:2026,emissions:"US21"},"P20E892"),["GDC21-010"],"emissions scope, not inferred model year");
+ for(const emissions of ["","US12","US24","US17 estimated","USXX"])assert.deepEqual(m({...mackDef,emissions},"P20E892"),[],emissions);
+ assert.deepEqual(m(volvoDef,"P20E892"),[]);
+ assert.deepEqual(m(mackDef,"P20E800"),[]);
+ assert.deepEqual(m(mackDef,"P20E892",{stepReferences:[{id:"GDC21-010",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10199704-0001.pdf"}]}),[]);
  assert.deepEqual(m(v,"U100600"),[]);
  assert.deepEqual(m({...v,year:2023},"U100687"),[]);
  assert.deepEqual(m({...v,model:"Granite"},"U100687"),[]);

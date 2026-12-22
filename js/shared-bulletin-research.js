@@ -65,7 +65,8 @@ const modelGroups={
  fuel:{mack:["an","an4","anthem","anthem an","anthem an4","anthem4","pi","pn","pinnacle","pioneer","pr","pr4","pioneer pr4","gr","gr4","granite","te","terrapro","lr"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
  throttle:{mack:["an","an4","anthem","anthem an","anthem an4","gr","gr4","granite","lr","pi","pn","pinnacle","te","terrapro"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4","vhd","vnm","vnx"]},
  apm:{mack:["pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
- uqls:{mack:["an","anthem","anthem an","gr","granite","gu","chu","cxu","pi","pn","pinnacle","te","terrapro","lr"]}
+ uqls:{mack:["an","anthem","anthem an","gr","granite","gu","chu","cxu","pi","pn","pinnacle","te","terrapro","lr"]},
+ defDoser:{mack:["an","anthem","anthem an","chu","cxu","pi","pinnacle","gu","gr","granite","leu","lr","mru","te","terrapro","td","titan"],volvo:["vah","vhd","vnl","vnm","vnr","vnx"]}
 };
 const modelKey=value=>identity(value).replace(/[^a-z0-9]/g,"");
 const normalizedReference=value=>String(value??"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -94,9 +95,21 @@ export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={
  const shown=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url));
  const code=exactCode(faultCode),make=makeIdentity(vehicle.make),model=modelKey(vehicle.model),year=Number(vehicle.year);
  if(!code||!["mack","volvo"].includes(make)||!model||!Number.isInteger(year)||year<1900||year>2100)return [];
+ // Some historical publications specify emissions scope rather than model years
+ // or chassis. Require the recorded emissions family for those references;
+ // never infer it from model year or broaden an absent model group by default.
+ const emissions=String(vehicle.emissions||vehicle.emissionsFamily||"").toUpperCase().replace(/\s/g,"").match(/^US(\d{2})(?:\+OBD(?:20)?(\d{2}))?$/);
+ const generation=emissions?Number(emissions[1]):null;
+ const scopeMatch=ref=>{
+  const range=ref.emissionsRange;
+  if(range&&(generation===null||generation<range.min||generation>range.max))return false;
+  const minimum=ref.minimumEmissions;
+  if(minimum&&generation!==null&&(generation<minimum.generation||generation===minimum.generation&&emissions[2]&&Number(emissions[2])<minimum.obdAtMinimum))return false;
+  if((!ref.minYear&&!range)||(ref.minYear&&year<ref.minYear)||(ref.maxYear&&year>ref.maxYear))return false;
+  return ref.modelGroup?Boolean(modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)):Boolean(range);
+ };
  return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&ref.makes.some(m=>makeIdentity(m)===make)&&
-  ref.minYear&&year>=ref.minYear&&(!ref.maxYear||year<=ref.maxYear)&&modelGroups[ref.modelGroup]?.[make]?.some(value=>modelKey(value)===model)&&
-  publicBulletinUrl(ref.url)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref)));
+  scopeMatch(ref)&&publicBulletinUrl(ref.url)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref)));
 }
 // Coverage is an index of existing public candidates, not diagnostic order.
 // Keep first occurrence and existing search text for distinct exact codes.

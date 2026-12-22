@@ -41,6 +41,27 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  if(!fault||!step)return [];
  const key=String(fault.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const rows=[];
+ // The existing Mack DEF plans already own these two historical references.
+ // Show an inline reading aid only on the actual relevant stage, with current
+ // recorded vehicle and controller scope; leave other leads at fault level.
+ if(["P202D00","P20E892"].includes(key)&&flow.subsystem==="def_pressure"&&flow.routingVersion===4&&flow.steps?.[0]?.id==="def_pressure_confirm"&&flow.steps?.find(s=>s.id==="def_pressure_test")?.defDeliveryFocus===key){
+  if(make!=="mack"||String(fault.controller||"").trim().toUpperCase()!=="ACM"||!flow.steps.some(s=>s.id===step.id))return rows;
+  const number=key==="P20E892"?"GDC21-010":"CBR-2303";
+  const ref=matchCatalogBulletins(vehicle,fault.code).find(r=>r.number===number);
+  if(!ref||flow.sourceUrl!==ref.url)return rows;
+  const emissions=String(vehicle.emissions||vehicle.emissionsFamily||"").toUpperCase().replace(/\s/g,"").match(/^US(\d{2})(?:\+OBD(?:20)?(\d{2}))?$/);
+  const gen=emissions?Number(emissions[1]):null;
+  if(gen===null||(key==="P202D00"&&(gen<10||gen===10&&(!emissions[2]||Number(emissions[2])<13))))return rows;
+  const actions=key==="P20E892"?{
+   def_pressure_confirm:"Check fluid availability, restriction, leakage and heating evidence. Review documented line routing after recent service; verify the current installation before running tests.",
+   def_pressure_test:"Compare the actual pressure-build and retention behavior with applicable criteria. Review the preliminary checks first; the code does not identify a failed pump.",
+   def_pressure_supply:"Review the documented inlet screen, tank filter and vent, line routing and fluid condition to localize restrictions or air entry. Use current approved access and test direction."
+  }:{
+   def_pressure_dosing:"Use the applicable approved dosing test and record measured delivery against current criteria. The historical publication requires demonstrated reduced delivery before considering valve replacement; do not infer a defect or authorize replacement from the fault code."
+  };
+  if(actions[step.id])rows.push({id:ref.number,title:ref.title,scope:ref.date+" · "+ref.scope+". Confirm current VIN/build and authorized procedure.",action:actions[step.id],url:ref.url});
+  return rows;
+ }
  if(step.fuelMechanicalFocus){
   if(!make||step.fuelMechanicalMake!==make||key!==step.fuelMechanicalFocus||!Object.hasOwn(FUEL_MECHANICAL_CODES,key)||fuelSystemControllerScope(fault,make).status==="conflict"||flow.steps?.[0]?.fuelMechanicalFocus!==key||flow.steps?.[0]?.fuelMechanicalMake!==make||!flow.steps.some(s=>s.id===step.id))return rows;
   const phase=step.id.split("_").at(-1),kind=FUEL_MECHANICAL_CODES[key].kind,ref=kind==="crank"?MACK_COMMON_RAIL_REFERENCE:kind==="leak"?FUEL_SMALL_LEAK_REFERENCE:FUEL_CAM_REFERENCE;

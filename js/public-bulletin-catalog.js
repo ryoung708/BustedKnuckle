@@ -3,6 +3,84 @@
 // Update a superseded bulletin in place; preserve NHTSA record aliases for deduplication.
 export const PUBLIC_BULLETIN_REFERENCES = [
   {
+    "number": "GDC21-010",
+    "title": "Low DEF pressure: supply and pressure-build review",
+    "system": "Aftertreatment / DEF",
+    "date": "2021-07-27",
+    "recordIds": [
+      "10199704"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10199704-0001.pdf",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": null,
+    "maxYear": null,
+    "codes": [
+      "P20E892"
+    ],
+    "scope": "Mack US13–US21 emissions; exact P20E8-92; confirm build and installed delivery system",
+    "summary": "Inspect fluid availability and condition, supply restrictions and recent line routing changes before deeper testing. Review leakage and heating or feedback evidence using the current procedure; no automatic pump replacement.",
+    "emissionsRange": {
+      "min": 13,
+      "max": 21
+    }
+  },
+  {
+    "number": "CBR-2303",
+    "title": "DEF dosing-valve evidence before replacement (version 1)",
+    "system": "Aftertreatment / DEF",
+    "date": "2023-07-01",
+    "recordIds": [
+      "10240202"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10240202-0001.pdf",
+    "makes": [
+      "Mack"
+    ],
+    "minYear": 2014,
+    "maxYear": null,
+    "codes": [
+      "P202D00",
+      "P208E00",
+      "P103B00"
+    ],
+    "scope": "Mack AN, CHU/CXU/PI, GU/GR, LEU, LR, MRU/TE, TD; MY2014 onward; US10+OBD13 and newer",
+    "summary": "Review the original authorized dosing test and document measured delivery against the applicable specification before considering valve replacement. A fault code, deposits or reported leak alone do not establish reduced delivery.",
+    "modelGroup": "defDoser",
+    "minimumEmissions": {
+      "generation": 10,
+      "obdAtMinimum": 13
+    }
+  },
+  {
+    "number": "CBR-2298",
+    "title": "DEF dosing-valve evidence before replacement (version 4)",
+    "system": "Aftertreatment / DEF",
+    "date": "2023-07-01",
+    "recordIds": [
+      "10240252"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10240252-0001.pdf",
+    "makes": [
+      "Volvo"
+    ],
+    "minYear": 2014,
+    "maxYear": null,
+    "codes": [
+      "P202D00",
+      "P208E00",
+      "P103B00"
+    ],
+    "scope": "Volvo VAH, VHD, VNL, VNM, VNR, VNX; MY2014 onward; US10+OBD13 and newer",
+    "summary": "Document measured delivery under the applicable approved dosing test and review current service direction before considering a valve replacement. Do not infer a failed valve from a stored code or crystallization alone.",
+    "modelGroup": "defDoser",
+    "minimumEmissions": {
+      "generation": 10,
+      "obdAtMinimum": 13
+    }
+  },
+  {
     "number": "CBR-2585-3",
     "title": "Wheel speed sensor harness clearance",
     "system": "Brakes / ABS",
