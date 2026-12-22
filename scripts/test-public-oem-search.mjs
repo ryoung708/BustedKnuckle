@@ -420,3 +420,51 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  selector.value="";selector.change();assert.equal(result.innerHTML,"");
  console.log("Symptom-only bulletin applicability, brand aliases and explicit no-code research regressions passed.");
 }
+
+// The same catalog owns these two previously library-only symptom leads.
+{
+ const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
+ const {catalogSymptomCandidates,matchCatalogBulletins,catalogBulletinSourceUrl,catalogSourceMatches,libraryCatalogRows,mountBulletinSearch}=await import("../js/shared-bulletin-research.js");
+ const v={make:"Volvo",model:"VNL (4)",year:"2025"},m={make:"Mack",model:"Anthem AN (4)",year:"2025"};
+ const contexts=[{workspace:"dcc",workflowId:"intermittent",stepId:"pattern"},{workspace:"wiringhound",workflowId:"intermittent",stepId:"pattern"},{workspace:"wiringhound",workflowId:"general_electrical",stepId:"complaint"}];
+ const pdi={workspace:"dcc",workflowId:"aftertreatment_fault",stepId:"complaint"};
+ const numbers=(vehicle,ctx)=>catalogSymptomCandidates(vehicle,ctx).map(r=>r.number);
+ for(const vehicle of [v,m])for(const ctx of contexts){
+  assert.deepEqual(numbers(vehicle,ctx),["CBR-2590-2"]);
+  assert.deepEqual(numbers({...vehicle,year:"2023"},ctx),[]);
+  assert.deepEqual(numbers({...vehicle,model:""},ctx),[]);
+  assert.deepEqual(numbers(vehicle,{...ctx,stepId:"verify"}),[]);
+ }
+ for(const vehicle of [{...v,model:"VHD"},{...m,model:"Granite"}]){
+  assert.deepEqual(numbers(vehicle,pdi),["CBR-2411-1"]);
+  assert.deepEqual(numbers(vehicle,{...pdi,stepId:"inspection"}),["CBR-2411-1"]);
+  assert.deepEqual(numbers(vehicle,{...pdi,stepId:"data"}),[]);
+  assert.deepEqual(numbers({...vehicle,year:"2023"},pdi),[]);
+  assert.deepEqual(numbers({...vehicle,model:"unknown"},pdi),[]);
+  assert.deepEqual(numbers({...vehicle,make:"Kenworth"},pdi),[]);
+  assert.ok(!matchCatalogBulletins(vehicle,"P20EE00").some(r=>r.number==="CBR-2411-1"));
+ }
+ assert.deepEqual(numbers({...m,model:"Pioneer PR (4)"},pdi),[],"Do not broaden the article chassis list from the filing index");
+ assert.deepEqual(numbers(v,pdi),[],"Confirm generation before widening the candidate");
+ assert.deepEqual(numbers({...m,model:"Granite"},contexts[0]),[]);
+ for(const [number,mackId,volvoId] of [["CBR-2590-2","11034132","11034121"],["CBR-2411-1","11009707","11009746"]]){
+  const ref=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number===number);
+  assert.deepEqual(ref.codes,[]);
+  for(const [vehicle,id] of [[m,mackId],[v,volvoId]]){
+   assert.match(catalogBulletinSourceUrl(ref,vehicle),new RegExp(id));
+   assert.ok(catalogSourceMatches({source_reference:catalogBulletinSourceUrl(ref,vehicle)},ref));
+   assert.equal(libraryCatalogRows([{source_reference:catalogBulletinSourceUrl(ref,vehicle)}]).filter(r=>r.curated.number===number).length,0);
+  }
+  assert.equal(libraryCatalogRows().filter(r=>r.curated.number===number).length,1);
+ }
+ for(const [vehicle,ctx,number,expectedId] of [[m,contexts[1],"CBR-2590-2","11034132"],[{...v,model:"VHD"},pdi,"CBR-2411-1","11009746"]]){
+  const select={value:"",addEventListener(event,fn){assert.equal(event,"change");this.change=fn;}},result={innerHTML:""};
+  const panel={innerHTML:"",querySelector(q){return q==="[data-bulletin-symptom]"?select:q==="[data-symptom-bulletin-results]"?result:null;}};
+  mountBulletinSearch(panel,vehicle,[],null,ctx);
+  assert.match(panel.innerHTML,/1 symptom lead/);assert.equal(result.innerHTML,"");
+  assert.doesNotMatch(panel.innerHTML,/data-bulletin-code/);
+  select.value=number;select.change();assert.match(result.innerHTML,new RegExp(expectedId));assert.match(result.innerHTML,/does not change test results or authorize repair/);
+  select.value="";select.change();assert.equal(result.innerHTML,"");
+ }
+ console.log("SCR PDI residue and cluster blackout research scope, explicit selection, source variants and deduplication passed.");
+}

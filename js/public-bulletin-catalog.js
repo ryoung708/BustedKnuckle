@@ -308,6 +308,9 @@ export const PUBLIC_BULLETIN_REFERENCES = [
       "11034132"
     ],
     "url": "https://oemdtc.com/tsb/11034121/",
+    "sourceByMake": {
+      "mack": "https://oemdtc.com/tsb/11034132/"
+    },
     "makes": [
       "Mack",
       "Volvo"
@@ -316,8 +319,9 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "maxYear": null,
     "codes": [],
     "scope": "Mack AN (4), PR; Volvo VN (4)",
-    "summary": "Review service-pack and cluster software guidance for the blackout complaint; preserve conventional supply and communication checks.",
-    "modelGroup": "v4"
+    "summary": "Record the actual display blackout and what remains operational. Review applicable OEM service-pack and cluster software direction with qualified staff; preserve conventional supply and communication checks. The symptom alone does not prove a cluster, wiring or software defect.",
+    "modelGroup": "v4",
+    "symptom": "cluster_blackout"
   },
   {
     "number": "M-371-005A",
@@ -483,9 +487,13 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "system": "Aftertreatment",
     "date": "2024-10-23",
     "recordIds": [
-      "11009707"
+      "11009707",
+      "11009746"
     ],
-    "url": "https://oemdtc.com/tsb/11009707/",
+    "url": "https://static.nhtsa.gov/odi/tsbs/2024/MC-11009707-0001.pdf",
+    "sourceByMake": {
+      "volvo": "https://static.nhtsa.gov/odi/tsbs/2024/MC-11009746-0001.pdf"
+    },
     "makes": [
       "Mack",
       "Volvo"
@@ -493,9 +501,10 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "minYear": 2024,
     "maxYear": null,
     "codes": [],
-    "scope": "Mack AN, GR, GU, CHU, CXU, PI; Volvo VN, VAH, VHD",
-    "summary": "Distinguish visible residue from confirmed leakage using the applicable OEM diagnostic procedure before condemning the assembly.",
-    "modelGroup": ""
+    "scope": "MY2024 onward; Mack AN, GR, GU, CHU, CXU, PI; Volvo VN, VAH, VHD; one-box SCR residue during pre-delivery inspection (PDI)",
+    "summary": "Compare the actual residue condition with the OEM reference images and current approved leak evaluation. If leakage is verified, preserve photos and diagnostic findings for authorized service support. Residue alone does not establish a failed assembly or authorize replacement or vehicle release.",
+    "modelGroup": "scrOneBox",
+    "symptom": "scr_pdi_residue"
   },
   {
     "number": "26V747 / SC0503",

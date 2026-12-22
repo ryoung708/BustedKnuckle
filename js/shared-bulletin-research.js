@@ -72,6 +72,8 @@ const modelGroups={
  fuel:{mack:["an","an4","anthem","anthem an","anthem an4","anthem4","pi","pn","pinnacle","pioneer","pr","pr4","pioneer pr4","gr","gr4","granite","te","terrapro","lr"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
  throttle:{mack:["an","an4","anthem","anthem an","anthem an4","gr","gr4","granite","lr","pi","pn","pinnacle","te","terrapro"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4","vhd","vnm","vnx"]},
  prVn4:{mack:["pr","pr4","pioneer","pioneer pr","pioneer pr4","pioneer4"],volvo:["vn","vn4","vnl","vnl4","vnr","vnr4"]},
+ // Restrict to the article's listed chassis families; verify actual generation.
+ scrOneBox:{mack:["an","anthem","anthem an","gr","granite","gu","chu","cxu","pi","pn","pinnacle","pinnacle pi","pinnacle pn"],volvo:["vn","vnl","vnr","vah","vhd"]},
  uqls:{mack:["an","anthem","anthem an","gr","granite","gu","chu","cxu","pi","pn","pinnacle","te","terrapro","lr"]},
  defDoser:{mack:["an","anthem","anthem an","chu","cxu","pi","pinnacle","gu","gr","granite","leu","lr","mru","te","terrapro","td","titan"],volvo:["vah","vhd","vnl","vnm","vnr","vnx"]}
 };
@@ -126,14 +128,21 @@ export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={
 // explicit symptom research on the owning complaint/scan stage is offered.
 const symptomLabels={
  post_programming_start:"No crank / no start or blank cluster began after shop or OTA programming",
- ptt_read_failure:"PTT communication-failed popup while retrieving fault codes"
+ ptt_read_failure:"PTT communication-failed popup while retrieving fault codes",
+ cluster_blackout:"Instrument cluster display actually went dark",
+ scr_pdi_residue:"White residue beneath the one-box SCR during PDI"
 };
 const symptomStages={
  "dcc:hard_start:hard_start_scope":["post_programming_start"],
  "dcc:hard_start:hard_start_scan":["ptt_read_failure"],
  "dcc:crank_no_start:codes":["post_programming_start","ptt_read_failure"],
  "wiringhound:starting_system:start_symptom":["post_programming_start"],
- "wiringhound:j1939_network:baseline":["ptt_read_failure"]
+ "wiringhound:j1939_network:baseline":["ptt_read_failure"],
+ "dcc:intermittent:pattern":["cluster_blackout"],
+ "wiringhound:intermittent:pattern":["cluster_blackout"],
+ "wiringhound:general_electrical:complaint":["cluster_blackout"],
+ "dcc:aftertreatment_fault:complaint":["scr_pdi_residue"],
+ "dcc:aftertreatment_fault:inspection":["scr_pdi_residue"]
 };
 export function catalogSymptomCandidates(vehicle={},context=null){
  const key=[context?.workspace,context?.workflowId,context?.stepId].join(":");
