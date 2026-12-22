@@ -30,6 +30,31 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     }
   },
   {
+    "number": "RD21-038",
+    "documentKind": "service",
+    "title": "Low DEF pressure: Volvo supply and pressure-build review",
+    "system": "Aftertreatment / DEF",
+    "date": "2021-07-27",
+    "recordIds": [
+      "10199739"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10199739-0001.pdf",
+    "makes": [
+      "Volvo"
+    ],
+    "minYear": null,
+    "maxYear": null,
+    "codes": [
+      "P20E892"
+    ],
+    "scope": "Volvo US13–US21 emissions; exact P20E8-92; verify current build and installed delivery design",
+    "summary": "Review actual fluid availability, condition and temperature, recently serviced line routing, restrictions at the vent and filters, leakage and pressure feedback. Use the current approved test to establish the cause; do not infer a failed pump.",
+    "emissionsRange": {
+      "min": 13,
+      "max": 21
+    }
+  },
+  {
     "number": "CBR-2303",
     "documentKind": "service",
     "title": "DEF dosing-valve evidence before replacement (version 1)",

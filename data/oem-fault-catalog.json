@@ -3869,6 +3869,18 @@
       "source_title": "K01029637 · listed common-rail pressure-control code combination",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2018/MC-10153480-9999.pdf",
       "caution": "Verify actual scan, engine architecture and current OEM pressure/control criteria. Historical references do not prove a filter, sensor, regulator or pump failure; no universal pressure limit."
+    },
+    {
+      "code": "P20E892",
+      "manufacturer": "Volvo",
+      "controller": "Confirm actual reporting ECU (ACM workflow candidate)",
+      "engine_family": "Verify installed engine and aftertreatment architecture",
+      "description": "Reductant delivery pressure too low — performance or incorrect operation",
+      "vehicle_scope": "Volvo RD21-038; US13–US21 emissions. Confirm actual VIN/build, system, reporting ECU and current authorized procedure.",
+      "confidence": "source-referenced",
+      "source_title": "Volvo RD21-038 · P20E8-92 (July 27, 2021)",
+      "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10199739-0001.pdf",
+      "caution": "The historical publication identifies possible causes and preliminary checks, not a universal pinpoint procedure or proven defect. No pressure limits, pinouts or replacement decision inferred."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

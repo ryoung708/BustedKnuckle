@@ -1863,6 +1863,29 @@ try{
    assert.equal(await page.locator(".case-fault-row").count(),3);
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   // Volvo exact DEF bulletin: reported ACM, scoped step reference, branch
+   // controls and actual readings must all survive the intake-to-DCC handoff.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2019",make:"Volvo",model:"VNL",engine:"D13",emissions:"US17+OBD2018"}))await page.locator("#"+id).fill(value);
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator(".ik-intake-report > summary").click();
+   await page.locator("#intakeReportFile").setInputFiles({name:"synthetic-volvo-pressure.txt",mimeType:"text/plain",buffer:Buffer.from("DTCs - Active Control unit DTC First occurrence Last occurrence Count\nACM P20E892, Reductant pressure too low, Performance or incorrect operation 22/02/2023 13:44 22/02/2023 13:44 1")});
+   await page.locator("#readIntakeReport").click();
+   await page.locator("#applyIntakeReport").waitFor();
+   await page.locator("#applyIntakeReport").click();
+   await page.locator("#startRecommendedFault").click();
+   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/RD21-038/);
+   assert.doesNotMatch(await page.locator(".ik-step-bulletins").innerText(),/GDC21-010/);
+   assert.equal(await page.locator("#dccReviewedBulletins .case-card").filter({hasText:"RD21-038"}).count(),0);
+   await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   assert.ok(await page.locator('[data-mack-reading="Requested DEF pressure"]').isVisible());
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/RD21-038/);
+   await dcc("Pressure builds slowly or fails to build",/Check DEF supply and prime/i);
+   assert.ok(await page.locator('[data-mack-reading="Supply / prime test result"]').isVisible());
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/RD21-038/);
    // Report intake: real table shape without identifying information; all codes remain case-wide.
    const reportFixture={name:"synthetic-scan.txt",mimeType:"text/plain",buffer:Buffer.from("Vehicle information VIN TEST-PRIVATE-IDENTIFIER User EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Active Control unit DTC First occurrence Last occurrence Count\nACM P202D00, Aftertreatment reagent pressure leakage, No sub type information 19/02/2023 17:17 02/03/2023 18:06 2\nACM P20E892, Reductant pressure too low, Performance or incorrect operation 22/02/2023 13:44 22/02/2023 13:44 1\nSA 61 SPN 4374 FMI 0, SCR reagent pump motor speed above normal range - - 2\nSA 61 SPN 5392 FMI 31, DEF dosing unit loss of prime - - 1\nDTCs - Inactive Control unit DTC First occurrence Last occurrence Count\nMID 144 PSID 230 FMI 5, Critical MSW error or improper shutdown 27/02/2023 01:09 27/02/2023 01:09 1\nACM P24FF00, Reductant temperature too high 21/02/2023 15:51 22/02/2023 16:08 3\nSA 11 SPN 791 FMI 9, Wheel sensor axle 2 left - - 1\nSA 11 SPN 792 FMI 9, Wheel sensor axle 2 right - - 1\nSA 11 SPN 790 FMI 9, Wheel sensor axle 1 right - - 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Inactive healed Control unit DTC First occurrence Last occurrence Count\nEMS U041500, Invalid ABS data 19/02/2023 16:38 19/02/2023 17:10 1\nACM P20BA00, Reductant heater A control performance 21/02/2023 16:55 22/02/2023 12:55 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP")};
    await page.goto(origin+"/diagnostics.html");
@@ -3066,7 +3089,9 @@ try{
    await knowledge.locator('#filterKind button[data-value="all"]').click();
    await knowledge.locator("#search").fill("P20E8-92");
    assert.match(await knowledge.locator("#documentList").innerText(),/GDC21-010/);
-   assert.equal(await knowledge.locator("#documentList .doc").count(),1);
+   assert.match(await knowledge.locator("#documentList").innerText(),/RD21-038/);
+   assert.equal(await knowledge.locator("#documentList .doc").count(),2);
+   assert.equal(await knowledge.locator("#documentList .doc").filter({hasText:"RD21-038"}).getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://static.nhtsa.gov/odi/tsbs/2021/MC-10199739-0001.pdf");
    await knowledge.locator("#search").fill("");
    assert.doesNotMatch(await knowledge.locator("#documentList").innerText(),/Fixture (service manual|wiring diagram)/);
    const wheelReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2585-3"});

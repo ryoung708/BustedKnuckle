@@ -187,7 +187,13 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  assert.deepEqual(m(mackDef,"P20E8-92"),["GDC21-010"]);
  assert.deepEqual(m({...mackDef,year:2026,emissions:"US21"},"P20E892"),["GDC21-010"],"emissions scope, not inferred model year");
  for(const emissions of ["","US12","US24","US17 estimated","USXX"])assert.deepEqual(m({...mackDef,emissions},"P20E892"),[],emissions);
- assert.deepEqual(m(volvoDef,"P20E892"),[]);
+ assert.deepEqual(m(volvoDef,"P20E892"),["RD21-038"]);
+ const volvoPressure=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="RD21-038"),mackPressure=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="GDC21-010");
+ assert.equal(catalogSourceMatches({source_reference:volvoPressure.url},mackPressure),false);
+ assert.ok(libraryCatalogRows([{source_reference:mackPressure.url}]).some(r=>r.curated.number==="RD21-038"));
+ assert.deepEqual(m(volvoDef,"P20E8-92",{stepReferences:[{id:"RD21-038",url:volvoPressure.url}]}),[]);
+ assert.deepEqual(m(volvoDef,"P20E800"),[]);
+ for(const emissions of ["","US12","US24","US17 estimated","USXX"])assert.deepEqual(m({...volvoDef,emissions},"P20E892"),[],emissions);
  assert.deepEqual(m(mackDef,"P20E800"),[]);
  assert.deepEqual(m(mackDef,"P20E892",{stepReferences:[{id:"GDC21-010",url:"https://static.nhtsa.gov/odi/tsbs/2021/MC-10199704-0001.pdf"}]}),[]);
  assert.deepEqual(m(v,"U100600"),[]);

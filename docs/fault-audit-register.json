@@ -3806,6 +3806,18 @@
       "workflowTarget": "Existing common-rail pressure route with Volvo-specific source and make-scoped measurements",
       "priority": "P0",
       "testEvidence": "Historical OEM reference and synthetic regression only; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 237,
+      "code": "P20E892",
+      "definitionFingerprint": "7ebc9241",
+      "status": "triaged",
+      "componentCandidate": "DEF liquid delivery / pressure feedback",
+      "failureModeCandidate": "low delivery pressure",
+      "workflowTarget": "Existing branched DEF delivery route with Volvo RD21-038, explicit reported ACM and make-scoped measurements",
+      "priority": "P0",
+      "testEvidence": "Public manufacturer reference and synthetic routing regressions only; exact VIN/build, current OEM procedure, independent technical and field review outstanding."
     }
   ]
 }
