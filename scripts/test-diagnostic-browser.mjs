@@ -1726,7 +1726,8 @@ try{
    const reportFixture={name:"synthetic-scan.txt",mimeType:"text/plain",buffer:Buffer.from("Vehicle information VIN TEST-PRIVATE-IDENTIFIER User EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Active Control unit DTC First occurrence Last occurrence Count\nACM P202D00, Aftertreatment reagent pressure leakage, No sub type information 19/02/2023 17:17 02/03/2023 18:06 2\nACM P20E892, Reductant pressure too low, Performance or incorrect operation 22/02/2023 13:44 22/02/2023 13:44 1\nSA 61 SPN 4374 FMI 0, SCR reagent pump motor speed above normal range - - 2\nSA 61 SPN 5392 FMI 31, DEF dosing unit loss of prime - - 1\nDTCs - Inactive Control unit DTC First occurrence Last occurrence Count\nMID 144 PSID 230 FMI 5, Critical MSW error or improper shutdown 27/02/2023 01:09 27/02/2023 01:09 1\nACM P24FF00, Reductant temperature too high 21/02/2023 15:51 22/02/2023 16:08 3\nSA 11 SPN 791 FMI 9, Wheel sensor axle 2 left - - 1\nSA 11 SPN 792 FMI 9, Wheel sensor axle 2 right - - 1\nSA 11 SPN 790 FMI 9, Wheel sensor axle 1 right - - 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Inactive healed Control unit DTC First occurrence Last occurrence Count\nEMS U041500, Invalid ABS data 19/02/2023 16:38 19/02/2023 17:10 1\nACM P20BA00, Reductant heater A control performance 21/02/2023 16:55 22/02/2023 12:55 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP")};
    await page.goto(origin+"/diagnostics.html");
    await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
-   await page.locator("#make").fill("Mack");
+   await page.getByText("Additional vehicle details (optional)",{exact:true}).click();
+   for(const [id,value] of Object.entries({year:"2019",make:"Mack",model:"LR",engine:"MP7",emissions:"US17+OBD2018"}))await page.locator("#"+id).fill(value);
    await page.locator("#dccVehicle .dcc-continue").click();
    await page.locator(".ik-intake-report > summary").click();
    await page.locator("#intakeReportFile").setInputFiles(reportFixture);
@@ -1758,6 +1759,8 @@ try{
    assert.ok(!(await page.locator(".case-faults").innerText()).includes("EXAMPLE"));
    await liveStatus.selectOption("active");
    const basicDefInspection=page.locator(".step-focus:not(#fault-research)");
+   assert.equal(await page.locator(".ik-step-bulletins").count(),0,"dosing-valve publication remains a reading aid before the dosing stage");
+   assert.equal(await page.locator("#dccReviewedBulletins .case-card").filter({hasText:"CBR-2303"}).count(),1);
    for(const text of [/actual DEF level/i,/freezing, contamination/i,/filler-neck screen/i,/pump filter element/i,/inlet-line screen/i,/visible leakage/i])assert.match(await basicDefInspection.innerText(),text);
    await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
    assert.match(await basicDefInspection.innerText(),/startup \/ pressure build and hold test/i);
@@ -1774,9 +1777,20 @@ try{
    assert.match(await defChart.innerText(),/No external leak located; pressure loss persists[\s\S]*Check dosing & internal leakage/i);
    await dcc("External leak located and demonstrated",/Locate pressure loss/i);
    assert.match(await page.locator(".guard").filter({hasText:"supporting test evidence"}).innerText(),/supporting test evidence/i);
+   await dcc("No external leak located; pressure loss persists",/Evaluate dosing valve and internal leakage/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/CBR-2303/);
+   assert.equal(await page.locator("#dccReviewedBulletins .case-card").filter({hasText:"CBR-2303"}).count(),0,"the same publication is not duplicated on the dosing test");
    await page.locator("#returnToCase").click();
    await page.locator("#showFaultQueue").click();
    assert.equal(await page.locator(".case-fault-row").count(),11);
+   await openFault("P20E892");
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/GDC21-010/);
+   assert.equal(await page.locator("#dccReviewedBulletins .case-card").filter({hasText:"GDC21-010"}).count(),0);
+   await dcc("Definition and applicable test confirmed",/Compare requested and actual DEF pressure/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/GDC21-010/);
+   await dcc("Pressure builds slowly or fails to build",/Check DEF supply and prime/i);
+   assert.match(await page.locator(".ik-step-bulletins").innerText(),/GDC21-010/);
+   await page.locator("#returnToCase").click();
    // Previously definition-only thermal codes now open independent, guarded paths.
    await openFault("P24FF00");
    await title(".step-focus:not(#fault-research) h2",/Confirm the DEF overtemperature fault/i);

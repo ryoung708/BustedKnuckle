@@ -1413,6 +1413,30 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  }
  assert.match(plans[0].sourceUrl,/MC-10240202/);
  assert.match(plans[2].sourceUrl,/MC-10199704/);
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {matchCatalogBulletins}=await import("../js/shared-bulletin-research.js");
+ const scoped=(i,id,v=vehicle,f=faults[i],flow=plans[i])=>stepBulletins(f,v,step(plans[i],id),flow);
+ for(const id of ["def_pressure_confirm","def_pressure_test","def_pressure_supply"]){
+  const rows=scoped(2,id);
+  assert.deepEqual(rows.map(r=>r.id),["GDC21-010"],id);
+  assert.deepEqual(matchCatalogBulletins(vehicle,faults[2].code,{stepReferences:rows}),[]);
+ }
+ assert.deepEqual(scoped(2,"def_pressure_dosing"),[]);
+ assert.deepEqual(scoped(2,"def_pressure_verify"),[]);
+ assert.deepEqual(scoped(2,"def_pressure_test",{...vehicle,emissions:"US24"}),[]);
+ assert.deepEqual(scoped(2,"def_pressure_test",{...vehicle,emissions:""}),[]);
+ assert.deepEqual(scoped(2,"def_pressure_test",{...vehicle,make:"Volvo"}),[]);
+ assert.deepEqual(scoped(2,"def_pressure_test",vehicle,{...faults[2],controller:"EMS"}),[]);
+ assert.deepEqual(scoped(2,"def_pressure_test",vehicle,{...faults[2],controller:""}),[]);
+ assert.deepEqual(scoped(2,"def_pressure_test",vehicle,faults[2],{...plans[2],sourceUrl:"https://static.nhtsa.gov/odi/tsbs/2023/MC-10240202-0001.pdf"}),[]);
+ const valveRows=scoped(0,"def_pressure_dosing");
+ assert.deepEqual(valveRows.map(r=>r.id),["CBR-2303"]);
+ assert.deepEqual(matchCatalogBulletins(vehicle,faults[0].code,{stepReferences:valveRows}),[]);
+ assert.deepEqual(scoped(0,"def_pressure_confirm"),[]);
+ assert.deepEqual(scoped(0,"def_pressure_leak"),[]);
+ assert.deepEqual(scoped(0,"def_pressure_dosing",{...vehicle,emissions:"US10+OBD12"}),[]);
+ assert.deepEqual(scoped(0,"def_pressure_dosing",{...vehicle,model:"VNL"}),[]);
+ assert.deepEqual(scoped(0,"def_pressure_dosing",vehicle,{...faults[0],controller:""}),[]);
  assert.equal(rec(plans[1],{def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",2)}).stepId,"def_pressure_supply");
  assert.equal(rec(plans[3],{def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",2)}).stepId,"def_pressure_pump");
  const p=plans[0],pressure={"Requested DEF pressure":"Fixture requested","Actual DEF pressure":"Fixture actual","Build / hold duration":"Fixture duration","Fluid temperature":"Fixture temperature","Applicable pressure / duration limits":"Fixture limits"},repeat={...pressure,"Original fault-specific repeat result":"Fixture original condition verified"};
