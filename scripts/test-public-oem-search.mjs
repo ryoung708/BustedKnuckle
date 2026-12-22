@@ -128,9 +128,10 @@ import {diagnosticStepReference,stepReferenceHref,stepReviewRequest,validateDiag
  const {PUBLIC_BULLETIN_REFERENCES}=await import("../js/public-bulletin-catalog.js");
  const {libraryCatalogRows,matchCatalogBulletins,catalogDiagnosticMarkup,catalogReferenceMatches,catalogSourceMatches,catalogFaultCoverage,catalogBulletinSourceUrl}=await import("../js/shared-bulletin-research.js");
  assert.equal(new Set(PUBLIC_BULLETIN_REFERENCES.map(r=>r.number)).size,PUBLIC_BULLETIN_REFERENCES.length);
- for(const ref of PUBLIC_BULLETIN_REFERENCES){assert.ok(publicBulletinUrl(ref.url),ref.number);assert.ok(ref.date&&ref.scope&&ref.summary);assert.equal(new Set(ref.codes).size,ref.codes.length);}
+ for(const ref of PUBLIC_BULLETIN_REFERENCES){assert.ok(publicBulletinUrl(ref.url),ref.number);assert.ok(ref.date&&ref.scope&&ref.summary);assert.ok(["service","software","recall"].includes(ref.documentKind),"Missing publication classification: "+ref.number);if(ref.documentKind!=="service"){assert.equal(ref.codes.length,0);assert.equal(ref.symptom,undefined);}assert.equal(new Set(ref.codes).size,ref.codes.length);}
  const fuel=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2606-1");
  assert.equal(libraryCatalogRows().length,PUBLIC_BULLETIN_REFERENCES.length);
+ assert.deepEqual(libraryCatalogRows().map(r=>r.curated.documentKind==="service"),[...libraryCatalogRows()].sort((a,b)=>Number(b.curated.documentKind==="service")-Number(a.curated.documentKind==="service")).map(r=>r.curated.documentKind==="service"),"Service guidance should precede administrative publications");
  assert.equal(libraryCatalogRows([{source_reference:"https://oemdtc.com/tsb/11040297/"}]).some(r=>r.curated.number===fuel.number),false);
  assert.equal(libraryCatalogRows([{title:"CBR-2606-0 · old copy"}]).some(r=>r.curated.number===fuel.number),true);
  assert.equal(catalogReferenceMatches({source_reference:fuel.url},fuel.number),true);
@@ -499,7 +500,7 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  assert.equal(publicRows.length,refs.length);
  assert.ok(publicRows.every(row=>row.curated&&row.id.startsWith("public-reference:")));
  assert.equal(publicRows.filter(row=>row.curated.number===wheel.number).length,1,"public view retains canonical source even with private copy");
- assert.deepEqual(publicRows.map(row=>row.curated.date),publicRows.map(row=>row.curated.date).sort().reverse(),"latest publications first");
+ for(const isService of [true,false]){const dates=publicRows.filter(row=>(row.curated.documentKind==="service")===isService).map(row=>row.curated.date);assert.deepEqual(dates,[...dates].sort().reverse(),"Latest publications first within each priority group");}
  assert.equal(new URL(catalogLibraryHref(wheel),"https://example.test/").searchParams.get("source"),"public");
  assert.equal(new URL(catalogLibraryHref(wheel),"https://example.test/").searchParams.get("reference"),wheel.number);
  const shared=refs.find(ref=>ref.number==="CBR-2592-1");
