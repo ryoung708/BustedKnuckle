@@ -95,7 +95,7 @@ export function libraryCatalogRows(existing=[]){
   manufacturer:ref.makes.join(" / "),model:ref.scope,model_year:ref.minYear?ref.minYear+"–"+(ref.maxYear||"current"):"",
   system:ref.system,source_reference:ref.number+" "+ref.recordIds.join(" "),revision:ref.date,
   notes:ref.summary,tags:ref.codes,source_type:"other"
- })).sort((a,b)=>b.curated.date.localeCompare(a.curated.date)||a.title.localeCompare(b.title));
+ })).sort((a,b)=>Number(b.curated.documentKind==="service")-Number(a.curated.documentKind==="service")||b.curated.date.localeCompare(a.curated.date)||a.title.localeCompare(b.title));
 }
 // A dedicated public view is a projection of the same catalog, not another
 // store. The combined collection still deduplicates against private copies.
@@ -130,7 +130,7 @@ export function matchCatalogBulletins(vehicle={},faultCode,{stepReferences=[]}={
  // has a curated association, or because the route has no linked source.
  const shown=(Array.isArray(stepReferences)?stepReferences:[]).filter(row=>publicBulletinUrl(row?.url));
  const code=exactCode(faultCode),scopeMatch=catalogVehicleScope(vehicle);
- return code?PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.includes(code)&&scopeMatch(ref)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref))):[];
+ return code?PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.documentKind==="service"&&ref.codes.includes(code)&&scopeMatch(ref)&&!shown.some(row=>catalogSourceMatches({number:row.id,source_reference:row.url},ref))):[];
 }
 // No synthetic DTCs, inferred observations, or automatic selection. Only
 // explicit symptom research on the owning complaint/scan stage is offered.
@@ -156,7 +156,7 @@ export function catalogSymptomCandidates(vehicle={},context=null){
  const key=[context?.workspace,context?.workflowId,context?.stepId].join(":");
  const symptoms=Object.hasOwn(symptomStages,key)?symptomStages[key]:[];
  const scopeMatch=catalogVehicleScope(vehicle);
- return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.codes.length===0&&symptoms.includes(ref.symptom)&&scopeMatch(ref));
+ return PUBLIC_BULLETIN_REFERENCES.filter(ref=>ref.documentKind==="service"&&ref.codes.length===0&&symptoms.includes(ref.symptom)&&scopeMatch(ref));
 }
 // Coverage is an index of existing public candidates, not diagnostic order.
 // Keep first occurrence and existing search text for distinct exact codes.

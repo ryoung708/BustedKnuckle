@@ -3009,12 +3009,26 @@ try{
    const primerReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2606-1"});
    assert.equal(await primerReference.count(),1);
    assert.ok(await primerReference.locator(".pill").isVisible(),"Curated reference classification must be visible");
-   assert.match(await primerReference.locator(".pill").innerText(),/^Public source reference$/i);
+   assert.match(await primerReference.locator(".pill").innerText(),/^Service bulletin$/i);
+   assert.match(await primerReference.getByRole("link",{name:"Open Mack source ↗"}).innerText(),/Filing index/);
+   await primerReference.locator("summary").click();
    assert.match(await primerReference.innerText(),/Confirm current revision and vehicle applicability/);
    assert.equal(await primerReference.getByRole("link",{name:"Open Mack source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040311/");
    assert.equal(await primerReference.getByRole("link",{name:"Open Volvo source ↗"}).getAttribute("href"),"https://oemdtc.com/tsb/11040297/");
    await knowledge.locator("#filterSource").selectOption("public");
    assert.equal(await knowledge.locator("#docCount").innerText(),catalogCount+" of "+catalogCount+" items");
+   assert.equal(await knowledge.locator("#documentTypes button").count(),4);
+   const kindCounts=await knowledge.evaluate(async()=>{const {PUBLIC_BULLETIN_REFERENCES:refs}=await import("./js/public-bulletin-catalog.js");return Object.fromEntries(["service","recall","software"].map(kind=>[kind,refs.filter(r=>r.documentKind===kind).length]));});
+   for(const kind of ["service","recall","software"]){
+    await knowledge.locator("#filterKind").selectOption(kind);
+    assert.equal(await knowledge.locator("#docCount").innerText(),kindCounts[kind]+" of "+catalogCount+" items");
+    assert.equal(await knowledge.locator("#documentList .doc[data-kind="+kind+"]").count(),kindCounts[kind]);
+   }
+   await knowledge.locator("#filterKind").selectOption("all");
+   await knowledge.locator("#search").fill("P20E8-92");
+   assert.match(await knowledge.locator("#documentList").innerText(),/GDC21-010/);
+   assert.equal(await knowledge.locator("#documentList .doc").count(),1);
+   await knowledge.locator("#search").fill("");
    assert.doesNotMatch(await knowledge.locator("#documentList").innerText(),/Fixture (service manual|wiring diagram)/);
    const wheelReference=knowledge.locator("#documentList .doc").filter({hasText:"CBR-2585-3"});
    assert.equal(await wheelReference.count(),1);
@@ -3024,6 +3038,11 @@ try{
    await knowledge.locator("#filterCategory").selectOption("");
    assert.equal(await knowledge.locator("#docCount").innerText(),"2 of 2 items");
    assert.match(await knowledge.locator("#documentList").innerText(),/Fixture service manual/);
+   const manualCard=knowledge.locator("#documentList .doc").filter({hasText:"Fixture service manual"});
+   assert.ok(await manualCard.getByRole("button",{name:"Open original"}).isVisible());
+   assert.equal(await manualCard.getByRole("button",{name:"Delete",exact:true}).isVisible(),false);
+   await manualCard.getByText("Document tools",{exact:true}).click();
+   assert.ok(await manualCard.getByRole("button",{name:"Delete",exact:true}).isVisible());
    await knowledge.locator("#filterSource").selectOption("all");
    await knowledge.locator("#filterCategory").selectOption("technical_bulletin");
    assert.equal(await primerReference.locator("button").count(),0,"Curated source links must not expose private document actions");

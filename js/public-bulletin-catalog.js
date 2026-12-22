@@ -1,9 +1,12 @@
 // Public source-link metadata only. No OEM document copies, personal data or paid/private content.
 // Curated references are candidates, not approval, a diagnostic outcome, or VIN applicability.
 // Update a superseded bulletin in place; preserve NHTSA record aliases for deduplication.
+// documentKind classifies publication purpose, not evidentiary approval. Only service
+// guidance may appear as fault/symptom reading aids; software and recalls are library-only.
 export const PUBLIC_BULLETIN_REFERENCES = [
   {
     "number": "GDC21-010",
+    "documentKind": "service",
     "title": "Low DEF pressure: supply and pressure-build review",
     "system": "Aftertreatment / DEF",
     "date": "2021-07-27",
@@ -28,6 +31,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2303",
+    "documentKind": "service",
     "title": "DEF dosing-valve evidence before replacement (version 1)",
     "system": "Aftertreatment / DEF",
     "date": "2023-07-01",
@@ -55,6 +59,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2298",
+    "documentKind": "service",
     "title": "DEF dosing-valve evidence before replacement (version 4)",
     "system": "Aftertreatment / DEF",
     "date": "2023-07-01",
@@ -82,6 +87,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2585-3",
+    "documentKind": "service",
     "title": "Wheel speed sensor harness clearance",
     "system": "Brakes / ABS",
     "date": "2026-07-07",
@@ -109,6 +115,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2606-1",
+    "documentKind": "service",
     "title": "Low fuel pressure: hand primer contamination",
     "system": "Fuel",
     "date": "2026-11-23",
@@ -137,6 +144,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2568-7",
+    "documentKind": "service",
     "title": "Ultracapacitor communication and starting difficulty",
     "system": "Starting / Electrical",
     "date": "2026-11-03",
@@ -163,6 +171,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2603-2",
+    "documentKind": "service",
     "title": "Starting or cluster failure after programming",
     "system": "Programming / Starting",
     "date": "2026-10-13",
@@ -188,6 +197,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2472-2",
+    "documentKind": "service",
     "title": "PTT communication error during fault retrieval",
     "system": "Diagnostics / Communication",
     "date": "2025-05-29",
@@ -213,6 +223,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2592-1",
+    "documentKind": "service",
     "title": "Intermittent loss of throttle",
     "system": "Transmission / Software",
     "date": "2026-06-22",
@@ -235,6 +246,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2408-23",
+    "documentKind": "service",
     "title": "Air production modulator excessive flow",
     "system": "Air / Brakes",
     "date": "2026-10-29",
@@ -258,6 +270,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2502-7",
+    "documentKind": "service",
     "title": "Mack battery sensor calibration and configuration",
     "system": "Starting / Electrical",
     "date": "2026-05-06",
@@ -281,6 +294,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2435-20",
+    "documentKind": "service",
     "title": "Volvo battery sensor calibration and configuration",
     "system": "Starting / Electrical",
     "date": "2026-05-06",
@@ -304,6 +318,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2590-2",
+    "documentKind": "service",
     "title": "Instrument cluster blackout",
     "system": "Electrical / Software",
     "date": "2026-06-16",
@@ -329,6 +344,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "M-371-005A",
+    "documentKind": "service",
     "title": "ELD jumper harness and key-off battery drain",
     "system": "Electrical",
     "date": "2026-09-12",
@@ -348,6 +364,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "M-258-040",
+    "documentKind": "service",
     "title": "DEF level sensor harness routing (Mack)",
     "system": "Aftertreatment / Electrical",
     "date": "2021-06",
@@ -367,6 +384,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "V-258-040",
+    "documentKind": "service",
     "title": "DEF level sensor harness routing (Volvo)",
     "system": "Aftertreatment / Electrical",
     "date": "2021-06",
@@ -386,6 +404,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "26V620 / SC0500",
+    "documentKind": "recall",
     "title": "Braking software safety recall",
     "system": "Brakes / Recall",
     "date": "2026-09-30",
@@ -405,6 +424,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2107-22",
+    "documentKind": "service",
     "title": "DEF level / quality sensor troubleshooting",
     "system": "Aftertreatment",
     "date": "2026-01-07",
@@ -439,6 +459,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2596-1",
+    "documentKind": "service",
     "title": "ECM-related no crank / no start",
     "system": "Starting / Engine",
     "date": "2026-08-07",
@@ -467,6 +488,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2591-1",
+    "documentKind": "software",
     "title": "Engine ECU software release notes",
     "system": "Engine / Software",
     "date": "2026-06-16",
@@ -487,6 +509,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "CBR-2411-1",
+    "documentKind": "service",
     "title": "SCR deposits versus actual leakage",
     "system": "Aftertreatment",
     "date": "2024-10-23",
@@ -512,6 +535,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
   },
   {
     "number": "26V747 / SC0503",
+    "documentKind": "recall",
     "title": "Driveline separation safety recall",
     "system": "Driveline / Recall",
     "date": "2026-11-17",
