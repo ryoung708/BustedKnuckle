@@ -497,7 +497,7 @@ function powertrainRecommendation(record, steps) {
   if(step.id.startsWith("circuit_"))return circuitFaultRecommendation(record,steps,step,choice);
   if(step.id.startsWith("def_pressure_")){
     const target=id=>steps.find(x=>x.id===id);
-    if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+    if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"||ahiMake(record.vehicle?.make)==="volvo"&&step.defDeliveryMake==="volvo"){
       const conflict=guMeasurementConflict(step.id,choice,entry.measurements);
       if(conflict)return hold("Recorded DEF pressure conflicts with the selected observation.",conflict);
     }
@@ -526,7 +526,7 @@ function powertrainRecommendation(record, steps) {
     if(step.id==="def_pressure_verify"&&choice==="cause and repair verified"){
       const correction=entries.def_pressure_isolate||{},repeat=entries.def_pressure_test||{};
       if(lower(correction.choice)!=="defect confirmed and corrected"||lower(repeat.choice)!=="pressure meets oem criteria"||!Number.isFinite(recordedEvidenceTime(correction))||!Number.isFinite(recordedEvidenceTime(repeat))||recordedEvidenceTime(repeat)<recordedEvidenceTime(correction)||!Number.isFinite(recordedEvidenceTime(entry))||recordedEvidenceTime(entry)<recordedEvidenceTime(repeat))return hold("A current correction and successful repeat DEF pressure test are not documented.","Record the supported correction, repeat the applicable pressure test and then verify the original fault. Keep the case open.");
-      if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"){
+      if(String(record.vehicle?.make||"").trim().toLowerCase()==="mack"||ahiMake(record.vehicle?.make)==="volvo"&&step.defDeliveryMake==="volvo"){
         const conflict=guMeasurementConflict("def_pressure_test",repeat.choice,repeat.measurements);
         if(conflict)return {stepId:"def_pressure_test",state:"hold",reason:"Recorded DEF pressure retest conflicts with the selected pass.",action:conflict};
       }

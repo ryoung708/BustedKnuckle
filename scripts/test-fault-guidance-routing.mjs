@@ -1361,6 +1361,60 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
 }
 
 
+// Volvo exact pressure bulletin: same evidence paths, brand-specific source,
+ // no Mack repair direction, controller or emissions inference.
+{
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {stepBulletins}=await import("../js/dcc-step-bulletins.js");
+ const {matchCatalogBulletins}=await import("../js/shared-bulletin-research.js");
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const v={make:"Volvo",model:"VNL",year:"2019",engine:"D13",emissions:"US17+OBD2018"};
+ const fault={id:"volvo-pressure",code:"P20E8-92",controller:"ACM",status:"active"};
+ const flow=getDefPressureGuidance(fault,v.make);
+ assert.equal(flow.routingVersion,4);
+ assert.equal(flow.sourceUrl,"https://static.nhtsa.gov/odi/tsbs/2021/MC-10199739-0001.pdf");
+ assert.equal(resolveExistingFaultGuidance(fault,{vehicle:v}).route,"def-pressure");
+ assert.equal(resolveExistingFaultGuidance(fault,{vehicle:v}).mapping.oemVerified,false);
+ assert.doesNotMatch(JSON.stringify(flow),/GDC21-010|CBR-2303|MC-10206068|Mack|2589-08-03-05/);
+ assert.equal(getDefPressureGuidance({...fault,controller:"EMS"},v.make),null);
+ assert.equal(getDefPressureGuidance({...fault,controller:""},v.make),null);
+ assert.equal(getDefPressureGuidance({...fault,description:"Fuel rail pressure too low"},v.make),null);
+ assert.notEqual(getDefPressureGuidance({...fault,code:"P20E800"},v.make)?.sourceUrl,flow.sourceUrl);
+ const step=id=>flow.steps.find(s=>s.id===id);
+ for(const id of ["def_pressure_confirm","def_pressure_test","def_pressure_supply"]){
+  const refs=stepBulletins(fault,v,step(id),flow);
+  assert.deepEqual(refs.map(r=>r.id),["RD21-038"]);
+  assert.deepEqual(matchCatalogBulletins(v,fault.code,{stepReferences:refs}),[]);
+  for(const emissions of ["","US12","US24"])assert.deepEqual(stepBulletins(fault,{...v,emissions},step(id),flow),[]);
+  assert.deepEqual(stepBulletins(fault,{...v,make:"Mack"},step(id),flow),[]);
+  assert.deepEqual(stepBulletins({...fault,controller:"EMS"},v,step(id),flow),[]);
+ }
+ assert.deepEqual(stepBulletins(fault,v,step("def_pressure_verify"),flow),[]);
+ const stamp=(choice,second,values)=>({choice,recordedAt:new Date(Date.UTC(2026,11,22,12,0,second)).toISOString(),...(values?{measurements:{mackTestEvidence:{condition:"Synthetic condition",specification:"Synthetic applicable procedure",values}}}:{})});
+ const confirm=stamp("Definition and applicable test confirmed",1);
+ const recommend=entries=>analyzeDiagnosticCase({workflowId:"fault_guidance_def",vehicle:v,entries},flow.steps).recommendation;
+ assert.equal(recommend({def_pressure_confirm:confirm}).stepId,"def_pressure_test");
+ for(const [choice,target] of [["Pressure builds slowly or fails to build","def_pressure_supply"],["Pressure builds but cannot be maintained","def_pressure_leak"],["Pressure reading implausible","def_pressure_feedback"],["Pump speed or command response abnormal","def_pressure_pump"],["Dosing test abnormal","def_pressure_dosing"]]){
+  assert.equal(recommend({def_pressure_confirm:confirm,def_pressure_test:stamp(choice,2)}).stepId,target);
+ }
+ for(const branch of flow.steps.filter(s=>s.defDeliveryBranch)){
+  const labels=mackMeasurementFields(fault,v,branch);
+  assert.ok(branch.defEvidence.every(label=>labels.includes(label)),branch.id);
+  assert.deepEqual(mackMeasurementFields({...fault,controller:"EMS"},v,branch),[]);
+  const choice=Object.keys(branch.transitions).find(answer=>branch.transitions[answer]==="def_pressure_isolate");
+  assert.equal(recommend({def_pressure_confirm:confirm,[branch.id]:stamp(choice,3)}).state,"hold");
+  const values=Object.fromEntries(branch.defEvidence.map(label=>[label,"Synthetic recorded result"]));
+  assert.equal(recommend({def_pressure_confirm:confirm,[branch.id]:stamp(choice,3,values)}).stepId,"def_pressure_isolate");
+ }
+ const repeat={"Requested DEF pressure":"Fixture requested","Actual DEF pressure":"Fixture actual","Build / hold duration":"Fixture duration","Fluid temperature":"Fixture temperature","Applicable pressure / duration limits":"Fixture limits","Original fault-specific repeat result":"Fixture original condition verified"};
+ assert.ok(Object.keys(repeat).every(label=>mackMeasurementFields(fault,v,step("def_pressure_test")).includes(label)));
+ const entries={def_pressure_confirm:confirm,def_pressure_test:stamp("Pressure meets OEM criteria",5,repeat),def_pressure_supply:stamp("Supply or priming defect demonstrated",3,{"Supply / prime test result":"Synthetic result","Confirmed defect / location":"Synthetic location"}),def_pressure_isolate:stamp("Defect confirmed and corrected",4,{"Confirmed defect / location":"Synthetic location","Actual correction performed":"Synthetic correction"})};
+ assert.equal(recommend(entries).stepId,"def_pressure_verify");
+ assert.equal(recommend({...entries,def_pressure_test:stamp("Pressure meets OEM criteria",5,{})}).state,"hold");
+ assert.equal(recommend({...entries,def_pressure_verify:stamp("Cause and repair verified",6)}).state,"hold");
+ assert.equal(recommend({...entries,def_pressure_verify:stamp("Cause and repair verified",6,{"Fresh scan / monitor status":"Synthetic fresh scan","Original fault verification result":"Synthetic verified result"})}).state,"review");
+}
+ 
 // Mack field-report DEF delivery family: differentiated paths, real findings
 // before correction, and original-code repeat evidence before verification.
 {
