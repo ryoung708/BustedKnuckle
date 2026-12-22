@@ -1,4 +1,5 @@
-import {ahiControllerScope,ahiMake,dpfControllerScope,FUEL_DYE_PREREQUISITE_BASES} from "./fault-guidance-routing.js";
+import {ahiControllerScope,ahiMake,dpfControllerScope,FUEL_DYE_PREREQUISITE_BASES,getDefPressureGuidance} from "./fault-guidance-routing.js";
+import {matchCatalogBulletins} from "./shared-bulletin-research.js";
 import {interpretFaultCode} from "./fault-interpreter.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {lowSideMeasurementConflict,mackMeasurementFields} from "./mack-measurement-profiles.js";
@@ -49,6 +50,10 @@ export function rankFaults(items,vehicle={}){
   if(radarBackbone.has(f)){priority=0;reason="Current backbone bus-off and ACC data loss: review network integrity and actual controller supply first; no shared cause established.";}
   else if(availabilityByFault.has(f)){priority=0;reason="Multiple known reporters flag "+availabilityByFault.get(f)+" communication. Confirm live availability; review documented module supply, return and wake-up if offline before network isolation. Shared cause not established.";}
   else if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
+  // Volvo RD21-038 is an exact, scope-limited reading aid. This queue
+  // preference is advisory; it does not establish an OEM test order, hold,
+  // common cause or transferable repair evidence.
+  else if(status==="active"&&ahiMake(vehicle.make)==="volvo"&&/^P20E8[-_ ]?92$/i.test(String(f.code||"").trim())&&controllerKey(f)==="ACM"&&matchCatalogBulletins(vehicle,f.code).some(ref=>ref.number==="RD21-038")&&getDefPressureGuidance(f,vehicle.make)?.routingVersion===4){priority=8;reason="Review applicable Volvo RD21-038 preliminary DEF supply checks and pressure evidence. Advisory order only; confirm current VIN/build and keep independent faults open.";}
   else if(mack&&defDeliveryOrder[key]&&(!controllerKey(f)||controllerKey(f)===defDeliveryOrder[key][1])){priority=defDeliveryOrder[key][0];reason=defDeliveryOrder[key][2]+" Investigate each code independently; shared cause not confirmed.";}
   else if(absSourceFaults.has(f)){priority=12;reason="Review local ABS wheel-channel data before interpreting the EMS invalid-data fault. Confirm the installed controller, exact FMI and safe test conditions; no common cause is established.";}
   else if(absReceiverFaults.has(f)){priority=25;reason="Check whether the ABS source is online and its local data are valid before interpreting received EMS data. Diagnose the receiver independently; no physical bus failure is inferred.";}
