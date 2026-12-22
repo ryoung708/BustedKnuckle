@@ -1,7 +1,7 @@
 import {dccRecordIssue} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
-import {bindEmailCodeSignIn} from "./email-code-sign-in.js";
+import {bindWorkspaceSignIn} from "./workspace-auth.js";
 import { createCaseRecord } from "./case-schema.js";
 
 const BUCKET = "ironknuckle-case-files";
@@ -475,10 +475,10 @@ async function init() {
   client.auth.onAuthStateChange((_event, sessionNow) => {
     user = sessionNow?.user || null;
     if (user) { showSignedIn(); setTimeout(()=>loadCloudCases().catch(error=>status(error.message,"ERROR")),0); }
-    else { showSignedOut(); emailSignIn.clearCode(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
+    else { showSignedOut(); accountSignIn.clear(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
   });
 }
-const emailSignIn=bindEmailCodeSignIn({auth:client.auth,emailInput:$("cloudEmail"),sendButton:$("cloudSignIn"),codeInput:$("cloudEmailCode"),verifyButton:$("cloudVerifyCode"),report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"EMAIL SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]});
+const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]});
 $("cloudSignOut").addEventListener("click", async () => {
   const { error } = await client.auth.signOut();
   if (error) status(error.message, "ERROR");
