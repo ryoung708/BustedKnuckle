@@ -1,6 +1,6 @@
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
-import {bindWorkspaceSignIn,bindPasswordSetup} from "./workspace-auth.js";
+import {bindWorkspaceSignIn,bindPasswordSetup,showPasswordRecovery,bindGlobalSignOut} from "./workspace-auth.js";
 import { parseBulletinIntelligence } from "./bulletin-intelligence.js";
 import {bulletinReviewBinding,hasCurrentBulletinBinding,stepReviewRequest,reviewedProcedurePages,validateDiagnosticStepLinks,libraryLeadFromSearch,leadNote,isBulletinLead,existingBulletinLead,publicBulletinUrl,LEAD_TAG,libraryCollectionRows,catalogLibrarySources,catalogReferenceMatches} from "./shared-bulletin-research.js";
 const BUCKET = "ironknuckle-technical-library";
@@ -67,8 +67,8 @@ const sourceLabels = {oem_service_info:"OEM service information",oem_bulletin:"O
 function setStatus(id,message,type=""){const el=$(id);el.textContent=message;el.className="status"+(type?" "+type:"");}
 function sizeLabel(bytes){if(bytes<1024*1024)return Math.max(1,Math.round(bytes/1024))+" KB";return (bytes/(1024*1024)).toFixed(1)+" MB";}
 function safeFileName(name){return name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||"document";}
-function showSignedIn(){ $("authPanel").classList.add("hidden"); $("libraryApp").classList.remove("hidden"); $("accountLabel").textContent=user.email||"Signed in"; }
-function showSignedOut(){ $("authPanel").classList.remove("hidden"); $("libraryApp").classList.add("hidden"); documents=[];libraryLoaded=false;$("documentList").replaceChildren();$("bulletinLeadPanel").classList.add("hidden"); }
+function showSignedIn(){ $("authPanel").classList.add("hidden"); $("libraryApp").classList.remove("hidden"); $("accountLabel").textContent=user.email||"Signed in"; $("passwordAccountEmail").value=user.email||""; }
+function showSignedOut(){ $("passwordAccountEmail").value=""; $("authPanel").classList.remove("hidden"); $("libraryApp").classList.add("hidden"); documents=[];libraryLoaded=false;$("documentList").replaceChildren();$("bulletinLeadPanel").classList.add("hidden"); }
 function matches(row,query,category){const hay=[row.title,row.original_name,row.manufacturer,row.model,row.model_year,row.system,row.source_reference,row.revision,row.notes,row.extracted_text,(row.tags||[]).join(" "),sourceLabels[row.source_type],typeLabel(row)].join(" ").toLowerCase();const codeSearch=/^[pcbu][0-9a-f]{4}[- ]?[0-9a-f]{2}$/i.test(query)&&row.curated?.codes.some(code=>code.toLowerCase()===query.replace(/[- ]/g,""));return (!query||hay.includes(query)||codeSearch)&&(!category||typeOf(row)===category)&&matchesMetadata(row,Object.fromEntries(Object.entries(filters).filter(([id])=>(!row.curated||id!=="filterYear")&&(id!=="filterReference"||!catalogReferenceMatches(row,$("filterReference").value))).map(([id,field])=>[field,$(id).value])))&&(!row.curated||!$("filterYear").value.trim()||(/^\d{4}$/.test($("filterYear").value.trim())&&row.curated.minYear&&Number($("filterYear").value)>=row.curated.minYear&&(!row.curated.maxYear||Number($("filterYear").value)<=row.curated.maxYear)));}
 const publicationLabels={service:"Service bulletin",software:"Software release notes",recall:"Safety recall notice"};
 function renderCatalogCard(row){
@@ -398,16 +398,18 @@ async function uploadDocument(event){
  $("uploadForm").reset();await loadDocuments();setStatus("uploadStatus","Document uploaded. The original remains private; extraction status is shown on its document card.","good");
  button.disabled=false;button.textContent="Upload to Technical Library";
 }
-const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("email"),passwordInput:$("accountPassword"),signInButton:$("signIn"),linkButton:$("sendSignInLink"),report:(message,kind)=>setStatus("authStatus",message,kind),redirectTo:location.href.split("#")[0].split("?")[0]});
-const passwordSetup=bindPasswordSetup({auth:client.auth,currentUser:()=>user,passwordInput:$("newAccountPassword"),confirmInput:$("confirmAccountPassword"),saveButton:$("saveAccountPassword"),report:(message,kind)=>setStatus("passwordSetupStatus",message,kind)});
+const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("email"),passwordInput:$("accountPassword"),signInButton:$("signIn"),linkButton:$("sendSignInLink"),recoveryButton:$("forgotPassword"),report:(message,kind)=>setStatus("authStatus",message,kind),redirectTo:location.href.split("#")[0].split("?")[0]});
+const passwordSetup=bindPasswordSetup({auth:client.auth,currentUser:()=>user,passwordInput:$("newAccountPassword"),confirmInput:$("confirmAccountPassword"),saveButton:$("saveAccountPassword"),form:$("passwordSetupForm"),revealInput:$("showNewPassword"),report:(message,kind)=>setStatus("passwordSetupStatus",message,kind)});
+bindGlobalSignOut({auth:client.auth,button:$("signOutAllDevices"),confirmAction:()=>window.confirm("Sign out of IronKnuckle on all devices?"),report:(message,kind)=>setStatus("passwordSetupStatus",message,kind)});
 // Register the listener immediately so a magic-link redirect cannot be missed.
 client.auth.onAuthStateChange((event,sessionNow)=>{
- const next=sessionNow?.user||null;if(user?.id!==next?.id)showSignedOut();user=next;
+ const next=sessionNow?.user||null;if(user?.id!==next?.id){showSignedOut();passwordSetup.clear();}user=next;
  if(user){
    showSignedIn();
+   showPasswordRecovery({event,user,panel:$("passwordSettings"),report:(message,kind)=>setStatus("passwordSetupStatus",message,kind)});
    // Do not call Supabase APIs inside onAuthStateChange; defer database work
    // until the auth callback has returned to avoid an auth-lock deadlock.
-   if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"){
+   if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="PASSWORD_RECOVERY"){
      window.setTimeout(()=>loadDocuments().catch(error=>setStatus("listStatus","Could not load documents: "+(error.message||String(error)),"bad")),0);
    }
  }else if(event==="INITIAL_SESSION"||event==="SIGNED_OUT"){
@@ -434,7 +436,7 @@ initTypes();
 $("saveBulletinLead").addEventListener("click",saveIncomingLead);
 $("uploadForm").addEventListener("submit",uploadDocument);
 $("refresh").addEventListener("click",loadDocuments);
-$("signOut").addEventListener("click",async()=>{const {error}=await client.auth.signOut();if(error)setStatus("listStatus",error.message,"bad");});
+$("signOut").addEventListener("click",async()=>{const {error}=await client.auth.signOut({scope:"local"});if(error)setStatus("listStatus",error.message,"bad");});
 $("search").addEventListener("input",renderDocuments);
 $("closeReader").addEventListener("click",()=>$("readerPanel").classList.add("hidden"));
 $("closeBulletinReader").addEventListener("click",()=>{$("bulletinReader").classList.add("hidden");activeBulletinDocumentId=null;});

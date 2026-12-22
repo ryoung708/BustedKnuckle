@@ -478,9 +478,9 @@ async function init() {
     else { showSignedOut(); accountSignIn.clear(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
   });
 }
-const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]});
+const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),recoveryButton:$("cloudForgotPassword"),recoveryRedirectTo:new URL("./technical-library.html",location.href).href,report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]});
 $("cloudSignOut").addEventListener("click", async () => {
-  const { error } = await client.auth.signOut();
+  const { error } = await client.auth.signOut({scope:"local"});
   if (error) status(error.message, "ERROR");
 });
 $("cloudSync").addEventListener("click", syncLocalCases);

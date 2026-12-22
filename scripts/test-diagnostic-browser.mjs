@@ -3027,11 +3027,12 @@ try{
     function session(){return localStorage.getItem(key)==="signed-in"?{user:owner}:null;}
     export const supabase={auth:{
      async getSession(){return {data:{session:session()},error:null};},
-     onAuthStateChange(fn){onAuth=fn;return {data:{subscription:{unsubscribe(){}}}};},
+     onAuthStateChange(fn){onAuth=fn;if(location.hash==="#fixture-recovery"&&localStorage.getItem("synthetic-recovery-requested")==="yes"){localStorage.removeItem("synthetic-recovery-requested");localStorage.setItem(key,"signed-in");history.replaceState(null,"",location.pathname);queueMicrotask(()=>fn("PASSWORD_RECOVERY",session()));}return {data:{subscription:{unsubscribe(){}}}};},
      async signInWithOtp({email,options}){if(email!==owner.email||options.shouldCreateUser!==false||!options.emailRedirectTo.startsWith(location.origin+"/"))throw Error("Unexpected email request");return {error:null};},
+     async resetPasswordForEmail(email,{redirectTo}){if(email!==owner.email||redirectTo!==location.origin+location.pathname)return {error:{message:"Bad recovery redirect"}};if(localStorage.getItem("synthetic-email-limit")==="yes")return {error:{code:"over_email_send_rate_limit",status:429}};localStorage.setItem("synthetic-recovery-requested","yes");return {error:null};},
      async signInWithPassword({email,password}){const expected=localStorage.getItem(flag)==="yes"?"Fixture-new-password-456":"Fixture-original-password-123";if(email!==owner.email||password!==expected)return {data:{session:null},error:{message:"Invalid credentials"}};localStorage.setItem(key,"signed-in");onAuth?.("SIGNED_IN",session());return {data:{session:session()},error:null};},
      async updateUser({password}){if(!session()||password!=="Fixture-new-password-456")return {data:{user:null},error:{message:"Password update rejected"}};localStorage.setItem(flag,"yes");onAuth?.("USER_UPDATED",session());return {data:{user:owner},error:null};},
-     async signOut(){localStorage.removeItem(key);onAuth?.("SIGNED_OUT",null);return {error:null};}
+     async signOut({scope}={}){if(scope!=="local"&&scope!=="global")throw Error("Sign-out missing explicit scope");sessionStorage.setItem("synthetic-signout-scope",scope);localStorage.removeItem(key);onAuth?.("SIGNED_OUT",null);return {error:null};}
     },from(){if(!session())throw Error("Private query without session");const q={select(){return q;},eq(field,value){if(field==="owner_id"&&value!==owner.id)throw Error("Unexpected owner");return q;},order(){return q;},limit(){return q;},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);}};return q;},rpc:async()=>({data:[],error:null})};
     `;
     await authPage.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:authFixture}));
@@ -3063,6 +3064,35 @@ try{
     await authPage.locator("#app").waitFor({state:"visible"});
     await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
     await authPage.locator("#signOut").click();await authPage.locator("#authPanel").waitFor({state:"visible"});
+    assert.equal(await authPage.evaluate(()=>sessionStorage.getItem("synthetic-signout-scope")),"local");
+    // Recovery request never grants access by itself; a verified reset callback
+    // is required. Simulate both the provider's rate limit and the callback.
+    await authPage.locator("#email").fill("fixture@example.invalid");
+    await authPage.evaluate(()=>localStorage.setItem("synthetic-email-limit","yes"));
+    await authPage.locator("#forgotPassword").click();
+    assert.match(await authPage.locator("#authStatus").innerText(),/Wait up to an hour/);
+    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    await authPage.evaluate(()=>localStorage.removeItem("synthetic-email-limit"));
+    await authPage.locator("#forgotPassword").click();
+    assert.match(await authPage.locator("#authStatus").innerText(),/If the account is eligible/);
+    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    await authPage.goto(origin+"/technical-library.html#fixture-recovery");
+    await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await authPage.locator("#newAccountPassword").waitFor({state:"visible"});
+    assert.match(await authPage.locator("#passwordSetupStatus").innerText(),/Recovery link verified/);
+    assert.equal(await authPage.locator("#passwordAccountEmail").inputValue(),"fixture@example.invalid");
+    await authPage.locator("#newAccountPassword").fill("Fixture-new-password-456");
+    await authPage.locator("#confirmAccountPassword").fill("Fixture-new-password-456");
+    await authPage.locator("#showNewPassword").check();
+    assert.equal(await authPage.locator("#newAccountPassword").getAttribute("type"),"text");
+    await authPage.locator("#saveAccountPassword").click();
+    assert.match(await authPage.locator("#passwordSetupStatus").innerText(),/Password set/);
+    assert.equal(await authPage.locator("#newAccountPassword").inputValue(),"");
+    assert.equal(await authPage.locator("#newAccountPassword").getAttribute("type"),"password");
+    authPage.once("dialog",dialog=>dialog.accept());
+    await authPage.locator("#signOutAllDevices").click();
+    await authPage.locator("#authPanel").waitFor({state:"visible"});
+    assert.equal(await authPage.evaluate(()=>sessionStorage.getItem("synthetic-signout-scope")),"global");
     await authPage.close();
    }
    // Knowledge retrieval uses isolated synthetic records, never live account data.
