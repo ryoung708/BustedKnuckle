@@ -1683,9 +1683,9 @@ try{
    const clusterPicker=clusterPanel.locator("[data-bulletin-symptom]"),clusterResults=clusterPanel.locator("[data-symptom-bulletin-results]");
    assert.equal(await clusterPicker.inputValue(),"");
    assert.equal(await clusterResults.locator("article").count(),0);
-   await clusterPicker.selectOption("CBR-2590-2");
+   await clusterPicker.selectOption("CBR-2590-3");
    await symptomPickerFits(clusterPicker);
-   assert.match(await clusterResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11034132/);
+   assert.match(await clusterResults.getByRole("link",{name:"Source ↗"}).getAttribute("href"),/11037666/);
    assert.equal(await page.locator("#observation").inputValue(),"");
    // Outlet NOx electrical findings travel only to the existing smart-sensor path.
    await page.goto(origin+"/diagnostics.html");
