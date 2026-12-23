@@ -537,7 +537,9 @@ function guidedScanEvidenceMarkup(step,flow){
  const found=currentGuidedFault();if(!found)return "";
  const {fault}=found,code=faultKey(fault.code),mack=String(active.vehicle?.make||"").toLowerCase().includes("mack");
  if(code==="P016F00"&&flow.steps?.[0]?.id==="p016f_confirm"||mack&&Object.hasOwn(MACK_UQLS_YELLOW_CODES,code))return "";
- if(step.id!==flow.steps?.[0]?.id)return "";
+ // DEF electrical handoffs require a current scan status; allow confirmation at the exact electrical branch as well as intake.
+ const defElectricalBranch=Boolean(step.defElectricalFocus&&step.defDeliveryBranch&&["def_pressure_feedback","def_pressure_pump"].includes(step.id));
+ if(step.id!==flow.steps?.[0]?.id&&!defElectricalBranch)return "";
  const report=fault.reportEvidence;
  const reportFacts=report?[["Reported status",report.reportedSection||report.status||"unknown"],["Occurrences",report.occurrenceCount],["Last occurrence",report.lastOccurrence]].filter(([,value])=>value!==null&&value!==undefined&&value!==""):[];
  const status=fault.status||"unknown";

@@ -11,6 +11,13 @@ const power={PSID200FMI9:["functional_network_first"],P056200:["functional_ecu_m
 const network={PSID200FMI9:["functional_network_second"],SPN639FMI2:["functional_network_second"],U010087:["functional_network_second"],PSID201FMI9:["functional_network_second"],PSID204FMI9:["functional_network_second"]};
 export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
+ // Delivery tests remain in DCC. Only a documented external electrical
+ // boundary is offered to WiringHound; never infer a sensor/pump architecture.
+ if(step?.defElectricalFocus){
+  const make=ahiMake(vehicle?.make),controller={P202D00:"ACM",P20E892:"ACM",SPN4374FMI0:"SA 61",SPN5392FMI31:"SA 61"}[code];
+  if(!controller||!make||step.defElectricalFocus!==code||step.defElectricalMake!==make||make==="volvo"&&code!=="P20E892"||!step.defDeliveryBranch||String(fault?.controller||"").trim().toUpperCase()!==controller||!["active","confirmed"].includes(String(fault?.status||"").trim().toLowerCase())||!["def_pressure_feedback","def_pressure_pump"].includes(id))return null;
+  return {code,stepId:id,workflow:"general_electrical",label:id==="def_pressure_feedback"?"DEF pressure-feedback external circuit":"DEF pump supply / control circuit",reason:"Use only if the applicable pressure reference or pump-response tests support electrical investigation. Confirm the installed architecture and current documented external supply, return, signal or control tests. No inferred pinout, external power, pump or sensor failure, or completed test."};
+ }
  if(matchesAhiCircuitStep(fault,vehicle,step)&&["circuit_inspect","circuit_test"].includes(id))return {code,stepId:id,workflow:"general_electrical",label:step.ahiCircuitComponent+" circuit",reason:"Confirm actual architecture, current make-specific diagram and approved electrical test. Carry only fault-specific evidence; do not infer pinout, output polarity or isolated component type."};
  if(matchesAhiFunctionalStep(fault,vehicle,step)&&code==="P20DE00"&&id==="functional_ahiPressure_second")return {code,stepId:id,workflow:"general_electrical",label:"AHI pressure-feedback circuit",reason:"Use the exact reference comparison and current sensor electrical procedure. Distinguish actual pressure from feedback; no assumed pinout."};
  if(step?.fuelMechanicalFocus){

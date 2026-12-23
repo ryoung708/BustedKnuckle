@@ -1886,6 +1886,22 @@ try{
    await dcc("Pressure builds slowly or fails to build",/Check DEF supply and prime/i);
    assert.ok(await page.locator('[data-mack-reading="Supply / prime test result"]').isVisible());
    assert.match(await page.locator(".ik-step-bulletins").innerText(),/RD21-038/);
+   // A report-active code is not a live finding. Confirm current status before
+   // offering its branch-scoped external electrical investigation.
+   await dcc("Supply and prime meet criteria; pressure still fails to build",/Compare pump command, speed and delivery/i);
+   assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
+   await page.locator("#ikLiveScanStatus").selectOption("active");
+   assert.match(await page.locator("#fault-research h2").innerText(),/SCAN STATUS: ACTIVE/);
+   await page.locator("[data-ik-focused-handoff]").click();
+   await page.getByRole("button",{name:"Use transferred case details"}).click();
+   assert.equal(await page.locator("#workflowSelect").inputValue(),"general_electrical");
+   await page.locator("#startCase").click();
+   await title(".step-title",/Define the circuit and symptom/i);
+   assert.equal(await page.locator("#observation").inputValue(),"");
+   assert.match(await page.locator(".ik-focused-handoff").innerText(),/P20E892/);
+   await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
+   assert.ok(await page.getByText(/Suggested path: DEF pump supply \/ control circuit/).isVisible());
+   assert.equal(await page.locator(".choice-list input:checked").count(),0);
    // Report intake: real table shape without identifying information; all codes remain case-wide.
    const reportFixture={name:"synthetic-scan.txt",mimeType:"text/plain",buffer:Buffer.from("Vehicle information VIN TEST-PRIVATE-IDENTIFIER User EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Active Control unit DTC First occurrence Last occurrence Count\nACM P202D00, Aftertreatment reagent pressure leakage, No sub type information 19/02/2023 17:17 02/03/2023 18:06 2\nACM P20E892, Reductant pressure too low, Performance or incorrect operation 22/02/2023 13:44 22/02/2023 13:44 1\nSA 61 SPN 4374 FMI 0, SCR reagent pump motor speed above normal range - - 2\nSA 61 SPN 5392 FMI 31, DEF dosing unit loss of prime - - 1\nDTCs - Inactive Control unit DTC First occurrence Last occurrence Count\nMID 144 PSID 230 FMI 5, Critical MSW error or improper shutdown 27/02/2023 01:09 27/02/2023 01:09 1\nACM P24FF00, Reductant temperature too high 21/02/2023 15:51 22/02/2023 16:08 3\nSA 11 SPN 791 FMI 9, Wheel sensor axle 2 left - - 1\nSA 11 SPN 792 FMI 9, Wheel sensor axle 2 right - - 1\nSA 11 SPN 790 FMI 9, Wheel sensor axle 1 right - - 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP\nDTCs - Inactive healed Control unit DTC First occurrence Last occurrence Count\nEMS U041500, Invalid ABS data 19/02/2023 16:38 19/02/2023 17:10 1\nACM P20BA00, Reductant heater A control performance 21/02/2023 16:55 22/02/2023 12:55 1\nUser EXAMPLE PERSON Dealer EXAMPLE SHOP")};
    await page.goto(origin+"/diagnostics.html");
