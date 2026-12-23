@@ -342,18 +342,19 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "modelGroup": "v4"
   },
   {
-    "number": "CBR-2590-2",
+    "number": "CBR-2590-3",
     "documentKind": "service",
     "title": "Instrument cluster blackout",
     "system": "Electrical / Software",
-    "date": "2026-06-16",
+    "date": "2026-09-23",
     "recordIds": [
       "11034121",
-      "11034132"
+      "11034132",
+      "11037666"
     ],
-    "url": "https://oemdtc.com/tsb/11034121/",
+    "url": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11037666-0001.pdf",
     "sourceByMake": {
-      "mack": "https://oemdtc.com/tsb/11034132/"
+      "mack": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11037666-0001.pdf"
     },
     "makes": [
       "Mack",
@@ -363,7 +364,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "maxYear": null,
     "codes": [],
     "scope": "Mack AN (4), PR; Volvo VN (4)",
-    "summary": "Record the actual display blackout and what remains operational. Review applicable OEM service-pack and cluster software direction with qualified staff; preserve conventional supply and communication checks. The symptom alone does not prove a cluster, wiring or software defect.",
+    "summary": "Document the blackout and remaining functions. Confirm the current applicable OEM service pack with qualified staff; the former standalone accessory kit is included in service-pack content. If blackout persists after the applicable update, follow OEM guided diagnostics and retain supply and communication checks. Do not infer component failure from the symptom alone.",
     "modelGroup": "v4",
     "symptom": "cluster_blackout"
   },

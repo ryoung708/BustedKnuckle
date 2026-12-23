@@ -437,7 +437,7 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  const pdi={workspace:"dcc",workflowId:"aftertreatment_fault",stepId:"complaint"};
  const numbers=(vehicle,ctx)=>catalogSymptomCandidates(vehicle,ctx).map(r=>r.number);
  for(const vehicle of [v,m])for(const ctx of contexts){
-  assert.deepEqual(numbers(vehicle,ctx),["CBR-2590-2"]);
+  assert.deepEqual(numbers(vehicle,ctx),["CBR-2590-3"]);
   assert.deepEqual(numbers({...vehicle,year:"2023"},ctx),[]);
   assert.deepEqual(numbers({...vehicle,model:""},ctx),[]);
   assert.deepEqual(numbers(vehicle,{...ctx,stepId:"verify"}),[]);
@@ -454,7 +454,14 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
  assert.deepEqual(numbers({...m,model:"Pioneer PR (4)"},pdi),[],"Do not broaden the article chassis list from the filing index");
  assert.deepEqual(numbers(v,pdi),[],"Confirm generation before widening the candidate");
  assert.deepEqual(numbers({...m,model:"Granite"},contexts[0]),[]);
- for(const [number,mackId,volvoId] of [["CBR-2590-2","11034132","11034121"],["CBR-2411-1","11009707","11009746"]]){
+ const clusterRevision=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number==="CBR-2590-3");
+ assert.ok(!PUBLIC_BULLETIN_REFERENCES.some(r=>r.number==="CBR-2590-2"));
+ for(const id of ["11034121","11034132","11037666"]){
+  assert.ok(clusterRevision.recordIds.includes(id));
+  assert.ok(catalogSourceMatches({source_reference:`https://oemdtc.com/tsb/${id}/`},clusterRevision));
+  assert.equal(libraryCatalogRows([{source_reference:`https://oemdtc.com/tsb/${id}/`}]).filter(r=>r.curated.number==="CBR-2590-3").length,0);
+ }
+ for(const [number,mackId,volvoId] of [["CBR-2590-3","11037666","11037666"],["CBR-2411-1","11009707","11009746"]]){
   const ref=PUBLIC_BULLETIN_REFERENCES.find(r=>r.number===number);
   assert.deepEqual(ref.codes,[]);
   for(const [vehicle,id] of [[m,mackId],[v,volvoId]]){
@@ -464,7 +471,7 @@ import {mountReviewedBulletins,matchCompanyLibraryReferences,loadCompanyLibraryR
   }
   assert.equal(libraryCatalogRows().filter(r=>r.curated.number===number).length,1);
  }
- for(const [vehicle,ctx,number,expectedId] of [[m,contexts[1],"CBR-2590-2","11034132"],[{...v,model:"VHD"},pdi,"CBR-2411-1","11009746"]]){
+ for(const [vehicle,ctx,number,expectedId] of [[m,contexts[1],"CBR-2590-3","11037666"],[{...v,model:"VHD"},pdi,"CBR-2411-1","11009746"]]){
   const select={value:"",addEventListener(event,fn){assert.equal(event,"change");this.change=fn;}},result={innerHTML:""};
   const panel={innerHTML:"",querySelector(q){return q==="[data-bulletin-symptom]"?select:q==="[data-symptom-bulletin-results]"?result:null;}};
   mountBulletinSearch(panel,vehicle,[],null,ctx);
