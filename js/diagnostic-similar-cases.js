@@ -16,7 +16,7 @@ function faultIdentities(record = {}) {
     const rawCode = text(item.code || item.faultCode || item.spn);
     const embeddedFmi = rawCode.match(/\bFMI\s*[:#-]?\s*(\d+)\b/i)?.[1] || "";
     const code = rawCode.toUpperCase().replace(/\bFMI\s*[:#-]?\s*\d+\b/ig, "").replace(/[^A-Z0-9]/g, "").replace(/^SPN/, "");
-    const fmi = text(item.fmi || embeddedFmi).replace(/[^0-9]/g, "");
+    const fmi = (text(item.fmi) || embeddedFmi).replace(/[^0-9]/g, "");
     const controller = norm(item.controller || item.module || item.ecu).replace(/[^a-z0-9]/g, "");
     return { code, fmi, controller, display: [rawCode || code, fmi ? "FMI " + fmi : "", text(item.controller || item.module || item.ecu)].filter(Boolean).join(" · ") };
   }).filter(item => item.code);

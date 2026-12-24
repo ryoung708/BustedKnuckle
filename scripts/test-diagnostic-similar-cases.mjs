@@ -91,3 +91,13 @@ for(const key of ["superseded::fault-identity::old","scan_reference::superseded:
  assert.equal(radarFieldCaseReference({...current,vehicle:{make:"Volvo"}}),null);
  assert.equal(radarFieldCaseReference({...current,complaint:"Stuck in neutral",entries:{superseded:{}, "superseded::codes":current.entries.codes}}),null);
 }
+
+
+ // Numeric FMI zero is a real qualifier, not an absent field.
+ for(const [inputFmi,savedFmi] of [[0,"0"],["0",0],[0,0],[0,5],[5,0]]){
+  const input={system:"electrical",faultCodes:[{code:"SPN 168",fmi:inputFmi,controller:"VECU"}]};
+  const saved={id:"numeric-fmi",workflowId:"j1939_network",faultCodes:[{code:"SPN 168",fmi:savedFmi,controller:"VECU"}]};
+  const matches=findSimilarDiagnosticCases(input,[saved],workflows);
+  assert.equal(matches.length,String(inputFmi)===String(savedFmi)?1:0);
+  if(matches.length)assert.equal(matches[0].faultMatches[0].fmiConfirmed,true);
+ }
