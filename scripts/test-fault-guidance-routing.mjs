@@ -2951,3 +2951,21 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
  }
  console.log("FOCUSED DCC TO WIRINGHOUND ROUND-TRIP REGRESSIONS PASSED: "+tested+" supported steps");
 }
+
+{
+ const fault={code:"P20E800",controller:"ACM"};
+ const vehicle={make:"Mack"};
+ const plan=getDefPressureGuidance(fault,vehicle.make);
+ assert.equal(plan.sourceUrl,undefined);
+ assert.equal(plan.relatedSources,undefined);
+ const test=plan.steps.find(s=>s.id==="def_pressure_test");
+ assert.equal(test.defDeliveryFocus,"P20E800");
+ for(const [choice,target] of [["Pressure builds slowly or fails to build","def_pressure_supply"],["Pressure builds but cannot be maintained","def_pressure_leak"],["Pressure reading implausible","def_pressure_feedback"],["Dosing test abnormal","def_pressure_dosing"],["Pump speed or command response abnormal","def_pressure_pump"]]){
+  assert.equal(test.transitions[choice],target);
+  assert.ok(plan.steps.some(s=>s.id===target));
+ }
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ assert.ok(mackMeasurementFields(fault,vehicle,test).includes("Original fault-specific repeat result"));
+ assert.ok(mackMeasurementFields(fault,vehicle,plan.steps.find(s=>s.id==="def_pressure_isolate")).includes("Actual correction performed"));
+ assert.equal(getDefPressureGuidance({code:"P20E800"},vehicle.make).steps.some(s=>s.defDeliveryBranch),false);
+}
