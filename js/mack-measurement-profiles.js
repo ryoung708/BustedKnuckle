@@ -272,7 +272,7 @@ const profiles={
  egr:{functional_egr_compare:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response"),functional_egr_retest:fields("Commanded EGR valve position","Actual EGR valve position","EGR differential pressure","EGR temperature","Applicable turbo response")}
 };
 function defDeliveryMeasurementFields(code,step){
-  if(step.id==="def_pressure_test")return fields(...profiles.defPressure.def_pressure_test,...({P202D00:["Initial / retained pressure","Leakage test observation"],SPN5392FMI31:["Supply / prime test result"],SPN4374FMI0:["Pump command / enable state","Requested pump speed","Actual pump speed"],P20E892:[]}[code]),"Original fault-specific repeat result");
+  if(step.id==="def_pressure_test")return fields(...profiles.defPressure.def_pressure_test,...({P202D00:["Initial / retained pressure","Leakage test observation"],SPN5392FMI31:["Supply / prime test result"],SPN4374FMI0:["Pump command / enable state","Requested pump speed","Actual pump speed"],P20E892:[],P20E800:[]}[code]),"Original fault-specific repeat result");
   if(step.id==="def_pressure_isolate")return fields("Confirmed defect / location","Actual correction performed",...aftertreatmentContext);
   if(step.id==="def_pressure_verify")return fields(...profiles.defPressure.def_pressure_verify,"Original fault verification result");
  return profiles.defPressure[step?.id]||[];
@@ -331,7 +331,7 @@ export function mackMeasurementFields(fault,vehicle,step){
  if(code==="U02A200"&&step?.id==="functional_network_retest")return fields("Repeat failed test / reading","ACM availability","Reductant quality module availability","Other implicated smart-sensor status","Fresh fault scan");
  if(["U010087","U114600","U010000"].includes(code)&&step?.id==="functional_network_first")return fields("Battery-post voltage (V)","Engine ECU fuse ID / rating","Fuse input voltage (V)","Fuse output voltage (V)","Engine ECU constant feed voltage (V)","Engine ECU ignition feed voltage (V)","Loaded engine ECU ground voltage drop (V)");
  if(step?.id==="functional_legacy_definition"&&MACK_MEASUREMENT_PROFILES[code]==="caseDefinitionReview"&&Object.hasOwn(MACK_PRELIMINARY_REVIEW,code))return [...profiles.caseDefinitionReview.functional_legacy_definition,...MACK_PRELIMINARY_REVIEW[code].fields];
- if(["P202D00","P20E892","SPN5392FMI31","SPN4374FMI0"].includes(code)&&step?.defDeliveryFocus===code)return defDeliveryMeasurementFields(code,step);
+ if(["P202D00","P20E892","SPN5392FMI31","SPN4374FMI0","P20E800"].includes(code)&&step?.defDeliveryFocus===code)return defDeliveryMeasurementFields(code,step);
  return profiles[MACK_MEASUREMENT_PROFILES[code]]?.[step?.id]||[];
 }
 // Arithmetic only. Exact known comparable fields, explicit matching units, no
