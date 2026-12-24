@@ -106,6 +106,7 @@ async function loadCloudCases() {
   status("Loading your private cases…", "SYNCING");
   const { data, error } = await client.from("diagnostic_cases")
     .select("id,title,status,raw_case,submitted_at,created_at")
+    .eq("owner_id", user.id)
     .order("submitted_at", { ascending: false });
   if (error) { status(error.message, "ERROR"); return; }
   cloudRows = data || [];
