@@ -216,7 +216,7 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "maxYear": null,
     "codes": [],
     "scope": "Mack AN (4), PR (4); Volvo VN (4); after shop or OTA programming",
-    "summary": "Confirm the timing and affected vehicle configuration. Review the current authorized OEM recovery procedure with qualified staff; do not infer a starter or module defect, bypass safeguards or perform programming from this reading aid.",
+    "summary": "Confirm the complaint began after programming and verify vehicle applicability. Have qualified staff review Safe State and ECU lock status using current OEM tools and the authorized recovery sequence. If starting is not restored, review applicable CBR-2596 guidance or escalate to OEM support before service-pack updates. After recovery, verify starting, cluster operation and remaining faults. Do not infer hardware failure or bypass safeguards.",
     "modelGroup": "v4",
     "symptom": "post_programming_start"
   },
