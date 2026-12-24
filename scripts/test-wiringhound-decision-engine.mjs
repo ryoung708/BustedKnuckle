@@ -469,3 +469,17 @@ import {matchApprovedSpecLimits,specLinkRequest,specTestLink,evaluateRecordedLim
  assert.equal(decide({...start,harness,verify:scopeVerified}).state,"hold");
  assert.equal(decide({...start,harness,network_signal:entry("Scope unavailable; documented alternate check available",4),verify:verified}).state,"review");
 }
+
+
+// Only documented network isolation observations may advance.
+for(const [id,choices,target] of [
+ ["all_isolated",["OL / open circuit","Finite resistance remains","Very low resistance / near short","Reading unstable"],"segment"],
+ ["segment",["Abnormal reading remains on cab side","Abnormal reading remains on chassis side","Both sides show an abnormal path","Neither side shows the abnormal reading after separation"],"harness"]
+]){
+ for(const choice of choices)assert.equal(recommendNextStep(record("j1939_network",id,choice),j1939).stepId,target,choice);
+ for(const choice of ["Not tested","Unknown result","Pending inspection"]){
+  const decision=recommendNextStep(record("j1939_network",id,choice),j1939);
+  assert.equal(decision.state,"hold",choice);
+  assert.equal(decision.stepId,id,choice);
+ }
+}
