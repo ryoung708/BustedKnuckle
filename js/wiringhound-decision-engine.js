@@ -312,10 +312,10 @@ export function recommendNextStep(caseRecord,steps){
         if(has(answer,"fault found","damage found","abnormal power","ground fault","connector fault","branch power / ground defect found","connector or harness defect found"))return go("verify","A branch-level defect has been identified for confirmation.","Document physical evidence and repair, then repeat the original communication tests.");
         return hold("The isolated module branch still needs evidence.","Capture connector, power/ground checks and symptom repeatability.");
       case "all_isolated":
-        if(has(answer,"unable"))return hold("Complete network isolation has not been confirmed.","Verify OEM network layout, terminator locations and safe disconnect procedure.");
+        if(!["ol / open circuit","finite resistance remains","very low resistance / near short","reading unstable"].includes(answer))return hold("Complete network isolation has not been confirmed.","Verify OEM network layout, terminator locations and safe disconnect procedure.");
         return go("segment","The isolated-network reading is captured. Localize the affected physical segment next.","Split the network only at approved connectors and compare each segment using the same test.");
       case "segment":
-        if(has(answer,"unable"))return hold("The network has not been divided into a clearly identified segment.","Confirm connector identity, pinout and which devices remain on each side.");
+        if(!["abnormal reading remains on cab side","abnormal reading remains on chassis side","both sides show an abnormal path","neither side shows the abnormal reading after separation"].includes(answer))return hold("The network has not been divided into a clearly identified segment.","Confirm connector identity, pinout and which devices remain on each side.");
         return go("harness","The investigation has narrowed the network to a segment or shown a change after segmentation.","Inspect routing, clamps, pass-throughs, moisture paths and prior repairs while monitoring the same measurement.");
       case "harness":
         if(has(answer,"repeatable location","visible damage","corrosion"))return go("verify","A repeatable location or physical defect has been identified; confirm it is causal before closing.","Document exact location, repair and before/after readings, then reproduce the original communication test.");
