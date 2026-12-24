@@ -578,5 +578,26 @@ export const PUBLIC_BULLETIN_REFERENCES = [
     "scope": "Certain 2027 Mack AN (4), PR (4), PI/PN, GR, TE, LR; NHTSA acknowledgment date",
     "summary": "Verify campaign status by VIN and arrange the authorized inspection/remedy; do not treat a model match as proof of coverage.",
     "modelGroup": ""
+  },
+  {
+    "number": "CBR-2467-5",
+    "documentKind": "service",
+    "title": "Service Required cluster message: identify maintenance trigger",
+    "system": "Electrical / Maintenance",
+    "date": "2025-11-05",
+    "recordIds": [
+      "11026000"
+    ],
+    "url": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11026000-0001.pdf",
+    "makes": [
+      "Mack",
+      "Volvo"
+    ],
+    "minYear": 2025,
+    "maxYear": null,
+    "codes": [],
+    "scope": "MY2025 onward Volvo VN (4), Mack PR (4); Mack AN (4) appears in title only, applicability uncertain; confirm VIN/build",
+    "summary": "Check cluster maintenance alerts for oil, air filter and batteries. If maintenance reports are unavailable, use the documented OEM monitoring operation to identify the trigger. Battery warning calls for battery testing, not automatic replacement. If no alert is active, consult the documented OEM reset and escalation procedure. Do not infer a wiring fault from the message alone.",
+    "modelGroup": "prVn4"
   }
 ];
