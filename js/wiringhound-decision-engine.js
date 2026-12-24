@@ -300,16 +300,16 @@ export function recommendNextStep(caseRecord,steps){
         if(has(answer,"no change","no add-on"))return go("module_isolation","Add-on equipment did not explain the symptom.","Continue controlled one-at-a-time module/branch isolation using the vehicle-specific procedure.");
         return hold("The add-on isolation result is inconclusive.","Repeat the same test and record exactly what was disconnected and the before/after readings.");
       case "addon_review":
-        if(has(answer,"no issue","no fault","no damage","no defect"))return go("module_isolation","The add-on branch did not reveal a confirmed defect.","Continue with controlled module/branch isolation.");
-        if(has(answer,"fault found","damage found","defect confirmed","connector or harness branch defect found"))return go("verify","A physical issue has been identified in the add-on branch.","Document the actual defect and repair, then repeat the original network tests.");
+        if(["no issue found in add-on branch","no fault found in the add-on branch","no fault found","no damage found","no defect confirmed"].includes(answer))return go("module_isolation","The add-on branch did not reveal a confirmed defect.","Continue with controlled module/branch isolation.");
+        if(["device wiring / installation fault found","connector or harness branch defect found"].includes(answer))return go("verify","A physical issue has been identified in the add-on branch.","Document the actual defect and repair, then repeat the original network tests.");
         return hold("The add-on branch has not been conclusively evaluated.","Record connector, wiring, power/ground and installation findings.");
       case "module_isolation":
         if(has(answer,"returned when a particular module"))return go("module_branch_review","Communication recovered after one module was disconnected. The module itself is not yet proven faulty.","Inspect that module's branch, connector, power and ground; repeat isolation to confirm.");
         if(has(answer,"dropout remained","no clear change"))return go("all_isolated","No single module isolation restored communication.","Establish a fully isolated network baseline using the vehicle-specific procedure.");
         return hold("Module isolation was not completed safely or the result is unclear.","Confirm topology and the approved isolation procedure before disconnecting more modules.");
       case "module_branch_review":
-        if(has(answer,"no branch fault","no branch defect found","no defect","no fault","no damage"))return go("all_isolated","The module branch did not reveal a confirmed wiring, connector, power or ground defect.","Continue network isolation; do not condemn the module without its required checks.");
-        if(has(answer,"fault found","damage found","abnormal power","ground fault","connector fault","branch power / ground defect found","connector or harness defect found"))return go("verify","A branch-level defect has been identified for confirmation.","Document physical evidence and repair, then repeat the original communication tests.");
+        if(["no branch fault / no defect","no branch defect found","no damage found"].includes(answer))return go("all_isolated","The module branch did not reveal a confirmed wiring, connector, power or ground defect.","Continue network isolation; do not condemn the module without its required checks.");
+        if(["branch power / ground defect found","connector or harness defect found"].includes(answer))return go("verify","A branch-level defect has been identified for confirmation.","Document physical evidence and repair, then repeat the original communication tests.");
         return hold("The isolated module branch still needs evidence.","Capture connector, power/ground checks and symptom repeatability.");
       case "all_isolated":
         if(!["ol / open circuit","finite resistance remains","very low resistance / near short","reading unstable"].includes(answer))return hold("Complete network isolation has not been confirmed.","Verify OEM network layout, terminator locations and safe disconnect procedure.");
