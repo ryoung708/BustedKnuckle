@@ -483,3 +483,15 @@ for(const [id,choices,target] of [
   assert.equal(decision.stepId,id,choice);
  }
 }
+
+
+// Branch review must not interpret tentative free text as a confirmed defect.
+for(const id of ["addon_review","module_branch_review"]){
+ for(const choice of ["Possible fault found; not confirmed","No fault found yet; inspection incomplete","Not completed / result uncertain","Not confirmed / more evidence needed"]){
+  const decision=recommendNextStep(record("j1939_network",id,choice),j1939);
+  assert.equal(decision.state,"hold",choice);
+  assert.equal(decision.stepId,id,choice);
+ }
+}
+assert.equal(recommendNextStep(record("j1939_network","addon_review","Device wiring / installation fault found"),j1939).stepId,"verify");
+assert.equal(recommendNextStep(record("j1939_network","addon_review","No fault found in the add-on branch"),j1939).stepId,"module_isolation");
