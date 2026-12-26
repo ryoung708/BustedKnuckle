@@ -141,6 +141,8 @@ try{
    assert.equal(await page.locator(".ik-site-nav").count(),0,"Homepage must remain the launch hub without a redundant switcher");
    assert.ok(await page.locator(".command-center-card").isVisible());
    assert.ok(await page.locator(".wiringhound-launch-card").isVisible());
+   assert.equal(await page.locator(".wiringhound-launch-card img").getAttribute("src"),"./assets/wiringhound-emblem.svg");
+
    for(const path of ["diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html"]){
     await page.goto(origin+"/"+path);
     const siteNav=page.getByRole("navigation",{name:"IronKnuckle site navigation"});
@@ -654,6 +656,11 @@ try{
    await screen("dcc-U010087-main-feed",".ik-mack-readings");
    await dcc("Main incoming battery feed missing",/Trace the missing main power feed/i);
    assert.match(await page.locator(".ik-test-visual").innerText(),/firewall pass-through/i);
+   const originalDccCircuit=page.locator('[data-circuit-id="distribution"]');
+   assert.equal(await originalDccCircuit.getAttribute("data-provenance"),"original-conceptual");
+   assert.equal(await originalDccCircuit.locator('[data-test-point="a"][data-on-wire="protected-feed"]').count(),1);
+   assert.equal(await originalDccCircuit.locator('[data-test-point="b"][data-on-wire="downstream-feed"]').count(),1);
+
    await dcc("Broken cable / open connection found at firewall pass-through",/Correct the proven communication defect/i);
    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
    const emsReadings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence).filter(Boolean));
@@ -1760,9 +1767,19 @@ try{
    await title(".step-title",/Establish the symptom/i);
    await wh(5,/Check affected controller supplies and grounds/i);
    await wh(1,/Isolate the missing supply or return/i);
+   const originalHoundCircuit=page.locator('[data-circuit-id="controller"]');
+   assert.equal(await originalHoundCircuit.getAttribute("data-provenance"),"original-conceptual");
+   assert.equal(await originalHoundCircuit.locator('[data-test-point="a"]').count(),1);
+   assert.equal(await originalHoundCircuit.locator('[data-symbol="fuse"]').count(),1);
+
    await wh(0,/Retest supplies and controller communication/i);
    await wh(1,/Identify the affected data link/i);
    await wh(0,/Key-off resistance/i);
+   const originalCanCircuit=page.locator('[data-circuit-id="can-resistance"]');
+   assert.equal(await originalCanCircuit.locator('[data-wire="ohm-positive"]').getAttribute("data-to"),"high-tap.point");
+   assert.equal(await originalCanCircuit.locator('[data-wire="ohm-return"]').getAttribute("data-to"),"low-tap.point");
+   assert.match(await originalCanCircuit.innerText(),/verify absence of voltage/i);
+
    await wh(0,/Check CAN signal integrity/i);
    await page.locator("#ikElectrical_scopeDominant").waitFor({state:"visible"});
    await title(".ik-test-visual",/Illustration only/i);

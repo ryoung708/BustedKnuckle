@@ -73,3 +73,7 @@
 .ik-guided .ik-bulletin-symptom-field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;max-width:100%;font-size:13px;font-weight:700}
 .ik-guided .ik-bulletin-symptom-field select{display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:44px;padding:10px;color:var(--text);background:#0b1117;border:1px solid var(--line);border-radius:7px;font:inherit;font-weight:500}
 @media(max-width:680px){.ik-guided .ik-bulletin-symptom-field select{font-size:16px}}
+
+/* Keep original circuit artwork primary and its safety caption readable. */
+.ik-guided .ik-current-test .ik-circuit-illustration{padding:8px}
+.ik-guided .ik-current-test .ik-circuit-illustration figcaption{font-size:13px;line-height:1.45;margin:8px 0 0;color:#d4dee8}

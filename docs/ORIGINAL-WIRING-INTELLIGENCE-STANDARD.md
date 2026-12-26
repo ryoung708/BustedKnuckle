@@ -20,3 +20,10 @@ Each map must identify the current test boundary, operating condition, meter mod
 
 ## Audit status
 Conceptual visual library already exists in guided-test-library.js. Do not build a competing renderer. Vehicle-specific original schematics remain unverified until field evidence and independent review are available.
+
+## Original illustration engine — first implementation
+The existing `renderTestVisual` selector now delegates supported electrical scenes to `js/circuit-illustrator.js`. A scene declares reusable symbols, functional ports, orthogonal connections, example measurement points, and the current test boundary. The renderer rejects unsupported scene IDs and validates named endpoints, test-point placement, and the conceptual provenance label. Amber means test focus, not current flow, measured voltage, or a confirmed defect.
+
+Initial catalog: protected feed/distribution, controller feed, switched feed, loaded lamp/general load, analog sensor supply/signal, integrated sensor/actuator external supply/return, starter command, battery bank voltage, and de-energized CAN resistance. These are thirteen conceptual variants, not thirteen vehicle-specific schematics. DCC and WiringHound use the same selection and renderer; electrical calculation and saved evidence remain separate. Existing specialized diagrams remain in place until deliberately migrated and tested.
+
+Only built-in conceptual scenes may be rendered by this first release. Do not pass a VIN, OEM document, scanner report, or inferred pinout into the illustration catalog. A future reviewed vehicle-specific data model must establish independently measured topology, documented provenance/rights and reviewer approval before publication; none are claimed by this release.

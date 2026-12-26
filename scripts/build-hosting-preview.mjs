@@ -99,6 +99,7 @@ const files=Object.freeze([
   "js/focused-electrical-handoff.js",
   "js/fuel-isolation-guidance.js",
   "js/guided-test-library.js",
+  "js/circuit-illustrator.js",
   "js/html-escape.js",
   "js/learning-profiles.js",
   "js/local-case-history.js",
