@@ -140,7 +140,7 @@ try {
   assert.match(diagnosticsHtml,/class="hero dcc-hero"/);
   assert.match(diagnosticsHtml,/href="\.\/css\/dcc-command-center\.css"/);
   assert.match(diagnosticsHtml,/href="#dccFaults"/);
-  for(const id of ["year","make","engineMake","engine","vin","emissions","workflow","complaint","intakeFaultCodes","start","openWiring","cloudVaultPanel","work"]){
+  for(const id of ["year","make","engineMake","engine","vin","emissions","workflow","complaint","intakeFaultCodes","start","openWiring","resumePanel","resumeLast","cloudState","work"]){
     assert.equal(diagnosticsHtml.split('id="'+id+'"').length,2,"DCC must retain exactly one "+id);
   }
   assert.match(diagnosticsHtml, /id="vin" maxlength="6"/);
@@ -240,7 +240,7 @@ try {
     "WiringHound must let technicians clear a prefilled vehicle");
   const wiringWorkspace = await readFile(join(root, "js/wiringhound-workspace.js"), "utf8");
   assert.match(wiringWorkspace,/mountDccIntake\("wh"\)/);
-  for(const id of ["whVehicle","whFaults","whVinGroup","whVinAlternatives","startCase","complaint","workflowSelect","caseList","cloudLogin"]){assert.equal(wiringPage.split('id="'+id+'"').length,2,"Single WiringHound "+id);}
+  for(const id of ["whVehicle","whFaults","whVinGroup","whVinAlternatives","startCase","complaint","workflowSelect","resumePanel","resumeLast","cloudState","similarPanel"]){assert.equal(wiringPage.split('id="'+id+'"').length,2,"Single WiringHound "+id);}
   assert.match(wiringPage,/src="\.\/hound\.png"/);
   assert.match(wiringWorkspace,/renderRecommendationEvidence\(d,"wiringhound"\)/);
   assert.match(wiringWorkspace, /applyVehiclePrefill\(\)/,

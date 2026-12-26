@@ -549,3 +549,14 @@ export function renderRecommendationEvidence(recommendation={},workspace="dcc"){
  return wiring?'<div class="similar-item"><b>FINDINGS USED IN THIS DECISION</b>'+trail+caution+'</div>':'<div class="caution" style="margin-top:12px"><b>FINDINGS USED IN THIS DECISION</b><div class="history">'+trail+'</div>'+caution+'</div>';
 }
 
+
+// A match is a read-only investigation lead, not proof of the same failure.
+export function renderSimilarCaseReferences(matches,className="similar-case"){
+ return matches.map(match=>{
+  const status=match.fieldReference?"Reported field outcome · reference only":match.verified?"Technician-verified outcome":"Outcome not verified";
+  const cause=match.verified&&match.rootCause?'<p><b>Recorded cause:</b> '+esc(match.rootCause)+'</p>':"";
+  const repair=(match.verified||match.fieldReference)&&match.repairPerformed?'<p><b>Recorded repair:</b> '+esc(match.repairPerformed)+'</p>':"";
+  const link=match.fieldReference?"":'<div class="case-actions"><a class="btn" href="./case-vault.html?reference='+encodeURIComponent(match.id)+'" target="_blank" rel="noopener">View reference in Case Vault ↗</a></div>';
+  return '<article class="'+esc(className)+'"><div class="similar-case-top"><b>'+esc(match.title)+'</b><span class="case-status">'+esc(status)+'</span></div><p>'+esc(match.complaint||"No complaint recorded")+'</p>'+cause+repair+'<p>'+esc(match.matchReason)+'</p>'+link+'</article>';
+ }).join("");
+}

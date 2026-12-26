@@ -335,9 +335,14 @@ try{
    await dcc("Concern isolated and corrected; prerequisites now pass",/Confirm root cause/i);
    await page.locator("#saveOutcome").waitFor({state:"visible"});
    await page.reload();
-   await page.locator(".library-panel > summary").click();
-   await page.locator("[data-open]").first().click();
+   await page.locator("#resumeLast").click();
    await title(".step-focus:has(.eyebrow:text-is(\"CURRENT DIAGNOSTIC TEST\")) h2",/Confirm root cause/i);
+   await page.locator("details:has(#notes) > summary").click();
+   await page.locator("#notes").fill("Resume draft regression fixture");
+   await page.locator("#saveProgress").click();
+   await page.reload();
+   await page.locator("#resumeLast").click();
+   assert.equal(await page.locator("#notes").inputValue(),"Resume draft regression fixture");
    await page.locator(".ik-case-context > summary").click();
    await page.locator("[data-ik-handoff]").click();
    await page.getByRole("button",{name:"Use transferred case details"}).click();
@@ -3234,7 +3239,7 @@ try{
    assert.equal(await knowledge.locator("#docTitle").inputValue(),"Unsaved fixture");
    await knowledge.addInitScript(()=>{if(location.pathname.endsWith("/case-vault.html")){
     const native=Storage.prototype.getItem;
-    Storage.prototype.getItem=function(key){if(key==="ironknuckle.sessions.v1")return JSON.stringify([{id:"fixture-a",complaint:"Older repair",status:"completed",updatedAt:"2026-01-01T00:00:00Z"},{id:"fixture-b",complaint:"Newer repair",verification:"verified",updatedAt:"2026-02-01T00:00:00Z"}]);if(key==="ironknuckle.wiringhound.cases.v2")return JSON.stringify([{id:"fixture-c",complaint:"Network follow-up",status:"finished-early"}]);return native.call(this,key)};
+    Storage.prototype.getItem=function(key){if(key==="ironknuckle.sessions.v1")return JSON.stringify([{id:"fixture-a",workflowId:"crank_no_start",vehicle:{},entries:{},complaint:"Older repair",status:"completed",updatedAt:"2026-01-01T00:00:00Z"},{id:"fixture-b",workflowId:"crank_no_start",vehicle:{},entries:{},complaint:"Newer repair",verification:"verified",updatedAt:"2026-02-01T00:00:00Z"}]);if(key==="ironknuckle.wiringhound.cases.v2")return JSON.stringify([{id:"fixture-c",workflowId:"j1939_network",vehicle:{},entries:{},complaint:"Network follow-up",status:"finished-early"}]);return native.call(this,key)};
    }});
    await knowledge.goto(origin+"/case-vault.html");
    assert.equal(await knowledge.locator("#localCount").innerText(),"3 / 3 cases");
@@ -3340,11 +3345,12 @@ try{
    await recovery.goto(origin+"/wiringhound.html");
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records,"Recovery fixture must exist before evaluating the UI");
    assert.deepEqual(recoveryErrors,[],"Recovery workspace failed to initialize");
-   await recovery.locator(".wh-library > summary").click();
    await recovery.locator("#localCaseWarning").waitFor({state:"visible"});
    assert.match(await recovery.locator("#localCaseWarning").innerText(),/3 stored record/);
-   assert.equal(await recovery.locator("#caseList .case-card").count(),1);
-   assert.match(await recovery.locator("#caseList").innerText(),/Stored starting test/);
+   assert.equal(await recovery.locator("#similarPanel").isVisible(),false);
+   assert.match(await recovery.locator("#resumeDetails").innerText(),/Stored starting test/);
+   await recovery.locator("#resumeLast").click();
+   assert.equal(await recovery.locator("#resumePanel").isVisible(),false);
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.wiringhound.cases.v2"))),records);
    await recovery.goto(origin+"/case-vault.html");
    const damaged=recovery.locator("#localCases .case-card").filter({hasText:"Damaged evidence"});
@@ -3358,19 +3364,44 @@ try{
    const dccRecords=[{id:"valid-dcc",workflowId:"crank_no_start",workflowVersion:2,vehicle:{make:"Mack"},entries:{},complaint:"Stored DCC case",status:"in-progress",currentStep:0},{id:"unsupported-dcc",workflowId:"unknown",vehicle:{},entries:{}},{id:"broken-dcc",workflowId:"crank_no_start",vehicle:{},entries:{bad:null}},null];
    await recovery.evaluate(records=>localStorage.setItem("ironknuckle.sessions.v1",JSON.stringify(records)),dccRecords);
    await recovery.goto(origin+"/diagnostics.html");
-   await recovery.locator(".library-panel > summary").click();
    await recovery.locator("#dccLocalCaseWarning").waitFor({state:"visible"});
    assert.match(await recovery.locator("#dccLocalCaseWarning").innerText(),/3 stored record/);
-   assert.equal(await recovery.locator("#history .case-card").count(),1);
-   assert.match(await recovery.locator("#history").innerText(),/Stored DCC case/);
+   assert.match(await recovery.locator("#resumeDetails").innerText(),/Stored DCC case/);
+   assert.equal(await recovery.locator("#similarCases").isVisible(),false);
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1"))),dccRecords);
    recovery.on("dialog",dialog=>dialog.accept());
    const imported={...dccRecords[0],id:"imported-dcc",complaint:"Imported valid DCC case"};
-   await recovery.locator("#importFile").setInputFiles({name:"fixture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({sessions:[imported]}))});
-   await recovery.waitForFunction(()=>document.querySelectorAll("#history .case-card").length===2);
+   await recovery.goto(origin+"/case-vault.html");
+   await recovery.locator("#localSource").selectOption("DCC");
+   await recovery.locator("#localImportFile").setInputFiles({name:"fixture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({sessions:[imported]}))});
+   await recovery.waitForFunction(()=>document.querySelectorAll("#localCases .case-card").length===4);
    const retained=await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")));
-   assert.deepEqual(retained,[dccRecords[0],imported,...dccRecords.slice(1)]);
+   assert.deepEqual(retained,[...dccRecords,imported]);
    assert.deepEqual(recoveryErrors,[],"DCC must remain usable with held records");
+   // Resume and references must not open unrelated cases or replace an active hunt.
+   await recovery.evaluate(()=>{
+    const record={product:"IronKnuckle WiringHound",workflowId:"starting_system",vehicle:{make:"Mack",model:"Anthem"},complaint:"Engine does not crank",entries:{baseline:{faultCodes:[{code:"SPN 168 FMI 0"}]}}};
+    localStorage.setItem("ironknuckle.wiringhound.cases.v2",JSON.stringify([
+     {...record,id:"resume-fixture",status:"in-progress",currentStep:2,updatedAt:"2026-12-25"},
+     {...record,id:"match-fixture",status:"completed",verification:"verified",currentStep:0,rootCause:"Open cable",repairPerformed:"Repaired cable",updatedAt:"2026-12-26"}
+    ]));
+   });
+   await recovery.goto(origin+"/wiringhound.html");
+   assert.equal(await recovery.locator("#similarPanel").isVisible(),false);
+   await recovery.locator("#resumeLast").waitFor({state:"visible"});
+   assert.match(await recovery.locator("#resumeDetails").innerText(),/Stage 3/);
+   await recovery.locator("#resumeLast").click();
+   await recovery.locator("#similarPanel").waitFor({state:"visible"});
+   assert.match(await recovery.locator("#similarCases").innerText(),/Repaired cable/);
+   const reference=recovery.locator("#similarCases a").first();
+   assert.equal(await reference.getAttribute("target"),"_blank");
+   const [referenceTab]=await Promise.all([recoveryContext.waitForEvent("page"),reference.click()]);
+   await referenceTab.locator("#localCases .case-card").waitFor({state:"visible"});
+   assert.match(await referenceTab.locator("#localCases").innerText(),/Repaired cable/);
+   assert.equal(await recovery.locator("#resumePanel").isVisible(),false);
+   await referenceTab.close();
+   assert.deepEqual(recoveryErrors,[],"Case reference must not replace the active workspace");
+
 
    await recoveryContext.close();
 

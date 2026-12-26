@@ -88,3 +88,9 @@ body.ik-expanded-open{overflow:hidden}
  .ik-auxiliary-page .ik-touch-probes select{scroll-margin-top:128px}
 }
 @media(max-height:440px){.ik-auxiliary-page .ik-training-sticky-meter{position:static}}
+
+/* Saved history is managed in Case Vault; one actionable resume card only. */
+.ik-resume[hidden],#similarCases[hidden],#activeSimilar[hidden],#similarPanel[hidden]{display:none!important}
+.ik-resume:not([hidden]){margin:0 0 12px;padding:12px;border:1px solid #7d581f;border-radius:10px;background:rgba(105,69,20,.16)}
+.ik-resume .btn{width:100%}
+.ik-resume p{margin:7px 0 0;overflow-wrap:anywhere}
