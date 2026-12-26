@@ -153,7 +153,8 @@ assert.equal(sharedInspectionReference(revised,inspect),null);
 
 {const visual=renderTestVisual({id:"start_control"},"starting_system");assert.match(visual,/data-circuit-focus="starter-control"/);assert.match(visual,/applicable voltage-based control test/);assert.match(visual,/Never bridge starter terminals/);assert.doesNotMatch(renderTestVisual({id:"start_control"},"light_inop"),/starter-control/);}
 
-{for(const id of ["sensor_supply","sensor_supply_isolate","sensor_signal","sensor_signal_isolate"]){const signal=id.includes("signal"),visual=renderTestVisual({id},"sensor_circuit");assert.ok(visual.includes('d="M83 '+(signal?60:30)+' H255" stroke="#ed6555" stroke-width="4"'));assert.ok(visual.includes('d="M83 '+(signal?30:60)+' H255" stroke="#82909d" stroke-width="2"'));assert.match(visual,/documented return/);assert.match(visual,/never jumper/);}}
+{for(const id of ["sensor_supply","sensor_supply_isolate","sensor_signal","sensor_signal_isolate"]){const signal=id.includes("signal"),visual=renderTestVisual({id},"sensor_circuit");assert.match(visual,new RegExp('data-wire="'+(signal?"signal":"supply")+'"[^>]*data-highlight="true"'));assert.match(visual,new RegExp('data-wire="'+(signal?"supply":"signal")+'"[^>]*data-highlight="false"'));assert.match(visual,/data-wire="return"[^>]*data-highlight="true"/);assert.match(visual,new RegExp('data-test-point="a" data-on-wire="'+(signal?"signal":"supply")+'"'));assert.match(visual,/data-test-point="r" data-on-wire="return"/);assert.match(visual,/documented return/);assert.match(visual,/never jumper/);}}
+
 
 {for(const [wf,id] of [["smart_sensor","smart_supply"],["electronic_actuator","actuator_integrated"]]){const v=renderTestVisual({id},wf);assert.match(v,/data-circuit-focus="integrated-component"/);assert.match(v,/not a protocol or wire count/);assert.match(v,/Do not apply external power/);}assert.doesNotMatch(renderTestVisual({id:"actuator_direct"},"electronic_actuator"),/integrated-component/);assert.doesNotMatch(renderTestVisual({id:"sensor_supply"},"sensor_circuit"),/integrated-component/);}
 
@@ -440,3 +441,43 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
    assert.ok(getGuidedTest({id},scenario).procedure.some(line=>/same documented reference/i.test(line)));
   }
  }
+
+// Original scene validation protects graph geometry and functional test-point identity.
+// Diagram styling is independent of the diagnostic solver and evidence capture.
+{
+ const {conceptualCircuitIds,getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
+ assert.equal(conceptualCircuitIds.length,13);
+ for(const id of conceptualCircuitIds){
+  const model=getConceptualCircuit(id),visual=renderCircuitIllustration(id);
+  assert.equal(validateConceptualCircuit(model),true);
+  assert.match(visual,/data-provenance="original-conceptual"/);
+  assert.match(visual,/CONCEPTUAL · NOT OEM WIRING/);
+  assert.match(visual,/not a proven defect/i);
+  assert.doesNotMatch(visual,/\bpin\s*\d+|\b\d+(?:\.\d+)?\s*(?:volts?|ohms?|psi)\b/i);
+  for(const wire of model.links)assert.ok(visual.includes('data-wire="'+wire.id+'" data-from="'+wire.from+'" data-to="'+wire.to+'"'));
+  for(const p of model.points)assert.ok(visual.includes('data-test-point="'+p.id+'" data-on-wire="'+p.on+'"'));
+ }
+ const invalid=getConceptualCircuit("protection");invalid.links[0].to="not-present.left";
+ assert.throws(()=>validateConceptualCircuit(invalid),/Unknown conceptual circuit endpoint/);
+ const misplaced=getConceptualCircuit("analog-supply");misplaced.points[0].y+=1;
+ assert.throws(()=>validateConceptualCircuit(misplaced),/Test point not on circuit/);
+ const notReviewed=getConceptualCircuit("distribution");notReviewed.provenance="vehicle-specific";
+ assert.throws(()=>validateConceptualCircuit(notReviewed),/Only original conceptual circuits/);
+ assert.equal(renderCircuitIllustration("unknown"),"");
+ assert.equal(renderCircuitIllustration("__proto__"),"");
+ const resistance=getConceptualCircuit("can-resistance");
+ assert.equal(resistance.links.find(w=>w.id==="ohm-positive").to,"high-tap.point");
+ assert.equal(resistance.links.find(w=>w.id==="ohm-return").to,"low-tap.point");
+ assert.match(renderCircuitIllustration("can-resistance"),/verify absence of voltage/i);
+ assert.match(renderCircuitIllustration("can-resistance"),/Do not measure resistance on an energized circuit/i);
+ const battery=getConceptualCircuit("battery-voltage");
+ assert.equal(battery.links.find(w=>w.id==="positive-probe").to,"bank.positive");
+ assert.equal(battery.links.find(w=>w.id==="negative-probe").to,"bank.negative");
+ assert.match(renderTestVisual({id:"load"},"light_inop"),/data-symbol="lamp"/);
+ assert.doesNotMatch(renderTestVisual({id:"load"},"general_electrical"),/data-symbol="lamp"/);
+ assert.match(renderTestVisual({id:"start_battery"},"starting_system"),/data-circuit-id="battery-voltage"/);
+ assert.match(renderTestVisual({id:"resistance"},"j1939_network"),/data-circuit-id="can-resistance"/);
+ assert.match(renderTestVisual({id:"smart_supply"},"smart_sensor"),/data-circuit-id="smart-sensor"/);
+ // A workflow identity alone does not justify a specific drawing.
+ for(const [id,wf] of [["sensor_identity","sensor_circuit"],["start_battery","unrelated"],["resistance","unknown"]])assert.equal(renderTestVisual({id},wf),"");
+}
