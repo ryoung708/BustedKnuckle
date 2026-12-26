@@ -80,3 +80,17 @@ export function relatedCaseRecords(groups,normalize=item=>item){
  }
  return [...unique.values()];
 }
+
+// Resume only incomplete investigations. Terminal, verified and archived
+// records remain searchable in Case Vault but are never auto-selected.
+export function latestUnfinishedCase(rows,accept=()=>true){
+ const open=new Set(["in-progress","ready-for-review","needs-more-evidence","finished-early","draft"]);
+ let latest=null,latestTime=-Infinity;
+ for(const item of rows){
+  if(!item||item.verification==="verified"||!open.has(item.status||"in-progress")||!accept(item))continue;
+  const time=Date.parse(item.updatedAt||item.createdAt||"");
+  const rank=Number.isFinite(time)?time:-Infinity;
+  if(!latest||rank>latestTime){latest=item;latestTime=rank;}
+ }
+ return latest;
+}

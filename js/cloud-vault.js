@@ -1,4 +1,4 @@
-import {dccRecordIssue} from "./case-history-integrity.js";
+import {dccRecordIssue,caseRecordIssue,readCaseRows} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
 import {bindWorkspaceSignIn} from "./workspace-auth.js";
@@ -16,10 +16,6 @@ function status(message, state = "OFFLINE") {
   $("cloudMessage").textContent = message;
   $("cloudState").textContent = state;
 }
-function localCases() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_STORE) || "[]"); }
-  catch { return []; }
-}
 function caseMap() {
   try { return JSON.parse(localStorage.getItem(MAP_STORE) || "{}"); }
   catch { return {}; }
@@ -31,20 +27,15 @@ function titleFor(raw) {
   return [v.year, v.make, v.model, v.engine].filter(Boolean).join(" ") || raw?.complaint?.slice(0,80) || "Untitled diagnostic case";
 }
 function showSignedIn() {
-  $("cloudLogin").hidden = true;
-  $("cloudActions").hidden = false;
-  $("cloudSignOut").hidden = false;
-  $("cloudAttach").hidden = false;
+  for(const [id,hidden] of [["cloudLogin",true],["cloudActions",false],["cloudSignOut",false],["cloudAttach",false]])if($(id))$(id).hidden=hidden;
 }
 function showSignedOut() {
-  $("cloudLogin").hidden = false;
-  $("cloudActions").hidden = true;
-  $("cloudSignOut").hidden = true;
-  $("cloudAttach").hidden = true;
-  $("cloudCases").innerHTML = "";
+  for(const [id,hidden] of [["cloudLogin",false],["cloudActions",true],["cloudSignOut",true],["cloudAttach",true]])if($(id))$(id).hidden=hidden;
+  if($("cloudCases"))$("cloudCases").innerHTML="";
+  if($("storageMeter"))$("storageMeter").hidden=true;
+  cloudRows=[];selectedCloudCase=null;
+  window.dispatchEvent(new Event("ironknuckle:case-history-changed"));
 }
-
-const STORAGE_QUOTA_BYTES = 500 * 1024 * 1024;
 function formatStorageBytes(value) {
   const bytes = Math.max(0, Number(value) || 0);
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
@@ -58,7 +49,9 @@ async function loadStorageUsage() {
   meter.hidden = false;
   $("storageMeterTotal").textContent = "Checking usage…";
   $("storageMeterAlert").hidden = true;
+  const owner=user.id;
   const { data, error } = await client.rpc("get_ironknuckle_storage_usage");
+  if(user?.id!==owner)return;
   if (error) {
     console.error("IronKnuckle storage usage lookup failed:", error);
     $("storageMeterTotal").textContent = "Usage unavailable";
@@ -75,47 +68,32 @@ async function loadStorageUsage() {
     return;
   }
   const used = Math.max(0, Number(row.used_bytes) || 0);
-  const percent = used / STORAGE_QUOTA_BYTES * 100;
-  const shownPercent = Math.min(100, percent);
-  $("storageMeterTotal").textContent = formatStorageBytes(used) + " used · 500 MB reference";
-  $("storageMeterFill").style.width = shownPercent.toFixed(1) + "%";
-  $("storageMeterFill").classList.toggle("warn", percent >= 80 && percent < 95);
-  $("storageMeterFill").classList.toggle("critical", percent >= 95);
-  $("storageMeterProgress").setAttribute("aria-valuenow", String(Math.round(shownPercent)));
+  $("storageMeterTotal").textContent = formatStorageBytes(used) + " used";
   $("caseStorageBreakdown").textContent = "Case evidence: " + formatStorageBytes(row.case_file_bytes);
   $("libraryStorageBreakdown").textContent = "Technical library: " + formatStorageBytes(row.technical_library_bytes);
   $("storageFileCount").textContent = "Files: " + (Number(row.file_count) || 0);
-  const alert = $("storageMeterAlert");
-  if (percent >= 95) {
-    alert.textContent = "Storage is above 95% of the provisional starter reference. Review large files before adding more.";
-    alert.classList.add("critical");
-    alert.hidden = false;
-  } else if (percent >= 80) {
-    alert.textContent = "Storage is above 80% of the provisional starter reference. Keep an eye on larger evidence uploads.";
-    alert.classList.remove("critical");
-    alert.hidden = false;
-  } else {
-    alert.textContent = "";
-    alert.classList.remove("critical");
-    alert.hidden = true;
-  }
+  $("storageMeterAlert").hidden = true;
 }
 
 async function loadCloudCases() {
   if (!user) return;
+  const owner=user.id;
   status("Loading your private cases…", "SYNCING");
   const { data, error } = await client.from("diagnostic_cases")
     .select("id,title,status,raw_case,submitted_at,created_at")
-    .eq("owner_id", user.id)
+    .eq("owner_id", owner)
     .order("submitted_at", { ascending: false });
+  if(user?.id!==owner)return;
   if (error) { status(error.message, "ERROR"); return; }
   cloudRows = data || [];
   renderCloudCases();
+  window.dispatchEvent(new Event("ironknuckle:case-history-changed"));
   status(cloudRows.length + " private case(s) in your vault. New saves sync automatically.", "CONNECTED");
   await loadStorageUsage();
 }
 function renderCloudCases() {
   const box = $("cloudCases");
+  if(!box)return;
   const query = ($("cloudCaseSearch")?.value || "").toLowerCase().trim();
   const visibleRows = cloudRows.filter(row => { const raw = row.raw_case || {}; const searchableText = [row.title, row.status, JSON.stringify(raw)].join(" ").toLowerCase(); return !query || searchableText.includes(query); });
   if (!visibleRows.length) {
@@ -125,7 +103,7 @@ function renderCloudCases() {
   box.innerHTML = visibleRows.map(row => {
     const raw = row.raw_case || {};
     const vehicle = titleFor(raw);
-    const faults = Object.values(raw.entries || {}).flatMap(entry => entry.faultCodes || []).map(f => f.code).filter(Boolean);
+    const faults = caseRecordIssue(raw,{allowLegacyMeasurements:true})?[]:Object.values(raw.entries || {}).flatMap(entry => entry.faultCodes || []).map(f => f.code).filter(Boolean);
     return '<article class="case-card"><div class="case-card-head"><b>' + esc(row.title || vehicle) + '</b><span class="case-status">' + esc(row.status) + '</span></div><p>' + esc(raw.complaint || "No complaint recorded") + '</p>' + (faults.length ? '<p><b>Faults:</b> ' + esc(faults.join(", ")) + '</p>' : '') + '<div class="case-actions"><button class="btn primary" data-open-cloud="' + esc(row.id) + '">Open case</button><button class="btn" data-attach="' + esc(row.id) + '">Manage evidence</button><button class="btn" data-share-case="' + esc(row.id) + '">Share entire case</button></div></article>';
   }).join("");
   box.querySelectorAll("[data-open-cloud]").forEach(button => button.addEventListener("click", () => {
@@ -154,43 +132,37 @@ function renderCloudCases() {
   }));
 }
 async function syncLocalCases() {
-  if (!user) return;
-  const all = localCases();
-  const local = Array.isArray(all)?all.filter(raw=>!dccRecordIssue(raw)):[];
-  const excluded = Array.isArray(all)?all.length-local.length:1;
-  if (!local.length) { status(excluded?"Stored records need review before syncing; local copies are unchanged.":"No local cases found in this browser to sync.", excluded?"PARTIAL":"CONNECTED"); return; }
-  const map = caseMap();
-  let saved = 0, failed = 0;
-  status("Uploading " + local.length + " older local case(s)…", "SYNCING");
-  for (const raw of local) {
-    try {
-      let cloudId = map[raw.id];
-      const caseRecord = createCaseRecord(raw, "diagnostic_command_center");
-      const payload = {
-        owner_id: user.id,
-        title: titleFor(raw),
-        status: ["draft","submitted","in_review","reviewed","archived"].includes(raw.status) ? raw.status : "submitted",
-        raw_case: caseRecord,
-        vehicle_context: caseRecord.caseEnvelope.vehicleContext,
-        updated_at: new Date().toISOString()
-      };
-      let result;
-      if (cloudId) {
-        result = await client.from("diagnostic_cases").update(payload).eq("id", cloudId).select("id").single();
-      } else {
-        result = await client.from("diagnostic_cases").insert(payload).select("id").single();
-      }
-      if (result.error) throw result.error;
-      map[raw.id] = result.data.id;
-      saved++;
-    } catch (error) {
-      failed++;
-      console.error("IronKnuckle case sync failed:", raw.id, error);
-    }
+  if(!user)return;
+  const owner=user.id;
+  const sources=[
+   {key:LOCAL_STORE,map:MAP_STORE,app:"diagnostic_command_center",accept:raw=>!dccRecordIssue(raw)},
+   {key:"ironknuckle.wiringhound.cases.v2",map:"ironknuckle.wiringhound.cloud-map.v1",app:"wiringhound",accept:raw=>!caseRecordIssue(raw)&&raw.product==="IronKnuckle WiringHound"&&typeof raw.workflowId==="string"&&["intermittent","j1939_network","j1939_dropout","light_inop","general_electrical","power_loss","starting_system","sensor_circuit","smart_sensor","electronic_actuator"].includes(raw.workflowId)}
+  ];
+  const groups=sources.map(source=>{const {rows,unreadable}=readCaseRows(source.key);return {...source,rows:rows.filter(source.accept),excluded:unreadable?1:rows.filter(raw=>!source.accept(raw)).length}});
+  const count=groups.reduce((n,g)=>n+g.rows.length,0),excluded=groups.reduce((n,g)=>n+g.excluded,0);
+  if(!count){status(excluded?"Stored records need review before syncing.":"No local cases found in this browser.",excluded?"PARTIAL":"CONNECTED");return}
+  if(!confirm("Upload "+count+" local case(s) from this browser to the signed-in private account? Confirm these are your records and contain no customer identifiers or restricted material."))return;
+  let saved=0,failed=0;
+  for(const group of groups){
+   let map;try{map=JSON.parse(localStorage.getItem(group.map)||"{}")||{}}catch{map={}}
+   for(const raw of group.rows){
+    if(user?.id!==owner)return;
+    try{
+     const caseRecord=createCaseRecord(raw,group.app);
+     const payload={owner_id:owner,title:titleFor(raw),status:group.app==="wiringhound"?(raw.status==="completed"?(raw.verification==="verified"?"submitted":"in_review"):raw.status==="finished-early"?"in_review":"draft"):cloudStatus(raw),raw_case:caseRecord,vehicle_context:caseRecord.caseEnvelope.vehicleContext,updated_at:new Date().toISOString()};
+     // Only update a row already retrieved for the signed-in owner; never
+     // use a stale browser mapping to overwrite someone else's record.
+     const existing=cloudRows.find(r=>r.raw_case?.id===raw.id&&r.raw_case?.caseEnvelope?.sourceApp===group.app)||cloudRows.find(r=>r.id===(map[raw.id]||raw.cloudId)&&r.raw_case?.id===raw.id);
+     const result=existing?await client.from("diagnostic_cases").update(payload).eq("id",existing.id).eq("owner_id",owner).select("id").single():await client.from("diagnostic_cases").insert(payload).select("id").single();
+     if(user?.id!==owner)return;
+     if(result.error)throw result.error;
+     map[raw.id]=result.data.id;localStorage.setItem(group.map,JSON.stringify(map));saved++;
+    }catch(error){failed++;console.error("IronKnuckle case sync failed:",raw.id,error)}
+   }
   }
-  saveCaseMap(map);
+  if(user?.id!==owner)return;
   await loadCloudCases();
-  status(saved + " older case(s) uploaded" + (failed ? "; " + failed + " failed." : ".") + (excluded?" "+excluded+" record(s) excluded for review.":"") + " Local copies were kept.", failed||excluded ? "PARTIAL" : "CONNECTED");
+  status(saved+" older case(s) uploaded"+(failed?"; "+failed+" failed.":".")+(excluded?" "+excluded+" record(s) excluded for review.":"")+" Local copies kept.",failed||excluded?"PARTIAL":"CONNECTED");
 }
 
 function cloudStatus(raw) {
@@ -204,28 +176,32 @@ function cloudStatus(raw) {
 const saveQueues = new Map();
 async function saveCase(raw) {
   if (!user || !raw?.id) return;
+  const owner=user.id;
   const previous = saveQueues.get(raw.id) || Promise.resolve();
   const next = previous.catch(() => {}).then(async () => {
+    if(user?.id!==owner)return;
     const map = caseMap();
     const caseRecord = createCaseRecord(raw, "diagnostic_command_center");
     const payload = {
-      owner_id: user.id,
+      owner_id: owner,
       title: titleFor(raw),
       status: cloudStatus(raw),
       raw_case: caseRecord,
       vehicle_context: caseRecord.caseEnvelope.vehicleContext,
       updated_at: new Date().toISOString()
     };
-    let cloudId = map[raw.id];
+    let cloudId = cloudRows.find(row=>row.raw_case?.id===raw.id&&row.raw_case?.caseEnvelope?.sourceApp!=="wiringhound")?.id || map[raw.id] || raw.cloudId;
     let result;
     if (cloudId) {
-      result = await client.from("diagnostic_cases").update(payload).eq("id", cloudId).select("id").maybeSingle();
+      result = await client.from("diagnostic_cases").update(payload).eq("id", cloudId).eq("owner_id",owner).select("id").maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) { delete map[raw.id]; cloudId = null; }
     }
+    if(user?.id!==owner)return;
     if (!cloudId) {
       result = await client.from("diagnostic_cases").insert(payload).select("id").single();
       if (result.error) throw result.error;
+      if(user?.id!==owner)return;
       map[raw.id] = result.data.id;
       saveCaseMap(map);
     }
@@ -474,18 +450,20 @@ async function init() {
     }
   } else { showSignedOut(); status("Sign in to access your private cross-device case vault.", "OFFLINE"); }
   client.auth.onAuthStateChange((_event, sessionNow) => {
+    if(user?.id!==sessionNow?.user?.id){cloudRows=[];selectedCloudCase=null;renderCloudCases();window.dispatchEvent(new Event("ironknuckle:case-history-changed"));}
     user = sessionNow?.user || null;
     if (user) { showSignedIn(); setTimeout(()=>loadCloudCases().catch(error=>status(error.message,"ERROR")),0); }
-    else { showSignedOut(); accountSignIn.clear(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
+    else { showSignedOut(); accountSignIn?.clear(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
   });
 }
-const accountSignIn=bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),recoveryButton:$("cloudForgotPassword"),recoveryRedirectTo:new URL("./technical-library.html",location.href).href,report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]});
-$("cloudSignOut").addEventListener("click", async () => {
+const accountSignIn=$("cloudLogin")?bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),recoveryButton:$("cloudForgotPassword"),recoveryRedirectTo:new URL("./technical-library.html",location.href).href,report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]}):null;
+$("cloudSignOut")?.addEventListener("click", async () => {
   const { error } = await client.auth.signOut({scope:"local"});
   if (error) status(error.message, "ERROR");
 });
-$("cloudSync").addEventListener("click", syncLocalCases);
-$("cloudRefresh").addEventListener("click", loadCloudCases);
-$("cloudCaseSearch").addEventListener("input", renderCloudCases);
-$("uploadEvidence").addEventListener("click", uploadEvidence);
+$("cloudSync")?.addEventListener("click", syncLocalCases);
+$("cloudRefresh")?.addEventListener("click", loadCloudCases);
+$("cloudCaseSearch")?.addEventListener("input", renderCloudCases);
+$("uploadEvidence")?.addEventListener("click", uploadEvidence);
+if($("cloudCaseSearch"))$("cloudCaseSearch").value=new URLSearchParams(location.search).get("reference")||"";
 init().catch(error => status(error.message || String(error), "ERROR"));

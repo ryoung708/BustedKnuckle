@@ -232,3 +232,14 @@ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_
  const verified={...caseWithGroup,entries:{complaint:{faultCodes:[vecu,acm]}},guidedFaultOutcomes:{fault_guidance_vecu_1:{verification:"verified"}}};
  assert.equal(createAvailabilityDiagnosticHandoff(verified,0,1000),null);
 }
+
+// One-tap resume must ignore terminal and verified cases, even if newer.
+{
+ const {latestUnfinishedCase}=await import("../js/case-history-integrity.js");
+ const first={id:"a",status:"in-progress",updatedAt:"2026-01-01",currentStep:3};
+ const latest={id:"b",status:"ready-for-review",updatedAt:"2026-02-01",currentStep:5};
+ const records=[first,latest,{id:"closed",status:"confirmed",updatedAt:"2026-03-01"},{id:"verified",status:"in-progress",verification:"verified",updatedAt:"2026-04-01"},{id:"bad",status:"in-progress",updatedAt:"2026-05-01"}];
+ assert.equal(latestUnfinishedCase(records,r=>r.id!=="bad"),latest);
+ assert.equal(latestUnfinishedCase([records[2],records[3]]),null);
+ assert.deepEqual(records.slice(0,2),[first,latest]);
+}

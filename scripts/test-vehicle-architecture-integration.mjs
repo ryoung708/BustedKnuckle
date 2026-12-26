@@ -23,7 +23,7 @@ assert.match(similarCases, /Cross-vehicle code match only/);
 assert.match(workspace, /findSimilarDiagnosticCases\(active,relatedDiagnosticCases\(\),\{\}\)/);
 assert.match(workspace, /readCaseRows\("ironknuckle\.sessions\.v1"\)\.rows/,
   "WiringHound must continue to retrieve local DCC references using the shared storage boundary");
-assert.match(workspace, /relatedCaseRecords\(\[readCaseRows\("ironknuckle\.sessions\.v1"\)\.rows,cases\]\)/);
+assert.match(workspace, /relatedCaseRecords\(\[readCaseRows\("ironknuckle\.sessions\.v1"\)\.rows,cloudRows\.map/);
 const storageIntegrity=await readFile(new URL("../js/case-history-integrity.js",import.meta.url),"utf8");
 assert.match(storageIntegrity,/export function readCaseRows\(/);
 assert.match(storageIntegrity,/\.getItem\(key\)/);
