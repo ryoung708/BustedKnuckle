@@ -54,7 +54,7 @@ console.log("Inactive entitlement contract regression tests passed.");
  assert.deepEqual(capabilityCatalogIssues(),[]);
  assert.deepEqual(WORKSPACE_CATALOG.map(item=>item.route).sort(),pages);
  assert.deepEqual(FUTURE_CAPABILITIES,["shop_sharing","shop_administration"]);
- assert.equal(WORKSPACE_CATALOG.filter(item=>item.kind==="public-shell").length,1);
+ assert.deepEqual(WORKSPACE_CATALOG.filter(item=>item.kind==="public-shell").map(item=>item.route).sort(),["account.html","index.html"]);
 }
 
 // Operation-level prototype: identity, resource ownership and paid-feature

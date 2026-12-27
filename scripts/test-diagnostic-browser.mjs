@@ -143,7 +143,7 @@ try{
    assert.ok(await page.locator(".wiringhound-launch-card").isVisible());
    assert.equal(await page.locator(".wiringhound-launch-card img").getAttribute("src"),"./assets/wiringhound-emblem.svg");
 
-   for(const path of ["diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html"]){
+   for(const path of ["diagnostics.html","wiringhound.html","learning.html","case-vault.html","technical-library.html","oem-specification-assistant.html","chassis-lab.html","account.html"]){
     await page.goto(origin+"/"+path);
     const siteNav=page.getByRole("navigation",{name:"IronKnuckle site navigation"});
     const trigger=siteNav.locator(".ik-site-trigger");
@@ -183,7 +183,8 @@ try{
     assert.ok(Math.abs(navAfter.right-navAfter.navRight)<=1&&navAfter.top>=navAfter.navBottom,"Dropdown must align beneath the right edge of its trigger");
     assert.ok(navAfter.left>=-1&&navAfter.right<=viewport.width+1&&navAfter.panelWidth<=351&&navAfter.panelHeight<=451,"Dropdown must remain compact and inside viewport");
     if(viewport.width>680)assert.ok(navAfter.navWidth<=225,"Desktop trigger must remain compact");
-    assert.equal(await siteNav.locator(".ik-site-link").count(),22);
+    assert.equal(await siteNav.locator(".ik-site-link").count(),23);
+    assert.equal(await siteNav.locator('.ik-site-link[href="./account.html"]').count(),1);
     assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").count(),1);
     assert.equal(await siteNav.locator(".ik-site-link[aria-current=page]").getAttribute("href"),"./"+path);
     for(const link of await siteNav.locator(".ik-site-primary a").all()){
@@ -3068,68 +3069,64 @@ try{
    if(name==="mobile"){
     const authPage=await context.newPage();
     const authFixture=`
+    import {legacyAuthCallbackKind,bindLegacyAccountCallback} from "./workspace-auth.js";
     const owner={id:"fixture-auth-owner",email:"fixture@example.invalid"}, key="synthetic-auth-session", flag="synthetic-password-updated";
-    let onAuth;
+    const listeners=[];const onAuth=(event,value)=>listeners.forEach(fn=>fn(event,value));
     function session(){return localStorage.getItem(key)==="signed-in"?{user:owner}:null;}
     export const supabase={auth:{
      async getSession(){return {data:{session:session()},error:null};},
-     onAuthStateChange(fn){onAuth=fn;if(location.hash==="#fixture-recovery"&&localStorage.getItem("synthetic-recovery-requested")==="yes"){localStorage.removeItem("synthetic-recovery-requested");localStorage.setItem(key,"signed-in");history.replaceState(null,"",location.pathname);queueMicrotask(()=>fn("PASSWORD_RECOVERY",session()));}return {data:{subscription:{unsubscribe(){}}}};},
+     onAuthStateChange(fn){listeners.push(fn);if(location.hash.includes("type=recovery")&&localStorage.getItem("synthetic-recovery-requested")==="yes"){localStorage.removeItem("synthetic-recovery-requested");localStorage.setItem(key,"signed-in");history.replaceState(null,"",location.pathname);queueMicrotask(()=>onAuth("PASSWORD_RECOVERY",session()));}return {data:{subscription:{unsubscribe(){}}}};},
      async signInWithOtp({email,options}){if(email!==owner.email||options.shouldCreateUser!==false||!options.emailRedirectTo.startsWith(location.origin+"/"))throw Error("Unexpected email request");return {error:null};},
-     async resetPasswordForEmail(email,{redirectTo}){if(email!==owner.email||redirectTo!==location.origin+location.pathname)return {error:{message:"Bad recovery redirect"}};if(localStorage.getItem("synthetic-email-limit")==="yes")return {error:{code:"over_email_send_rate_limit",status:429}};localStorage.setItem("synthetic-recovery-requested","yes");return {error:null};},
+     async resetPasswordForEmail(email,{redirectTo}){if(email!==owner.email||redirectTo!==new URL("./technical-library.html",location.href).href)return {error:{message:"Bad recovery redirect"}};if(localStorage.getItem("synthetic-email-limit")==="yes")return {error:{code:"over_email_send_rate_limit",status:429}};localStorage.setItem("synthetic-recovery-requested","yes");return {error:null};},
      async signInWithPassword({email,password}){const expected=localStorage.getItem(flag)==="yes"?"Fixture-new-password-456":"Fixture-original-password-123";if(email!==owner.email||password!==expected)return {data:{session:null},error:{message:"Invalid credentials"}};localStorage.setItem(key,"signed-in");onAuth?.("SIGNED_IN",session());return {data:{session:session()},error:null};},
      async updateUser({password}){if(!session()||password!=="Fixture-new-password-456")return {data:{user:null},error:{message:"Password update rejected"}};localStorage.setItem(flag,"yes");onAuth?.("USER_UPDATED",session());return {data:{user:owner},error:null};},
      async signOut({scope}={}){if(scope!=="local"&&scope!=="global")throw Error("Sign-out missing explicit scope");sessionStorage.setItem("synthetic-signout-scope",scope);localStorage.removeItem(key);onAuth?.("SIGNED_OUT",null);return {error:null};}
     },from(){if(!session())throw Error("Private query without session");const q={select(){return q;},eq(field,value){if(field==="owner_id"&&value!==owner.id)throw Error("Unexpected owner");return q;},order(){return q;},limit(){return q;},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);}};return q;},rpc:async()=>({data:[],error:null})};
+    const kind=legacyAuthCallbackKind(location.href);if(kind)bindLegacyAccountCallback(supabase.auth,kind,location.href,url=>location.replace(url));
     `;
     await authPage.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:authFixture}));
-    await authPage.goto(origin+"/technical-library.html");
+    await authPage.goto(origin+"/account.html");
     await authPage.locator("#email").fill("fixture@example.invalid");
     await authPage.locator("#sendSignInLink").click();assert.match(await authPage.locator("#authStatus").innerText(),/email app/);
     await authPage.locator("#accountPassword").fill("wrong-password");await authPage.locator("#signIn").click();
     assert.match(await authPage.locator("#authStatus").innerText(),/Sign-in unsuccessful/);
-    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    assert.equal(await authPage.locator("#accountApp").isVisible(),false);
     await authPage.locator("#accountPassword").fill("Fixture-original-password-123");await authPage.locator("#signIn").click();
-    await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await authPage.locator("#accountApp").waitFor({state:"visible"});
     assert.equal(await authPage.locator("#accountPassword").inputValue(),"");
+    assert.equal(await authPage.locator("#accountIdentity").innerText(),"fixture@example.invalid");
     const visit=async(url)=>{await authPage.locator(".ik-site-trigger").click();await authPage.locator('.ik-site-link[href="./'+url+'"]').click();};
-    await visit("oem-specification-assistant.html");await authPage.locator("#app").waitFor({state:"visible"});
-    assert.equal(await authPage.locator("#authPanel").isVisible(),false);
-    assert.equal(await authPage.locator("#specAccountLabel").innerText(),"fixture@example.invalid");
+    for(const [route,app] of [["case-vault.html","#cloudActions"],["technical-library.html","#libraryApp"],["oem-specification-assistant.html","#app"]]){
+     await visit(route);await authPage.locator(app).waitFor({state:"visible"});
+     assert.equal(await authPage.locator("#signIn,#signOut,#passwordSettings,#cloudSignIn,#cloudSignOut").count(),0);
+    }
     await authPage.reload();await authPage.locator("#app").waitFor({state:"visible"});
-    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
-    await authPage.locator("#passwordSettings summary").click();
+    await visit("account.html");await authPage.locator("#passwordSettings summary").click();
     await authPage.locator("#newAccountPassword").fill("Fixture-new-password-456");await authPage.locator("#confirmAccountPassword").fill("Fixture-new-password-456");
     await authPage.locator("#saveAccountPassword").click();assert.match(await authPage.locator("#passwordSetupStatus").innerText(),/Password set/);
     assert.equal(await authPage.locator("#newAccountPassword").inputValue(),"");
-    await visit("oem-specification-assistant.html");await authPage.locator("#signOut").click();
-    await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#app").isVisible(),false);
-    await visit("technical-library.html");await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
-    // Sign directly into Specs with the new password and return to Library.
-    await visit("oem-specification-assistant.html");
-    await authPage.locator("#email").fill("fixture@example.invalid");await authPage.locator("#accountPassword").fill("Fixture-new-password-456");await authPage.locator("#signIn").click();
-    await authPage.locator("#app").waitFor({state:"visible"});
-    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
-    await authPage.locator("#signOut").click();await authPage.locator("#authPanel").waitFor({state:"visible"});
+    await authPage.locator("#signOut").click();
+    await authPage.locator("#authPanel").waitFor({state:"visible"});
     assert.equal(await authPage.evaluate(()=>sessionStorage.getItem("synthetic-signout-scope")),"local");
-    // Recovery request never grants access by itself; a verified reset callback
-    // is required. Simulate both the provider's rate limit and the callback.
+    await visit("oem-specification-assistant.html");await authPage.locator("#authPanel").waitFor({state:"visible"});assert.equal(await authPage.locator("#app").isVisible(),false);
+    await authPage.locator("#authPanel a[href='./account.html']").click();
+    await authPage.locator("#email").fill("fixture@example.invalid");await authPage.locator("#accountPassword").fill("Fixture-new-password-456");await authPage.locator("#signIn").click();
+    await authPage.locator("#accountApp").waitFor({state:"visible"});
+    await visit("technical-library.html");await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await visit("account.html");await authPage.locator("#signOut").click();
     await authPage.locator("#email").fill("fixture@example.invalid");
     await authPage.evaluate(()=>localStorage.setItem("synthetic-email-limit","yes"));
-    await authPage.locator("#forgotPassword").click();
-    assert.match(await authPage.locator("#authStatus").innerText(),/Wait up to an hour/);
-    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
+    await authPage.locator("#forgotPassword").click();assert.match(await authPage.locator("#authStatus").innerText(),/Wait up to an hour/);
+    assert.equal(await authPage.locator("#accountApp").isVisible(),false);
     await authPage.evaluate(()=>localStorage.removeItem("synthetic-email-limit"));
-    await authPage.locator("#forgotPassword").click();
-    assert.match(await authPage.locator("#authStatus").innerText(),/If the account is eligible/);
-    assert.equal(await authPage.locator("#libraryApp").isVisible(),false);
-    // A real recovery link comes from the external auth endpoint, creating a
-    // new document. A same-page hash-only goto would not re-run the SDK fixture.
+    await authPage.locator("#forgotPassword").click();assert.match(await authPage.locator("#authStatus").innerText(),/If the account is eligible/);
+    assert.equal(await authPage.locator("#accountApp").isVisible(),false);
     await authPage.goto("about:blank");
-    await authPage.goto(origin+"/technical-library.html#fixture-recovery");
-    await authPage.locator("#libraryApp").waitFor({state:"visible"});
+    await authPage.goto(origin+"/technical-library.html#access_token=synthetic&refresh_token=synthetic&type=recovery");
+    await authPage.waitForURL("**/account.html");
     await authPage.locator("#newAccountPassword").waitFor({state:"visible"});
-    assert.match(await authPage.locator("#passwordSetupStatus").innerText(),/Recovery link verified/);
     assert.equal(await authPage.locator("#passwordAccountEmail").inputValue(),"fixture@example.invalid");
+    assert.ok(!authPage.url().includes("access_token"));
     await authPage.locator("#newAccountPassword").fill("Fixture-new-password-456");
     await authPage.locator("#confirmAccountPassword").fill("Fixture-new-password-456");
     await authPage.locator("#showNewPassword").check();
@@ -3392,6 +3389,10 @@ try{
    await recovery.locator("#dccLocalCaseWarning").waitFor({state:"visible"});
    assert.match(await recovery.locator("#dccLocalCaseWarning").innerText(),/3 stored record/);
    assert.match(await recovery.locator("#resumeDetails").innerText(),/Stored DCC case/);
+   await recovery.locator(".ik-case-tools > summary").click();
+   assert.equal(await recovery.locator(".ik-case-tools").evaluate(el=>el.open),false);
+   assert.equal(await recovery.locator("#resumeLast").isVisible(),true);
+   assert.equal(await recovery.locator("#resumeLast").isEnabled(),true);
    assert.equal(await recovery.locator("#similarCases").isVisible(),false);
    assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1"))),dccRecords);
    recovery.on("dialog",dialog=>dialog.accept());
@@ -3428,6 +3429,23 @@ try{
    assert.deepEqual(recoveryErrors,[],"Case reference must not replace the active workspace");
 
 
+   // A draft from the signed-in private vault is resumable even on a new browser.
+   // A newer terminal copy supersedes the same older unfinished local record.
+   const cloudDraft={...dccRecords[0],id:"cloud-resume-fixture",complaint:"Private cloud DCC resume fixture",currentStep:1,updatedAt:"2026-12-27T10:00:00Z"};
+   const cloudWh={...records[0],id:"cloud-wh-fixture",complaint:"Private cloud electrical resume fixture",currentStep:1,updatedAt:"2026-12-27T10:00:00Z"};
+   await recovery.evaluate(()=>{localStorage.removeItem("ironknuckle.sessions.v1");localStorage.removeItem("ironknuckle.wiringhound.cases.v2");});
+   const cloudMock='const user={id:"fixture-resume-owner"};const rows='+JSON.stringify([{id:"dcc-cloud",raw_case:cloudDraft},{id:"wh-cloud",raw_case:cloudWh}])+';export const supabase={auth:{getSession:async()=>({data:{session:{user}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from(table){const q={select(){return q},eq(){return q},order(){return q},then(a,b){return Promise.resolve({data:table==="diagnostic_cases"?rows:[],error:null}).then(a,b)}};return q},rpc:async()=>({data:[],error:null})};export const SUPABASE_URL="https://example.invalid";export const SUPABASE_PUBLISHABLE_KEY="test";';
+   await recovery.route("**/js/supabase-client.js",route=>route.fulfill({contentType:"text/javascript",body:cloudMock}));
+   for(const [route,complaint,id] of [["diagnostics.html",cloudDraft.complaint,cloudDraft.id],["wiringhound.html",cloudWh.complaint,cloudWh.id]]){
+    await recovery.goto(origin+"/"+route);
+    await recovery.getByText(complaint+" · Stage 2 · private vault",{exact:true}).waitFor({state:"visible"});
+    await recovery.locator("#resumeLast").click();
+    assert.equal(await recovery.locator("body").getAttribute("data-ik-case-id"),id);
+    assert.equal(await recovery.locator("#resumePanel").isVisible(),false);
+   }
+   assert.equal(await recovery.evaluate(()=>localStorage.getItem("ironknuckle.sessions.v1")),null,"Opening a cloud draft should not overwrite local history");
+   assert.equal(await recovery.evaluate(()=>localStorage.getItem("ironknuckle.wiringhound.cases.v2")),null);
+   assert.deepEqual(recoveryErrors,[]);
    await recoveryContext.close();
 
    console.log("PASS "+name+" DCC branching, blank-result hold, intake and saved handoffs, active workflow isolation, sensor retest, verification guard and multi-fault evidence isolation");

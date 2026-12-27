@@ -3,6 +3,7 @@ import {FEATURE_IDS} from "./entitlement-contract.js";
 const row=(route,kind,features=[],target=null)=>Object.freeze({route,kind,features:Object.freeze(features),target});
 export const WORKSPACE_CATALOG=Object.freeze([
  row("index.html","public-shell"),
+ row("account.html","public-shell"),
  row("fault-studio.html","workspace",["fault_lookup"]),
  row("diagnostics.html","workspace",["fault_lookup","dcc_guided","fault_correlation","case_vault"]),
  row("wiringhound.html","workspace",["fault_lookup","wiringhound_guided","case_vault"]),

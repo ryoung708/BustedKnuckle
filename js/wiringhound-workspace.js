@@ -1,4 +1,4 @@
-import {wiringWorkflowId,loadCaseRecords,persistCaseRecords,readCaseRows,caseStorageWarning,relatedCaseRecords,latestUnfinishedCase} from "./case-history-integrity.js";
+import {wiringWorkflowId,loadCaseRecords,persistCaseRecords,readCaseRows,caseStorageWarning,relatedCaseRecords,latestResumableCopy} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import {mountBulletinSearch,diagnosticStepReference} from "./shared-bulletin-research.js";
 import {isDirectFaultEntry} from "./fault-evidence-scope.js";
@@ -96,7 +96,7 @@ function titleFor(c){const v=c.vehicle||{};return [v.year,v.make,v.model,v.engin
 function makeCase(input){const now=new Date().toISOString();return {id:uid(),product:"IronKnuckle WiringHound",schemaVersion:4,createdAt:now,updatedAt:now,vehicle:{year:input.year||"",make:input.make||"",model:input.model||"",engine:input.engine||"",engineMake:input.engineMake||"",transmissionMake:input.transmissionMake||"",transmissionModel:input.transmissionModel||"",emissions:input.emissions||"",vinLast6:input.vinLast6||""},complaint:input.complaint||"",workflowId:input.workflowId||"j1939_network",currentStep:0,entries:{},status:"in-progress",finishedEarly:false,rootCause:"",repairPerformed:"",verification:"unverified",cloudId:null}}
 function normalizeCase(c){const id=wiringWorkflowId(c,workflowSets);if(!id)return null;c={...c,product:"IronKnuckle WiringHound",schemaVersion:4,workflowId:id};c.entries=c.entries&&typeof c.entries==="object"?c.entries:{};c.vehicle=c.vehicle&&typeof c.vehicle==="object"?c.vehicle:{};c.vehicle={year:c.vehicle.year||"",make:c.vehicle.make||"",model:c.vehicle.model||"",engine:c.vehicle.engineModel||c.vehicle.engine||"",engineMake:c.vehicle.engineMake||c.vehicle.engineManufacturer||"",transmissionMake:c.vehicle.transmissionMake||c.vehicle.transmissionManufacturer||"",transmissionModel:c.vehicle.transmissionModel||c.vehicle.transmission||"",emissions:c.vehicle.emissions||c.vehicle.emissionsFamily||"",vinLast6:c.vehicle.vinLast6||""};c.currentStep=Math.max(0,Math.min(Math.trunc(Number(c.currentStep)||0),workflowSets[c.workflowId].length-1));c.status=c.status||"in-progress";c.verification=c.verification||"unverified";return c}
 function setCloud(message,state="OFFLINE"){$("cloudMessage").textContent=message;$("cloudState").textContent=state}
-function setUser(next){if(user?.id!==next?.id)cloudRows=[];user=next;if(!user)setCloud("Sign in through Case Vault to sync. Local cases remain on this browser.","OFFLINE");renderSimilar();}
+function setUser(next){if(user?.id!==next?.id)cloudRows=[];user=next;if(!user)setCloud("Open My account to sign in and sync. Local cases remain on this browser.","OFFLINE");renderLibrary();renderSimilar();}
 function updateCase(){if(!active)return;const latest=loadCases();if(!localStoreUnreadable)cases=latest;active.updatedAt=new Date().toISOString();const i=cases.findIndex(c=>c.id===active.id);if(i<0)cases.push(active);else cases[i]=active;persist();if(user)queueCloudSave(active)}
 function loadLocalFaultCatalog(){try{const rows=JSON.parse(localStorage.getItem(LOCAL_FAULT_CATALOG)||"[]");return Array.isArray(rows)?rows:[]}catch{return []}}
 function saveLocalFaultCatalog(rows){localStorage.setItem(LOCAL_FAULT_CATALOG,JSON.stringify(rows.slice(-1500)))}
@@ -236,10 +236,11 @@ $("workspace").querySelectorAll("[data-view-evidence]").forEach(b=>b.onclick=()=
 function saveOutcomeFields(){if(!active)return;active.rootCause=$("rootCause")?.value.trim()??active.rootCause??"";active.repairPerformed=$("repairPerformed")?.value.trim()??active.repairPerformed??"";active.verification=$("verification")?.value||active.verification||"unverified";const recommendation=analyzeDiagnosticCase(active,steps).recommendation;const verified=active.verification==="verified"&&!!active.rootCause&&!!active.repairPerformed&&recommendation?.state==="review";if(active.verification==="verified"&&!verified){active.verification="pending";alert("Record the physical cause, repair and successful verification observation before marking verified. Unfinished checks remain available in test history.");}if(verified)active.status="completed";else if(active.verification==="unconfirmed")active.status="needs-more-evidence";else if(active.status!=="finished-early")active.status="in-progress";active.outcomeUpdatedAt=new Date().toISOString()}
 function renderLibrary(){
  const warning=$("localCaseWarning");warning.hidden=!heldCases.length&&!localStoreUnreadable;warning.textContent=caseStorageWarning(heldCases.length,localStoreUnreadable);
- const candidate=latestUnfinishedCase(cases,c=>!!wiringWorkflowId(c,workflowSets));
+ const selected=latestResumableCopy(cases,cloudRows.map(row=>row.raw_case?{...row.raw_case,cloudId:row.id}:null),normalizeCase,c=>c?.caseEnvelope?.sourceApp!=="dcc"&&!!wiringWorkflowId(c,workflowSets));
+ const candidate=selected?.item;
  $("resumePanel").hidden=!!active||!candidate;
- $("resumeDetails").textContent=candidate?[(candidate.complaint||"Saved electrical case"),"Stage "+(Math.max(0,Number(candidate.currentStep)||0)+1)].join(" · "):"";
- $("resumeLast").onclick=()=>{if(active||!candidate)return;openCase(candidate.id);$("workspace").scrollIntoView({behavior:"smooth",block:"start"});};
+ $("resumeDetails").textContent=candidate?[(candidate.complaint||"Saved electrical case"),"Stage "+(Math.max(0,Number(candidate.currentStep)||0)+1),selected.source].join(" · "):"";
+ $("resumeLast").onclick=()=>{if(active||!candidate)return;active=structuredClone(candidate);selectWorkflow(active.workflowId);stepIndex=Math.min(Math.max(0,Math.trunc(Number(active.currentStep)||0)),steps.length-1);renderWorkspace();renderLibrary();renderSimilar();$("workspace").scrollIntoView({behavior:"smooth",block:"start"});};
 }
 function renderSimilar(){
  const box=$("similarCases"),panel=$("similarPanel");

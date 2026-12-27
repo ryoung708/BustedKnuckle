@@ -128,3 +128,12 @@
 .ik-related-def-row>div{min-width:0}
 .ik-related-def-row .btn{flex-shrink:0}
 @media(max-width:600px){.ik-scan-evidence{grid-template-columns:1fr}.ik-related-def-row{align-items:flex-start;flex-wrap:wrap}}
+
+/* Resume is a top-level action, never tucked inside the intake disclosure. */
+.ik-guided .dcc-resume-entry:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:13px 16px;background:linear-gradient(120deg,#2b251d,#171d24);border-color:#9e7139}
+.dcc-resume-entry>div{min-width:0}
+.dcc-resume-entry strong{font-size:14px;color:#ffca86}
+.dcc-resume-entry p{font-size:13px;line-height:1.4;color:#c7d1db}
+.ik-guided .dcc-resume-entry .btn{width:auto;min-height:44px;flex:none}
+.dcc-resume-entry .btn:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.ik-guided .dcc-resume-entry:not([hidden]){flex-direction:column;align-items:stretch;padding:11px 13px}.ik-guided .dcc-resume-entry .btn{width:100%}}
