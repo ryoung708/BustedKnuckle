@@ -446,7 +446,7 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
 // Diagram styling is independent of the diagnostic solver and evidence capture.
 {
  const {conceptualCircuitIds,getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
- assert.equal(conceptualCircuitIds.length,20);
+ assert.equal(conceptualCircuitIds.length,31);
  for(const id of conceptualCircuitIds){
   const model=getConceptualCircuit(id),visual=renderCircuitIllustration(id);
   assert.equal(validateConceptualCircuit(model),true);
@@ -495,7 +495,7 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  assert.equal(can.links.find(w=>w.id==="com-probe").to,"reference.point");
  for(const [wf,id,circuit] of [
   ["starting_system","start_drop","starter-drop"],["power_loss","grounds","return-drop"],["power_loss","main_disconnect","disconnect-drop"],["light_inop","drop","loaded-drop"],
-  ["j1939_network","baseline","can-voltage"],["j1939_network","network_supply","controller-supply"],["j1939_network","segment","isolated-boundary"],["smart_sensor","smart_supply_isolate","smart-sensor"],["electronic_actuator","actuator_external_isolate","integrated-actuator"]
+  ["j1939_network","baseline","can-voltage"],["j1939_network","network_supply","controller-supply"],["j1939_network","segment","isolated-boundary"],["smart_sensor","smart_supply_isolate","smart-sensor"],["electronic_actuator","actuator_external_isolate","actuator-external-boundary"]
  ])assert.ok(renderTestVisual({id},wf).includes('data-circuit-id="'+circuit+'"'));
  for(const [id,wf,step] of [["starter-drop","starting_system","start_drop"],["analog-signal","sensor_circuit","sensor_signal"],["disconnect-drop","power_loss","main_disconnect"],["return-drop","power_loss","grounds"],["battery-voltage","starting_system","start_battery"]]){
   const model=getConceptualCircuit(id);
@@ -505,4 +505,39 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  assert.equal(getCircuitEvidenceBinding("analog-supply","smart_sensor","smart_supply"),null);
  assert.equal(getCircuitEvidenceBinding("distribution","power_loss","main_distribution"),null);
  assert.equal(getCircuitEvidenceBinding("can-voltage","j1939_network","baseline"),null);
+}
+
+// New scenes are scoped to the existing diagnostic stages, not code guesses.
+{
+ const {getCircuitEvidenceBinding,getConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
+ const {getCircuitFaultGuidance,getDefPressureGuidance}=await import("../js/fault-guidance-routing.js");
+ const verify=(step,wf,id)=>assert.match(renderTestVisual(step,wf),new RegExp('data-circuit-id="'+id+'"'));
+ for(const [code,id] of [["P204713","def-doser-boundary"],["P245213","dpf-pressure-circuit"],["P242A15","egt-sensor-circuit"],["P220013","nox-inlet-external"],["P220513","nox-inlet-external"]]){
+  const plan=getCircuitFaultGuidance({code,controller:"ACM"},"Mack");assert.ok(plan);
+  for(const step of plan.steps)verify(step,"fault_guidance_"+code,step.id==="circuit_related"?"def-doser-related":id);
+ }
+ for(const [make,code] of [["Mack","P20E892"],["Volvo","P20E892"]]){
+  const plan=getDefPressureGuidance({code,controller:"ACM"},make);assert.ok(plan);
+  verify(plan.steps.find(s=>s.id==="def_pressure_pump"),"fault_guidance_"+code,"def-pump-external");
+  verify(plan.steps.find(s=>s.id==="def_pressure_feedback"),"fault_guidance_"+code,"def-pressure-feedback");
+  assert.match(renderTestVisual(plan.steps.find(s=>s.id==="def_pressure_test")) ,/data-illustration="def-delivery"/);
+ }
+ verify({id:"p205b_connector"},"fault_guidance_P205B64","def-tank-sensor-external");
+ verify({id:"functional_outletNox_compare",visualType:"outlet_nox_sensor"},"fault_guidance","nox-outlet-external");
+ verify({id:"actuator_direct"},"electronic_actuator","direct-actuator-test");
+ verify({id:"actuator_external_isolate"},"electronic_actuator","actuator-external-boundary");
+ const direct=getConceptualCircuit("direct-actuator-test");
+ assert.equal(direct.links.find(w=>w.id==="ohm-v").to,"left.point");
+ assert.equal(direct.links.find(w=>w.id==="ohm-com").to,"right.point");
+ assert.ok(direct.links.filter(w=>w.role.startsWith("probe")).every(w=>!w.to.startsWith("controller.")&&!w.to.startsWith("actuator.")));
+ assert.match(renderCircuitIllustration("direct-actuator-test"),/only to a confirmed passive coil/i);
+ assert.match(renderCircuitIllustration("direct-actuator-test"),/verify absence of voltage/i);
+ assert.doesNotMatch(renderCircuitIllustration("actuator-external-boundary"),/data-symbol="meter"/);
+ assert.match(renderCircuitIllustration("dpf-pressure-circuit"),/Only if powered analog is confirmed/i);
+ assert.match(renderCircuitIllustration("egt-sensor-circuit"),/actual EGT sensing technology/i);
+ assert.match(renderCircuitIllustration("nox-inlet-external"),/do not interchange inlet and outlet sensors/i);
+ assert.equal(getConceptualCircuit("def-tank-sensor-external").points.length,0);
+ assert.equal(getCircuitEvidenceBinding("direct-actuator-test","electronic_actuator","actuator_direct"),null);
+ assert.doesNotMatch(renderTestVisual({id:"def_pressure_pump"}),/data-circuit-id="def-pump-external"/);
+ assert.doesNotMatch(renderTestVisual({id:"actuator_direct"},"unknown"),/data-circuit-id="direct-actuator-test"/);
 }
