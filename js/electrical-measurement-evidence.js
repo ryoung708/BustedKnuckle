@@ -1,4 +1,5 @@
 import {escapeHtml as esc} from "./html-escape.js";
+import {getCircuitEvidenceBinding} from "./circuit-illustrator.js";
 // Technician-supplied criteria, never a built-in OEM limit or automatic diagnosis.
 
 const num=x=>typeof x==="number"?Number.isFinite(x)?x:null:/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(x??"").trim())&&Number.isFinite(Number(x))?Number(x):null;
@@ -138,12 +139,43 @@ export function readElectricalEvidence(root,workflow,step){
  const assessment=field?evaluateRecordedLimit({...limit,reading:values[field.id]}):null;
  return Object.keys(values).length||limit.metric||limit.source||limit.condition||limit.lower||limit.upper?{values,limit:{...limit,unit:field?.unit||"",origin:"technician-entered"},assessment}:null;
 }
+// Only exact scene/step pairs can mark a point. Use the same current assessment
+// as the measurement panel, never an observation, cached outcome or fault code.
+export function circuitMeasuredEvidence(circuitId,workflow,step,evidence){
+ const binding=getCircuitEvidenceBinding(circuitId,workflow,step?.id);
+ if(!binding)return null;
+ const result=electricalLocalization(workflow,step,evidence);
+ const targets=result&&Object.hasOwn(binding,result.focus)?binding[result.focus]:[];
+ return targets.length?{...result,targets}:{focus:"none",targets:[]};
+}
+function updateCircuitMeasurement(root,workflow,step,evidence){
+ const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
+ if(!figure)return false;
+ const result=circuitMeasuredEvidence(figure.dataset.circuitId,workflow,step,evidence);
+ if(!result)return false;
+ figure.querySelectorAll("[data-measured-reading]").forEach(el=>el.removeAttribute("data-measured-reading"));
+ figure.querySelector(".ik-circuit-measurement-note")?.remove();
+ figure.dataset.measuredBoundary=result.focus;
+ if(result.targets.length){
+  const attrs={point:"data-test-point",wire:"data-wire",component:"data-component"};
+  for(const target of result.targets){
+   const attr=attrs[target.kind];
+   figure.querySelectorAll("["+attr+"]").forEach(el=>{if(el.getAttribute(attr)===target.id)el.setAttribute("data-measured-reading","true");});
+  }
+  const note=figure.ownerDocument.createElement("p");
+  note.className="ik-circuit-measurement-note";
+  note.textContent=result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" your entered limit. Violet marks the recorded test boundary, not a proven failed part.";
+  figure.querySelector("figcaption")?.append(note);
+ }
+ return true;
+}
 export function bindElectricalReadings(root,workflow,step,onSave){
  const panel=root.querySelector(".ik-electrical-readings");if(!panel)return;
  const refresh=()=>{
   const evidence=readElectricalEvidence(root,workflow,step),result=evidence?.assessment;
   const localization=panel.querySelector("[data-electrical-localization]");
-  if(localization)localization.innerHTML=renderElectricalLocalization(workflow,step,evidence);
+  const mapped=updateCircuitMeasurement(root,workflow,step,evidence);
+  if(localization)localization.innerHTML=mapped?"":renderElectricalLocalization(workflow,step,evidence);
   panel.querySelector("#ikLimitResult").textContent=result?({below:"Below",above:"Above",within:"Within"}[result.relation]+" your entered limit(s)."):"Enter a reading, valid limit, source and conditions, then confirm applicability.";
  };
  const invalidate=event=>{const id=event.target.id||"";if((id.startsWith("ikLimit")&&id!=="ikLimitConfirmed")||id.startsWith("ikElectrical_"))panel.querySelector("#ikLimitConfirmed").checked=false;refresh();};

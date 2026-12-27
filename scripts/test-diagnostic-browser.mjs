@@ -366,7 +366,12 @@ try{
    assert.match(await page.locator("#ikLimitResult").innerText(),/confirm applicability/i);
    await page.locator("#ikLimitConfirmed").check();
    assert.match(await page.locator("#ikLimitResult").innerText(),/Below your entered limit/);
+   assert.equal(await page.locator('.ik-current-test [data-circuit-id="analog-supply"] [data-test-point="a"][data-measured-reading="true"]').count(),1);
+   assert.equal(await page.locator('.ik-current-test [data-test-point="r"][data-measured-reading="true"]').count(),0);
+   assert.equal(await page.locator('[data-electrical-localization] figure').count(),0);
+   assert.match(await page.locator('.ik-circuit-measurement-note').innerText(),/not a proven failed part/);
    await page.locator("#ikLimitMax").fill("5.2");
+   assert.equal(await page.locator(".ik-current-test [data-measured-reading]").count(),0);
    assert.equal(await page.locator("#ikLimitConfirmed").isChecked(),false);
    await page.locator("#ikLimitConfirmed").check();
    assert.equal(await page.locator("#observation").inputValue(),"");
@@ -391,6 +396,7 @@ try{
    assert.match(await page.locator("#ikLimitResult").innerText(),/confirm applicability/i);
    await page.locator("#ikLimitConfirmed").check();
    assert.match(await page.locator("#ikLimitResult").innerText(),/Within your entered limit/);
+   assert.equal(await page.locator(".ik-current-test [data-measured-reading]").count(),0);
    await wh(0,/signal and scan data/i);
    assert.equal(await page.locator("#ikElectrical_signal").inputValue(),"");
    const sensorTraining=page.locator("#workspace .ik-test-training");assert.equal(await sensorTraining.count(),1);assert.equal(await sensorTraining.evaluate(el=>el.open),false);await sensorTraining.locator("summary").click();const sensorLink=sensorTraining.locator("a");assert.equal(await sensorLink.getAttribute("href"),"./live-data-lab.html?system=sensor");const [sensorTab]=await Promise.all([context.waitForEvent("page"),sensorLink.click()]);await sensorTab.waitForLoadState("domcontentloaded");await sensorTab.locator("#liveFamily option").first().waitFor({state:"attached"});assert.equal(await sensorTab.locator("#liveFamily").inputValue(),"sensor");await sensorTab.locator("#liveCapture").click();await sensorTab.close();await title(".step-title",/signal and scan data/i);assert.equal(await page.locator("#ikElectrical_signal").inputValue(),"");
@@ -1765,7 +1771,9 @@ try{
    await page.locator("#workflowSelect").selectOption("auto");
    await page.locator("#startCase").click();
    await title(".step-title",/Establish the symptom/i);
+   assert.equal(await page.locator('[data-circuit-id="can-voltage"] [data-wire="com-probe"]').getAttribute("data-to"),"reference.point");
    await wh(5,/Check affected controller supplies and grounds/i);
+   assert.equal(await page.locator('[data-circuit-id="controller-supply"] [data-test-point="r"]').count(),1);
    await wh(1,/Isolate the missing supply or return/i);
    const originalHoundCircuit=page.locator('[data-circuit-id="controller"]');
    assert.equal(await originalHoundCircuit.getAttribute("data-provenance"),"original-conceptual");
