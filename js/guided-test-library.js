@@ -219,7 +219,9 @@ export function renderTestVisual(step,wf="",context={}){
  if(step?.id?.startsWith("circuit_"))return diagram(["Control module","Circuit / terminals","Component"],"Conceptual test boundaries only. Confirm actual supply, control and return architecture; isolate and verify absence of voltage before resistance checks. Never apply external power to an unknown circuit.");
  if(wf==="crank_no_start"&&["enable","enable_isolate","sync_isolate"].includes(step?.id))return diagram(["Start request","Enable / sync","Injection"],"Conceptual control relationship. Check actual scan parameters during cranking; do not bypass interlocks.");
 
- if(wf==="intermittent"&&["baseline","manipulate","isolate","verify"].includes(step?.id))return diagram(["Upstream point","Suspect boundary","Downstream point"],"Compare the same event with a verified reference; check command, return and load as applicable. Conceptual only.");
+ if((wf==="intermittent"&&step?.id==="manipulate")||(wf==="power_loss"&&step?.id==="intermittent_localization"))return renderCircuitIllustration("event-boundary");
+ if(wf==="intermittent"&&step?.id==="isolate")return renderCircuitIllustration("loaded-drop");
+ if(wf==="intermittent"&&["baseline","verify"].includes(step?.id))return diagram(["Upstream point","Suspect boundary","Downstream point"],"Compare the same event with a verified reference; check command, return and load as applicable. Conceptual only.");
  if(wf==="j1939_network"&&step?.id==="network_supply")return renderCircuitIllustration("controller-supply");
  if(wf==="j1939_network"&&step?.id==="network_feed")return renderCircuitIllustration("controller");
  if(wf==="power_loss"&&step?.id==="main_distribution")return renderCircuitIllustration("distribution");
@@ -236,7 +238,7 @@ export function renderTestVisual(step,wf="",context={}){
  if(wf==="sensor_circuit"&&["sensor_supply","sensor_supply_isolate","sensor_signal","sensor_signal_isolate"].includes(step?.id))return renderCircuitIllustration(step.id.includes("signal")?"analog-signal":"analog-supply");
  if(["light_inop","general_electrical"].includes(wf)&&step?.id==="load")return renderCircuitIllustration(wf==="light_inop"?"lighting-load":"loaded-circuit");
  if(wf==="starting_system"&&step?.id==="start_control")return renderCircuitIllustration("starter-command");
- const battery=(wf==="starting_system"&&step?.id==="start_battery")||(wf==="power_loss"&&step?.id==="battery_baseline");
+ const battery=(wf==="starting_system"&&["start_battery","start_battery_isolate"].includes(step?.id))||(wf==="power_loss"&&step?.id==="battery_baseline");
  const drop=(wf==="starting_system"&&step?.id==="start_drop")||(wf==="power_loss"&&["battery_connections","grounds"].includes(step?.id))||(["light_inop","general_electrical"].includes(wf)&&step?.id==="drop")||(wf==="power_loss"&&step?.id==="main_disconnect");
  if((wf==="power_loss"&&step?.id==="grounds")||(wf==="voltage_drop"&&step?.id==="ground"))return renderCircuitIllustration("return-drop");
  if(wf==="starting_system"&&step?.id==="start_drop")return renderCircuitIllustration("starter-drop");

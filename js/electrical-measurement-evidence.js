@@ -1,5 +1,5 @@
 import {escapeHtml as esc} from "./html-escape.js";
-import {getCircuitEvidenceBinding} from "./circuit-illustrator.js";
+import {getCircuitEvidenceBinding,getCircuitMeasurementTarget} from "./circuit-illustrator.js";
 // Technician-supplied criteria, never a built-in OEM limit or automatic diagnosis.
 
 const num=x=>typeof x==="number"?Number.isFinite(x)?x:null:/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(x??"").trim())&&Number.isFinite(Number(x))?Number(x):null;
@@ -144,24 +144,37 @@ export function readElectricalEvidence(root,workflow,step){
 export function circuitMeasuredEvidence(circuitId,workflow,step,evidence){
  const binding=getCircuitEvidenceBinding(circuitId,workflow,step?.id);
  if(!binding)return null;
- const result=electricalLocalization(workflow,step,evidence);
- const targets=result&&Object.hasOwn(binding,result.focus)?binding[result.focus]:[];
- return targets.length?{...result,targets}:{focus:"none",targets:[]};
+ const result=currentElectricalAssessment(workflow,step,evidence);
+ const target=result&&result.relation!=="within"?getCircuitMeasurementTarget(circuitId,workflow,step?.id,result.metric):null;
+ return target?{...result,...target}:{focus:"none",targets:[]};
+}
+// Only actual reading fields for this exact step are selectable. No mapping
+// for ambiguous driver control, a CAN leg not shown by the meter, or an
+// unrelated reading such as an alternate sensor's supply.
+export function circuitTraceOptions(circuitId,workflow,step){
+ return electricalReadingFields(workflow,step).flatMap(field=>{
+  const target=getCircuitMeasurementTarget(circuitId,workflow,step?.id,field.id);
+  return target?[{...field,...target}]:[];
+ });
+}
+const targetAttributes={point:"data-test-point",wire:"data-wire",component:"data-component"};
+function markCircuitTargets(figure,targets,attribute){
+ figure.querySelectorAll("["+attribute+"]").forEach(el=>el.removeAttribute(attribute));
+ for(const target of targets){
+  const attr=targetAttributes[target.kind];
+  if(!attr)continue;
+  figure.querySelectorAll("["+attr+"]").forEach(el=>{if(el.getAttribute(attr)===target.id)el.setAttribute(attribute,"true");});
+ }
 }
 function updateCircuitMeasurement(root,workflow,step,evidence){
  const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
  if(!figure)return false;
  const result=circuitMeasuredEvidence(figure.dataset.circuitId,workflow,step,evidence);
  if(!result)return false;
- figure.querySelectorAll("[data-measured-reading]").forEach(el=>el.removeAttribute("data-measured-reading"));
+ markCircuitTargets(figure,result.targets,"data-measured-reading");
  figure.querySelector(".ik-circuit-measurement-note")?.remove();
  figure.dataset.measuredBoundary=result.focus;
  if(result.targets.length){
-  const attrs={point:"data-test-point",wire:"data-wire",component:"data-component"};
-  for(const target of result.targets){
-   const attr=attrs[target.kind];
-   figure.querySelectorAll("["+attr+"]").forEach(el=>{if(el.getAttribute(attr)===target.id)el.setAttribute("data-measured-reading","true");});
-  }
   const note=figure.ownerDocument.createElement("p");
   note.className="ik-circuit-measurement-note";
   note.textContent=result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" your entered limit. Violet marks the recorded test boundary, not a proven failed part.";
@@ -169,12 +182,44 @@ function updateCircuitMeasurement(root,workflow,step,evidence){
  }
  return true;
 }
+// A trace is a view-only aid. Selecting a field never records a measurement,
+// confirms a limit, changes an observation, or influences the diagnostic engine.
+function mountCircuitTrace(root,workflow,step,panel){
+ const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
+ if(!figure)return ()=>{};
+ const options=circuitTraceOptions(figure.dataset.circuitId,workflow,step);
+ if(!options.length)return ()=>{};
+ const shortLabels={input:"Upstream / input voltage",output:"Downstream / output voltage",supply:"Supply voltage",return:"Return measurement",signal:"Sensor-end signal",controller:"Controller-end signal",battery:"Battery-post voltage",rest:"Rest voltage",event:"Event voltage",positive:"Positive-path drop",negative:"Return-path drop",segment:"Selected segment drop",control:"Starter control voltage",resistance:"Isolated CAN pair (Ω)",coilResistance:"Isolated passive coil (Ω)"};
+ const control=figure.ownerDocument.createElement("div");
+ control.className="ik-circuit-trace";
+ control.innerHTML='<label for="ikCircuitTrace">Trace a meter reading</label><select id="ikCircuitTrace"><option value="">Select example test boundary</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(shortLabels[o.id]||o.label)+'</option>').join("")+'</select><p class="small ik-circuit-trace-status" aria-live="polite"></p>';
+ figure.prepend(control);
+ const select=control.querySelector("select"),status=control.querySelector("p");
+ let unmappedFocus=false;
+ const refresh=()=>{
+  const option=options.find(o=>o.id===select.value);
+  markCircuitTargets(figure,option?.targets||[],"data-trace-selected");
+  if(!option){status.textContent=unmappedFocus?"No example mapped for this reading. Use the documented test points.":"Select a reading to highlight its example boundary.";return;}
+  const value=num(panel.querySelector("#ikElectrical_"+option.id)?.value);
+  const measured=value===null?"No reading entered.":"Entered: "+value+" "+option.unit+".";
+  status.textContent="Cyan: selected · Violet: confirmed abnormal. "+measured;
+ };
+ select.addEventListener("change",()=>{unmappedFocus=false;refresh();});
+ panel.addEventListener("focusin",event=>{
+  const metric=event.target.id?.startsWith("ikElectrical_")?event.target.id.slice("ikElectrical_".length):null;
+  if(metric!==null){unmappedFocus=!options.some(o=>o.id===metric);select.value=unmappedFocus?"":metric;refresh();}
+ });
+ refresh();
+ return refresh;
+}
 export function bindElectricalReadings(root,workflow,step,onSave){
  const panel=root.querySelector(".ik-electrical-readings");if(!panel)return;
+ const refreshTrace=mountCircuitTrace(root,workflow,step,panel);
  const refresh=()=>{
   const evidence=readElectricalEvidence(root,workflow,step),result=evidence?.assessment;
   const localization=panel.querySelector("[data-electrical-localization]");
   const mapped=updateCircuitMeasurement(root,workflow,step,evidence);
+  refreshTrace();
   if(localization)localization.innerHTML=mapped?"":renderElectricalLocalization(workflow,step,evidence);
   panel.querySelector("#ikLimitResult").textContent=result?({below:"Below",above:"Above",within:"Within"}[result.relation]+" your entered limit(s)."):"Enter a reading, valid limit, source and conditions, then confirm applicability.";
  };
