@@ -64,6 +64,18 @@ try{
    await logo.waitFor({state:"visible"});
    await page.waitForFunction(()=>{const i=document.querySelector(".brand-logo-img");return i?.complete&&i.naturalWidth>0;});
    assert.equal(await logo.getAttribute("src"),"ironknuckle-logo.jpeg");
+   const account=page.locator(".ik-home-account");
+   assert.equal(await account.getAttribute("href"),"./account.html");
+   assert.ok(await account.isVisible());
+   for(const width of name==="mobile"?[320,360,390,430,600,680]:[viewport.width]){
+    await page.setViewportSize({width,height:viewport.height});
+    const geometry=await page.evaluate(()=>{const a=document.querySelector(".ik-home-account").getBoundingClientRect(),l=document.querySelector(".brand-logo-img").getBoundingClientRect(),f=document.querySelector(".brand-logo-frame").getBoundingClientRect();return {account:a.toJSON(),logo:l.toJSON(),frame:f.toJSON(),position:getComputedStyle(document.querySelector(".ik-home-account")).position,overflow:document.body.scrollWidth-document.documentElement.clientWidth};});
+    assert.ok(geometry.account.height>=44&&geometry.account.right<=width+1&&geometry.overflow<=2,JSON.stringify(geometry));
+    assert.ok(geometry.account.right<=geometry.logo.left+1||geometry.account.left>=geometry.logo.right-1||geometry.account.bottom<=geometry.logo.top+1||geometry.account.top>=geometry.logo.bottom-1,"Account overlaps the logo: "+width);
+    if(width<=680){assert.equal(geometry.position,"static");assert.ok(geometry.account.bottom<=geometry.frame.top+1,"Account must stay above logo frame");}
+    else assert.equal(geometry.position,"absolute");
+   }
+   await page.setViewportSize(viewport);
    assert.match(await page.locator(".ik-brand-promise h1").innerText(),/^Learn\. Diagnose\. Repair\.$/i);
    const links=page.locator(".home-tools-grid a");
    assert.equal(await links.count(),6);
@@ -519,6 +531,7 @@ try{
    assert.equal(errors.length,0,errors.join("\\n"));
    await openFault("P204713");
    await title(".step-focus:not(#fault-research) h2",/Identify DEF dosing valve circuit/i);
+   assert.equal(await page.locator('[data-circuit-id="def-doser-boundary"]').count(),1);
    assert.equal(await page.locator("[data-procedure-source-status]").getAttribute("data-procedure-source-status"),"primary-reference");
    await page.locator(".ik-source-details > summary").click();
    const doserReferences=page.locator(".ik-source-details .case-card").filter({has:page.locator("[data-procedure-source-status]")});
@@ -536,6 +549,7 @@ try{
    await page.locator(".ik-source-details > summary").click();
    assert.match(await page.locator(".ik-step-bulletins").innerText(),/GDC17-014/);
    await dcc("Applicable circuit confirmed; related DEF sensor / communication pattern present",/Check related DEF sensor circuit/i);
+   assert.equal(await page.locator('[data-circuit-id="def-doser-related"]').count(),1);
    assert.match(await page.locator(".ik-step-bulletins").innerText(),/K25735323/);
    const recordDoserEvidence=async()=>{
     for(const field of await page.locator("[data-mack-reading]").all())await field.fill("Synthetic observed test evidence");
@@ -547,6 +561,7 @@ try{
    await recordDoserEvidence();
    await dcc("Related circuit tested; no defect found",/Inspect DEF dosing valve connector and harness/i);
    await dcc("No visible defect; continue circuit test",/Test DEF dosing valve circuit/i);
+   assert.equal(await page.locator('[data-circuit-id="def-doser-boundary"]').count(),1);
    assert.match(await page.locator(".ik-def-decision-flow").innerText(),/Record the observed location or failed measurement/i);
    await screen("dcc-doser-circuit",".choice-list");
    await dcc("Harness or connector fails applicable test",/Test DEF dosing valve circuit/i);
@@ -565,6 +580,7 @@ try{
     await dcc("Applicable circuit and procedure confirmed",/Inspect .* connector and harness/i);
     await dcc("No visible defect; continue circuit test",/Test .* circuit/i);
     assert.match(await page.locator(".ik-test-visual svg").getAttribute("aria-label"),visual);
+    assert.equal(await page.locator('[data-provenance="original-conceptual"]').count(),1);
     if(code==="P245213"){
      const chart=page.locator(".ik-def-decision-flow");assert.equal(await chart.evaluate(el=>el.open),false);
      await chart.locator("summary").click();
@@ -1843,9 +1859,11 @@ try{
     await title(".step-title",/Identify actuator and actual control architecture/i);
     await wh(architecture,heading);
     assert.equal(await page.locator("#ikElectrical_coilResistance").count(),architecture===1?1:0);
+    assert.equal(await page.locator('[data-circuit-id="'+(architecture===1?"direct-actuator-test":"integrated-actuator")+'"]').count(),1);
     await page.locator("#ikElectrical_supply").fill("12");
     await screen("wh-actuator-"+architecture,".ik-electrical-readings");
     await wh(1,/Isolate the external electrical fault/i);
+    assert.equal(await page.locator('[data-circuit-id="actuator-external-boundary"]').count(),1);
     await wh(0,heading);
     await wh(0,/Compare authorized command with actual response/i);
     await wh(1,/Separate actuator failure from mechanical or fluid-path fault/i);
