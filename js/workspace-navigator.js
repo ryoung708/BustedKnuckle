@@ -8,6 +8,7 @@ export const WORKSPACE_GROUPS=[
     "Main workspace",
     "Main"
    ],
+   ["account.html","My account","Account"],
    [
     "diagnostics.html",
     "Diagnostic Command Center",
@@ -126,7 +127,7 @@ export const WORKSPACE_GROUPS=[
   ]
  }
 ];
-const replaceLegacy=new Set(["diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"]);
+const replaceLegacy=new Set(["account.html","diagnostics.html","wiringhound.html","case-vault.html","technical-library.html","oem-specification-assistant.html"]);
 function make(tag,className,text){
  const node=document.createElement(tag);if(className)node.className=className;if(text)node.textContent=text;return node;
 }
@@ -176,7 +177,7 @@ export function mountWorkspaceNavigator(){
   }
   disclosure.open=false;
  });
- window.addEventListener("pageshow",()=>{disclosure.open=false;});
+ window.addEventListener("pageshow",event=>{if(event.persisted)disclosure.open=false;});
 }
 if(typeof document!=="undefined"){
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountWorkspaceNavigator,{once:true});

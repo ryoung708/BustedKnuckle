@@ -281,10 +281,12 @@ button,input,select{font:inherit}.master-wrapper{width:min(1500px,100%);margin:a
 @media(max-width:600px){.premium-header .brand-logo-frame{padding:8px}.premium-header .ik-brand-promise{margin-bottom:0!important}}
 </style>
 <style>.premium-header .home-tools-grid :is(.case-vault-home-mark,.technical-library-mark,.learning-center-mark,.chassis-lab-icon) img{display:block;width:94%;height:94%;object-fit:contain}</style>
+<style>.premium-header{position:relative}.ik-home-account{position:absolute;top:8px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:7px;padding:10px 12px;min-height:44px;border:1px solid #8f6a3b;border-radius:8px;background:#151a20;color:#f5c27d;font-size:12px;font-weight:800;text-decoration:none}.ik-home-account span{font-size:9px}.ik-home-account:hover,.ik-home-account:focus-visible{border-color:#ffb34d}@media(max-width:680px){.premium-header .brand-logo-frame{padding-top:44px}}</style>
 </head>
 <body>
 <div class="master-wrapper">
 <header class="premium-header">
+  <a class="ik-home-account" href="./account.html" aria-label="My account"><span aria-hidden="true">●</span> My account</a>
   <div class="brand-logo-frame"><img src="ironknuckle-logo.jpeg" alt="IronKnuckle Heavy-Duty Diesel Diagnostics" class="brand-logo-img"></div>
   <div class="ik-brand-promise" style="text-align:center;margin:0 auto 18px;padding:0 12px"><h1 style="font-size:clamp(22px,3vw,34px);margin:0 0 5px;line-height:1.2">Learn. Diagnose. Repair.</h1><p style="margin:0;color:var(--muted);font-size:14px">Building better technicians. One repair at a time.</p></div>
   <div class="home-tools-grid">

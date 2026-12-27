@@ -1,7 +1,6 @@
 import {dccRecordIssue,caseRecordIssue,readCaseRows} from "./case-history-integrity.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import { supabase as client } from "./supabase-client.js";
-import {bindWorkspaceSignIn} from "./workspace-auth.js";
 import { createCaseRecord } from "./case-schema.js";
 
 const BUCKET = "ironknuckle-case-files";
@@ -27,10 +26,10 @@ function titleFor(raw) {
   return [v.year, v.make, v.model, v.engine].filter(Boolean).join(" ") || raw?.complaint?.slice(0,80) || "Untitled diagnostic case";
 }
 function showSignedIn() {
-  for(const [id,hidden] of [["cloudLogin",true],["cloudActions",false],["cloudSignOut",false],["cloudAttach",false]])if($(id))$(id).hidden=hidden;
+  for(const [id,hidden] of [["cloudLogin",true],["cloudActions",false],["cloudAttach",false]])if($(id))$(id).hidden=hidden;
 }
 function showSignedOut() {
-  for(const [id,hidden] of [["cloudLogin",false],["cloudActions",true],["cloudSignOut",true],["cloudAttach",true]])if($(id))$(id).hidden=hidden;
+  for(const [id,hidden] of [["cloudLogin",false],["cloudActions",true],["cloudAttach",true]])if($(id))$(id).hidden=hidden;
   if($("cloudCases"))$("cloudCases").innerHTML="";
   if($("storageMeter"))$("storageMeter").hidden=true;
   cloudRows=[];selectedCloudCase=null;
@@ -87,8 +86,8 @@ async function loadCloudCases() {
   if (error) { status(error.message, "ERROR"); return; }
   cloudRows = data || [];
   renderCloudCases();
-  window.dispatchEvent(new Event("ironknuckle:case-history-changed"));
   status(cloudRows.length + " private case(s) in your vault. New saves sync automatically.", "CONNECTED");
+  window.dispatchEvent(new Event("ironknuckle:case-history-changed"));
   await loadStorageUsage();
 }
 function renderCloudCases() {
@@ -453,14 +452,9 @@ async function init() {
     if(user?.id!==sessionNow?.user?.id){cloudRows=[];selectedCloudCase=null;renderCloudCases();window.dispatchEvent(new Event("ironknuckle:case-history-changed"));}
     user = sessionNow?.user || null;
     if (user) { showSignedIn(); setTimeout(()=>loadCloudCases().catch(error=>status(error.message,"ERROR")),0); }
-    else { showSignedOut(); accountSignIn?.clear(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
+    else { showSignedOut(); status("Signed out. Local cases remain on this browser.", "OFFLINE"); }
   });
 }
-const accountSignIn=$("cloudLogin")?bindWorkspaceSignIn({auth:client.auth,emailInput:$("cloudEmail"),passwordInput:$("cloudPassword"),signInButton:$("cloudSignIn"),linkButton:$("cloudSendSignInLink"),recoveryButton:$("cloudForgotPassword"),recoveryRedirectTo:new URL("./technical-library.html",location.href).href,report:(message,kind)=>status(message,kind==="bad"?"ERROR":kind==="good"?"SIGN-IN":"CHECKING"),redirectTo:location.href.split("#")[0].split("?")[0]}):null;
-$("cloudSignOut")?.addEventListener("click", async () => {
-  const { error } = await client.auth.signOut({scope:"local"});
-  if (error) status(error.message, "ERROR");
-});
 $("cloudSync")?.addEventListener("click", syncLocalCases);
 $("cloudRefresh")?.addEventListener("click", loadCloudCases);
 $("cloudCaseSearch")?.addEventListener("input", renderCloudCases);

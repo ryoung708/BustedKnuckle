@@ -55,3 +55,17 @@ const globalButton=input("");bindGlobalSignOut({auth,button:globalButton,confirm
 const beforeGlobal=events.length;await globalButton.click();assert.equal(events.length,beforeGlobal);
 confirmGlobal=true;await globalButton.click();assert.deepEqual(events.at(-1),["signout",{scope:"global"}]);
 console.log("PASSWORD RECOVERY, RATE LIMIT, RECOVERY EVENT AND EXPLICIT GLOBAL SIGN-OUT REGRESSIONS PASSED");
+
+const {legacyAuthCallbackKind,bindLegacyAccountCallback}=await import("../js/workspace-auth.js");
+const legacy="https://example.invalid/project/technical-library.html#access_token=synthetic&refresh_token=synthetic&type=recovery";
+assert.equal(legacyAuthCallbackKind(legacy),"recovery");
+assert.equal(legacyAuthCallbackKind("https://example.invalid/project/case-vault.html?code=synthetic"),"session");
+assert.equal(legacyAuthCallbackKind("https://example.invalid/project/technical-library.html?category=bulletin"),"");
+assert.equal(legacyAuthCallbackKind("https://example.invalid/project/account.html#access_token=synthetic"),"");
+let callback,redirects=[];
+bindLegacyAccountCallback({onAuthStateChange(fn){callback=fn;}},"recovery",legacy,url=>redirects.push(url));
+callback("PASSWORD_RECOVERY",null);assert.equal(redirects.length,0);
+callback("PASSWORD_RECOVERY",{user:owner});callback("SIGNED_IN",{user:owner});
+assert.deepEqual(redirects,["https://example.invalid/project/account.html#password"]);
+assert.doesNotMatch(redirects[0],/synthetic|access_token|refresh_token/);
+console.log("LEGACY CALLBACK ROUTING PASSED");

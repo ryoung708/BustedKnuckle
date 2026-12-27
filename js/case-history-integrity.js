@@ -94,3 +94,24 @@ export function latestUnfinishedCase(rows,accept=()=>true){
  }
  return latest;
 }
+
+// Deduplicate before filtering terminal cases. An older unfinished copy must
+// not revive a newer completed repair. Ties prefer a terminal copy, then the
+// local copy (unsynced evidence may exist); retain the matching cloud identity.
+export function latestResumableCopy(local,cloud,normalize=item=>item,accept=()=>true){
+ const rows=new Map(),time=r=>{const t=Date.parse(r.updatedAt||r.createdAt||"");return Number.isFinite(t)?t:-Infinity;};
+ for(const [group,isLocal] of [[cloud,false],[local,true]]){
+  for(const source of group||[]){
+   if(!source||!accept(source))continue;
+   const item=normalize(source);if(!item?.id||!accept(item))continue;
+   const previous=rows.get(item.id);
+   const tied=previous&&time(item)===time(previous.item),terminal=!latestUnfinishedCase([item]),previousTerminal=previous&&!latestUnfinishedCase([previous.item]);
+   if(!previous||time(item)>time(previous.item)||tied&&(terminal&&!previousTerminal||terminal===previousTerminal&&isLocal)){
+    rows.set(item.id,{item:{...item,cloudId:item.cloudId||previous?.item.cloudId||null},isLocal});
+   }else if(item.cloudId&&!previous.item.cloudId)previous.item={...previous.item,cloudId:item.cloudId};
+  }
+ }
+ const candidate=latestUnfinishedCase([...rows.values()].map(r=>r.item));
+ if(!candidate)return null;
+ return {item:candidate,source:rows.get(candidate.id).isLocal?"browser":"private vault"};
+}

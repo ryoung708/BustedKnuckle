@@ -1,5 +1,5 @@
 import {mountApprovedSpecLimits} from "./electrical-measurement-evidence.js";
-import {dccRecordIssue,loadCaseRecords,persistCaseRecords,readCaseRows,caseStorageWarning,relatedCaseRecords,latestUnfinishedCase} from "./case-history-integrity.js";
+import {dccRecordIssue,loadCaseRecords,persistCaseRecords,readCaseRows,caseStorageWarning,relatedCaseRecords,latestResumableCopy} from "./case-history-integrity.js";
 
 import {escapeHtml as safe} from "./html-escape.js";
 import {workflows,createSession,recordStep,evaluateSession,exportSession} from "./diagnostic-engine.js";
@@ -238,10 +238,12 @@ function renderActiveSimilar(){
 }
 function renderHistory(){
  const warning=$("dccLocalCaseWarning");warning.hidden=!heldSessions.length&&!localStoreUnreadable;warning.textContent=caseStorageWarning(heldSessions.length,localStoreUnreadable);
- const candidate=latestUnfinishedCase(sessions,s=>!!savedDccFlow(s));
- $("resumePanel").hidden=!!active||!candidate;
- $("resumeDetails").textContent=candidate?[(candidate.complaint||"Saved investigation"),"Stage "+(Math.max(0,Number(candidate.currentStep)||0)+1)].join(" · "):"";
- $("resumeLast").onclick=()=>{if(active||!candidate)return;if(!resumeSavedDcc(candidate))return;renderWork();renderHistory();$("work").scrollIntoView({behavior:"smooth",block:"start"});};
+ const selected=latestResumableCopy(sessions,window.IronKnuckleCloud?.getCases?.()||[],normalizeDccSession,s=>!dccRecordIssue(s)&&!!savedDccFlow(normalizeDccSession(s)));
+ const candidate=selected?.item;
+ $("resumePanel").hidden=!!active;
+ $("resumeLast").disabled=!!active||!candidate;
+ $("resumeDetails").textContent=candidate?[(candidate.complaint||"Saved investigation"),"Stage "+(Math.min(Math.max(0,Math.trunc(Number(candidate.currentStep)||0)),savedDccFlow(candidate).steps.length-1)+1),selected.source].join(" · "):"No unfinished DCC case loaded. Find saved cases in Case Vault.";
+ $("resumeLast").onclick=()=>{if(active||!candidate)return;if(!resumeSavedDcc(structuredClone(candidate)))return;renderWork();renderHistory();$("work").scrollIntoView({behavior:"smooth",block:"start"});};
 }
 function start(directKey="",recommended=false){if(typeof directKey!=="string")directKey="";const selectedBefore=intakePlan().ranked.find(row=>row.intakeKey===directKey);if(!applyReviewedIntakeReport({allowEmpty:true}))return;rememberVehiclePrefill();const plan=intakePlan();if(recommended)directKey=plan.ranked[0]?.intakeKey||"";if(directKey&&!plan.ranked.some(row=>row.intakeKey===directKey)){const matches=selectedBefore?plan.ranked.filter(row=>faultKey(row.fault.code)===faultKey(selectedBefore.fault.code)&&(!selectedBefore.fault.controller||row.fault.controller.trim().toUpperCase()===selectedBefore.fault.controller.trim().toUpperCase())):[];if(matches.length!==1){alert("The reviewed report changed the fault identities. Select the intended fault from the updated plan.");return;}directKey=matches[0].intakeKey;}if(plan.unrecognized.length){alert("Review the unrecognized fault input before starting.");$("intakeFaultCodes").focus();return}if(!directKey&&plan.ranked.length&&$("workflow").value==="auto"&&(!$("complaint").value.trim()||$("complaint").value.trim()==="Engine fault code"))directKey=plan.ranked[0].intakeKey;const complaint=$("complaint").value.trim()||(directKey?"Fault investigation — "+plan.codes.join(", "):"");if(!complaint){alert("Enter the customer complaint first so IronKnuckle can build the diagnostic path.");$("complaint").focus();return}const detected=classifyDiagnosticComplaint(complaint),requested=$("workflow").value||"auto";if(!directKey&&requested==="auto"&&detected.route==="wiringhound"){openWiringWithComplaint();return}const workflowId=directKey?"check_engine_light":requested==="auto"?detected.workflowId:requested;active=createSession({year:$("year").value,make:$("make").value,model:$("model").value,engine:$("engine").value,engineMake:$("engineMake").value,transmissionMake:$("transmissionMake").value,transmissionModel:$("transmissionModel").value,emissions:$("emissions").value,vinLast6:$("vin").value,complaint,workflowId});const intakeCodes=plan.codes;if(intakeCodes.length){const firstStep=workflows[workflowId]?.steps?.[0];if(firstStep){active.entries[firstStep.id]={choice:"",measurements:{},notes:"Fault codes entered during investigation intake.",faultCodes:plan.ranked.map(row=>({id:"fault-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),...row.fault,source:"intake"})),recordedAt:new Date().toISOString()};}}const handoff=takeDiagnosticHandoff(active);if(handoff)active.handoffReference=handoff;active.workflowGeneratedFromComplaint=!directKey&&requested==="auto";active.workflowReason=detected.reason;active.detectedWorkflow=detected.workflowId;stepIndex=0;sessions.push(active);saveCurrent();if(directKey){const selectedIndex=plan.ranked.findIndex(x=>x.intakeKey===directKey);const row=collectCaseFaults(active)[selectedIndex];if(row){launchFaultGuidanceFor(row.stepId,row.index);return}}renderWork()}
 function saveCurrent(){if(!active)return;const latest=load();if(!localStoreUnreadable)sessions=latest;active.updatedAt=new Date().toISOString();const i=sessions.findIndex(s=>s.id===active.id);if(i>=0)sessions[i]=active;else sessions.push(active);persist();if(window.IronKnuckleCloud?.saveCase)window.IronKnuckleCloud.saveCase(active)}
@@ -863,7 +865,7 @@ refreshBulletinAttachments();
 }
 
 function openWiringWithComplaint(){if(!applyReviewedIntakeReport({allowEmpty:true}))return;const plan=intakePlan();if(plan.unrecognized.length){alert("Review unrecognized fault input before transferring.");return;}sendIntakeHandoff(plan.ranked.map(row=>row.fault))}$("start").onclick=start;$("openWiring").onclick=openWiringWithComplaint;
-window.addEventListener("ironknuckle:case-history-changed",()=>{renderSimilarCases();renderActiveSimilar();});
+window.addEventListener("ironknuckle:case-history-changed",()=>{renderHistory();renderSimilarCases();renderActiveSimilar();});
 window.addEventListener("storage",event=>{if(event.key===STORE||event.key===null){const latest=load();if(!localStoreUnreadable)sessions=latest;renderHistory();}if(event.key===STORE||event.key==="ironknuckle.wiringhound.cases.v2"||event.key===null){renderSimilarCases();renderActiveSimilar();}});
 window.addEventListener("ironknuckle:open-case", event => {
   const raw = normalizeDccSession(event.detail?.raw);

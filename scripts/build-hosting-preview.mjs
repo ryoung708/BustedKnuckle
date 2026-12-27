@@ -44,6 +44,7 @@ const files=Object.freeze([
   "css/forged-workspace.css",
   "css/workspace-navigator.css",
   "js/workspace-navigator.js",
+  "js/account-workspace.js",
   "css/mobile-workspace.css",
   "css/precision-test-layout.css",
   "data/fault-catalog.json",

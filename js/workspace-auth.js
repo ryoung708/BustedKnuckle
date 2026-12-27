@@ -98,3 +98,29 @@ export function bindGlobalSignOut({auth,button,confirmAction,report}){
   finally{busy=false;button.disabled=false;}
  });
 }
+
+// Historical email callback destinations remain valid, so no Supabase
+// redirect allow-list change is necessary. Capture only a callback category
+// before the SDK consumes the URL. Never copy or store any token.
+const legacyAccountRoutes=new Set(["case-vault.html","technical-library.html","oem-specification-assistant.html"]);
+export function legacyAuthCallbackKind(url){
+ const address=new URL(url);
+ if(!legacyAccountRoutes.has(address.pathname.split("/").pop()))return "";
+ const fragment=new URLSearchParams(address.hash.slice(1)),query=address.searchParams;
+ if(fragment.has("error")||fragment.has("error_code")||query.has("error")||query.has("error_code"))return "error";
+ if(fragment.has("access_token")||query.has("code"))return fragment.get("type")==="recovery"?"recovery":"session";
+ return "";
+}
+export function bindLegacyAccountCallback(auth,kind,address,replace){
+ if(!kind)return;
+ let redirected=false;
+ const go=hash=>{if(redirected)return;redirected=true;replace(new URL("./account.html"+hash,address).href);};
+ // Redirect only after SDK session verification. No private API calls inside
+ // the auth callback, and no credential parameters forwarded to My account.
+ auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY"&&session?.user)go("#password");
+  else if(event==="SIGNED_IN"&&session?.user)go(kind==="recovery"?"#password":"");
+  else if(event==="INITIAL_SESSION"&&!session?.user)go("#link-error");
+ });
+ if(kind==="error")go("#link-error");
+}

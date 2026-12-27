@@ -243,3 +243,17 @@ assert.equal(focusedWiringTarget({make:"Mack"},{code:"P004607"},{id:"functional_
  assert.equal(latestUnfinishedCase([records[2],records[3]]),null);
  assert.deepEqual(records.slice(0,2),[first,latest]);
 }
+
+{
+ const {latestResumableCopy}=await import("../js/case-history-integrity.js");
+ const browser={id:"same",status:"in-progress",updatedAt:"2026-12-20",entries:{}};
+ const cloud={...browser,cloudId:"cloud",status:"completed",updatedAt:"2026-12-21"};
+ const other={id:"recent",status:"in-progress",updatedAt:"2026-12-22",cloudId:"recent-cloud",currentStep:2};
+ assert.equal(latestResumableCopy([browser],[cloud]),null);
+ assert.equal(latestResumableCopy([browser],[{...cloud,updatedAt:browser.updatedAt}]),null);
+ assert.deepEqual(latestResumableCopy([browser],[cloud,other]),{item:other,source:"private vault"});
+ const recent={...browser,updatedAt:"2026-12-23"};
+ assert.deepEqual(latestResumableCopy([recent],[cloud]),{item:{...recent,cloudId:"cloud"},source:"browser"});
+ assert.equal(latestResumableCopy([],[other],x=>x,()=>false),null);
+ assert.equal(browser.cloudId,undefined);
+}
