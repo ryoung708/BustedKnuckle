@@ -495,3 +495,19 @@ for(const id of ["addon_review","module_branch_review"]){
 }
 assert.equal(recommendNextStep(record("j1939_network","addon_review","Device wiring / installation fault found"),j1939).stepId,"verify");
 assert.equal(recommendNextStep(record("j1939_network","addon_review","No fault found in the add-on branch"),j1939).stepId,"module_isolation");
+
+// Confirmed evidence marks only the exact scene boundary, and clears on edits.
+{
+ const {circuitMeasuredEvidence}=await import("../js/electrical-measurement-evidence.js");
+ const evidence={values:{positive:0.8,negative:0.2},limit:{origin:"technician-entered",unit:"V",metric:"positive",upper:0.5,source:"synthetic only",condition:"synthetic condition",confirmed:true}};
+ const get=(e,scene="starter-drop",wf="starting_system",id="start_drop")=>circuitMeasuredEvidence(scene,wf,{id},e);
+ assert.deepEqual(get(evidence).targets,[{kind:"wire",id:"positive-segment"}]);
+ assert.deepEqual(get({...evidence,limit:{...evidence.limit,metric:"negative",upper:0.1}}).targets,[{kind:"wire",id:"return-segment"}]);
+ for(const e of [{...evidence,limit:{...evidence.limit,confirmed:false}},{...evidence,limit:{...evidence.limit,origin:"cached"}},{...evidence,limit:{...evidence.limit,unit:"Ω"}},{...evidence,values:{positive:0.3}},{...evidence,values:{positive:"0.8"}}])assert.deepEqual(get({...e,assessment:{relation:"above"}}),{focus:"none",targets:[]});
+ assert.equal(get(evidence,"loaded-drop"),null);
+ assert.equal(get(evidence,"starter-drop","starting_system","start_battery"),null);
+ const source={values:{source:0.8},limit:{...evidence.limit,metric:"source"}};
+ assert.deepEqual(get(source,"analog-supply","sensor_circuit","sensor_supply_isolate"),{focus:"none",targets:[]});
+ const signal={values:{controller:0.8},limit:{...evidence.limit,metric:"controller"}};
+ assert.deepEqual(get(signal,"analog-signal","sensor_circuit","sensor_signal").targets,[{kind:"point",id:"c"}]);
+}

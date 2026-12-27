@@ -446,7 +446,7 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
 // Diagram styling is independent of the diagnostic solver and evidence capture.
 {
  const {conceptualCircuitIds,getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
- assert.equal(conceptualCircuitIds.length,13);
+ assert.equal(conceptualCircuitIds.length,20);
  for(const id of conceptualCircuitIds){
   const model=getConceptualCircuit(id),visual=renderCircuitIllustration(id);
   assert.equal(validateConceptualCircuit(model),true);
@@ -480,4 +480,29 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  assert.match(renderTestVisual({id:"smart_supply"},"smart_sensor"),/data-circuit-id="smart-sensor"/);
  // A workflow identity alone does not justify a specific drawing.
  for(const [id,wf] of [["sensor_identity","sensor_circuit"],["start_battery","unrelated"],["resistance","unknown"]])assert.equal(renderTestVisual({id},wf),"");
+}
+
+{
+ const {getConceptualCircuit,getCircuitEvidenceBinding}=await import("../js/circuit-illustrator.js");
+ const starter=getConceptualCircuit("starter-drop");
+ const dest=id=>starter.links.find(w=>w.id===id).to;
+ assert.equal(dest("positive-v"),"p-in.point");
+ assert.equal(dest("positive-com"),"p-out.point");
+ assert.equal(dest("return-v"),"r-load.point");
+ assert.equal(dest("return-com"),"r-source.point");
+ const can=getConceptualCircuit("can-voltage");
+ assert.equal(can.links.find(w=>w.id==="v-probe").to,"high-tap.point");
+ assert.equal(can.links.find(w=>w.id==="com-probe").to,"reference.point");
+ for(const [wf,id,circuit] of [
+  ["starting_system","start_drop","starter-drop"],["power_loss","grounds","return-drop"],["power_loss","main_disconnect","disconnect-drop"],["light_inop","drop","loaded-drop"],
+  ["j1939_network","baseline","can-voltage"],["j1939_network","network_supply","controller-supply"],["j1939_network","segment","isolated-boundary"],["smart_sensor","smart_supply_isolate","smart-sensor"],["electronic_actuator","actuator_external_isolate","integrated-actuator"]
+ ])assert.ok(renderTestVisual({id},wf).includes('data-circuit-id="'+circuit+'"'));
+ for(const [id,wf,step] of [["starter-drop","starting_system","start_drop"],["analog-signal","sensor_circuit","sensor_signal"],["disconnect-drop","power_loss","main_disconnect"],["return-drop","power_loss","grounds"],["battery-voltage","starting_system","start_battery"]]){
+  const model=getConceptualCircuit(id);
+  for(const targets of Object.values(getCircuitEvidenceBinding(id,wf,step)))for(const target of targets)
+   assert.ok(({point:model.points,wire:model.links,component:model.nodes}[target.kind]).some(n=>n.id===target.id));
+ }
+ assert.equal(getCircuitEvidenceBinding("analog-supply","smart_sensor","smart_supply"),null);
+ assert.equal(getCircuitEvidenceBinding("distribution","power_loss","main_distribution"),null);
+ assert.equal(getCircuitEvidenceBinding("can-voltage","j1939_network","baseline"),null);
 }

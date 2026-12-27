@@ -77,3 +77,9 @@
 /* Keep original circuit artwork primary and its safety caption readable. */
 .ik-guided .ik-current-test .ik-circuit-illustration{padding:8px}
 .ik-guided .ik-current-test .ik-circuit-illustration figcaption{font-size:13px;line-height:1.45;margin:8px 0 0;color:#d4dee8}
+
+/* Amber = planned test; violet = a technician-confirmed out-of-limit comparison. */
+.ik-circuit-illustration [data-wire][data-measured-reading="true"]{stroke:#d3b8ff;stroke-width:5}
+.ik-circuit-illustration [data-test-point][data-measured-reading="true"] circle{stroke:#d3b8ff;stroke-width:3.5;fill:#59447c}
+.ik-circuit-illustration [data-component][data-measured-reading="true"]{stroke:#d3b8ff;color:#d3b8ff;stroke-width:3}
+.ik-circuit-illustration .ik-circuit-measurement-note{border-left:3px solid #d3b8ff;background:#342c46;color:#f0e5ff;padding:8px 10px;border-radius:4px;margin:8px 0 0;font-weight:600}

@@ -21,6 +21,10 @@ const shapes={
  // Visual positions are example functional paths, not terminal assignments.
  interface:{ports:{left1:[-39,-36],left2:[-39,0],left3:[-39,36],right1:[39,-36],right2:[39,0],right3:[39,36]},draw:()=>'<rect x="-39" y="-50" width="78" height="100" rx="7"/><rect x="-23" y="-21" width="46" height="42" rx="4" fill="#111c26"/><path d="M-16 -11H16M-16 -3H16M-16 5H16M-16 13H5" fill="none" stroke="currentColor" stroke-width="1.6"/>'},
  meter:{ports:{v:[-19,22],com:[19,22]},draw:n=>'<rect x="-43" y="-22" width="86" height="44" rx="6"/><rect x="-33" y="-14" width="66" height="22" rx="3" fill="#cee1da" stroke="none"/><text x="0" y="2" text-anchor="middle" font-size="13" font-weight="700" fill="#253e3b" stroke="none">'+esc(n.display)+'</text><circle cx="-19" cy="15" r="3" fill="#ed805c"/><circle cx="19" cy="15" r="3" fill="#b8c9d6"/>'},
+ // A second orientation keeps the return-test probes below the return conductor.
+ meterUp:{ports:{v:[19,-22],com:[-19,-22]},draw:n=>'<rect x="-43" y="-22" width="86" height="44" rx="6"/><rect x="-33" y="-8" width="66" height="22" rx="3" fill="#cee1da" stroke="none"/><text x="0" y="8" text-anchor="middle" font-size="13" font-weight="700" fill="#253e3b" stroke="none">'+esc(n.display)+'</text><circle cx="19" cy="-15" r="3" fill="#ed805c"/><circle cx="-19" cy="-15" r="3" fill="#b8c9d6"/>'},
+ starter:{ports:{left:[-22,0],bottom:[0,22]},draw:()=>'<circle r="22"/><text x="0" y="5" fill="currentColor" stroke="none" text-anchor="middle" font-size="15" font-weight="700">M</text>'},
+ closedSwitch:{ports:{left:[-22,0],right:[22,0]},draw:()=>'<rect x="-22" y="-12" width="44" height="24" rx="4"/><path d="M-22 0H-9M9 0H22M-9 0H9" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="-9" r="2.5"/><circle cx="9" r="2.5"/>'},
  endpoint:{ports:{point:[0,0]},draw:()=>'<circle r="3.5" fill="#111c26" stroke="currentColor" stroke-width="2"/>'},
  tap:{ports:{point:[0,0]},draw:()=>'<circle r="3.5" fill="currentColor" stroke="none"/>'}
 };
@@ -70,7 +74,7 @@ function analog(signal){
  const selected=signal?"signal":"supply",wire=signal?"Signal":"Supply";
  const nodes=[node("controller","interface",54,100,"Controller"),node("sensor","interface",306,100,"Analog sensor")];
  const links=[link("supply","controller.right1","sensor.left1","power",!signal),link("signal","controller.right2","sensor.left2","signal",signal),link("return","controller.right3","sensor.left3","return",true)];
- return scene(signal?"analog-signal":"analog-supply",wire.toUpperCase()+" / SENSOR RETURN","analog-"+selected,"Conceptual powered analog sensor "+selected+" voltage measured to documented sensor return","Illustrative powered analog sensor only. Confirm architecture, terminals and OEM test conditions. Measure "+selected+" to the documented return (sensor return) where specified; never jumper or apply battery voltage to a reference circuit. Example points A and R do not identify pins.",nodes,links,[point("a",selected,231,signal?100:64,"A"),point("r","return",231,136,"R")],[note(170,56,"Supply"),note(170,92,"Signal"),note(170,128,"Return"),note(180,169,"V DC · A to R, where specified","focus"),note(180,186,"Supply / signal & return roles are illustrative")],208,selected);
+ return scene(signal?"analog-signal":"analog-supply",wire.toUpperCase()+" / SENSOR RETURN","analog-"+selected,"Conceptual powered analog sensor "+selected+" voltage measured to documented sensor return","Illustrative powered analog sensor only. Confirm architecture, terminals and OEM test conditions. Measure "+selected+" to the documented return (sensor return) where specified; never jumper or apply battery voltage to a reference circuit. Example points "+(signal?"A (sensor end), C (controller end) and R; compare signal ends separately at the same input.":"A and R do not identify pins.")+" They are not terminal assignments.",nodes,links,[point("a",selected,231,signal?100:64,"A"),point("r","return",231,136,"R"),...(signal?[point("c","signal",120,100,"C")]:[])],[note(170,56,"Supply"),note(170,92,"Signal"),note(170,128,"Return"),note(180,169,signal?"V DC · A or C to documented R":"V DC · A to R, where specified","focus"),note(180,186,"Supply / signal & return roles are illustrative")],208,selected);
 }
 function integrated(actuator){
  const component=actuator?"Integrated actuator":"Smart sensor";
@@ -95,16 +99,70 @@ function canResistance(){
  // CAN H. This is an isolated-pair example, not a bus termination diagram.
  return scene("can-resistance","CONFIRMED CAN PAIR","can-resistance","Ohmmeter across isolated de-energized CAN H and CAN L test points","Conceptual connection only. Follow OEM shutdown and isolation instructions; verify absence of voltage before measuring resistance. Confirm segment, pins and termination configuration. Do not measure resistance on an energized circuit.",nodes,links,[],[note(76,101,"CAN H"),note(76,146,"CAN L"),note(180,179,"Ω · isolated, de-energized pair only","focus")],202);
 }
+// Loaded measurements show the meter in parallel with the measured boundary.
+function starterDrop(){
+ const nodes=[node("source","battery",42,116,"Battery"),node("starter","starter",318,116,"Starter"),node("p-in","tap",84,116),node("p-out","tap",276,116),node("r-load","tap",276,178),node("r-source","tap",84,178),node("meter-positive","meter",180,65,"","top","V DC"),node("meter-return","meterUp",180,224,"","top","V DC")];
+ const links=[
+  link("positive-in","source.positive","p-in.point","power"),link("positive-segment","p-in.point","p-out.point","power",true),link("positive-out","p-out.point","starter.left","power"),
+  link("return-in","starter.bottom","r-load.point","return",false,[[318,178]]),link("return-segment","r-load.point","r-source.point","return",true),link("return-out","r-source.point","source.negative","return",false,[[42,178]]),
+  link("positive-v","meter-positive.v","p-in.point","probe-positive",true,[[161,98],[84,98]]),link("positive-com","meter-positive.com","p-out.point","probe-return",true,[[199,98],[276,98]]),
+  link("return-v","meter-return.v","r-load.point","probe-positive",true,[[199,192],[276,192]]),link("return-com","meter-return.com","r-source.point","probe-return",true,[[161,192],[84,192]])];
+ return scene("starter-drop","STARTER VOLTAGE DROP","starter-loaded-drop","Two separate loaded voltage drop measurements: positive feed and return path","Two separate tests, not simultaneous meter connections. Confirm battery-bank configuration, starter feed and documented return points. Secure the vehicle and meter leads before the approved loaded test; compare each reading with its applicable criterion. Never bridge starter terminals.",nodes,links,[],[note(180,137,"1 · Positive path","focus"),note(180,166,"2 · Return path","focus"),note(180,262,"Separate tests · same approved load")],278);
+}
+function segmentDrop(mode){
+ const ret=mode==="return-drop",disc=mode==="disconnect-drop";
+ const nodes=[node("left","endpoint",35,118),node("a","tap",82,118),...(disc?[node("switch","closedSwitch",180,118)]:[]),node("b","tap",278,118),node("right","endpoint",325,118),node("meter","meter",180,64,"","top","V DC")];
+ const links=[link("upstream","left.point","a.point",ret?"return":"power"),...(disc?[link("input-segment","a.point","switch.left","power",true),link("output-segment","switch.right","b.point","power",true)]:[link("segment","a.point","b.point",ret?"return":"power",true)]),link("downstream","b.point","right.point",ret?"return":"power"),
+  link("v-probe","meter.v","a.point","probe-positive",true,[[161,97],[82,97]]),link("com-probe","meter.com","b.point","probe-return",true,[[199,97],[278,97]])];
+ const caption=disc?"Conceptual closed disconnect only. Compare A input and B output separately to the same documented reference during the event. The meter shown is a different test: loaded voltage drop across the closed switch and terminations. Never bridge the switch.":ret?"Conceptual return-side voltage-drop check. Red toward the load return, COM toward the documented source return. Confirm actual return architecture and current direction.":"Measure across one documented cable or connection segment while current flows. Choose endpoints in the direction of actual current flow; repeat separately on positive and return paths.";
+ return scene(mode,ret?"LOADED RETURN PATH":disc?"CLOSED DISCONNECT TEST":"LOADED SEGMENT DROP",ret?"loaded-return":disc?"disconnect-loaded-drop":"loaded-segment-drop","DC voltmeter in parallel across "+(disc?"a closed disconnect":ret?"a documented return segment":"one documented cable segment"),caption+" Secure leads before applying the specified load; compare with the applicable limit.",nodes,links,[point("a","upstream",82,118,"A"),point("b","downstream",278,118,"B")],[note(82,157,ret?"Load side":disc?"Input":"Upstream"),note(278,157,ret?"Source return":disc?"Output":"Downstream"),note(180,183,disc?"Loaded drop · switch closed":"V DC · one loaded segment","focus")],202);
+}
+function canVoltage(){
+ const nodes=[node("high-l","endpoint",34,110),node("high-tap","tap",118,110),node("high-r","endpoint",313,110),node("low-l","endpoint",34,148),node("low-r","endpoint",313,148),node("reference","endpoint",330,178,"Verified reference","left"),node("meter","meter",180,61,"","top","V DC")];
+ const links=[link("can-h-left","high-l.point","high-tap.point","can-high"),link("can-h-right","high-tap.point","high-r.point","can-high"),link("can-l","low-l.point","low-r.point","can-low"),link("v-probe","meter.v","high-tap.point","probe-positive",true,[[161,94],[118,94]]),link("com-probe","meter.com","reference.point","probe-return",true,[[199,94],[330,94]])];
+ return scene("can-voltage","CAN LEG VOLTAGE","can-leg-voltage","DC voltmeter connected from one confirmed CAN leg to verified reference; the other leg is not measured","CAN example only after link identity is established and if the applicable procedure calls for this powered measurement. Measure each leg separately to the same documented reference only if specified. A DMM average does not establish waveform integrity.",nodes,links,[],[note(65,101,"CAN H"),note(65,139,"CAN L"),note(180,203,"One leg at a time · not H to L","focus")],222);
+}
+function controllerSupply(){
+ const nodes=[node("source","battery",42,87,"Source"),node("protection","fuse",132,87,"Protection"),node("load","module",318,87,"Affected ECU")];
+ const links=[link("source-feed","source.positive","protection.left","power"),link("supply","protection.right","load.left","power",true),link("return","load.bottom","source.negative","return",true,[[318,145],[42,145]])];
+ return scene("controller-supply","CONTROLLER SUPPLY / RETURN","controller-supply-return","Conceptual controller supply and return boundaries, with separate wake-up verification","Check each affected controller individually at its documented supply and return points under the fault condition. Supply voltage and loaded return drop are separate tests. Confirm wake-up feeds and enable conditions independently where fitted. No shared feed or connector assignment is implied.",nodes,links,[point("a","supply",250,87,"A"),point("r","return",318,130,"R","left")],[note(180,137,"Documented return"),note(180,169,"Supply / loaded return · separately","focus"),note(180,186,"Confirm wake-up where applicable")],208);
+}
+function isolatedBoundary(){
+ const nodes=[node("a","module",52,100,"Segment A"),node("split","junction",180,100,"Approved split"),node("b","module",308,100,"Segment B")];
+ const links=[link("side-a","a.right","split.left","command",true),link("side-b","split.right","b.left","command",true)];
+ return scene("isolated-boundary","DOCUMENTED ISOLATION BOUNDARY","network-isolation","Functional division of a documented network boundary, not a physical bus or pinout","Conceptual functional path only; not wire count, bus topology or termination. Locate the approved separation point using the actual vehicle information. De-energize and verify absence of voltage before isolation or resistance tests. Document what remains connected on each side; repeat the applicable test and do not infer component failure.",nodes,links,[],[note(180,143,"Identify connected devices on each side"),note(180,172,"Isolate only as approved","focus")],194);
+}
 const factory={
  distribution:()=>feed("distribution"),controller:()=>feed("controller"),protection:()=>feed("protection"),switched,
  "loaded-circuit":()=>loaded(false),"lighting-load":()=>loaded(true),
  "analog-supply":()=>analog(false),"analog-signal":()=>analog(true),
  "smart-sensor":()=>integrated(false),"integrated-actuator":()=>integrated(true),
- "starter-command":starterCommand,"battery-voltage":battery,"can-resistance":canResistance
+ "starter-command":starterCommand,"battery-voltage":battery,"can-resistance":canResistance,
+ "starter-drop":starterDrop,"loaded-drop":()=>segmentDrop("loaded-drop"),"return-drop":()=>segmentDrop("return-drop"),"disconnect-drop":()=>segmentDrop("disconnect-drop"),"can-voltage":canVoltage,"controller-supply":controllerSupply,"isolated-boundary":isolatedBoundary
 };
 export const conceptualCircuitIds=Object.freeze(Object.keys(factory));
 export function getConceptualCircuit(id){
  return Object.hasOwn(factory,id)?factory[id]():null;
+}
+// Evidence mapping is intentionally narrower than the scene catalog. A visual
+// example may be useful without being precise enough to locate a recorded reading.
+const pt=id=>({kind:"point",id}),wire=id=>({kind:"wire",id}),component=id=>({kind:"component",id});
+const evidenceBindings={
+ protection:{steps:["light_inop:protection","general_electrical:protection"],targets:{source:[pt("a")],protection:[pt("b")]}},
+ switched:{steps:["power_loss:ignition_feed"],targets:{input:[pt("a")],output:[pt("b")]}},
+ "loaded-circuit":{steps:["general_electrical:load"],targets:{feed:[pt("a")],return:[pt("r")]}},
+ "lighting-load":{steps:["light_inop:load"],targets:{feed:[pt("a")],return:[pt("r")]}},
+ "analog-supply":{steps:["sensor_circuit:sensor_supply","sensor_circuit:sensor_supply_isolate"],targets:{feed:[pt("a")],return:[pt("r")]}},
+ "analog-signal":{steps:["sensor_circuit:sensor_signal","sensor_circuit:sensor_signal_isolate"],targets:{signal:[pt("a")],controller:[pt("c")]}},
+ "smart-sensor":{steps:["smart_sensor:smart_supply","smart_sensor:smart_supply_isolate"],targets:{feed:[pt("a")],return:[pt("r")]}},
+ "battery-voltage":{steps:["starting_system:start_battery","power_loss:battery_baseline"],targets:{source:[component("bank")]}},
+ "starter-drop":{steps:["starting_system:start_drop"],targets:{feed:[wire("positive-segment")],return:[wire("return-segment")]}},
+ "return-drop":{steps:["power_loss:grounds","voltage_drop:ground"],targets:{return:[pt("a"),pt("b")]}},
+ "disconnect-drop":{steps:["power_loss:main_disconnect"],targets:{input:[pt("a")],output:[pt("b")],segment:[pt("a"),pt("b")]}}
+};
+export function getCircuitEvidenceBinding(id,workflow,stepId){
+ const b=Object.hasOwn(evidenceBindings,id)?evidenceBindings[id]:null;
+ return b?.steps.includes(workflow+":"+stepId)?b.targets:null;
 }
 function resolvePort(ref,nodes){
  const [id,port]=ref.split("."),n=nodes.get(id),p=n&&shapes[n.type]?.ports[port];
