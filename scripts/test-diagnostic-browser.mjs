@@ -369,7 +369,18 @@ try{
    assert.equal(await page.locator("#observation").inputValue(),"");
    assert.ok(await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).isVisible());
    await wh(0,/sensor supply and return/i);
+   const trace=page.locator("#ikCircuitTrace");
+   assert.equal(await trace.inputValue(),"");
+   await trace.selectOption("return");
+   assert.equal(await page.locator('[data-test-point="r"][data-trace-selected="true"]').count(),1);
+   assert.equal(await page.locator('[data-test-point="a"][data-trace-selected="true"]').count(),0);
+   assert.equal(await page.locator("[data-measured-reading]").count(),0);
+   assert.equal(await page.locator("#ikElectrical_return").inputValue(),"");
+   assert.equal(await page.locator("#observation").inputValue(),"");
    await page.locator("#ikElectrical_supply").fill("4.8");
+   assert.equal(await trace.inputValue(),"supply");
+   assert.match(await page.locator(".ik-circuit-trace-status").innerText(),/Entered: 4.8 V/);
+   assert.equal(await page.locator('[data-test-point="a"][data-trace-selected="true"]').count(),1);
    await page.locator(".ik-limit-details > summary").click();
    await page.locator("#ikLimitMetric").selectOption("supply");
    await page.locator("#ikLimitMin").fill("4.9");
@@ -383,6 +394,11 @@ try{
    assert.equal(await page.locator('.ik-current-test [data-test-point="r"][data-measured-reading="true"]').count(),0);
    assert.equal(await page.locator('[data-electrical-localization] figure').count(),0);
    assert.match(await page.locator('.ik-circuit-measurement-note').innerText(),/not a proven failed part/);
+   await trace.selectOption("return");
+   assert.equal(await page.locator('[data-test-point="r"][data-trace-selected="true"]').count(),1);
+   assert.equal(await page.locator('[data-test-point="a"][data-measured-reading="true"]').count(),1);
+   assert.equal(await page.locator("#ikLimitConfirmed").isChecked(),true);
+   assert.equal(await page.locator("#ikLimitMetric").inputValue(),"supply");
    await page.locator("#ikLimitMax").fill("5.2");
    assert.equal(await page.locator(".ik-current-test [data-measured-reading]").count(),0);
    assert.equal(await page.locator("#ikLimitConfirmed").isChecked(),false);
@@ -1777,7 +1793,15 @@ try{
    await title(".step-title",/Capture the failure pattern/i);
    await wh(1,/Capture baseline measurements/i);
    await wh(1,/Controlled harness and connector inspection/i);
+   assert.equal(await page.locator('[data-circuit-id="event-boundary"]').count(),1);
+   await page.locator("#ikCircuitTrace").selectOption("output");
+   assert.equal(await page.locator('[data-circuit-id="event-boundary"] [data-test-point="b"][data-trace-selected="true"]').count(),1);
+   assert.equal(await page.locator("#observation").inputValue(),"");
    await wh(5,/Narrow the affected segment/i);
+   assert.equal(await page.locator('[data-circuit-id="loaded-drop"]').count(),1);
+   assert.equal(await page.locator("#ikCircuitTrace").inputValue(),"");
+   await page.locator("#ikCircuitTrace").selectOption("segment");
+   assert.equal(await page.locator('[data-circuit-id="loaded-drop"] [data-trace-selected="true"]').count(),2);
    await wh(4,/Confirm repair across failure conditions/i);
    await page.goto(origin+"/wiringhound.html");
    await page.locator('#workflowSelect option[value="smart_sensor"]').waitFor({state:"attached"});
@@ -1804,6 +1828,11 @@ try{
    assert.equal(await originalCanCircuit.locator('[data-wire="ohm-positive"]').getAttribute("data-to"),"high-tap.point");
    assert.equal(await originalCanCircuit.locator('[data-wire="ohm-return"]').getAttribute("data-to"),"low-tap.point");
    assert.match(await originalCanCircuit.innerText(),/verify absence of voltage/i);
+   await page.locator("#ikCircuitTrace").selectOption("resistance");
+   assert.equal(await originalCanCircuit.locator('[data-wire="ohm-positive"][data-trace-selected="true"]').count(),1);
+   assert.equal(await originalCanCircuit.locator('[data-wire="ohm-return"][data-trace-selected="true"]').count(),1);
+   assert.equal(await originalCanCircuit.locator('[data-measured-reading]').count(),0);
+   assert.equal(await page.locator("#ikElectrical_resistance").inputValue(),"");
 
    await wh(0,/Check CAN signal integrity/i);
    await page.locator("#ikElectrical_scopeDominant").waitFor({state:"visible"});
@@ -1860,7 +1889,20 @@ try{
     await wh(architecture,heading);
     assert.equal(await page.locator("#ikElectrical_coilResistance").count(),architecture===1?1:0);
     assert.equal(await page.locator('[data-circuit-id="'+(architecture===1?"direct-actuator-test":"integrated-actuator")+'"]').count(),1);
+    if(architecture===1){
+     assert.deepEqual(await page.locator("#ikCircuitTrace option").evaluateAll(els=>els.map(e=>e.value)),["","coilResistance"]);
+     await page.locator("#ikCircuitTrace").selectOption("coilResistance");
+     assert.equal(await page.locator('[data-component="meter"][data-trace-selected="true"]').count(),1);
+    }else{
+     await page.locator("#ikCircuitTrace").selectOption("return");
+     assert.equal(await page.locator('[data-test-point="r"][data-trace-selected="true"]').count(),1);
+    }
     await page.locator("#ikElectrical_supply").fill("12");
+    if(architecture===1){
+     assert.equal(await page.locator("#ikCircuitTrace").inputValue(),"");
+     assert.equal(await page.locator("[data-trace-selected]").count(),0);
+     assert.match(await page.locator(".ik-circuit-trace-status").innerText(),/No example mapped/);
+    }
     await screen("wh-actuator-"+architecture,".ik-electrical-readings");
     await wh(1,/Isolate the external electrical fault/i);
     assert.equal(await page.locator('[data-circuit-id="actuator-external-boundary"]').count(),1);

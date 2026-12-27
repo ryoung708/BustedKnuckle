@@ -83,3 +83,15 @@
 .ik-circuit-illustration [data-test-point][data-measured-reading="true"] circle{stroke:#d3b8ff;stroke-width:3.5;fill:#59447c}
 .ik-circuit-illustration [data-component][data-measured-reading="true"]{stroke:#d3b8ff;color:#d3b8ff;stroke-width:3}
 .ik-circuit-illustration .ik-circuit-measurement-note{border-left:3px solid #d3b8ff;background:#342c46;color:#f0e5ff;padding:8px 10px;border-radius:4px;margin:8px 0 0;font-weight:600}
+
+/* Trace a reading without recording evidence. Violet has precedence when
+   the selected example is also the confirmed abnormal comparison. */
+.ik-circuit-trace{display:grid;gap:5px;min-width:0;margin:0 0 10px}
+.ik-circuit-trace label{font-size:12px;font-weight:750;color:#d4dee8}
+.ik-circuit-trace select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px;background:#111c26;color:#e5edf4;border:1px solid #547486;border-radius:7px;padding:8px;font:inherit}
+.ik-circuit-trace select:focus-visible{outline:2px solid #64d7e9;outline-offset:2px}
+.ik-circuit-trace p.ik-circuit-trace-status{margin:0;font-size:12px;line-height:1.4;color:#d4dee8;overflow-wrap:anywhere}
+.ik-circuit-illustration [data-wire][data-trace-selected="true"]:not([data-measured-reading]){stroke:#64d7e9;stroke-width:5}
+.ik-circuit-illustration [data-test-point][data-trace-selected="true"]:not([data-measured-reading]) circle{stroke:#64d7e9;stroke-width:3.5;fill:#163f4a}
+.ik-circuit-illustration [data-component][data-trace-selected="true"]:not([data-measured-reading]){stroke:#64d7e9;color:#64d7e9;stroke-width:3}
+@media(max-width:680px){.ik-circuit-trace select{font-size:16px}}

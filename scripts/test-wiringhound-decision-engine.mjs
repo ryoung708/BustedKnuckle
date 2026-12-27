@@ -511,3 +511,20 @@ assert.equal(recommendNextStep(record("j1939_network","addon_review","No fault f
  const signal={values:{controller:0.8},limit:{...evidence.limit,metric:"controller"}};
  assert.deepEqual(get(signal,"analog-signal","sensor_circuit","sensor_signal").targets,[{kind:"point",id:"c"}]);
 }
+
+// New comparisons point to a test setup or measured endpoints, never a bad
+// vehicle component. The existing assessment and observation gate are reused.
+{
+ const {circuitMeasuredEvidence}=await import("../js/electrical-measurement-evidence.js");
+ const e=(metric,unit,confirmed=true,reading=12)=>({values:{[metric]:reading},limit:{metric,unit,origin:"technician-entered",upper:1,source:"synthetic example",condition:"synthetic test",confirmed}});
+ const map=(scene,wf,id,metric,unit)=>circuitMeasuredEvidence(scene,wf,{id},e(metric,unit));
+ assert.deepEqual(map("can-resistance","j1939_network","resistance","resistance","Ω").targets,[{kind:"component",id:"meter"},{kind:"wire",id:"ohm-positive"},{kind:"wire",id:"ohm-return"}]);
+ assert.deepEqual(map("direct-actuator-test","electronic_actuator","actuator_direct","coilResistance","Ω").targets,[{kind:"component",id:"meter"},{kind:"wire",id:"ohm-v"},{kind:"wire",id:"ohm-com"}]);
+ assert.deepEqual(map("direct-actuator-test","electronic_actuator","actuator_direct","control","V").targets,[]);
+ assert.deepEqual(map("controller-supply","j1939_network","network_supply","control","V").targets,[]);
+ assert.deepEqual(map("controller-supply","j1939_network","network_supply","supply","V").targets,[{kind:"point",id:"a"}]);
+ assert.deepEqual(map("event-boundary","intermittent","manipulate","output","V").targets,[{kind:"point",id:"b"}]);
+ assert.deepEqual(map("event-boundary","power_loss","intermittent_localization","segment","V").targets,[{kind:"point",id:"a"},{kind:"point",id:"b"}]);
+ for(const evidence of [e("resistance","Ω",false),e("resistance","V"),e("resistance","Ω",true,0.8),{...e("resistance","Ω"),values:{}}, {...e("resistance","Ω"),limit:{...e("resistance","Ω").limit,source:""}}])
+  assert.deepEqual(circuitMeasuredEvidence("can-resistance","j1939_network",{id:"resistance"},evidence).targets,[]);
+}

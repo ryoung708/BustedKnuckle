@@ -172,6 +172,11 @@ function directActuator(){
  const links=[link("control","controller.right","harness.left","command",true),link("actuator-path","harness.right","actuator.left","command",true),link("left-terminal","left.point","coil.left","signal"),link("right-terminal","coil.right","right.point","signal"),link("ohm-v","meter.v","left.point","probe-positive",true,[[161,189],[93,189]]),link("ohm-com","meter.com","right.point","probe-return",true,[[199,189],[267,189]])];
  return scene("direct-actuator-test","DIRECT ACTUATOR / PASSIVE COIL","direct-actuator-test","Documented direct-control boundary with a separate, isolated passive coil resistance example","The upper functional path is not a driver wiring diagram. Establish actual supply and driver type; perform the specified loaded voltage or waveform test. The lower example applies only to a confirmed passive coil when the authorized isolated resistance check is specified: disconnect, safely de-energize and verify absence of voltage, then measure the documented isolated component terminals. Never bridge a driver, apply battery voltage or measure energized resistance.",nodes,links,[],[note(180,110,"Loaded / waveform test per procedure"),note(180,129,"Separate isolated test · only passive coil","focus"),note(180,249,"Disconnected · de-energized · verify no voltage","focus")],266);
 }
+function eventBoundary(){
+ const nodes=[node("source","module",49,91,"Verified upstream"),node("boundary","junction",180,91,"Selected connection"),node("load","module",311,91,"Affected circuit")];
+ const links=[link("input","source.right","boundary.left","power",true),link("output","boundary.right","load.left","power",true)];
+ return scene("event-boundary","INTERMITTENT EVENT BOUNDARY","event-voltage","Compare documented upstream and downstream readings during the same event","Conceptual selected conductor or connection only. Record A and B to the same documented reference under the same load and fault condition. Use simultaneous monitoring when required to capture the same dropout; readings from different events are not necessarily comparable. A loaded voltage drop directly across A and B is a separate test. Confirm actual nodes and safe access before testing; do not disturb energized high-current connections.",nodes,links,[point("a","input",112,91,"A"),point("b","output",248,91,"B")],[note(180,143,"Same reference · same event","focus"),note(180,162,"Loaded drop across A/B is separate"),note(180,180,"Example boundary, not physical layout")],202);
+}
 const factory={
  distribution:()=>feed("distribution"),controller:()=>feed("controller"),protection:()=>feed("protection"),switched,
  "loaded-circuit":()=>loaded(false),"lighting-load":()=>loaded(true),
@@ -181,7 +186,7 @@ const factory={
  "starter-drop":starterDrop,"loaded-drop":()=>segmentDrop("loaded-drop"),"return-drop":()=>segmentDrop("return-drop"),"disconnect-drop":()=>segmentDrop("disconnect-drop"),"can-voltage":canVoltage,"controller-supply":controllerSupply,"isolated-boundary":isolatedBoundary,
  "def-doser-boundary":()=>actuatorBoundary("def-doser-boundary"),"def-doser-related":()=>actuatorBoundary("def-doser-related"),
  "actuator-external-boundary":()=>actuatorBoundary("actuator-external-boundary"),"direct-actuator-test":directActuator,
- "def-pressure-feedback":pressureFeedback,"dpf-pressure-circuit":dpfSensor,"egt-sensor-circuit":egtSensor,
+ "def-pressure-feedback":pressureFeedback,"dpf-pressure-circuit":dpfSensor,"egt-sensor-circuit":egtSensor,"event-boundary":eventBoundary,
  ...Object.fromEntries(Object.keys(externalPresets).map(id=>[id,()=>integrated(false,id)]))
 };
 export const conceptualCircuitIds=Object.freeze(Object.keys(factory));
@@ -191,22 +196,46 @@ export function getConceptualCircuit(id){
 // Evidence mapping is intentionally narrower than the scene catalog. A visual
 // example may be useful without being precise enough to locate a recorded reading.
 const pt=id=>({kind:"point",id}),wire=id=>({kind:"wire",id}),component=id=>({kind:"component",id});
+// Selection is bound to the exact named reading (not a fault code or an
+// inferred pin). Measurements spanning multiple endpoints mark the complete
+// example test boundary rather than one alleged bad component.
+const supplyTargets={feed:[pt("a")],return:[pt("r")]};
+const supplyMetrics={supply:"feed",return:"return"};
+const inputOutputTargets={input:[pt("a")],output:[pt("b")]};
+const inputOutputMetrics={input:"input",output:"output"};
+const pairTargets={segment:[pt("a"),pt("b")]};
 const evidenceBindings={
- protection:{steps:["light_inop:protection","general_electrical:protection"],targets:{source:[pt("a")],protection:[pt("b")]}},
- switched:{steps:["power_loss:ignition_feed"],targets:{input:[pt("a")],output:[pt("b")]}},
- "loaded-circuit":{steps:["general_electrical:load"],targets:{feed:[pt("a")],return:[pt("r")]}},
- "lighting-load":{steps:["light_inop:load"],targets:{feed:[pt("a")],return:[pt("r")]}},
- "analog-supply":{steps:["sensor_circuit:sensor_supply","sensor_circuit:sensor_supply_isolate"],targets:{feed:[pt("a")],return:[pt("r")]}},
- "analog-signal":{steps:["sensor_circuit:sensor_signal","sensor_circuit:sensor_signal_isolate"],targets:{signal:[pt("a")],controller:[pt("c")]}},
- "smart-sensor":{steps:["smart_sensor:smart_supply","smart_sensor:smart_supply_isolate"],targets:{feed:[pt("a")],return:[pt("r")]}},
- "battery-voltage":{steps:["starting_system:start_battery","power_loss:battery_baseline"],targets:{source:[component("bank")]}},
- "starter-drop":{steps:["starting_system:start_drop"],targets:{feed:[wire("positive-segment")],return:[wire("return-segment")]}},
- "return-drop":{steps:["power_loss:grounds","voltage_drop:ground"],targets:{return:[pt("a"),pt("b")]}},
- "disconnect-drop":{steps:["power_loss:main_disconnect"],targets:{input:[pt("a")],output:[pt("b")],segment:[pt("a"),pt("b")]}}
+ protection:{steps:["light_inop:protection","general_electrical:protection"],targets:{source:[pt("a")],protection:[pt("b")]},metrics:{input:"source",output:"protection"}},
+ switched:{steps:["power_loss:ignition_feed"],targets:inputOutputTargets,metrics:inputOutputMetrics},
+ "loaded-circuit":{steps:["general_electrical:load"],targets:supplyTargets,metrics:supplyMetrics},
+ "lighting-load":{steps:["light_inop:load"],targets:supplyTargets,metrics:supplyMetrics},
+ "analog-supply":{steps:["sensor_circuit:sensor_supply","sensor_circuit:sensor_supply_isolate"],targets:supplyTargets,metrics:supplyMetrics},
+ "analog-signal":{steps:["sensor_circuit:sensor_signal","sensor_circuit:sensor_signal_isolate"],targets:{signal:[pt("a")],controller:[pt("c")]},metrics:{signal:"signal",controller:"controller"}},
+ "smart-sensor":{steps:["smart_sensor:smart_supply","smart_sensor:smart_supply_isolate"],targets:supplyTargets,metrics:supplyMetrics},
+ "integrated-actuator":{steps:["electronic_actuator:actuator_integrated"],targets:supplyTargets,metrics:supplyMetrics},
+ "controller-supply":{steps:["j1939_network:network_supply"],targets:supplyTargets,metrics:supplyMetrics},
+ "battery-voltage":{steps:["starting_system:start_battery","starting_system:start_battery_isolate","power_loss:battery_baseline"],targets:{source:[component("bank")]},metrics:{battery:"source",rest:"source",event:"source"}},
+ "starter-command":{steps:["starting_system:start_control"],targets:{control:[pt("a")]},metrics:{control:"control"}},
+ "starter-drop":{steps:["starting_system:start_drop"],targets:{feed:[wire("positive-segment")],return:[wire("return-segment")]},metrics:{positive:"feed",negative:"return"}},
+ "return-drop":{steps:["power_loss:grounds","voltage_drop:ground"],targets:{return:[pt("a"),pt("b")]},metrics:{segment:"return",negative:"return"}},
+ "disconnect-drop":{steps:["power_loss:main_disconnect"],targets:{...inputOutputTargets,...pairTargets},metrics:{...inputOutputMetrics,segment:"segment"}},
+ "loaded-drop":{steps:["voltage_drop:positive","open_circuit:segment","power_loss:battery_connections","light_inop:drop","general_electrical:drop","intermittent:isolate"],targets:{segment:[pt("a"),pt("b")]},metrics:{positive:"segment",segment:"segment"}},
+ "can-resistance":{steps:["j1939_network:resistance"],targets:{pair:[component("meter"),wire("ohm-positive"),wire("ohm-return")]},metrics:{resistance:"pair"}},
+ "direct-actuator-test":{steps:["electronic_actuator:actuator_direct"],targets:{coil:[component("meter"),wire("ohm-v"),wire("ohm-com")]},metrics:{coilResistance:"coil"}},
+ "event-boundary":{steps:["intermittent:manipulate","power_loss:intermittent_localization"],targets:{...inputOutputTargets,...pairTargets},metrics:{...inputOutputMetrics,segment:"segment"}}
 };
-export function getCircuitEvidenceBinding(id,workflow,stepId){
+function exactBinding(id,workflow,stepId){
  const b=Object.hasOwn(evidenceBindings,id)?evidenceBindings[id]:null;
- return b?.steps.includes(workflow+":"+stepId)?b.targets:null;
+ return b?.steps.includes(workflow+":"+stepId)?b:null;
+}
+export function getCircuitEvidenceBinding(id,workflow,stepId){
+ return exactBinding(id,workflow,stepId)?.targets||null;
+}
+export function getCircuitMeasurementTarget(id,workflow,stepId,metric){
+ const b=exactBinding(id,workflow,stepId);
+ if(!b||!Object.hasOwn(b.metrics,metric))return null;
+ const focus=b.metrics[metric];
+ return {focus,targets:b.targets[focus]};
 }
 function resolvePort(ref,nodes){
  const [id,port]=ref.split("."),n=nodes.get(id),p=n&&shapes[n.type]?.ports[port];

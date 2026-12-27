@@ -446,7 +446,7 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
 // Diagram styling is independent of the diagnostic solver and evidence capture.
 {
  const {conceptualCircuitIds,getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
- assert.equal(conceptualCircuitIds.length,31);
+ assert.equal(conceptualCircuitIds.length,32);
  for(const id of conceptualCircuitIds){
   const model=getConceptualCircuit(id),visual=renderCircuitIllustration(id);
   assert.equal(validateConceptualCircuit(model),true);
@@ -537,7 +537,47 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  assert.match(renderCircuitIllustration("egt-sensor-circuit"),/actual EGT sensing technology/i);
  assert.match(renderCircuitIllustration("nox-inlet-external"),/do not interchange inlet and outlet sensors/i);
  assert.equal(getConceptualCircuit("def-tank-sensor-external").points.length,0);
- assert.equal(getCircuitEvidenceBinding("direct-actuator-test","electronic_actuator","actuator_direct"),null);
+ assert.deepEqual(Object.keys(getCircuitEvidenceBinding("direct-actuator-test","electronic_actuator","actuator_direct")),["coil"]);
  assert.doesNotMatch(renderTestVisual({id:"def_pressure_pump"}),/data-circuit-id="def-pump-external"/);
  assert.doesNotMatch(renderTestVisual({id:"actuator_direct"},"unknown"),/data-circuit-id="direct-actuator-test"/);
+}
+
+// Interactive tracing uses the original graph and exact reading-field IDs.
+{
+ const {getConceptualCircuit,getCircuitMeasurementTarget}=await import("../js/circuit-illustrator.js");
+ const {circuitTraceOptions}=await import("../js/electrical-measurement-evidence.js");
+ const cases=[
+  ["protection","light_inop","protection",["input","output"]],
+  ["switched","power_loss","ignition_feed",["input","output"]],
+  ["analog-supply","sensor_circuit","sensor_supply_isolate",["supply","return"]],
+  ["analog-signal","sensor_circuit","sensor_signal",["signal","controller"]],
+  ["integrated-actuator","electronic_actuator","actuator_integrated",["supply","return"]],
+  ["controller-supply","j1939_network","network_supply",["supply","return"]],
+  ["battery-voltage","starting_system","start_battery_isolate",["battery"]],
+  ["battery-voltage","power_loss","battery_baseline",["rest","event"]],
+  ["starter-command","starting_system","start_control",["control"]],
+  ["starter-drop","starting_system","start_drop",["positive","negative"]],
+  ["loaded-drop","voltage_drop","positive",["positive"]],
+  ["loaded-drop","open_circuit","segment",["segment"]],
+  ["loaded-drop","intermittent","isolate",["segment"]],
+  ["can-resistance","j1939_network","resistance",["resistance"]],
+  ["direct-actuator-test","electronic_actuator","actuator_direct",["coilResistance"]],
+  ["event-boundary","intermittent","manipulate",["input","output"]],
+  ["event-boundary","power_loss","intermittent_localization",["input","output","segment"]]
+ ];
+ for(const [scene,wf,step,metrics] of cases){
+  const opts=circuitTraceOptions(scene,wf,{id:step});
+  assert.deepEqual(opts.map(o=>o.id),metrics);
+  const model=getConceptualCircuit(scene);
+  assert.match(renderTestVisual({id:step},wf),new RegExp('data-circuit-id="'+scene+'"'));
+  for(const option of opts)for(const target of option.targets)
+   assert.ok(({point:model.points,wire:model.links,component:model.nodes}[target.kind]).some(n=>n.id===target.id),JSON.stringify(target));
+ }
+ assert.deepEqual(circuitTraceOptions("can-voltage","j1939_network",{id:"baseline"}),[]);
+ assert.deepEqual(circuitTraceOptions("actuator-external-boundary","electronic_actuator",{id:"actuator_external_isolate"}),[]);
+ assert.deepEqual(circuitTraceOptions("controller","j1939_network",{id:"network_feed"}),[]);
+ assert.equal(getCircuitMeasurementTarget("direct-actuator-test","electronic_actuator","actuator_direct","control"),null);
+ assert.equal(getCircuitMeasurementTarget("event-boundary","intermittent","verify","input"),null);
+ assert.equal(getCircuitMeasurementTarget("can-resistance","j1939_network","resistance","__proto__"),null);
+ assert.match(renderTestVisual({id:"manipulate"},"intermittent"),/Same reference · same event/);
 }
