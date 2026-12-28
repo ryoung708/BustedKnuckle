@@ -95,3 +95,17 @@
 .ik-circuit-illustration [data-test-point][data-trace-selected="true"]:not([data-measured-reading]) circle{stroke:#64d7e9;stroke-width:3.5;fill:#163f4a}
 .ik-circuit-illustration [data-component][data-trace-selected="true"]:not([data-measured-reading]){stroke:#64d7e9;color:#64d7e9;stroke-width:3}
 @media(max-width:680px){.ik-circuit-trace select{font-size:16px}}
+
+/* Paired feed assessment is separate from the observation. A normal bound
+   comparison is not a completed circuit test. */
+.ik-paired-feed{min-width:0;max-width:100%;border-top:1px solid #405365;margin:12px 0;padding-top:10px}
+.ik-paired-feed .ik-comparison-check{align-items:flex-start}
+.ik-paired-feed .ik-comparison-check:has(input:disabled){opacity:.72}
+.ik-paired-result{margin:10px 0 0;padding:10px;background:#111c26;border:1px solid #405365;border-radius:8px;min-width:0}
+.ik-paired-result h4{margin:0 0 8px;font-size:14px}
+.ik-paired-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ik-paired-values>div{display:grid;gap:3px;padding:8px;border:1px solid #547486;border-radius:6px;min-width:0;overflow-wrap:anywhere}
+.ik-paired-values>div[data-pair-relation="below"],.ik-paired-values>div[data-pair-relation="above"]{border-color:#d3b8ff;background:#342c46}
+.ik-paired-values strong{font-size:20px;font-variant-numeric:tabular-nums}
+.ik-paired-values small,.ik-paired-values span{font-size:12px;color:#d4dee8}
+.ik-paired-result p{margin:9px 0 0;line-height:1.45}
