@@ -240,33 +240,32 @@ function markCircuitTargets(figure,targets,attribute){
   figure.querySelectorAll("["+attr+"]").forEach(el=>{if(el.getAttribute(attr)===target.id)el.setAttribute(attribute,"true");});
  }
 }
-function updateCircuitMeasurement(root,workflow,step,evidence){
- const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
- if(!figure)return false;
- const result=circuitMeasuredEvidence(figure.dataset.circuitId,workflow,step,evidence);
- if(!result)return false;
- markCircuitTargets(figure,result.targets,"data-measured-reading");
+// Shared by Hound's numeric readings and DCC's explicit-unit fields.
+export function paintCircuitMeasurement(figure,result){
+ markCircuitTargets(figure,result?.targets||[],"data-measured-reading");
  figure.querySelector(".ik-circuit-measurement-note")?.remove();
- figure.dataset.measuredBoundary=result.focus;
- if(result.targets.length){
+ figure.dataset.measuredBoundary=result?.focus||"none";
+ if(result?.targets?.length){
   const note=figure.ownerDocument.createElement("p");
   note.className="ik-circuit-measurement-note";
   note.textContent=(result.comparisons||[result]).map(a=>a.label+": "+a.reading+" "+a.unit+" — "+a.relation+" your entered limit.").join(" ")+" Violet marks the recorded test boundary, not a proven failed part.";
   figure.querySelector("figcaption")?.append(note);
  }
+}
+function updateCircuitMeasurement(root,workflow,step,evidence){
+ const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
+ if(!figure)return false;
+ const result=circuitMeasuredEvidence(figure.dataset.circuitId,workflow,step,evidence);
+ if(!result)return false;
+ paintCircuitMeasurement(figure,result);
  return true;
 }
-// A trace is a view-only aid. Selecting a field never records a measurement,
-// confirms a limit, changes an observation, or influences the diagnostic engine.
-function mountCircuitTrace(root,workflow,step,panel){
- const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
- if(!figure)return ()=>{};
- const options=circuitTraceOptions(figure.dataset.circuitId,workflow,step);
- if(!options.length)return ()=>{};
- const shortLabels={input:"Upstream / input voltage",output:"Downstream / output voltage",supply:"Supply voltage",return:"Return measurement",signal:"Sensor-end signal",controller:"Controller-end signal",battery:"Battery-post voltage",rest:"Rest voltage",event:"Event voltage",positive:"Positive-path drop",negative:"Return-path drop",segment:"Selected segment drop",control:"Starter control voltage",resistance:"Isolated CAN pair (Ω)",coilResistance:"Isolated passive coil (Ω)"};
+// Trace selection never records evidence or influences the diagnostic engine.
+export function mountCircuitTraceControls(figure,panel,options,{readingText,fieldIdentity}){
+ if(!figure||!panel||!options.length)return ()=>{};
  const control=figure.ownerDocument.createElement("div");
  control.className="ik-circuit-trace";
- control.innerHTML='<label for="ikCircuitTrace">Trace a meter reading</label><select id="ikCircuitTrace"><option value="">Select example test boundary</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(shortLabels[o.id]||o.label)+'</option>').join("")+'</select><p class="small ik-circuit-trace-status" aria-live="polite"></p>';
+ control.innerHTML='<label for="ikCircuitTrace">Trace a meter reading</label><select id="ikCircuitTrace"><option value="">Select example test boundary</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.displayLabel||o.label)+'</option>').join("")+'</select><p class="small ik-circuit-trace-status" aria-live="polite"></p>';
  figure.prepend(control);
  const select=control.querySelector("select"),status=control.querySelector("p");
  let unmappedFocus=false;
@@ -274,17 +273,27 @@ function mountCircuitTrace(root,workflow,step,panel){
   const option=options.find(o=>o.id===select.value);
   markCircuitTargets(figure,option?.targets||[],"data-trace-selected");
   if(!option){status.textContent=unmappedFocus?"No example mapped for this reading. Use the documented test points.":"Select a reading to highlight its example boundary.";return;}
-  const value=num(panel.querySelector("#ikElectrical_"+option.id)?.value);
-  const measured=value===null?"No reading entered.":"Entered: "+value+" "+option.unit+".";
+  const value=readingText(option);
+  const measured=value==null||value===""?"No reading entered.":"Entered: "+value+".";
   status.textContent="Cyan: selected · Violet: confirmed abnormal. "+measured;
  };
  select.addEventListener("change",()=>{unmappedFocus=false;refresh();});
  panel.addEventListener("focusin",event=>{
-  const metric=event.target.id?.startsWith("ikElectrical_")?event.target.id.slice("ikElectrical_".length):null;
-  if(metric!==null){unmappedFocus=!options.some(o=>o.id===metric);select.value=unmappedFocus?"":metric;refresh();}
+  const metric=fieldIdentity(event.target);
+  if(metric!=null){unmappedFocus=!options.some(o=>o.id===metric);select.value=unmappedFocus?"":metric;refresh();}
  });
  refresh();
  return refresh;
+}
+function mountCircuitTrace(root,workflow,step,panel){
+ const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
+ if(!figure)return ()=>{};
+ const shortLabels={input:"Upstream / input voltage",output:"Downstream / output voltage",supply:"Supply voltage",return:"Return measurement",signal:"Sensor-end signal",controller:"Controller-end signal",battery:"Battery-post voltage",rest:"Rest voltage",event:"Event voltage",positive:"Positive-path drop",negative:"Return-path drop",segment:"Selected segment drop",control:"Starter control voltage",resistance:"Isolated CAN pair (Ω)",coilResistance:"Isolated passive coil (Ω)"};
+ const options=circuitTraceOptions(figure.dataset.circuitId,workflow,step).map(o=>({...o,displayLabel:shortLabels[o.id]}));
+ return mountCircuitTraceControls(figure,panel,options,{
+  readingText:o=>{const value=num(panel.querySelector("#ikElectrical_"+o.id)?.value);return value===null?null:value+" "+o.unit;},
+  fieldIdentity:el=>el.id?.startsWith("ikElectrical_")?el.id.slice("ikElectrical_".length):null
+ });
 }
 export function bindElectricalReadings(root,workflow,step,onSave){
  const panel=root.querySelector(".ik-electrical-readings");if(!panel)return;

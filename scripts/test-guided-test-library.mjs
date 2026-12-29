@@ -446,7 +446,7 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
 // Diagram styling is independent of the diagnostic solver and evidence capture.
 {
  const {conceptualCircuitIds,getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
- assert.equal(conceptualCircuitIds.length,32);
+ assert.equal(conceptualCircuitIds.length,35);
  for(const id of conceptualCircuitIds){
   const model=getConceptualCircuit(id),visual=renderCircuitIllustration(id);
   assert.equal(validateConceptualCircuit(model),true);
@@ -580,4 +580,43 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  assert.equal(getCircuitMeasurementTarget("event-boundary","intermittent","verify","input"),null);
  assert.equal(getCircuitMeasurementTarget("can-resistance","j1939_network","resistance","__proto__"),null);
  assert.match(renderTestVisual({id:"manipulate"},"intermittent"),/Same reference · same event/);
+}
+
+// The original circuit model owns the four ECU voltage test variants.
+{
+ const {getConceptualCircuit,ecuCircuitIllustrationId,getDccVoltageTraceOptions}=await import("../js/circuit-illustrator.js");
+ const {getMackFunctionalFaultGuidance}=await import("../js/mack-functional-fault-guidance.js");
+ const {dccVoltageTraceOptions,dccVoltageMeasuredEvidence,assessIndividualReading,renderMackMeasurements}=await import("../js/mack-measurement-profiles.js");
+ const fault={code:"P056200",controller:"ACM"},vehicle={make:"Mack"};
+ const plan=getMackFunctionalFaultGuidance(fault,"Mack");assert.ok(plan);
+ const battery="Battery-post voltage (V)",effective="Effective ECU voltage (V)",reported="ECU reported voltage (V)",positive="Loaded positive-side voltage drop (V)",negative="Loaded return-side voltage drop (V)";
+ const cases=[["battery","battery-voltage",[battery]],["module","ecu-terminal-voltage",[battery,effective]],["supply_drop","ecu-positive-drop",[positive]],["return_drop","ecu-return-drop",[negative]],["retest","ecu-terminal-voltage",[battery,effective]]];
+ const steps=Object.fromEntries(cases.map(([id])=>[id,plan.steps.find(s=>s.id==="functional_ecu_"+id)]));
+ for(const [id,scene,labels] of cases){
+  const step=steps[id],model=getConceptualCircuit(scene);
+  assert.equal(ecuCircuitIllustrationId(step.visualType),scene);
+  assert.match(renderTestVisual(step,"fault_guidance_ecu"),new RegExp('data-circuit-id="'+scene+'"'));
+  const options=dccVoltageTraceOptions(fault,vehicle,step,scene);
+  assert.deepEqual(options.map(o=>o.id),labels);
+  assert.deepEqual(dccVoltageTraceOptions({code:"U010087"},vehicle,step,scene),[]);
+  assert.deepEqual(dccVoltageTraceOptions(fault,{make:"Volvo"},step,scene),[]);
+  assert.deepEqual(dccVoltageTraceOptions(fault,vehicle,step,"distribution"),[]);
+  for(const o of options)for(const t of o.targets)assert.ok(({point:model.points,wire:model.links,component:model.nodes}[t.kind]).some(n=>n.id===t.id));
+ }
+ const module=getConceptualCircuit("ecu-terminal-voltage");
+ assert.deepEqual(module.links.map(l=>[l.from,l.to]),[["battery-meter.v","bank.positive"],["battery-meter.com","bank.negative"],["ecu-meter.v","ecu.positive"],["ecu-meter.com","ecu.negative"]]);
+ assert.match(renderTestVisual(steps.module,"fault_guidance_ecu"),/reported value is separate scan data/i);
+ assert.equal(getConceptualCircuit("ecu-positive-drop").links.find(l=>l.id==="v-probe").to,"a.point");
+ assert.equal(getConceptualCircuit("ecu-return-drop").links.find(l=>l.id==="com-probe").to,"b.point");
+ assert.deepEqual(getDccVoltageTraceOptions("ecu-terminal-voltage","functional_ecu_verify"),[]);
+ const e=(label,raw,unit="v",lower=10,upper=14)=>{const condition="Synthetic point and condition",specification="Synthetic source";return {values:{[label]:raw},condition,specification,individualAssessment:{label,...assessIndividualReading(raw,unit,lower,upper,specification,condition,true)}};};
+ const data=e(effective,"2 V"),marked=dccVoltageMeasuredEvidence(fault,vehicle,steps.module,"ecu-terminal-voltage",data);
+ assert.deepEqual(marked.targets,[{kind:"component",id:"ecu-meter"},{kind:"wire",id:"ecu-positive"},{kind:"wire",id:"ecu-com"}]);
+ assert.equal(marked.reading,2);assert.equal(marked.unit,"V");
+ for(const stale of [{...data,values:{[effective]:"2"}},{...data,values:{[effective]:"2 mV"}},{...data,condition:"changed"},{...data,specification:"changed"},{...data,individualAssessment:{...data.individualAssessment,value:4}},{...data,individualAssessment:{...data.individualAssessment,origin:"cached"}},e(effective,"12 V"),e(reported,"2 V"),e(positive,"2 V")])
+  assert.deepEqual(dccVoltageMeasuredEvidence(fault,vehicle,steps.module,"ecu-terminal-voltage",stale),{focus:"none",targets:[]});
+ assert.equal(dccVoltageMeasuredEvidence({code:"U010087"},vehicle,steps.module,"ecu-terminal-voltage",data),null);
+ assert.match(renderMackMeasurements(fault,vehicle,steps.module,{mackTestEvidence:data}),/id="ikLimitConfirmed" checked/);
+ assert.doesNotMatch(renderMackMeasurements(fault,vehicle,steps.module,{mackTestEvidence:{...data,values:{[effective]:"3 V"}}}),/id="ikLimitConfirmed" checked/);
+ assert.equal(dccVoltageMeasuredEvidence(fault,vehicle,steps.supply_drop,"ecu-positive-drop",e(positive,"800 mV","mv","",200)).unit,"mV");
 }

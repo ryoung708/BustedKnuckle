@@ -15,6 +15,7 @@ const shapes={
  load:{ports:{left:[-22,0],bottom:[0,22]},draw:()=>'<rect x="-22" y="-22" width="44" height="44" rx="6"/><path d="M-22 0H-12L-8 -7L-2 7L4 -7L10 7L14 0H15V13H0V22" fill="none" stroke="currentColor" stroke-width="2"/>'},
  lamp:{ports:{left:[-22,0],bottom:[0,22]},draw:()=>'<circle r="22"/><path d="M-15 -15L15 15M15 -15L-15 15" stroke="currentColor" stroke-width="2"/>'},
  // These abstract blocks do not claim a particular electrical driver or pin count.
+ terminalModule:{ports:{positive:[-27,-24],negative:[27,-24]},draw:()=>'<rect x="-43" y="-24" width="86" height="48" rx="6"/><path d="M-27 -24V-12H-17M27 -24V-12H17M-17 -5H17M-17 3H17M-17 11H4" fill="none" stroke="currentColor" stroke-width="2"/>'},
  module:{ports:{left:[-28,0],right:[28,0],bottom:[0,22],top:[0,-22]},draw:()=>'<rect x="-28" y="-22" width="56" height="44" rx="6"/><path d="M-16 -8H16M-16 0H16M-16 8H4" stroke="currentColor" stroke-width="2" fill="none"/>'},
  switchBoundary:{ports:{left:[-27,0],right:[27,0],bottom:[0,22]},draw:()=>'<rect x="-27" y="-22" width="54" height="44" rx="6"/><path d="M-27 0H-12M12 0H27M-12 0H12M0 22V11M-7 -10H7M-7 10H7" fill="none" stroke="currentColor" stroke-width="2"/>'},
  command:{ports:{top:[0,-16]},draw:()=>'<rect x="-45" y="-16" width="90" height="32" rx="5"/><path d="M-31 -1H-22L-18 -6L-12 6L-6 -1H31" stroke="currentColor" fill="none" stroke-width="2"/>'},
@@ -102,6 +103,16 @@ function battery(){
  const links=[link("positive-probe","meter.v","bank.positive","probe-positive",true,[[161,100],[153,100]]),link("negative-probe","meter.com","bank.negative","probe-return",true,[[199,100],[207,100]])];
  return scene("battery-voltage","BATTERY BANK VOLTAGE","battery-voltage","DC voltmeter connected in parallel across battery bank positive and negative posts","Conceptual connection — confirm bank configuration. Red: V input to positive; black: COM to negative. Use approved meter connections and secure leads before attempting crank. Record applicable load / key state and compare against the approved specification.",nodes,links,[],[note(108,111,"V / positive"),note(251,111,"COM / negative")],202);
 }
+function ecuTerminalVoltage(){
+ const nodes=[node("bank","bank",90,145),node("ecu","terminalModule",270,145),node("battery-meter","meter",90,61,"","top","V DC"),node("ecu-meter","meter",270,61,"","top","V DC")];
+ const links=[
+  link("battery-positive","battery-meter.v","bank.positive","probe-positive",true,[[71,99],[63,99]]),
+  link("battery-com","battery-meter.com","bank.negative","probe-return",true,[[109,99],[117,99]]),
+  link("ecu-positive","ecu-meter.v","ecu.positive","probe-positive",true,[[251,99],[243,99]]),
+  link("ecu-com","ecu-meter.com","ecu.negative","probe-return",true,[[289,99],[297,99]])
+ ];
+ return scene("ecu-terminal-voltage","BATTERY / EFFECTIVE ECU VOLTAGE","ecu-terminal-voltage","Battery-post and effective ECU terminal voltage measured separately across their documented supply and return points","Two conceptual meter connections, not a complete vehicle circuit. Measure directly at the battery posts and across the reporting ECU's actual documented supply and return under comparable approved load; capture simultaneously when the procedure or event requires it. Compare ECU-reported scan voltage separately. Use approved access and secure leads. Do not infer a shared feed, failed ECU or pin assignment.",nodes,links,[],[note(90,189,"Battery posts"),note(270,189,"ECU supply / return"),note(180,211,"Compare equivalent loaded conditions","focus"),note(180,229,"ECU-reported value is separate scan data")],248);
+}
 function canResistance(){
  const nodes=[node("high-l","endpoint",47,110),node("high-tap","tap",118,110),node("high-r","endpoint",313,110),node("low-l","endpoint",47,155),node("low-tap","tap",251,155),node("low-r","endpoint",313,155),node("meter","meter",180,61,"","top","Ω")];
  const links=[link("can-h-left","high-l.point","high-tap.point","can-high"),link("can-h-right","high-tap.point","high-r.point","can-high"),link("can-l-left","low-l.point","low-tap.point","can-low"),link("can-l-right","low-tap.point","low-r.point","can-low"),link("ohm-positive","meter.v","high-tap.point","probe-positive",true,[[161,94],[118,94]]),link("ohm-return","meter.com","low-tap.point","probe-return",true,[[199,94],[330,94],[330,167],[251,167]])];
@@ -120,12 +131,12 @@ function starterDrop(){
  return scene("starter-drop","STARTER VOLTAGE DROP","starter-loaded-drop","Two separate loaded voltage drop measurements: positive feed and return path","Two separate tests, not simultaneous meter connections. Confirm battery-bank configuration, starter feed and documented return points. Secure the vehicle and meter leads before the approved loaded test; compare each reading with its applicable criterion. Never bridge starter terminals.",nodes,links,[],[note(180,137,"1 · Positive path","focus"),note(180,166,"2 · Return path","focus"),note(180,262,"Separate tests · same approved load")],278);
 }
 function segmentDrop(mode){
- const ret=mode==="return-drop",disc=mode==="disconnect-drop";
+ const ret=mode==="return-drop"||mode==="ecu-return-drop",disc=mode==="disconnect-drop",ecu=mode==="ecu-positive-drop"||mode==="ecu-return-drop";
  const nodes=[node("left","endpoint",35,118),node("a","tap",82,118),...(disc?[node("switch","closedSwitch",180,118)]:[]),node("b","tap",278,118),node("right","endpoint",325,118),node("meter","meter",180,64,"","top","V DC")];
  const links=[link("upstream","left.point","a.point",ret?"return":"power"),...(disc?[link("input-segment","a.point","switch.left","power",true),link("output-segment","switch.right","b.point","power",true)]:[link("segment","a.point","b.point",ret?"return":"power",true)]),link("downstream","b.point","right.point",ret?"return":"power"),
   link("v-probe","meter.v","a.point","probe-positive",true,[[161,97],[82,97]]),link("com-probe","meter.com","b.point","probe-return",true,[[199,97],[278,97]])];
  const caption=disc?"Conceptual closed disconnect only. Compare A input and B output separately to the same documented reference during the event. The meter shown is a different test: loaded voltage drop across the closed switch and terminations. Never bridge the switch.":ret?"Conceptual return-side voltage-drop check. Red toward the load return, COM toward the documented source return. Confirm actual return architecture and current direction.":"Measure across one documented cable or connection segment while current flows. Choose endpoints in the direction of actual current flow; repeat separately on positive and return paths.";
- return scene(mode,ret?"LOADED RETURN PATH":disc?"CLOSED DISCONNECT TEST":"LOADED SEGMENT DROP",ret?"loaded-return":disc?"disconnect-loaded-drop":"loaded-segment-drop","DC voltmeter in parallel across "+(disc?"a closed disconnect":ret?"a documented return segment":"one documented cable segment"),caption+" Secure leads before applying the specified load; compare with the applicable limit.",nodes,links,[point("a","upstream",82,118,"A"),point("b","downstream",278,118,"B")],[note(82,157,ret?"Load side":disc?"Input":"Upstream"),note(278,157,ret?"Source return":disc?"Output":"Downstream"),note(180,183,disc?"Loaded drop · switch closed":"V DC · one loaded segment","focus")],202);
+ return scene(mode,ecu?(ret?"ECU RETURN-PATH DROP":"ECU POSITIVE-PATH DROP"):ret?"LOADED RETURN PATH":disc?"CLOSED DISCONNECT TEST":"LOADED SEGMENT DROP",ret?"loaded-return":disc?"disconnect-loaded-drop":"loaded-segment-drop",ecu?(ret?"Loaded ECU return-side voltage drop":"Loaded ECU positive-side voltage drop"):"DC voltmeter in parallel across "+(disc?"a closed disconnect":ret?"a documented return segment":"one documented cable segment"),(ecu?"ECU-specific test boundary example, not a vehicle-specific schematic. "+(ret?"Use the actual ECU return and battery-negative points. ":"Use the documented source positive and reporting ECU feed points. "):"")+caption+" Secure leads before applying the specified load; compare with the applicable limit.",nodes,links,[point("a","upstream",82,118,"A"),point("b","downstream",278,118,"B")],[note(82,157,ecu?(ret?"ECU return":"Source positive"):ret?"Load side":disc?"Input":"Upstream"),note(278,157,ecu?(ret?"Battery negative":"ECU feed"):ret?"Source return":disc?"Output":"Downstream"),note(180,183,disc?"Loaded drop · switch closed":"V DC · one loaded segment","focus")],202);
 }
 function canVoltage(){
  const nodes=[node("high-l","endpoint",34,110),node("high-tap","tap",118,110),node("high-r","endpoint",313,110),node("low-l","endpoint",34,148),node("low-r","endpoint",313,148),node("reference","endpoint",330,178,"Verified reference","left"),node("meter","meter",180,61,"","top","V DC")];
@@ -182,7 +193,7 @@ const factory={
  "loaded-circuit":()=>loaded(false),"lighting-load":()=>loaded(true),
  "analog-supply":()=>analog(false),"analog-signal":()=>analog(true),
  "smart-sensor":()=>integrated(false),"integrated-actuator":()=>integrated(true),
- "starter-command":starterCommand,"battery-voltage":battery,"can-resistance":canResistance,
+ "starter-command":starterCommand,"battery-voltage":battery,"can-resistance":canResistance,"ecu-terminal-voltage":ecuTerminalVoltage,"ecu-positive-drop":()=>segmentDrop("ecu-positive-drop"),"ecu-return-drop":()=>segmentDrop("ecu-return-drop"),
  "starter-drop":starterDrop,"loaded-drop":()=>segmentDrop("loaded-drop"),"return-drop":()=>segmentDrop("return-drop"),"disconnect-drop":()=>segmentDrop("disconnect-drop"),"can-voltage":canVoltage,"controller-supply":controllerSupply,"isolated-boundary":isolatedBoundary,
  "def-doser-boundary":()=>actuatorBoundary("def-doser-boundary"),"def-doser-related":()=>actuatorBoundary("def-doser-related"),
  "actuator-external-boundary":()=>actuatorBoundary("actuator-external-boundary"),"direct-actuator-test":directActuator,
@@ -236,6 +247,21 @@ export function getCircuitMeasurementTarget(id,workflow,stepId,metric){
  if(!b||!Object.hasOwn(b.metrics,metric))return null;
  const focus=b.metrics[metric];
  return {focus,targets:b.targets[focus]};
+}
+// The DCC voltage workflow uses exact existing reading labels. A reported
+// scan value is deliberately not a meter point, and retest drop fields only
+// trace if the matching measurement setup is actually shown.
+const ecuVisualIds=Object.freeze({ecu_battery_voltage:"battery-voltage",ecu_module_voltage:"ecu-terminal-voltage",ecu_positive_drop:"ecu-positive-drop",ecu_return_drop:"ecu-return-drop"});
+export function ecuCircuitIllustrationId(visualType){return Object.hasOwn(ecuVisualIds,visualType)?ecuVisualIds[visualType]:null;}
+const dccVoltageBindings={
+ "battery-voltage":{steps:["functional_ecu_battery"],options:[{id:"Battery-post voltage (V)",label:"Battery-post voltage",targets:[component("bank")]}]},
+ "ecu-terminal-voltage":{steps:["functional_ecu_module","functional_ecu_retest"],options:[{id:"Battery-post voltage (V)",label:"Battery-post voltage",targets:[component("battery-meter"),wire("battery-positive"),wire("battery-com")]},{id:"Effective ECU voltage (V)",label:"Effective ECU terminal voltage",targets:[component("ecu-meter"),wire("ecu-positive"),wire("ecu-com")]}]},
+ "ecu-positive-drop":{steps:["functional_ecu_supply_drop"],options:[{id:"Loaded positive-side voltage drop (V)",label:"Positive-path voltage drop",targets:[pt("a"),pt("b")]}]},
+ "ecu-return-drop":{steps:["functional_ecu_return_drop"],options:[{id:"Loaded return-side voltage drop (V)",label:"Return-path voltage drop",targets:[pt("a"),pt("b")]}]}
+};
+export function getDccVoltageTraceOptions(circuitId,stepId){
+ const binding=Object.hasOwn(dccVoltageBindings,circuitId)?dccVoltageBindings[circuitId]:null;
+ return binding?.steps.includes(stepId)?binding.options:[];
 }
 function resolvePort(ref,nodes){
  const [id,port]=ref.split("."),n=nodes.get(id),p=n&&shapes[n.type]?.ports[port];
