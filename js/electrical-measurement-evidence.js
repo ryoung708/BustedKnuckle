@@ -126,10 +126,72 @@ export function renderElectricalLocalization(workflow,step,evidence){
  return '<figure class="ik-test-visual" data-measured-boundary="'+esc(active)+'" style="margin:10px 0"><svg role="img" aria-label="Conceptual measured test boundary: '+esc(active==='none'?'not localized':nodes.find(([id])=>id===active)[1])+'" viewBox="0 0 340 72" style="width:100%;max-width:480px;display:block;margin:auto"><rect width="340" height="72" rx="7" fill="#101820"/><path d="M110 33h8 M222 33h8" stroke="#a0adb8" stroke-width="2" stroke-dasharray="2 2"/>'+blocks+'</svg><figcaption class="small">'+(active!=="none"?'<strong>'+esc(result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" entered limit")+'</strong>. '+esc(layout.caption)+' Highlight is a test boundary, not a proven failed part.':"No confirmed abnormal reading mapped to this boundary.")+' Conceptual only; not a VIN-specific wiring diagram.</figcaption></figure>';
 }
 
+// Both points must belong to a documented feed boundary with a common
+// applicable voltage criterion. Never share limits across supply vs return,
+// analog signal vs reference, CAN legs, or uncertain driver architecture.
+const pairedFeedStages=new Set([
+ "light_inop:protection","general_electrical:protection",
+ "power_loss:main_disconnect","power_loss:main_distribution",
+ "power_loss:intermittent_localization","intermittent:manipulate",
+ "j1939_network:network_feed"
+]);
+function supportsPairedFeed(workflow,step){return pairedFeedStages.has(workflow+":"+step?.id);}
+function pairedFeedDraft(workflow,step,evidence){
+ if(!supportsPairedFeed(workflow,step))return null;
+ const primary=currentElectricalAssessment(workflow,step,evidence);
+ if(!primary||!["input","output"].includes(primary.metric)||primary.unit!=="V")return null;
+ const fields=electricalReadingFields(workflow,step),limit=evidence.limit;
+ const assessments=["input","output"].map(metric=>{
+  const field=fields.find(f=>f.id===metric&&f.unit==="V");
+  const reading=evidence.values?.[metric];
+  if(!field||typeof reading!=="number"||!Number.isFinite(reading))return null;
+  const assessed=evaluateRecordedLimit({...limit,reading});
+  return assessed?{...assessed,metric,label:field.label,unit:"V"}:null;
+ });
+ if(assessments.some(a=>!a))return null;
+ // Bind confirmation to the *current* readings and scope. This prevents old
+ // saved confirmations from being silently reused after any of these changes.
+ const signature=JSON.stringify([workflow,step.id,primary.metric,primary.unit,primary.lower,primary.upper,
+  String(limit.source??"").trim(),String(limit.condition??"").trim(),...assessments.map(a=>a.reading)]);
+ return {signature,assessments};
+}
+export function confirmPairedFeed(workflow,step,evidence,confirmed){
+ const draft=confirmed===true?pairedFeedDraft(workflow,step,evidence):null;
+ return draft?{confirmed:true,signature:draft.signature}:null;
+}
+export function pairedFeedReview(workflow,step,evidence){
+ const draft=pairedFeedDraft(workflow,step,evidence);
+ if(!draft||evidence.pairComparison?.confirmed!==true||evidence.pairComparison.signature!==draft.signature)return null;
+ const [input,output]=draft.assessments;
+ let status,title,action;
+ if(input.relation==="within"&&output.relation==="below"){
+  status="downstream";title="Input within criterion · output below";
+  action="Prioritize the documented boundary between the two points. Repeat the applicable loaded drop across the selected segment, then narrow to individual connections. Verify command and return as applicable; never bypass protection or bridge a switch.";
+ }else if(input.relation==="below"&&output.relation==="below"){
+  status="upstream";title="Both points below criterion";
+  action="Check the documented upstream source and feed under the same fault condition first. Compare with the source reference and localize the upstream loss; retest the downstream path separately. A second defect is still possible.";
+ }else if(input.relation==="within"&&output.relation==="within"){
+  status="within";title="Both readings within entered criterion";
+  action="Neither point is outside the entered bounds under this condition. Continue the applicable command, return, load and event checks; this comparison alone does not establish circuit integrity or repair verification.";
+ }else{
+  status="reconcile";title="Mixed or high readings · reconcile test setup";
+  action="Recheck the actual feed direction, reference, expected voltage, circuit state and event timing. Account for documented alternate paths or backfeed before localizing a defect. Repeat approved measurements at the verified points.";
+ }
+ return {...draft,status,title,action};
+}
+function pairedFeedMarkup(workflow,step,evidence){
+ if(!supportsPairedFeed(workflow,step))return "";
+ return '<div class="ik-paired-feed"><label class="ik-comparison-check"><input type="checkbox" id="ikPairConfirmed" '+(pairedFeedReview(workflow,step,evidence)?"checked":"")+'> Both readings are from the same documented feed boundary, reference, load and event (if intermittent), and this exact voltage criterion applies to both points.</label><div id="ikPairResult" aria-live="polite"></div></div>';
+}
+function renderPairedFeedReview(review){
+ if(!review)return "";
+ return '<div class="ik-paired-result" data-pair-status="'+esc(review.status)+'"><h4>'+esc(review.title)+'</h4><div class="ik-paired-values">'+review.assessments.map((a,i)=>'<div data-pair-point="'+a.metric+'" data-pair-relation="'+a.relation+'"><span>'+ (i?"Output":"Input")+'</span><strong>'+esc(a.reading+' V')+'</strong><small>'+esc(a.relation==='within'?'Within entered bounds':a.relation==='below'?'Below entered limit':'Above entered limit')+'</small></div>').join("")+'</div><p><strong>Next check:</strong> '+esc(review.action)+'</p><p class="small">Conditional guidance only; no proven failed part or automatic observation.</p></div>';
+}
+
 export function renderElectricalReadings(workflow,step,measurements={}){
  const fields=electricalReadingFields(workflow,step);if(!fields.length)return "";
  const evidence=measurements.electricalEvidence||{},limit=evidence.limit||{};
- return '<section class="ik-electrical-readings" aria-label="Electrical readings"><h3>'+ (step?.id==="network_signal"?"Record scope readings (optional)":"Record meter readings")+'</h3><p class="small">Use documented points and approved test conditions. Blank means not measured.</p>'+fields.map(x=>'<div class="ik-electrical-field"><label for="ikElectrical_'+x.id+'">'+esc(x.label)+'</label><input type="number" step="any" inputmode="decimal" id="ikElectrical_'+x.id+'" value="'+esc(evidence.values?.[x.id]??"")+'" placeholder="—"><span>'+esc(x.unit)+'</span></div>').join("")+'<details class="ik-limit-details" '+(limit.source?"open":"")+'><summary>Compare with my OEM specification (optional)</summary><p class="small">Enter the limit from the current vehicle-specific procedure. IronKnuckle has not independently verified your entry.</p><div class="field"><label for="ikLimitMetric">Reading to evaluate</label><select id="ikLimitMetric"><option value="">Select reading</option>'+fields.map(x=>'<option value="'+x.id+'" '+(limit.metric===x.id?"selected":"")+'>'+esc(x.label+" ("+x.unit+")")+'</option>').join("")+'</select></div><div class="ik-limit-range"><div class="field"><label for="ikLimitMin">Minimum (optional)</label><input id="ikLimitMin" type="number" step="any" value="'+esc(limit.lower??"")+'"></div><div class="field"><label for="ikLimitMax">Maximum (optional)</label><input id="ikLimitMax" type="number" step="any" value="'+esc(limit.upper??"")+'"></div></div><div class="field"><label for="ikLimitSource">OEM source / revision / page</label><input id="ikLimitSource" value="'+esc(limit.source||"")+'" placeholder="Service procedure reference"></div><div class="field"><label for="ikLimitCondition">Applicable test condition / point</label><input id="ikLimitCondition" value="'+esc(limit.condition||"")+'" placeholder="Key state, load, connector and pin"></div><label class="ik-comparison-check"><input type="checkbox" id="ikLimitConfirmed" '+(limit.confirmed===true?"checked":"")+'> I confirmed this limit applies to this vehicle, test point, condition and displayed unit.</label><output id="ikLimitResult" aria-live="polite"></output><p class="small">Comparison only. Select the actual observation separately; a reading within limits does not prove the whole circuit is good.</p></details>'+'<div data-electrical-localization>'+renderElectricalLocalization(workflow,step,evidence)+'</div></section>';
+ return '<section class="ik-electrical-readings" aria-label="Electrical readings"><h3>'+ (step?.id==="network_signal"?"Record scope readings (optional)":"Record meter readings")+'</h3><p class="small">Use documented points and approved test conditions. Blank means not measured.</p>'+fields.map(x=>'<div class="ik-electrical-field"><label for="ikElectrical_'+x.id+'">'+esc(x.label)+'</label><input type="number" step="any" inputmode="decimal" id="ikElectrical_'+x.id+'" value="'+esc(evidence.values?.[x.id]??"")+'" placeholder="—"><span>'+esc(x.unit)+'</span></div>').join("")+'<details class="ik-limit-details" '+(limit.source?"open":"")+'><summary>Compare with my OEM specification (optional)</summary><p class="small">Enter the limit from the current vehicle-specific procedure. IronKnuckle has not independently verified your entry.</p><div class="field"><label for="ikLimitMetric">Reading to evaluate</label><select id="ikLimitMetric"><option value="">Select reading</option>'+fields.map(x=>'<option value="'+x.id+'" '+(limit.metric===x.id?"selected":"")+'>'+esc(x.label+" ("+x.unit+")")+'</option>').join("")+'</select></div><div class="ik-limit-range"><div class="field"><label for="ikLimitMin">Minimum (optional)</label><input id="ikLimitMin" type="number" step="any" value="'+esc(limit.lower??"")+'"></div><div class="field"><label for="ikLimitMax">Maximum (optional)</label><input id="ikLimitMax" type="number" step="any" value="'+esc(limit.upper??"")+'"></div></div><div class="field"><label for="ikLimitSource">OEM source / revision / page</label><input id="ikLimitSource" value="'+esc(limit.source||"")+'" placeholder="Service procedure reference"></div><div class="field"><label for="ikLimitCondition">Applicable test condition / point</label><input id="ikLimitCondition" value="'+esc(limit.condition||"")+'" placeholder="Key state, load, connector and pin"></div><label class="ik-comparison-check"><input type="checkbox" id="ikLimitConfirmed" '+(limit.confirmed===true?"checked":"")+'> I confirmed this limit applies to this vehicle, test point, condition and displayed unit.</label><output id="ikLimitResult" aria-live="polite"></output>'+pairedFeedMarkup(workflow,step,evidence)+'<p class="small">Comparison only. Select the actual observation separately; a reading within limits does not prove the whole circuit is good.</p></details>'+'<div data-electrical-localization>'+renderElectricalLocalization(workflow,step,evidence)+'</div></section>';
 }
 export function readElectricalEvidence(root,workflow,step){
  const panel=root.querySelector(".ik-electrical-readings"),fields=electricalReadingFields(workflow,step);
@@ -137,7 +199,10 @@ export function readElectricalEvidence(root,workflow,step){
  const values=Object.fromEntries(fields.map(x=>[x.id,num(panel.querySelector("#ikElectrical_"+x.id)?.value)]).filter(([,v])=>v!==null));
  const limit=readLimit(panel),field=fields.find(x=>x.id===limit.metric);
  const assessment=field?evaluateRecordedLimit({...limit,reading:values[field.id]}):null;
- return Object.keys(values).length||limit.metric||limit.source||limit.condition||limit.lower||limit.upper?{values,limit:{...limit,unit:field?.unit||"",origin:"technician-entered"},assessment}:null;
+ const evidence={values,limit:{...limit,unit:field?.unit||"",origin:"technician-entered"},assessment};
+ const pair=confirmPairedFeed(workflow,step,evidence,panel.querySelector("#ikPairConfirmed")?.checked);
+ if(pair)evidence.pairComparison=pair;
+ return Object.keys(values).length||limit.metric||limit.source||limit.condition||limit.lower||limit.upper?evidence:null;
 }
 // Only exact scene/step pairs can mark a point. Use the same current assessment
 // as the measurement panel, never an observation, cached outcome or fault code.
@@ -145,6 +210,15 @@ export function circuitMeasuredEvidence(circuitId,workflow,step,evidence){
  const binding=getCircuitEvidenceBinding(circuitId,workflow,step?.id);
  if(!binding)return null;
  const result=currentElectricalAssessment(workflow,step,evidence);
+ const pair=pairedFeedReview(workflow,step,evidence);
+ if(pair){
+  const marked=pair.assessments.flatMap(a=>{
+   const target=a.relation!=="within"?getCircuitMeasurementTarget(circuitId,workflow,step?.id,a.metric):null;
+   return target?[{...a,...target}]:[];
+  });
+  if(marked.length)return {...marked[0],focus:marked.length>1?"paired-feed":marked[0].focus,targets:marked.flatMap(a=>a.targets),comparisons:marked};
+  return {focus:"none",targets:[]};
+ }
  const target=result&&result.relation!=="within"?getCircuitMeasurementTarget(circuitId,workflow,step?.id,result.metric):null;
  return target?{...result,...target}:{focus:"none",targets:[]};
 }
@@ -177,7 +251,7 @@ function updateCircuitMeasurement(root,workflow,step,evidence){
  if(result.targets.length){
   const note=figure.ownerDocument.createElement("p");
   note.className="ik-circuit-measurement-note";
-  note.textContent=result.label+": "+result.reading+" "+result.unit+" — "+result.relation+" your entered limit. Violet marks the recorded test boundary, not a proven failed part.";
+  note.textContent=(result.comparisons||[result]).map(a=>a.label+": "+a.reading+" "+a.unit+" — "+a.relation+" your entered limit.").join(" ")+" Violet marks the recorded test boundary, not a proven failed part.";
   figure.querySelector("figcaption")?.append(note);
  }
  return true;
@@ -222,10 +296,32 @@ export function bindElectricalReadings(root,workflow,step,onSave){
   refreshTrace();
   if(localization)localization.innerHTML=mapped?"":renderElectricalLocalization(workflow,step,evidence);
   panel.querySelector("#ikLimitResult").textContent=result?({below:"Below",above:"Above",within:"Within"}[result.relation]+" your entered limit(s)."):"Enter a reading, valid limit, source and conditions, then confirm applicability.";
+  const pairCheck=panel.querySelector("#ikPairConfirmed"),pairResult=panel.querySelector("#ikPairResult");
+  if(pairCheck&&pairResult){
+   const available=Boolean(pairedFeedDraft(workflow,step,evidence));
+   pairCheck.disabled=!available;
+   if(!available)pairCheck.checked=false;
+   pairResult.innerHTML=renderPairedFeedReview(pairedFeedReview(workflow,step,evidence))||'<p class="small">'+(available?"Confirm the shared condition and criterion to compare both points.":"Enter both voltages, then confirm an applicable input or output limit.")+'</p>';
+  }
  };
- const invalidate=event=>{const id=event.target.id||"";if((id.startsWith("ikLimit")&&id!=="ikLimitConfirmed")||id.startsWith("ikElectrical_"))panel.querySelector("#ikLimitConfirmed").checked=false;refresh();};
+ const invalidate=event=>{
+  const id=event.target.id||"",pair=panel.querySelector("#ikPairConfirmed");
+  if((id.startsWith("ikLimit")&&id!=="ikLimitConfirmed")||id.startsWith("ikElectrical_")){
+   panel.querySelector("#ikLimitConfirmed").checked=false;
+   if(pair)pair.checked=false;
+  }
+  if(id==="ikLimitConfirmed"&&!event.target.checked&&pair)pair.checked=false;
+  refresh();
+ };
  panel.addEventListener("input",invalidate);
  panel.addEventListener("change",invalidate);
+ // Stage-level condition/point changes also invalidate the paired confirmation;
+ // the ordinary stage save handler persists this state.
+ for(const id of ["condition","testPoints"]){
+  const el=root.querySelector("#"+id);
+  el?.addEventListener("input",()=>{const pair=panel.querySelector("#ikPairConfirmed");if(pair){pair.checked=false;refresh();}});
+  el?.addEventListener("change",()=>{const pair=panel.querySelector("#ikPairConfirmed");if(pair){pair.checked=false;refresh();}});
+ }
  panel.addEventListener("change",()=>{refresh();onSave?.();});refresh();
 }
 
@@ -240,14 +336,23 @@ export function currentElectricalAssessment(workflow,step,evidence){
  return assessment?{...assessment,metric:field.id,label:field.label,unit:field.unit}:null;
 }
 export function electricalMeasurementDirection(workflow,step,choice,evidence){
- const a=currentElectricalAssessment(workflow,step,evidence);
+ const pair=pairedFeedReview(workflow,step,evidence);
+ const primary=currentElectricalAssessment(workflow,step,evidence);
+ if(!pair)return electricalAssessmentDirection(workflow,step,choice,primary);
+ const conflict=pair.assessments.map(a=>electricalAssessmentDirection(workflow,step,choice,a)).find(Boolean);
+ if(!String(choice||"").trim()&&pair.status!=="within")return {reason:pair.title+". Select an observation only after confirming the result.",action:pair.action};
+ // A paired comparison never selects an observation; a contradictory pass
+ // remains held by the same existing observation/evidence gate.
+ return conflict?{reason:conflict.reason,action:pair.action+" Reconcile the selected observation."}:null;
+}
+function electricalAssessmentDirection(workflow,step,choice,a){
  const id=step?.id,answer=String(choice||"").trim().toLowerCase();
  if(!a)return null;
  if(workflow==="j1939_network"&&id==="resistance"&&((answer==="lower than expected"&&a.relation!=="below")||(answer==="higher than expected / open"&&a.relation!=="above")))return {reason:"The selected resistance direction conflicts with the confirmed reading and applicable criterion.",action:"Reconcile the actual finite reading, units, connected topology and confirmed criterion. Record OL as an observation rather than inventing a numeric value."};
  if(a.relation==="within")return null;
  // Exact pass observations only; an adverse number never identifies a component.
  const branchPass={
-  protection:["input and output feed appear correct"],
+  protection:["input and output feed appear correct","power present at input and output","feed appears correct"],
   load:["correct supply and ground present","correct power and ground"],
   drop:["both paths within specification"]
  };

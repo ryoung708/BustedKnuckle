@@ -528,3 +528,58 @@ assert.equal(recommendNextStep(record("j1939_network","addon_review","No fault f
  for(const evidence of [e("resistance","Ω",false),e("resistance","V"),e("resistance","Ω",true,0.8),{...e("resistance","Ω"),values:{}}, {...e("resistance","Ω"),limit:{...e("resistance","Ω").limit,source:""}}])
   assert.deepEqual(circuitMeasuredEvidence("can-resistance","j1939_network",{id:"resistance"},evidence).targets,[]);
 }
+
+// Two readings receive the same criterion only after the technician
+// independently confirms the documented shared feed/conditions and both
+// readings. A pair never replaces the observed result.
+{
+ const {confirmPairedFeed,pairedFeedReview,circuitMeasuredEvidence,electricalMeasurementDirection,renderElectricalReadings}=await import("../js/electrical-measurement-evidence.js");
+ const workflow="light_inop",step={id:"protection"};
+ const raw=(input,output,metric="input")=>({values:{input,output},limit:{metric,unit:"V",origin:"technician-entered",lower:10,upper:14,source:"Synthetic example only",condition:"Synthetic same reference and loaded condition",confirmed:true}});
+ const pair=(input,output,metric="input",wf=workflow,s=step)=>{const e=raw(input,output,metric);return {...e,pairComparison:confirmPairedFeed(wf,s,e,true)};};
+ const e=pair(12,2);
+ assert.ok(e.pairComparison);
+ assert.equal(pairedFeedReview(workflow,step,e).status,"downstream");
+ assert.match(pairedFeedReview(workflow,step,e).action,/loaded drop across the selected segment/);
+ assert.equal(pairedFeedReview(workflow,step,raw(12,2)),null);
+ assert.equal(confirmPairedFeed(workflow,step,raw(12,2),false),null);
+ assert.equal(electricalMeasurementDirection(workflow,step,"Power present at input and output",raw(12,2)),null);
+ assert.match(electricalMeasurementDirection(workflow,step,"Power present at input and output",e).reason,/Protection output voltage is below/);
+ assert.match(electricalMeasurementDirection(workflow,step,"Feed appears correct",e).action,/Reconcile the selected observation/);
+ assert.equal(electricalMeasurementDirection(workflow,step,"Power at input; missing at output",e),null);
+ assert.match(electricalMeasurementDirection(workflow,step,"",e).reason,/Input within criterion/);
+ assert.deepEqual(circuitMeasuredEvidence("protection",workflow,step,e).targets,[{kind:"point",id:"b"}]);
+ const both=pair(2,1,"output");
+ assert.equal(pairedFeedReview(workflow,step,both).status,"upstream");
+ assert.deepEqual(circuitMeasuredEvidence("protection",workflow,step,both).targets,[{kind:"point",id:"a"},{kind:"point",id:"b"}]);
+ assert.equal(pairedFeedReview(workflow,step,pair(12,11)).status,"within");
+ assert.deepEqual(circuitMeasuredEvidence("protection",workflow,step,pair(12,11)).targets,[]);
+ for(const [input,output] of [[2,12],[12,16],[16,2],[16,16]])assert.equal(pairedFeedReview(workflow,step,pair(input,output)).status,"reconcile");
+ for(const stale of [
+  {...e,values:{input:12,output:3}},
+  {...e,values:{input:12,output:"2"}},
+  {...e,values:{input:12}},
+  {...e,limit:{...e.limit,lower:9}},
+  {...e,limit:{...e.limit,source:"Different source"}},
+  {...e,limit:{...e.limit,condition:"Different condition"}},
+  {...e,limit:{...e.limit,confirmed:false}},
+  {...e,limit:{...e.limit,metric:"output"}},
+  {...e,limit:{...e.limit,unit:"mV"}},
+  {...e,pairComparison:{...e.pairComparison,confirmed:false}}
+ ])assert.equal(pairedFeedReview(workflow,step,stale),null);
+ for(const [wf,id] of [["general_electrical","protection"],["power_loss","main_disconnect"],["power_loss","main_distribution"],["power_loss","intermittent_localization"],["intermittent","manipulate"],["j1939_network","network_feed"]]){
+  const s={id},data=pair(12,2,"input",wf,s);assert.equal(pairedFeedReview(wf,s,data).status,"downstream",wf+":"+id);
+  assert.equal(pairedFeedReview(wf,s,e),null,"Cannot transfer a pair to another stage");
+  assert.match(renderElectricalReadings(wf,s,{electricalEvidence:data}),/id="ikPairConfirmed" checked/);
+ }
+ for(const [wf,id] of [["power_loss","ignition_feed"],["sensor_circuit","sensor_supply"],["electronic_actuator","actuator_direct"],["j1939_network","baseline"],["intermittent","verify"]]){
+  assert.equal(confirmPairedFeed(wf,{id},raw(12,2),true),null);
+  assert.doesNotMatch(renderElectricalReadings(wf,{id}),/ikPairConfirmed/);
+ }
+ assert.equal(confirmPairedFeed(workflow,step,{...raw(12,2),values:{input:12}},true),null);
+ assert.equal(confirmPairedFeed(workflow,step,{...raw(12,2),limit:{...e.limit,confirmed:false}},true),null);
+ assert.doesNotMatch(renderElectricalReadings(workflow,step,{electricalEvidence:{...e,values:{input:12,output:3}}}),/id="ikPairConfirmed" checked/);
+ const stages=[{id:"protection",title:"Protection",choices:["Power present at input and output","Power at input; missing at output"]},{id:"load",title:"Load"}];
+ const result=recommendNextStep({workflowId:workflow,currentStep:0,entries:{protection:{choice:"Power present at input and output",measurements:{electricalEvidence:e}}}},stages);
+ assert.equal(result.state,"hold");assert.equal(result.stepId,"protection");
+}
