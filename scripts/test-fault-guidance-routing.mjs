@@ -2969,3 +2969,22 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
  assert.ok(mackMeasurementFields(fault,vehicle,plan.steps.find(s=>s.id==="def_pressure_isolate")).includes("Actual correction performed"));
  assert.equal(getDefPressureGuidance({code:"P20E800"},vehicle.make).steps.some(s=>s.defDeliveryBranch),false);
 }
+
+// Mack high low-side pressure pair and related historical sensor-open evidence.
+{
+ const {correlateFaults,rankFaults}=await import("../js/dcc-fault-queue.js");
+ const v={make:"Mack"};
+ const row=(code,controller,status,reported,batch="a")=>({fault:{code,controller,status,reportEvidence:{status:reported,reportBatchId:batch}}});
+ const a=row("P008B00","EMS","unknown","active"),b=row("SPN 94 FMI 16","SA 0","unknown","active"),c=row("P253913","EMS","inactive","inactive"),sim=row("B150E09","TGW","unknown","active");
+ const group=rows=>correlateFaults(rows,v).find(p=>p.kind==="low-side-pressure-review");
+ const result=group([a,b,c,sim]);assert.equal(result.status,"confirm-status");assert.deepEqual(result.codes,["P008B00","SPN94FMI16","P253913"]);assert.match(result.reason,/historical/);
+ assert.equal(rankFaults([sim,c,b,a],v)[0].fault.code,b.fault.code);
+ assert.equal(group([a,b,{...c,fault:{...c.fault,reportEvidence:{status:"inactive",reportBatchId:"b"}}}]).faults.length,2);
+ assert.equal(group([a,b,{...b}]),undefined);
+ assert.equal(group([a,{...b,fault:{...b.fault,controller:"TECU"}}]),undefined);
+ assert.equal(group([a,{...b,fault:{...b.fault,reportEvidence:{status:"active",reportBatchId:"b"}}}]),undefined);
+ assert.equal(correlateFaults([a,b,c],{make:"Volvo"}).some(p=>p.kind==="low-side-pressure-review"),false);
+ assert.equal(group([a,{...b,fault:{...b.fault,status:"inactive"}}]),undefined);
+ const live=[a,b].map(r=>({fault:{...r.fault,status:"active",reportEvidence:undefined}}));
+ assert.equal(group(live).status,"current");
+}

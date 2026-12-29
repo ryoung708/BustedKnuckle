@@ -341,3 +341,39 @@ for(const make of ["Mack","Volvo"])for(const [code,pattern] of [
  const result=interpretFaultCode(make+" "+code);assert.equal(result.status,"source-referenced",make+code);assert.match(result.description,pattern);
 }
 for(const code of ["P20DD-13","P20E0-13"])assert.notEqual(interpretFaultCode("Volvo "+code).status,"source-referenced");
+
+// Anonymized Mack Anthem scan: exact 37-code coverage, no new OEM-certification claims.
+{
+ const {default:catalog}=await import("../data/oem-fault-catalog.json",{with:{type:"json"}});
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const scan="mack-anthem-anonymized-fuel-pressure";
+ const expected="B150E09 P008B00 SPN94FMI16 U010000 U012900 U103A00 P105422 P105421 P106063 P106074 P105594 P107397 U114286 P253913 U012100 U103F54 U103F87 U024387 PSID201FMI9 PSID200FMI9 PSID211FMI9 PSID204FMI9 PSID202FMI9 PSID108FMI14 PSID104FMI5 PSID10FMI6 U114288 P040200 P114000 P06B100 P06B400 P06E700 U041500 P117900 U10404A U010087 P100D62".split(" ");
+ const newRows=catalog.records.filter(r=>r.report_observation?.scan===scan);
+ const existing=catalog.records.filter(r=>r.additional_report_observations?.some(o=>o.scan===scan));
+ assert.equal(newRows.length,22);assert.equal(existing.length,15);
+ assert.deepEqual([...newRows,...existing].map(r=>r.code).sort(),expected.sort());
+ const all=[...newRows,...existing];
+ for(const row of all){
+  const obs=row.report_observation?.scan===scan?row.report_observation:row.additional_report_observations.find(o=>o.scan===scan);
+  assert.equal(row.manufacturer,"Mack");assert.ok(obs.reporting_controllers.length===1);
+  const result=resolveExistingFaultGuidance({code:row.code,controller:obs.reporting_controllers[0]},{vehicle:{make:"Mack"}});
+  assert.equal(result.applicability,"unconfirmed",row.code);assert.ok(result.plan?.steps.length,row.code);
+ }
+ for(const row of newRows){
+  assert.equal(row.confidence,"case-derived-unverified");assert.equal(interpretFaultCode("Mack "+row.code).status,"case-derived-unverified",row.code);
+  assert.notEqual(interpretFaultCode("Volvo "+row.code).status,"case-derived-unverified",row.code);
+  const fault={code:row.code,controller:row.controller},vehicle={make:"Mack"};
+  const result=resolveExistingFaultGuidance(fault,{vehicle});
+  assert.equal(result.route,"definition-review");assert.equal(result.procedureConfidence,"unverified");
+  assert.ok(mackMeasurementFields(fault,vehicle,result.plan.steps[0]).length>4,row.code);
+ }
+ for(const row of all){
+  const observation=row.report_observation?.scan===scan?row.report_observation:row.additional_report_observations.find(o=>o.scan===scan);
+  assert.deepEqual(Object.keys(observation).sort(),["reporting_controllers","scan"]);
+  if(newRows.includes(row))assert.ok(!Object.hasOwn(row,"report_status"));
+ }
+ assert.match(resolveExistingFaultGuidance({code:"U010000",controller:"TECU"},{vehicle:{make:"Mack"}}).plan.steps[0].instruction,/source and receiver/i);
+ assert.notEqual(resolveExistingFaultGuidance({code:"U010000",controller:"ACM"},{vehicle:{make:"Mack"}}).route,"definition-review");
+ assert.equal(resolveExistingFaultGuidance({code:"P253913",controller:"TECU"},{vehicle:{make:"Mack"}}).route,"controller-review");
+}

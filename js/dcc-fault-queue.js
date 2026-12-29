@@ -26,6 +26,7 @@ export function rankFaults(items,vehicle={}){
  const mack=mackVehicle(vehicle);
  const pairs=correlateFaults(items,vehicle);
  const radarBackbone=new Set(pairs.filter(p=>p.title==="Review backbone communication and ACC message loss").map(p=>p.faults[0]));
+ const pressureReview=new Set(pairs.filter(p=>p.kind==="low-side-pressure-review").flatMap(p=>p.faults.filter(f=>["P008B00","SPN94FMI16"].includes(faultKey(f.code)))));
  const availabilityByFault=new Map(pairs.filter(p=>p.availabilityTarget).flatMap(p=>p.faults.map(f=>[f,p.availabilityTarget])));
  const scrPairs=pairs.filter(pair=>pair.kind==="prerequisite"&&pair.codes[1]==="P20EE00"&&controllerKey(pair.faults[0])&&controllerKey(pair.faults[0])===controllerKey(pair.faults[1])&&pair.status==="current");
  const scrUpstream=new Set(scrPairs.map(pair=>pair.faults[0])),scrTargets=new Set(scrPairs.map(pair=>pair.faults[1]));
@@ -49,6 +50,7 @@ export function rankFaults(items,vehicle={}){
   let priority=20,reason="No established dependency; review alongside the complaint.";
   if(radarBackbone.has(f)){priority=0;reason="Current backbone bus-off and ACC data loss: review network integrity and actual controller supply first; no shared cause established.";}
   else if(availabilityByFault.has(f)){priority=0;reason="Multiple known reporters flag "+availabilityByFault.get(f)+" communication. Confirm live availability; review documented module supply, return and wake-up if offline before network isolation. Shared cause not established.";}
+  else if(pressureReview.has(f)){priority=10;reason="Review actual low-side fuel pressure against pressure feedback; related sensor-open history may be relevant but is not current proof or a repair verdict."; }
   else if(mack&&supply.has(key)){priority=0;reason="Check possible shared supply or communication fault before relying on affected data.";}
   // Volvo RD21-038 is an exact, scope-limited reading aid. This queue
   // preference is advisory; it does not establish an OEM test order, hold,
@@ -166,6 +168,30 @@ const availabilityReporter=f=>{
  const k=controllerKey(f).replace(/\s+/g," ");
  return ({"VEHICLE ECU":"VECU","INSTRUMENT CLUSTER":"IC","AFTERTREATMENT CONTROL MODULE":"ACM"})[k]||k;
 };
+// Separate current status from saved report evidence; the two high-pressure
+// descriptions may be related. SA 0 is kept distinct from EMS, not assumed
+// to be the same module. Historical sensor-open evidence never creates a hold.
+function lowSideHighPressureGroup(items,vehicle){
+ if(!mackVehicle(vehicle))return null;
+ const available=items.filter(row=>row?.fault&&!row.verified).map(row=>row.fault);
+ const select=(code,controller)=>{
+  const matches=available.filter(f=>faultKey(f.code)===code);
+  return matches.length===1&&controllerKey(matches[0])===controller?matches[0]:null;
+ };
+ const a=select("P008B00","EMS"),b=select("SPN94FMI16","SA 0");
+ if(!a||!b)return null;
+ const batch=f=>f.reportEvidence?.reportBatchId||"";
+ const reportedActive=f=>f.status==="unknown"&&f.reportEvidence?.status==="active"&&batch(f);
+ const live=currentStatus(a)&&currentStatus(b);
+ if((batch(a)||batch(b))&&batch(a)!==batch(b))return null;
+ if(!live&&!(reportedActive(a)&&reportedActive(b)&&batch(a)===batch(b)))return null;
+ const sensor=select("P253913","EMS");
+ const sameReport=sensor&&batch(a)&&batch(sensor)===batch(a);
+ const historical=sensor&&(sensor.status==="inactive"||sensor.status==="unknown"&&sensor.reportEvidence?.status==="inactive");
+ const sensorRelated=sensor&&(currentStatus(sensor)&&live&&(!batch(sensor)&&!batch(a)||sameReport)||sameReport&&(historical||reportedActive(sensor)));
+ const faults=[a,b,...(sensorRelated?[sensor]:[])];
+ return {kind:"low-side-pressure-review",title:"Compare actual fuel delivery pressure and sensor feedback",reason:"The two exact reports indicate high low-side fuel delivery pressure; confirm the respective parameters and current OEM test. "+(sensorRelated?historical?"The same saved report includes historical low-pressure sensor open-circuit evidence. Review event conditions without treating it as an active fault. ":"Related low-pressure sensor open-circuit evidence warrants checking feedback integrity independently. ":"")+"Compare approved independent low-side pressure and scan data under equivalent conditions; separate true high supply pressure from unreliable feedback. Do not infer rail pressure, shared circuit, simultaneous events, shared cause, or repair credit.",codes:faults.map(f=>faultKey(f.code)),faults,status:live?"current":"confirm-status"};
+}
 function controllerAvailabilityGroups(items,vehicle){
  if(!mackVehicle(vehicle))return [];
  const byContext=new Map();
@@ -302,7 +328,8 @@ export function correlateFaults(items,vehicle={}){
   if(!batch)continue;if(!defGroups.has(batch))defGroups.set(batch,[]);defGroups.get(batch).push(f);
  }
  const defReviews=[...defGroups.entries()].filter(([,faults])=>new Set(faults.map(f=>faultKey(f.code))).size>=2).map(([batch,faults])=>({kind:"def-delivery-review",title:"Review related DEF delivery faults together",reason:"Pressure leakage, loss of prime, low pressure and abnormal pump speed can describe related delivery behavior. Confirm configuration, fresh scan, supply integrity and applicable pressure test first. No shared cause, failed component or automatic test credit is established.",codes:faults.map(f=>faultKey(f.code)),faults,status:batch==="live"?"current":"confirm-status"}));
- return [...availability,...remaining,...(radar?[radar]:[]),...defReviews,...absGroups];
+ const pressure=lowSideHighPressureGroup(items,vehicle);
+ return [...availability,...remaining,...(radar?[radar]:[]),...defReviews,...absGroups,...(pressure?[pressure]:[])];
 }
 // Reference only: no result copying, stage skipping or automatic verification.
 // Same-case low-side evidence only. A reference is neither a transferred pass nor
