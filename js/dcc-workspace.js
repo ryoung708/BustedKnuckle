@@ -558,18 +558,19 @@ function guidedRelatedReviewMarkup(step){
  const selected=currentGuidedFault()?.fault;if(!selected?.id)return "";
  const code=faultKey(selected.code);
  const def=step.id==="def_pressure_confirm",abs=(code==="U041500"&&["functional_network_confirm","functional_network_compare"].includes(step.id))||(["SPN790FMI9","SPN791FMI9","SPN792FMI9"].includes(code)&&["functional_wheel_confirm","functional_wheel_compare"].includes(step.id));
- if(!def&&!abs)return "";
+ const pressure=step.id==="functional_legacy_definition"&&["P008B00","SPN94FMI16","P253913"].includes(code);
+ if(!def&&!abs&&!pressure)return "";
  const rows=collectCaseFaults(active);
  // Existing correlation rules determine related candidates; retained report
  // status is kept distinct from current scan status.
  const reportRows=def?rows.filter(({fault})=>fault.status!=="inactive"&&fault.reportEvidence?.status==="active").map(row=>({...row,fault:{...row.fault,status:"unknown"}})):[];
- const groups=[...correlateFaults(rows,active.vehicle),...(def?correlateFaults(reportRows,active.vehicle):[])].filter(group=>group.kind===(def?"def-delivery-review":"abs-source-review")&&group.faults.some(f=>f.id===selected.id));
+ const groups=[...correlateFaults(rows,active.vehicle),...(def?correlateFaults(reportRows,active.vehicle):[])].filter(group=>group.kind===(pressure?"low-side-pressure-review":def?"def-delivery-review":"abs-source-review")&&group.faults.some(f=>f.id===selected.id));
  const ids=new Set(groups.flatMap(group=>group.faults.map(f=>f.id)));ids.delete(selected.id);
  const related=rankFaults(rows,active.vehicle).filter(row=>ids.has(row.fault.id)).map(row=>({...row,index:rows.find(source=>source.fault===row.fault)?.index??row.index}));
  if(!related.length)return "";
- const title=def?"Possible related DEF faults":"Related ABS source-data review";
- const hint=def?"Review supply integrity and pressure behavior together. Confirm current status and actual system configuration; no shared cause or shared test credit is established.":"Check actual ABS availability and local wheel-speed data before judging the receiving EMS parameter. Confirm live status, installed ABS ECU and exact FMI meanings; retained report rows are historical context only. Keep each fault independent. Do not drive an unsafe vehicle.";
- return '<details class="details-card '+(def?"ik-related-def-review":"ik-related-abs-review")+'"><summary>'+title+' · '+related.length+' — '+related.map(row=>safe(row.fault.code)).join(" · ")+'</summary><div class="details-inner"><p class="small">'+hint+'</p>'+related.map(({fault,stepId,index,reason})=>'<div class="ik-related-def-row"><div><b>'+safe(fault.code)+'</b><small>'+safe(fault.controller)+' · '+safe(faultStatusLabel(fault))+'</small><small>'+safe(reason)+'</small></div><button type="button" class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">Open fault</button></div>').join("")+'</div></details>';
+ const title=pressure?"Related low-side fuel pressure evidence":def?"Possible related DEF faults":"Related ABS source-data review";
+ const hint=pressure?groups[0].reason:def?"Review supply integrity and pressure behavior together. Confirm current status and actual system configuration; no shared cause or shared test credit is established.":"Check actual ABS availability and local wheel-speed data before judging the receiving EMS parameter. Confirm live status, installed ABS ECU and exact FMI meanings; retained report rows are historical context only. Keep each fault independent. Do not drive an unsafe vehicle.";
+ return '<details class="details-card '+(pressure?"ik-related-fuel-review":def?"ik-related-def-review":"ik-related-abs-review")+'"><summary>'+title+' · '+related.length+' — '+related.map(row=>safe(row.fault.code)).join(" · ")+'</summary><div class="details-inner"><p class="small">'+safe(hint)+'</p>'+related.map(({fault,stepId,index,reason})=>'<div class="ik-related-def-row"><div><b>'+safe(fault.code)+'</b><small>'+safe(fault.controller)+' · '+safe(faultStatusLabel(fault))+'</small><small>'+safe(reason)+'</small></div><button type="button" class="btn" data-diagnose-fault="'+index+'" data-fault-step="'+safe(stepId)+'">Open fault</button></div>').join("")+'</div></details>';
 }
 function faultQueueShortcut(){
  const ranked=rankFaults(collectCaseFaults(active),active.vehicle);

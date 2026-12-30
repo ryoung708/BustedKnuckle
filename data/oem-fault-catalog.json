@@ -474,7 +474,15 @@
       "description": "Volvo Compression Brake (VCB) control oil temperature too low",
       "controller": "EMS",
       "report_status": "inactive",
-      "occurrence_count": 0
+      "occurrence_count": 0,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "EMS"
+          ]
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -541,6 +549,14 @@
       "reporting_controllers": [
         "VECU",
         "EMS"
+      ],
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "EMS"
+          ]
+        }
       ]
     },
     {
@@ -583,7 +599,15 @@
       "description": "Starter motor deactivated — PTO active",
       "controller": "EMS / vehicle controls",
       "report_status": "inactive",
-      "occurrence_count": 0
+      "occurrence_count": 0,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "EMS"
+          ]
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -718,6 +742,12 @@
             "IC"
           ],
           "report_status": "inactive"
+        },
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "VECU"
+          ]
         }
       ]
     },
@@ -761,7 +791,15 @@
       "description": "Brake source signal — implausible compare failure",
       "controller": "VECU",
       "report_status": "inactive",
-      "occurrence_count": 1
+      "occurrence_count": 1,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "VECU"
+          ]
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -933,6 +971,12 @@
             "MID 216"
           ],
           "report_status": "inactive"
+        },
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "MID 223"
+          ]
         }
       ]
     },
@@ -966,6 +1010,12 @@
             "MID 216"
           ],
           "report_status": "inactive"
+        },
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "MID 216"
+          ]
         }
       ]
     },
@@ -1015,7 +1065,15 @@
       "description": "Clutch Plate Load, Circuit/component protection time-out",
       "controller": "Transmission ECU (TECU)",
       "report_status": "inactive",
-      "occurrence_count": 1
+      "occurrence_count": 1,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "TECU"
+          ]
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -1039,7 +1097,15 @@
       "description": "Brake Switch Status, Unexpected operation",
       "controller": "Transmission ECU (TECU)",
       "report_status": "inactive",
-      "occurrence_count": 1
+      "occurrence_count": 1,
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "TECU"
+          ]
+        }
+      ]
     },
     {
       "manufacturer": "Mack",
@@ -1260,10 +1326,10 @@
     {
       "code": "PSID200FMI9",
       "manufacturer": "Mack",
-      "controller": "Vehicle ECU (MID 144) or information display (MID 140), as reported",
+      "controller": "MID 144 / MID 140 / MID 223 / MID 216 (as reported)",
       "engine_family": "Confirm VECU/EMS configuration",
       "description": "Data link, MID128, FMI 9: Abnormal update rate",
-      "vehicle_scope": "2021 Mack GR report; receiver MID144 and source MID128. Confirm controller software, actual bus and topology for the VIN before tests. Also observed on 2016 Mack CHU PTT report dated 2026-12-01 with MID140 as receiver.",
+      "vehicle_scope": "2021 Mack GR report; receiver MID144 and source MID128. Confirm controller software, actual bus and topology for the VIN before tests. Also observed on 2016 Mack CHU PTT report dated 2026-12-01 with MID140 as receiver. Additional Anthem scans report MID223 or MID216 as receiver; confirm actual source message and topology.",
       "confidence": "case-derived-unverified",
       "source_title": "Technician-supplied 2021 Mack GR PTT DTC report, exported 2026-11-30; vehicle clock 2021-07-19. Historical case evidence; not current status or universal definition.",
       "source_url": "",
@@ -1276,7 +1342,19 @@
             "MID 216"
           ],
           "report_status": "inactive"
+        },
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "MID 223"
+          ]
         }
+      ],
+      "reporting_controllers": [
+        "MID 144",
+        "MID 140",
+        "MID 223",
+        "MID 216"
       ]
     },
     {
@@ -1294,14 +1372,26 @@
     {
       "code": "U010000",
       "manufacturer": "Mack",
-      "controller": "ACM",
+      "controller": "ACM / TECU (as reported)",
       "description": "Lost Communication with EMS, No additional information",
       "engine_family": "Confirm installed configuration",
-      "vehicle_scope": "2016 Mack CHU technician report; confirm VIN-specific configuration.",
+      "vehicle_scope": "2016 Mack CHU technician report; confirm VIN-specific configuration. Also reported by TECU on anonymized Anthem field evidence; ACM-specific prior case guidance does not establish TECU procedure applicability.",
       "confidence": "case-derived-unverified",
       "source_title": "Technician-supplied Mack CHU PTT report, 2026-12-01; inactive historical faults.",
       "source_url": "",
-      "caution": "Report-derived definition only. Confirm controller-specific OEM procedure and circuit architecture; no inferred pins or specifications."
+      "caution": "Report-derived definition only. Confirm controller-specific OEM procedure and circuit architecture; no inferred pins or specifications.",
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "TECU"
+          ]
+        }
+      ],
+      "reporting_controllers": [
+        "ACM",
+        "TECU"
+      ]
     },
     {
       "code": "U02A200",
@@ -2107,7 +2197,15 @@
         ],
         "count": 2,
         "timestamp_note": "Last occurrence shown as 01/01/2226; invalid for timeline inference."
-      }
+      },
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "MID 216"
+          ]
+        }
+      ]
     },
     {
       "code": "PSID202FMI9",
@@ -2128,7 +2226,15 @@
           "MID 216"
         ],
         "count": 1
-      }
+      },
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "MID 216"
+          ]
+        }
+      ]
     },
     {
       "code": "U001088",
@@ -2170,7 +2276,15 @@
           "VECU"
         ],
         "count": 2
-      }
+      },
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "VECU"
+          ]
+        }
+      ]
     },
     {
       "code": "U018287",
@@ -3364,7 +3478,15 @@
       "confidence": "source-referenced",
       "source_title": "Mack/Volvo K52535491 · EGR function test (May 2019)",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10160169-9999.pdf",
-      "caution": "Distinguish actual excessive flow/valve sealing or air-path concern from incorrect differential pressure or temperature feedback. Current OEM procedure required. No sensor replacement from the code."
+      "caution": "Distinguish actual excessive flow/valve sealing or air-path concern from incorrect differential pressure or temperature feedback. Current OEM procedure required. No sensor replacement from the code.",
+      "additional_report_observations": [
+        {
+          "scan": "mack-anthem-anonymized-fuel-pressure",
+          "reporting_controllers": [
+            "EMS"
+          ]
+        }
+      ]
     },
     {
       "code": "P040200",
@@ -3881,6 +4003,424 @@
       "source_title": "Volvo RD21-038 · P20E8-92 (July 27, 2021)",
       "source_url": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10199739-0001.pdf",
       "caution": "The historical publication identifies possible causes and preliminary checks, not a universal pinpoint procedure or proven defect. No pressure limits, pinouts or replacement decision inferred."
+    },
+    {
+      "code": "B150E09",
+      "manufacturer": "Mack",
+      "controller": "TGW",
+      "engine_family": "13 L ENG-VE13",
+      "description": "SIM card component fault",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TGW"
+        ]
+      }
+    },
+    {
+      "code": "P008B00",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Low-pressure fuel supply pressure above expected range",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "EMS"
+        ]
+      }
+    },
+    {
+      "code": "SPN94FMI16",
+      "manufacturer": "Mack",
+      "controller": "SA 0",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Engine fuel delivery pressure above normal operating range, moderately severe",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "SA 0"
+        ]
+      }
+    },
+    {
+      "code": "U012900",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Lost communication with brake system control module",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "U103A00",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Lost ECM communication on powertrain CAN",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "P105422",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Tank air-pressure sensor (SEP5A) signal above maximum amplitude",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "P105421",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Tank air-pressure sensor (SEP5A) signal below minimum amplitude",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "P106074",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Clutch plate load actuator slipping",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "P107397",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "First and reverse gear engagement obstructed or blocked",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "U114286",
+      "manufacturer": "Mack",
+      "controller": "TECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Wheel-based vehicle speed signal invalid",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TECU"
+        ]
+      }
+    },
+    {
+      "code": "P253913",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Low-pressure fuel system sensor circuit open",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "EMS"
+        ]
+      }
+    },
+    {
+      "code": "U012100",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Lost communication with ABS control module",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "EMS"
+        ]
+      }
+    },
+    {
+      "code": "U103F54",
+      "manufacturer": "Mack",
+      "controller": "VECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "ACC status electronic data link missing calibration",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "VECU"
+        ]
+      }
+    },
+    {
+      "code": "U024387",
+      "manufacturer": "Mack",
+      "controller": "VECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Lost ABS communication, missing message",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "VECU"
+        ]
+      }
+    },
+    {
+      "code": "PSID108FMI14",
+      "manufacturer": "Mack",
+      "controller": "MID 216",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Switch module wiper/washer switch special instructions",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "MID 216"
+        ]
+      }
+    },
+    {
+      "code": "PSID104FMI5",
+      "manufacturer": "Mack",
+      "controller": "MID 216",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Washer motor pump current below normal or open circuit",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "MID 216"
+        ]
+      }
+    },
+    {
+      "code": "PSID10FMI6",
+      "manufacturer": "Mack",
+      "controller": "MID 216",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Left brake lamp current above normal or grounded circuit",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "MID 216"
+        ]
+      }
+    },
+    {
+      "code": "U114288",
+      "manufacturer": "Mack",
+      "controller": "TGW",
+      "engine_family": "13 L ENG-VE13",
+      "description": "J1587 link error, bus off",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "TGW"
+        ]
+      }
+    },
+    {
+      "code": "P06B100",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Sensor supply A circuit low",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "EMS"
+        ]
+      }
+    },
+    {
+      "code": "P06B400",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Sensor supply B circuit low",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "EMS"
+        ]
+      }
+    },
+    {
+      "code": "P06E700",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Sensor supply C circuit low",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "EMS"
+        ]
+      }
+    },
+    {
+      "code": "U10404A",
+      "manufacturer": "Mack",
+      "controller": "VECU",
+      "engine_family": "13 L ENG-VE13",
+      "description": "Cruise-control brake set-speed electronic data link incorrect component installed",
+      "vehicle_scope": "One Mack Anthem (AN), report-displayed MY2024, 13 L ENG-VE13, US21 + OBD2024, ATO2612F automated transmission. Confirm actual VIN/build, model year, controller, architecture and calibration before applying a procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-supplied anonymized Mack Anthem field evidence (case-derived factual definition)",
+      "source_url": "",
+      "caution": "Report-derived definition only; no repair outcome documented. Confirm current status, exact controller, build and authorized OEM procedure. No inferred pinout, limit, part failure or common cause.",
+      "guidance_state": "definition-review",
+      "report_observation": {
+        "scan": "mack-anthem-anonymized-fuel-pressure",
+        "reporting_controllers": [
+          "VECU"
+        ]
+      }
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",
