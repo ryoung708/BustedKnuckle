@@ -4421,6 +4421,42 @@
           "VECU"
         ]
       }
+    },
+    {
+      "code": "P20B113",
+      "manufacturer": "Mack",
+      "controller": "ACM",
+      "engine_family": "Confirm installed engine and aftertreatment architecture",
+      "description": "Reductant heater coolant control valve control circuit open",
+      "vehicle_scope": "Mack reporting-controller candidate; confirm actual vehicle build, installed circuit, calibration and current authorized procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-reported exact fault identity; anonymized factual definition",
+      "source_url": "",
+      "caution": "Original preliminary electrical investigation only. No OEM pinpoint procedure, pinout, limits, common circuit or confirmed failure established."
+    },
+    {
+      "code": "SPN3363FMI5",
+      "manufacturer": "Mack",
+      "controller": "SA 61",
+      "engine_family": "Confirm installed engine and aftertreatment architecture",
+      "description": "DEF tank heater current below normal or open circuit",
+      "vehicle_scope": "Mack reporting-controller candidate; confirm actual vehicle build, installed circuit, calibration and current authorized procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-reported exact fault identity; anonymized factual definition",
+      "source_url": "",
+      "caution": "Original preliminary electrical investigation only. No OEM pinpoint procedure, pinout, limits, common circuit or confirmed failure established."
+    },
+    {
+      "code": "P24AE13",
+      "manufacturer": "Mack",
+      "controller": "EMS",
+      "engine_family": "Confirm installed engine and aftertreatment architecture",
+      "description": "Particulate matter sensor circuit open",
+      "vehicle_scope": "Mack reporting-controller candidate; confirm actual vehicle build, installed circuit, calibration and current authorized procedure.",
+      "confidence": "case-derived-unverified",
+      "source_title": "Technician-reported exact fault identity; anonymized factual definition",
+      "source_url": "",
+      "caution": "Original preliminary electrical investigation only. No OEM pinpoint procedure, pinout, limits, common circuit or confirmed failure established."
     }
   ],
   "submission_policy": "Do not promote technician submissions to trusted OEM definitions without review and a permitted source or repeatable verified case.",

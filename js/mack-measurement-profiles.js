@@ -1,4 +1,4 @@
-import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctionalStep,dpfFunctionalCodes,fuelSystemControllerScope} from "./fault-guidance-routing.js";
+import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctionalStep,dpfFunctionalCodes,fuelSystemControllerScope,mackOpenCircuitCandidate} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
@@ -88,6 +88,7 @@ export const MACK_PRELIMINARY_REVIEW=Object.freeze({
  SPN597FMI2:{title:"Capture transmission service-brake input evidence",instruction:"Secure the vehicle; do not attempt an unsafe shift. Confirm SA 3 and the installed service-brake input architecture. Record available pedal state, source parameter, received transmission state and shift authorization under approved conditions. Keep parking-brake input separate; never bypass an interlock.",fields:["Actual service-brake pedal state","Source brake parameter / transmission received state","Neutral / shift authorization / related faults"]}
 });
 export const MACK_MEASUREMENT_PROFILES=Object.freeze({
+  P20B113:"openCircuit",SPN3363FMI5:"openCircuit",P24AE13:"openCircuit",
   ...Object.fromEntries(oemCatalog.records.filter(r=>r.manufacturer==="Mack"&&r.guidance_state==="definition-review").map(r=>[r.code,"caseDefinitionReview"])),
   "P204364": "uqls",
   "P205C00": "uqls",
@@ -310,6 +311,13 @@ function defDeliveryMeasurementFields(code,step){
  return profiles.defPressure[step?.id]||[];
 }
 export function mackMeasurementFields(fault,vehicle,step){
+ const open=mackOpenCircuitCandidate(fault,vehicle?.make);
+ if(open&&step?.openCircuitFocus===open.code){
+  const common={circuit_confirm:["Connector / harness observation","Actual circuit architecture / command status"],circuit_inspect:["Connector / terminal finding","Documented circuit segment"],circuit_test:["Actual supply / return / command reading","Isolated harness or approved component result","Documented test points / OEM limit"],circuit_isolate:["Failed measurement / localized defect","Actual correction"],circuit_retest:["Original failed check","Repeat result"],circuit_verify:["Authorized functional test / monitor result","Fresh exact fault status"]};
+  const specific=step.id==="circuit_test"?(open.code==="P20B113"?["Isolated valve resistance (if applicable) / actuator temperature"]:open.code==="SPN3363FMI5"?["Heater command / feedback or measured current"]:["PM sensor communication / readiness status"]):[];
+  return fields(...(common[step.id]||[]),...specific);
+ }
+
  const code=String(fault?.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const make=String(vehicle?.make||"").trim().toLowerCase();
  if(step?.defDeliveryMake==="volvo")return ahiMake(make)==="volvo"&&code==="P20E892"&&step.defDeliveryFocus===code&&String(fault?.controller||"").trim().toUpperCase()==="ACM"?defDeliveryMeasurementFields(code,step):[];

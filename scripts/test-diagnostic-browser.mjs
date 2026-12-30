@@ -1502,6 +1502,8 @@ try{
    const comparisons=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).flatMap(s=>Object.values(s.entries||{})).map(e=>e.measurements?.mackTestEvidence?.comparison).filter(Boolean));
    assert.ok(comparisons.some(x=>x.sameCondition&&x.difference===10&&x.unit==="kpa"&&x.assessment?.relation==="above"&&x.limit?.origin==="technician-entered"));
    await screen("dcc-focused-handoff",".ik-focused-handoff");
+   const dccCheckpoint=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(s=>s.id===document.body.dataset.ikCaseId));
+   const dccCount=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).length);
    await page.locator("[data-ik-focused-handoff]").click();
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(await page.locator("#workflowSelect").inputValue(),"sensor_circuit");
@@ -1528,6 +1530,46 @@ try{
    await screen("wh-focused-handoff",".ik-focused-handoff");
    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
    assert.ok(await page.getByText(/Synthetic engine-off reference/).first().isVisible());
+   await page.getByText("Add readings, notes, fault codes or files (optional)",{exact:true}).click();
+   await page.locator("#actualReadings").fill("Synthetic WiringHound return reading");
+   await page.locator("#saveStep").click();
+   await page.getByRole("button",{name:"Return saved findings to original DCC investigation"}).click();
+   await page.getByRole("button",{name:"Resume original DCC investigation"}).click();
+   await title("#ikCurrentTestTitle",/Isolate sensor supply or return/i);
+   const returned=await page.evaluate(id=>({record:JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(s=>s.id===id),count:JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).length}),dccCheckpoint.id);
+   assert.equal(returned.count,dccCount);
+   assert.equal(returned.record.workflowId,dccCheckpoint.workflowId);
+   assert.equal(returned.record.currentStep,dccCheckpoint.currentStep);
+   assert.equal(returned.record.activeFaultId,dccCheckpoint.activeFaultId);
+   assert.deepEqual(returned.record.entries,dccCheckpoint.entries);
+   assert.equal(returned.record.returnedHoundFindings.length,1);
+   await page.getByText("Transferred findings — WiringHound",{exact:true}).click();
+   assert.ok(await page.getByText(/Synthetic WiringHound return reading/).first().isVisible());
+   // Confirm a reported open circuit and route to the component-specific Hound context.
+   await page.goto(origin+"/diagnostics.html");
+   await page.locator('#workflow option[value="check_engine_light"]').waitFor({state:"attached"});
+   await page.locator("#make").fill("Mack");
+   await page.locator("#dccVehicle .dcc-continue").click();
+   await page.locator("#complaint").fill("Synthetic aftertreatment circuit fault");
+   const openCode=name==="mobile"?"P24AE13":name==="shop-laptop"?"SPN3363FMI5":"P20B113";
+   const openReporter=name==="mobile"?"EMS":name==="shop-laptop"?"SA 61":"ACM";
+   await page.locator("#intakeFaultCodes").fill(openCode);
+   await page.locator('[data-intake-controller="'+openCode+'"]').fill(openReporter);
+   await page.locator('[data-intake-controller="'+openCode+'"]').blur();
+   await page.getByText("Manual diagnostic path (optional)",{exact:true}).click();
+   await page.locator("#workflow").selectOption("check_engine_light");
+   await page.locator("#start").click();
+   await openFault(openCode);
+   await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
+   assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
+   assert.ok(await page.locator('[data-illustration="open-circuit-boundary"]').isVisible());
+   await page.locator("#ikLiveScanStatus").selectOption("active");
+   await page.locator("[data-ik-focused-handoff]").click();
+   await page.getByRole("button",{name:"Use transferred case details"}).click();
+   assert.equal(await page.locator("#workflowSelect").inputValue(),name==="mobile"?"smart_sensor":"general_electrical");
+   await page.locator("#startCase").click();
+   await page.getByText(/Targeted check ·/).waitFor({state:"visible"});
+   assert.equal(await page.locator("#observation").inputValue(),"");
    // A saved multi-reporter DCC group routes to the existing protocol-neutral
    // data-link baseline. No scan observation or completed test transfers.
    await page.goto(origin+"/diagnostics.html");

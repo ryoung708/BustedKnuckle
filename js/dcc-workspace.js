@@ -20,7 +20,7 @@ import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from
 import {bindVehicleIdentity} from "./vehicle-identity-ui.js";
 import {mountDccIntake} from "./dcc-intake-navigation.js";
 import {mountVehicleArchitecturePanel} from "./vehicle-architecture-panel.js";
-import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHandoff,symptomHandoffAction} from "./diagnostic-handoff.js";
+import {bindHandoffSender,mountHandoffIntake,handoffReferenceMarkup,sendIntakeHandoff,symptomHandoffAction,attachWiringReturn,returnedHoundMarkup} from "./diagnostic-handoff.js";
 import {focusedHandoffMarkup} from "./focused-electrical-handoff.js";
 import {applyVehiclePrefill,rememberVehiclePrefill,bindVehiclePrefillControls} from "./vehicle-intake-prefill.js";
 import {fuelIsolationChoices} from "./fuel-isolation-guidance.js";
@@ -37,7 +37,7 @@ bindVehicleIdentity();
 mountVehicleArchitecturePanel("vehicleArchitecturePanel");
 applyVehiclePrefill();
 bindVehiclePrefillControls();
-const takeDiagnosticHandoff=mountHandoffIntake("dcc");
+const takeDiagnosticHandoff=mountHandoffIntake("dcc",{onReturn:acceptWiringReturn});
 const resetDccIntake=mountDccIntake();
 bindHandoffSender("dcc",()=>active,()=>workflows[active?.workflowId]?.steps?.[stepIndex]);
 function normalizeDccSession(row){if(!row||row.product==="IronKnuckle WiringHound")return row;let next=row;if(next.workflowId==="power_loss")next={...next,workflowId:"engine_power_loss"};if(next.workflowId==="crank_no_start"&&Number(next.workflowVersion||0)<2){const currentStep=Number(next.currentStep)||0;next={...next,currentStep:currentStep>=3?currentStep+2:currentStep,workflowVersion:2}}return next}
@@ -524,6 +524,21 @@ function savedDccFlow(session){
  const flow=source&&Object.hasOwn(source,id)?source[id]:null;
  return flow&&Array.isArray(flow.steps)&&flow.steps.length&&flow.steps.every(step=>step&&typeof step.id==="string"&&Array.isArray(step.choices))?flow:null;
 }
+function acceptWiringReturn(value){
+ if(active)return false;
+ const latest=load();if(localStoreUnreadable)return false;
+ const saved=latest.find(row=>row.id===value.returnTo.caseId);
+ const step=savedDccFlow(saved)?.steps?.[saved?.currentStep];
+ const next=attachWiringReturn(value,saved,step);
+ if(!next||!resumeSavedDcc(structuredClone(next)))return false;
+ // A changed procedure must not silently move the original checkpoint.
+ if(active.workflowId!==value.returnTo.workflowId||stepIndex!==value.returnTo.stepIndex||workflows[active.workflowId]?.steps?.[stepIndex]?.id!==value.returnTo.stepId){active=null;stepIndex=0;return false;}
+ active.updatedAt=new Date(Math.max(Date.now(),(Date.parse(saved.updatedAt)||0)+1)).toISOString();
+ const updated=latest.map(row=>row.id===active.id?active:row);
+ if(!persistCaseRecords(STORE,updated,heldSessions,localStoreUnreadable)){active=null;stepIndex=0;sessions=latest;localStoreUnreadable=true;return false;}
+ sessions=updated;if(window.IronKnuckleCloud?.saveCase)window.IronKnuckleCloud.saveCase(active);
+ renderWork();renderHistory();focusDiagnosticTest();return true;
+}
 function resumeSavedDcc(session){
  if(dccRecordIssue(session)||!savedDccFlow(session))return false;
  active=session;
@@ -622,7 +637,7 @@ function renderWork(){
  '<section class="step-focus ik-current-test" aria-labelledby="ikCurrentTestTitle"><div class="eyebrow">CURRENT DIAGNOSTIC TEST</div><h2 id="ikCurrentTestTitle">'+safe(step.title)+'</h2>'+faultQueueShortcut()+guidedScanEvidenceMarkup(step,flow)+guidedRelatedReviewMarkup(step)+renderStepBulletins(focusedFault,active.vehicle,step,flow,publishedStepRows)+(focusedFault?'<details class="details-card"><summary>'+safe(libraryReferenceLabel)+'</summary><div id="dccReviewedBulletins" class="case-card" aria-live="polite"></div></details>':(caseResearchCodes.length||caseSymptomLeads.length)?'<div id="dccCaseBulletinResearch" class="case-card"></div>':"")+renderTestVisual(step,active.workflowId,{fault:currentGuidedFault()?.fault,vehicle:active.vehicle,measurements:existingMeasurements})+renderStepActions(step)+renderOptionalTraining(active.workflowId,step)+(step.test&&step.test!==step.instruction?'<div class="case-card"><b>WHAT TO CHECK / MEASURE</b><p>'+safe(step.test)+'</p></div>':'')+(step.prompt&&step.prompt!==step.instruction&&step.prompt!==step.test?'<div class="case-card"><b>WHERE / HOW TO CHECK</b><p>'+safe(step.prompt)+'</p></div>':'')+'</section>'+
  faultResearchMarkup({identityOnly:true})+
  (recommendation.state==="hold"&&entry.choice?'<section class="guard" role="status"><b>Before continuing</b><p>'+safe(recommendation.reason||"Additional evidence is needed.")+'</p><p>'+safe(recommendation.action||"Review the selected observation.")+'</p></section>':"")+
- sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step)+focusedHandoffMarkup(active,step)+symptomHandoffAction(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
+ sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step)+returnedHoundMarkup(active)+focusedHandoffMarkup(active,step)+symptomHandoffAction(active,step)+renderEgtMeasurementPanel(step,existingMeasurements)+renderMackMeasurements(currentGuidedFault()?.fault,active.vehicle,step,existingMeasurements)+
  '<section class="step-result ik-test-result" aria-labelledby="ikTestResultTitle"><h3 id="ikTestResultTitle">WHAT DID YOU FIND?</h3><div class="choice-list">'+[...step.choices,...fuelIsolationChoices(active,step)].map((c,i)=>'<label class="choice"><input type="radio" name="choice" value="'+safe(c)+'" '+(entry.choice===c?"checked":"")+'><span>'+safe(c)+'</span></label>').join("")+'</div></section>'+
  '<details class="details-card"><summary>Add measurements (optional)</summary><div class="capture-card"><div class="field"><label for="measurements">Measurement / test conditions</label><textarea id="measurements" rows="2" placeholder="Example: 18.2 psi at idle, engine at operating temperature; test point...">'+safe(measurementText)+'</textarea></div><div class="small">Include units, operating state, test points and the applicable specification when relevant.</div></div></details>'+
  '<div class="ik-primary-actions"><button class="btn" id="prev" '+(stepIndex===0?"disabled":"")+'>← Previous</button><button class="btn primary" id="next">'+((step.terminal||stepIndex===flow.steps.length-1)?"Review outcome":"Save result & next →")+'</button></div><div class="guided-actions"><button class="btn" id="saveProgress" type="button">Save progress</button></div>'+

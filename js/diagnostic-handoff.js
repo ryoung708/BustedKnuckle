@@ -1,6 +1,7 @@
 import {parseFaultIntake,faultKey,collectCaseFaults,correlateFaults} from "./dcc-fault-queue.js";
 import {isArchivedFaultEntry,faultFlowKey,isDirectFaultEntry} from "./fault-evidence-scope.js";
-// Cross-workspace reference snapshot. No original case mutation, automatic pass,
+// Cross-workspace reference snapshots. A linked return appends reference-only
+// findings to the original unchanged DCC checkpoint; no automatic pass,
 // attachment copying, URL disclosure, or new database permissions.
 import {focusedHandoffContext,scopeFocusedHandoff,focusedWiringTarget} from "./focused-electrical-handoff.js";
 import {renderTestVisual} from "./guided-test-library.js";
@@ -203,6 +204,44 @@ export function createIntakeHandoff(vehicle,complaint,codes=[],now=Date.now()){
  const faults=codes.map(value=>typeof value==="string"?{code:value}:value).filter(Boolean).map(f=>({code:clean(f.code,100),controller:clean(f.controller,100),status:clean(f.status,50)||"unknown"})).filter(f=>{const key=JSON.stringify([faultKey(f.code),f.controller.toUpperCase(),f.status]);if(!f.code||seen.has(key))return false;seen.add(key);return true;}).slice(0,40);
  return {version:1,kind:"intake",source:"dcc",target:"wiringhound",sourceCaseId:"",sourceWorkflow:"",createdAt:now,vehicle:identity(vehicle),complaint:clean(complaint,2000),rows:faults.length?[{stage:"Intake scan codes",observation:"",measurements:[],notes:"",faults,attachmentCount:0}]:[]};
 }
+// Link only a saved DCC checkpoint. Returning evidence must never advance tests
+// or replace a newer/changed source case. The link stays in private case data.
+function validOrigin(o){
+ return !!(o&&typeof o.caseId==="string"&&o.caseId&&typeof o.workflowId==="string"&&o.workflowId&&typeof o.stepId==="string"&&o.stepId&&Number.isInteger(o.stepIndex)&&o.stepIndex>=0&&typeof o.faultId==="string"&&typeof o.revision==="string"&&o.revision);
+}
+function validReturnLink(value){
+ if(!Object.hasOwn(value,"returnTo"))return value.kind!=="return";
+ const o=value.returnTo;if(!validOrigin(o))return false;
+ if(value.kind==="return")return value.source==="wiringhound"&&value.target==="dcc"&&!value.focus&&!value.availability&&!value.symptom;
+ return value.source==="dcc"&&value.target==="wiringhound"&&value.kind!=="intake"&&o.caseId===value.sourceCaseId&&o.workflowId===value.sourceWorkflow&&(!value.focus||value.focus.stepId===o.stepId);
+}
+export function linkDccCheckpoint(snapshot,record,step){
+ if(!snapshot||snapshot.source!=="dcc"||snapshot.target!=="wiringhound"||!step?.id||!record?.updatedAt)return snapshot;
+ const returnTo={caseId:record.id,workflowId:record.workflowId,stepId:step.id,stepIndex:record.currentStep,faultId:record.activeFaultId||"",revision:record.updatedAt};
+ const linked={...snapshot,returnTo};
+ return validReturnLink(linked)?linked:snapshot;
+}
+export function createWiringReturn(record,now=Date.now()){
+ const ref=record?.handoffReference;
+ if(!record?.id||!ref?.returnTo||!validReturnLink(ref)||ref.source!=="dcc"||ref.target!=="wiringhound"||!matchesHandoffVehicle(ref,record))return null;
+ const value={...createDiagnosticHandoff(record,"wiringhound","dcc",now),kind:"return",returnTo:ref.returnTo,vehicle:ref.vehicle};
+ const outcome=[["Reported cause",record.rootCause],["Repair recorded",record.repairPerformed],["Source verification status",record.verification]].filter(([,v])=>clean(v)).map(([k,v])=>[k,clean(v)]);
+ if(outcome.length&&value.rows.length<80)value.rows.push({stage:"WiringHound case outcome",observation:"",measurements:outcome,notes:"",faults:[],attachmentCount:0});
+ return value;
+}
+export function matchesDccCheckpoint(value,record,step){
+ const o=value?.returnTo;
+ return !!(value?.kind==="return"&&validReturnLink(value)&&record&&step&&o.caseId===record.id&&o.workflowId===record.workflowId&&o.stepId===step.id&&o.stepIndex===record.currentStep&&o.faultId===(record.activeFaultId||"")&&o.revision===record.updatedAt&&matchesHandoffVehicle(value,record)&&matchesHandoffVehicle(record,value));
+}
+export function attachWiringReturn(value,record,step){
+ if(!matchesDccCheckpoint(value,record,step))return null;
+ const previous=Array.isArray(record.returnedHoundFindings)?record.returnedHoundFindings:[];
+ return {...record,returnedHoundFindings:[...previous.filter(r=>r?.sourceCaseId!==value.sourceCaseId),value]};
+}
+export function returnedHoundMarkup(record){
+ const refs=(Array.isArray(record?.returnedHoundFindings)?record.returnedHoundFindings:[]).filter(r=>r?.kind==="return"&&validReturnLink(r)&&r.returnTo.caseId===record.id&&r.returnTo.workflowId===record.workflowId&&r.returnTo.faultId===(record.activeFaultId||"")&&matchesHandoffVehicle(r,record)&&matchesHandoffVehicle(record,r));
+ return refs.length?'<section class="ik-focused-handoff"><b>Returned WiringHound findings</b><p class="small">Use the recorded circuit findings to choose the next DCC test. Results are reference only; confirm current fault status and repair verification here.</p>'+refs.map(handoffReferenceMarkup).join("")+'</section>':"";
+}
 function navigateHandoff(value){
  try{sessionStorage.setItem(KEY,JSON.stringify(value));location.href=(value.target==="dcc"?"./diagnostics.html":"./wiringhound.html")+"?handoff=1";return true;}
  catch{alert("Could not prepare the transfer in this browser. Existing cases are unchanged.");return false;}
@@ -216,11 +255,19 @@ export function sendIntakeHandoff(faults){
  return navigateHandoff(createIntakeHandoff(vehicle,complaint,codes));
 }
 export function isValidHandoff(value,target,now=Date.now()){
- return !!(value&&value.version===1&&APPS.includes(value.source)&&APPS.includes(target)&&value.target===target&&value.source!==target&&(value.sourceCaseId||(value.kind==="intake"&&value.source==="dcc"&&target==="wiringhound"))&&Number.isFinite(value.createdAt)&&now>=value.createdAt&&now-value.createdAt<=TTL&&value.vehicle&&Array.isArray(value.rows)&&validFocus(value)&&validAvailability(value)&&validSymptom(value));
+ return !!(value&&value.version===1&&APPS.includes(value.source)&&APPS.includes(target)&&value.target===target&&value.source!==target&&(value.sourceCaseId||(value.kind==="intake"&&value.source==="dcc"&&target==="wiringhound"))&&Number.isFinite(value.createdAt)&&now>=value.createdAt&&now-value.createdAt<=TTL&&value.vehicle&&Array.isArray(value.rows)&&validFocus(value)&&validAvailability(value)&&validSymptom(value)&&validReturnLink(value));
 }
 export function matchesHandoffVehicle(handoff,record){
  const a=identity(handoff?.vehicle),b=identity(record?.vehicle);
  return Object.keys(a).every(k=>!a[k]||a[k].toLowerCase()===b[k].toLowerCase());
+}
+export function openCircuitHoundMarkup(ref,workflowId,stepId){
+ if(!ref?.focus||ref.focus.workflow!==workflowId||!validFocus(ref))return "";
+ const {plan}=resolveExistingFaultGuidance({code:ref.focus.reportedCode,controller:ref.focus.controller,status:ref.focus.status},{vehicle:ref.vehicle});
+ if(!plan?.steps?.[0]?.openCircuitFocus)return "";
+ const phase=["complaint","smart_identity","harness","smart_supply_isolate","smart_link_isolate"].includes(stepId)?"confirm":["verify","smart_verify"].includes(stepId)?"verify":"test";
+ const step=plan.steps.find(s=>s.id==="circuit_"+phase);if(!step)return "";
+ return '<section class="ik-focused-handoff"><b>Targeted check · '+esc(ref.focus.label)+'</b><p class="small">'+esc(step.instruction)+'</p>'+ (phase==="confirm"?renderTestVisual(step):"")+'</section>';
 }
 export function handoffCircuitReference(ref){
  if(ref?.source!=="dcc"||ref?.target!=="wiringhound"||!ref.focus||!validFocus(ref))return "";
@@ -241,13 +288,14 @@ export function bindHandoffSender(source,getRecord,getStep){
   const focused=button.hasAttribute("data-ik-focused-handoff");
   const availability=button.hasAttribute("data-ik-availability-handoff");
   const symptom=button.hasAttribute("data-ik-symptom-handoff");
-  const value=symptom&&source==="dcc"&&!focused&&!availability?createSymptomDiagnosticHandoff(record,getStep?.()):!symptom&&availability&&source==="dcc"?createAvailabilityDiagnosticHandoff(record,Number(button.dataset.ikAvailabilityHandoff)):!symptom&&focused&&source==="dcc"?createFocusedDiagnosticHandoff(record,getStep?.()):!focused&&!availability&&!symptom?createDiagnosticHandoff(record,source,target):null;
-  if(!value){if(focused||availability||symptom)alert("This saved fault or finding is no longer eligible for the selected transfer. Review the current fault and observation.");return;}
-  if(!confirm((value.availability?"Carry the saved "+value.availability.target+" communication findings to the data-link investigation?":value.focus?"Carry saved "+value.focus.reportedCode+" findings to the suggested "+value.focus.label+" workflow?":value.symptom?"Carry the saved complaint observation and retained scan to the "+value.symptom.label+" workflow?":"Carry the saved vehicle, complaint and recorded findings to "+label(target)+"?")+" Files remain in the source case. Unsaved edits are not included."))return;
+  let value=button.hasAttribute("data-ik-return-handoff")&&source==="wiringhound"?createWiringReturn(record):symptom&&source==="dcc"&&!focused&&!availability?createSymptomDiagnosticHandoff(record,getStep?.()):!symptom&&availability&&source==="dcc"?createAvailabilityDiagnosticHandoff(record,Number(button.dataset.ikAvailabilityHandoff)):!symptom&&focused&&source==="dcc"?createFocusedDiagnosticHandoff(record,getStep?.()):!focused&&!availability&&!symptom?createDiagnosticHandoff(record,source,target):null;
+  if(source==="dcc")value=linkDccCheckpoint(value,record,getStep?.());
+  if(!value){if(button.hasAttribute("data-ik-return-handoff"))alert("Cannot link this trace to its original DCC investigation. Saved findings remain in WiringHound.");else if(focused||availability||symptom)alert("This saved fault or finding is no longer eligible for the selected transfer. Review the current fault and observation.");return;}
+  if(!confirm((value.kind==="return"?"Return the saved circuit findings to the original DCC investigation?":value.availability?"Carry the saved "+value.availability.target+" communication findings to the data-link investigation?":value.focus?"Carry saved "+value.focus.reportedCode+" findings to the suggested "+value.focus.label+" workflow?":value.symptom?"Carry the saved complaint observation and retained scan to the "+value.symptom.label+" workflow?":"Carry the saved vehicle, complaint and recorded findings to "+label(target)+"?")+" Files remain in the source case. Unsaved edits are not included."))return;
   navigateHandoff(value);
  });
 }
-export function mountHandoffIntake(target){
+export function mountHandoffIntake(target,{onReturn}={}){
  let pending=null,accepted=null;
  if(new URLSearchParams(location.search).get("handoff")==="1"){
   try{const raw=sessionStorage.getItem(KEY);sessionStorage.removeItem(KEY);const value=JSON.parse(raw||"null");if(isValidHandoff(value,target))pending=value;}catch{}
@@ -257,10 +305,13 @@ export function mountHandoffIntake(target){
  const panel=document.createElement("section");panel.className="case-card";panel.setAttribute("aria-label","Incoming diagnostic handoff");
  const heading=document.createElement("strong");heading.textContent=(pending.kind==="intake"?"Incoming complaint from ":"Incoming findings from ")+label(pending.source);
  const description=document.createElement("p");description.textContent=(pending.availability?"Controller availability lead: "+pending.availability.target+" · Suggested workflow: "+availabilityLabel+". "+availabilityAdvice(pending)+" ":pending.focus?"Focused fault "+pending.focus.reportedCode+" · Suggested workflow: "+pending.focus.label+". "+pending.focus.reason+" ":pending.symptom?"Saved observation: "+pending.symptom.observation+" · Suggested workflow: "+pending.symptom.label+". ":"")+[pending.vehicle.year,pending.vehicle.make,pending.vehicle.model,pending.vehicle.engine,pending.vehicle.vinLast6].filter(Boolean).join(" ")+" · "+pending.rows.length+(pending.kind==="intake"?" intake evidence groups.":" saved stages.")+" Confirm this is the correct truck before accepting.";
- const use=document.createElement("button");use.type="button";use.className="btn";use.textContent="Use transferred case details";
+ const use=document.createElement("button");use.type="button";use.className="btn";use.textContent=pending.kind==="return"?"Resume original DCC investigation":"Use transferred case details";
  const discard=document.createElement("button");discard.type="button";discard.className="btn";discard.textContent="Discard transfer";
  panel.append(heading,description,use,discard);(complaint.closest(".field")||complaint).before(panel);
- use.onclick=()=>{accepted=pending;for(const [id,key] of Object.entries(fields)){const field=document.getElementById(id);if(field){field.value=accepted.vehicle[key]||"";field.dispatchEvent(new Event("input",{bubbles:true}));field.dispatchEvent(new Event("change",{bubbles:true}));}}complaint.value=accepted.complaint;complaint.dispatchEvent(new Event("input",{bubbles:true}));if(target==="dcc"&&accepted.sourceWorkflow==="starting_system"&&accepted.rows.some(row=>row?.stage==="start_symptom"&&row.observation==="Normal crank but no start")){const picker=document.getElementById("workflow");if(picker){picker.value="crank_no_start";picker.dispatchEvent(new Event("change",{bubbles:true}));}}if(target==="wiringhound"&&(accepted.focus||accepted.availability||accepted.symptom)){const workflow=accepted.focus?.workflow||accepted.availability?.workflow||accepted.symptom?.workflow;const picker=document.getElementById("workflowSelect");if(picker&&Array.from(picker.options).some(o=>o.value===workflow)){picker.value=workflow;picker.dispatchEvent(new Event("change",{bubbles:true}));}}document.dispatchEvent(new Event("ironknuckle:vehicle-prefilled"));description.textContent=accepted.availability?"Details accepted. Data link / controller communication selected; confirm or change the workflow before starting. Recheck the scan; no test is complete.":accepted.focus||accepted.symptom?"Details accepted. Suggested "+(accepted.focus?.label||accepted.symptom.label)+" selected; confirm or change it before starting. Findings are reference only.":"Details accepted. Verify vehicle and choose the destination workflow before starting. Findings will be linked as reference only.";use.disabled=true;};
+ use.onclick=()=>{if(pending.kind==="return"){
+  if(!isValidHandoff(pending,target)||!onReturn?.(pending)){description.textContent="Unable to resume the original checkpoint. It may have changed, expired or be unavailable in this browser. Your WiringHound findings remain in the saved source case; nothing was applied.";return;}
+  pending=null;panel.remove();return;
+ }accepted=pending;for(const [id,key] of Object.entries(fields)){const field=document.getElementById(id);if(field){field.value=accepted.vehicle[key]||"";field.dispatchEvent(new Event("input",{bubbles:true}));field.dispatchEvent(new Event("change",{bubbles:true}));}}complaint.value=accepted.complaint;complaint.dispatchEvent(new Event("input",{bubbles:true}));if(target==="dcc"&&accepted.sourceWorkflow==="starting_system"&&accepted.rows.some(row=>row?.stage==="start_symptom"&&row.observation==="Normal crank but no start")){const picker=document.getElementById("workflow");if(picker){picker.value="crank_no_start";picker.dispatchEvent(new Event("change",{bubbles:true}));}}if(target==="wiringhound"&&(accepted.focus||accepted.availability||accepted.symptom)){const workflow=accepted.focus?.workflow||accepted.availability?.workflow||accepted.symptom?.workflow;const picker=document.getElementById("workflowSelect");if(picker&&Array.from(picker.options).some(o=>o.value===workflow)){picker.value=workflow;picker.dispatchEvent(new Event("change",{bubbles:true}));}}document.dispatchEvent(new Event("ironknuckle:vehicle-prefilled"));description.textContent=accepted.availability?"Details accepted. Data link / controller communication selected; confirm or change the workflow before starting. Recheck the scan; no test is complete.":accepted.focus||accepted.symptom?"Details accepted. Suggested "+(accepted.focus?.label||accepted.symptom.label)+" selected; confirm or change it before starting. Findings are reference only.":"Details accepted. Verify vehicle and choose the destination workflow before starting. Findings will be linked as reference only.";use.disabled=true;};
  discard.onclick=()=>{accepted=null;pending=null;panel.remove();};
  return record=>{if(!accepted)return null;if(!isValidHandoff(accepted,target)){alert("This transfer expired. Start a new handoff; no findings were attached.");accepted=null;panel.remove();return null;}if(!matchesHandoffVehicle(accepted,record)){alert("Vehicle details changed; transferred findings were not attached. Start a new handoff if this is the same truck.");accepted=null;panel.remove();return null;}const value=accepted;accepted=null;panel.remove();return value;};
 }
