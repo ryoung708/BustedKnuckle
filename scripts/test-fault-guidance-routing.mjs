@@ -3014,6 +3014,10 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
   const record={id:"test-dcc",vehicle,workflowId,activeFaultId:fault.id,updatedAt:"2026-01-01T00:00:00.000Z",currentStep:0,guidedFaultFlows:{[workflowId]:plan},entries:{scan:{faultCodes:[fault]},independent:{notes:"Preserve other investigation"}}};
   const snapshot=linkDccCheckpoint(createFocusedDiagnosticHandoff(record,step,1000),record,step);
   assert.ok(isValidHandoff(snapshot,"wiringhound",1000));
+  const {focusedOpenCircuitHoundPlan}=await import("../js/diagnostic-handoff.js");
+  const focused=focusedOpenCircuitHoundPlan({vehicle,workflowId:houndWorkflow,handoffReference:snapshot});
+  assert.deepEqual(focused.steps.map(s=>s.id),plan.steps.map(s=>s.id));
+  assert.deepEqual(focused.steps.map(s=>s.choices),plan.steps.map(s=>s.choices));
   const hound={id:"test-hound",vehicle,workflowId:houndWorkflow,handoffReference:snapshot,entries:{trace:{choice:"Harness open found",measurements:{actual:"Synthetic trace measurement"},notes:"Synthetic isolated finding"}},rootCause:"Synthetic cause",verification:"pending"};
   // A saved Hound case can be returned even after the original transport expired.
   const returned=createWiringReturn(hound,700000);
@@ -3042,7 +3046,7 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
 {
  const {getCircuitFaultGuidance,circuitFaultRecommendation,refreshValveCircuitPlan}=await import("../js/fault-guidance-routing.js");
  const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
- const {openCircuitHoundMarkup,createFocusedDiagnosticHandoff}=await import("../js/diagnostic-handoff.js");
+ const {focusedOpenCircuitHoundPlan,prepareFocusedOpenCircuitHound,focusedOpenCircuitVisual,previousGenericCircuitFindings,createFocusedDiagnosticHandoff}=await import("../js/diagnostic-handoff.js");
  const {faultFlowKey}=await import("../js/fault-evidence-scope.js");
  const fault={id:"isolated-open",code:"P20B113",controller:"ACM",status:"active"},vehicle={make:"Mack"};
  const plan=getCircuitFaultGuidance(fault,"Mack"),steps=plan.steps,at=phase=>steps.find(s=>s.id==="circuit_"+phase);
@@ -3084,8 +3088,25 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  assert.equal(refreshValveCircuitPlan(old,{...plan,steps:steps.slice(1)}),old);
  const record={id:"synthetic",vehicle,workflowId:faultFlowKey(fault),activeFaultId:fault.id,entries:{scan:{faultCodes:[fault]}},guidedFaultFlows:{[faultFlowKey(fault)]:plan}};
  const ref=createFocusedDiagnosticHandoff(record,at("confirm"),1000);
- assert.match(openCircuitHoundMarkup(ref,"general_electrical","harness"),/Divide the failed conductor/);
- assert.match(openCircuitHoundMarkup(ref,"general_electrical","control"),/compare end-to-end resistance/);
+ const hound={id:"hound",vehicle,workflowId:"general_electrical",handoffReference:ref,currentStep:1,entries:{protection:{choice:"Old generic result",measurements:{actual:"Old reading"}}}};
+ const projected=prepareFocusedOpenCircuitHound(hound);
+ assert.equal(hound.currentStep,0);
+ assert.equal(hound.focusedOpenCircuit,1);
+ assert.equal(hound.entries.protection.choice,"Old generic result");
+ assert.deepEqual(projected.steps.map(s=>s.id),steps.map(s=>s.id));
+ assert.deepEqual(projected.steps.map(s=>s.choices),steps.map(s=>s.choices));
+ assert.match(projected.steps.find(s=>s.id==="circuit_test").copy,/compare end-to-end resistance/);
+ assert.match(projected.steps.find(s=>s.id==="circuit_isolate").copy,/Divide the failed conductor/);
+ assert.match(focusedOpenCircuitVisual(projected.steps[0]),/Circuit diagram &amp; exact pin readings/);
+ assert.match(previousGenericCircuitFindings(hound,projected.steps),/Old reading/);
+ assert.equal(projected.steps.some(s=>s.id==="protection"),false);
+ hound.currentStep=3;assert.equal(prepareFocusedOpenCircuitHound(hound).steps[3].id,"circuit_isolate");assert.equal(hound.currentStep,3);
+ assert.equal(focusedOpenCircuitHoundPlan({...hound,vehicle:{make:"Volvo"}}),null);
+ assert.equal(focusedOpenCircuitHoundPlan({...hound,workflowId:"light_inop"}),null);
+ assert.equal(prepareFocusedOpenCircuitHound({...hound,focusedOpenCircuit:undefined,status:"completed"}),null);
+ const {analyzeDiagnosticCase}=await import("../js/diagnostic-brain.js");
+ const houndTest={...hound,entries:{...hound.entries,circuit_test:{choice:control,measurements:{mackTestEvidence:{values:compare}},updatedAt:"2026-01-01T00:00:00Z"}}};
+ assert.equal(analyzeDiagnosticCase(houndTest,projected.steps).recommendation.stepId,"circuit_isolate");
  assert.doesNotMatch(getCircuitFaultGuidance({code:"SPN3363FMI5",controller:"SA 61"},"Mack").steps.find(s=>s.id==="circuit_test").instruction,/First compare end-to-end/);
 }
 console.log("P20B113 FIELD-BASED CIRCUIT ISOLATION AND REPAIR VERIFICATION REGRESSIONS PASSED");

@@ -1583,10 +1583,20 @@ try{
    assert.equal(await page.locator("#workflowSelect").inputValue(),name==="mobile"?"smart_sensor":"general_electrical");
    await page.locator("#startCase").click();
    await page.getByText(/Targeted check ·/).waitFor({state:"visible"});
+   await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
    assert.equal(await page.locator("#observation").inputValue(),"");
+   // A single fault-specific current test, not the previous generic protection
+   // diagram plus a second targeted overlay. Other Hound workflows remain intact.
+   assert.equal(await page.locator(".ik-current-test").count(),1);
+   assert.equal(await page.locator('[data-circuit-id="protection"],#ikCircuitTrace').count(),0);
+   assert.equal(await page.getByRole("button",{name:"Documented circuit identified; no visible damage",exact:true}).count(),1);
+   await screen("hound-focused-open-circuit",".ik-current-test");
    if(openCode==="P20B113"){
     // DCC evidence is a visible reference, not a receiving test result.
+    assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
+    await page.locator(".ik-focused-circuit-visual > summary").click();
     assert.ok(await page.locator('[data-circuit-id="def-coolant-valve"]').isVisible());
+    assert.equal(await page.locator(".ik-current-test svg").count(),1);
     await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
     assert.ok(await page.getByText(/Synthetic DCC reading/).first().isVisible());
     await page.locator('[data-circuit-id="def-coolant-valve"] [data-test-point="a"] circle').click();
@@ -1595,11 +1605,27 @@ try{
     await page.locator("#ikValve_control-upstream_actual").fill("Synthetic Hound trace reading");
     await page.locator("#saveStep").click();
     assert.equal(await page.locator("#observation").inputValue(),"");
+    const houndChoice=async(choice,expected)=>{await page.getByRole("button",{name:choice,exact:true}).click();await page.locator("#nextStep").click();await title("#ikCurrentTestTitle",expected);};
+    await houndChoice("Documented circuit identified; no visible damage",/Compare feed and control conductor continuity/i);
+    assert.equal(await page.locator('[data-circuit-id="def-coolant-valve"]').count(),1);
+    assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
+    const houndCompare="Feed continuity present; control path open or high resistance";
+    await houndChoice(houndCompare,/Compare feed and control conductor continuity/i);
+    assert.match(await page.locator("#stepFeedback").innerText(),/Record both measured conductor paths/i);
+    const fillHound=async fields=>{for(const [label,value] of Object.entries(fields))await page.locator('[data-mack-reading="'+label+'"]').fill(value);};
+    await fillHound({"Feed conductor end-to-end resistance":"0.2 ohm (synthetic)","Control conductor end-to-end resistance":"2 MOhm (synthetic)","Documented test points / OEM limit":"Synthetic approved procedure"});
+    await houndChoice(houndCompare,/Split and localize the failed conductor/i);
+    await fillHound({"Controller / chassis-side conductor result":"High resistance","Valve / SCR-side conductor result":"Within applicable criterion","Intermediate connector / test points":"Synthetic connector"});
+    await houndChoice("Controller / chassis side fails; valve / SCR side passes",/Split and localize the failed conductor/i);
+    assert.match(await page.locator("#stepFeedback").innerText(),/Trace only the failed conductor on the controller\/chassis side/i);
+    await houndChoice("Defect confirmed; repair pending",/Split and localize the failed conductor/i);
+    assert.match(await page.locator("#stepFeedback").innerText(),/repair not yet verified/i);
     await page.getByRole("button",{name:"Return saved findings to original DCC investigation"}).click();
     await page.getByRole("button",{name:"Resume original DCC investigation"}).click();
     await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
     await page.getByText("Transferred findings — WiringHound",{exact:true}).click();
     assert.ok(await page.getByText(/Synthetic Hound trace reading/).first().isVisible());
+    assert.ok(await page.getByText(/2 MOhm \(synthetic\)/).first().isVisible());
     // Use the actual DCC split path. Returning Hound evidence must not
     // substitute for a recorded DCC measurement or a completed repair.
     await dcc("Documented circuit identified; no visible damage",/Test DEF heater coolant control valve circuit/i);

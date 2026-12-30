@@ -633,10 +633,18 @@ export function bindMackMeasurements(root,fault,vehicle,step){
  panel.addEventListener("input",event=>{if(event.target.hasAttribute?.("data-mack-reading")||["mackDiffMax","mackDiffUnit","mackDiffSource","mackTestCondition","mackTestSpec","mackComparable"].includes(event.target.id))panel.querySelector("#mackDiffConfirmed").checked=false;refresh();});panel.addEventListener("change",refresh);refresh();
 }
 
-export function renderMackMeasurements(fault,vehicle,step,measurements={}){
- const labels=mackMeasurementFields(fault,vehicle,step);
+export function renderMackMeasurements(fault,vehicle,step,measurements={},options={}){
+ const compact=options.compact===true&&Boolean(step?.openCircuitFocus);
+ let labels=mackMeasurementFields(fault,vehicle,step);
+ if(compact&&step.openCircuitFocus==="P20B113"&&step.id==="circuit_test")labels=["Feed conductor end-to-end resistance","Control conductor end-to-end resistance","Documented test points / OEM limit","Isolated valve resistance (if applicable) / actuator temperature","Actual supply / return / command reading","Isolated harness or approved component result"].filter(label=>labels.includes(label));
  if(!labels.length)return "";
  const existing=measurements.mackTestEvidence||{},values=existing.values||{};
+ if(compact){
+  const inputMarkup=(label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>';
+  const mainCount=step.openCircuitFocus==="P20B113"&&step.id==="circuit_test"?3:labels.length;
+  const additional=labels.slice(mainCount),showExtra=Boolean(existing.condition||existing.specification||additional.some(label=>values[label]));
+  return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record your findings</h3><p class="small">Enter actual results and units. Leave untested items blank.</p>'+labels.slice(0,mainCount).map(inputMarkup).join("")+'<details '+(showExtra?"open":"")+'><summary>Test setup'+(additional.length?" &amp; other circuit checks":"")+' (optional)</summary>'+additional.map((label,i)=>inputMarkup(label,mainCount+i)).join("")+'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div></details></section>';
+ }
  const traceOptions=dccVoltageTraceOptions(fault,vehicle,step);
  const restoreLimit=!!currentMackIndividualAssessment(existing,traceOptions.map(o=>o.id),["v","mv"]);
  const egtStatus=step?.egtFocus==="P208064"&&step.id!=="functional_egt_second";
