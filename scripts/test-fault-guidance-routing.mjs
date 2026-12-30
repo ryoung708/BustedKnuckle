@@ -2988,3 +2988,51 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
  const live=[a,b].map(r=>({fault:{...r.fault,status:"active",reportEvidence:undefined}}));
  assert.equal(group(live).status,"current");
 }
+
+// Exact, anonymized open-circuit profiles and linked saved-case round trips.
+{
+ const {resolveExistingFaultGuidance}=await import("../js/fault-procedure-selection.js");
+ const {focusedWiringTarget}=await import("../js/focused-electrical-handoff.js");
+ const {createFocusedDiagnosticHandoff,linkDccCheckpoint,createWiringReturn,isValidHandoff,attachWiringReturn,returnedHoundMarkup}=await import("../js/diagnostic-handoff.js");
+ const {faultFlowKey}=await import("../js/fault-evidence-scope.js");
+ const {circuitFaultRecommendation}=await import("../js/fault-guidance-routing.js");
+ const {renderTestVisual}=await import("../js/guided-test-library.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const vehicle={make:"Mack",model:"Anthem",year:"2023",engine:"MP8",vinLast6:"654321"};
+ for(const [code,controller,houndWorkflow] of [["P20B113","ACM","general_electrical"],["SPN3363FMI5","SA 61","general_electrical"],["P24AE13","EMS","smart_sensor"]]){
+  const fault={id:"fault-one",code,controller,status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan,workflowId=faultFlowKey(fault),step=plan.steps[0];
+  assert.equal(step.openCircuitFocus,code);
+  assert.match(step.title,/Inspect.*connector and harness/i);
+  assert.match(renderTestVisual(step),/open-circuit-boundary/);
+  assert.ok(mackMeasurementFields(fault,vehicle,step).length>=2);
+  assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[0]).stepId,"circuit_isolate");
+  assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[1]).stepId,"circuit_test");
+  assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[2]).state,"hold");
+  assert.equal(focusedWiringTarget(vehicle,fault,step).workflow,houndWorkflow);
+  for(const wrong of [{...fault,status:"inactive"},{...fault,status:"unknown"},{...fault,controller:"ABS"},{...fault,controller:""}])assert.equal(focusedWiringTarget(vehicle,wrong,step),null);
+  assert.equal(focusedWiringTarget({...vehicle,make:"Volvo"},fault,step),null);
+  const record={id:"test-dcc",vehicle,workflowId,activeFaultId:fault.id,updatedAt:"2026-01-01T00:00:00.000Z",currentStep:0,guidedFaultFlows:{[workflowId]:plan},entries:{scan:{faultCodes:[fault]},independent:{notes:"Preserve other investigation"}}};
+  const snapshot=linkDccCheckpoint(createFocusedDiagnosticHandoff(record,step,1000),record,step);
+  assert.ok(isValidHandoff(snapshot,"wiringhound",1000));
+  const hound={id:"test-hound",vehicle,workflowId:houndWorkflow,handoffReference:snapshot,entries:{trace:{choice:"Harness open found",measurements:{actual:"Synthetic trace measurement"},notes:"Synthetic isolated finding"}},rootCause:"Synthetic cause",verification:"pending"};
+  // A saved Hound case can be returned even after the original transport expired.
+  const returned=createWiringReturn(hound,700000);
+  assert.ok(isValidHandoff(returned,"dcc",700000));
+  assert.equal(isValidHandoff(returned,"dcc",1300001),false);
+  assert.equal(createWiringReturn({...hound,vehicle:{...vehicle,vinLast6:"111111"}}),null);
+  assert.equal(isValidHandoff({...returned,returnTo:null},"dcc",700000),false);
+  const before=JSON.stringify(record);
+  const attached=attachWiringReturn(returned,record,step);
+  assert.deepEqual(attached.entries,record.entries);
+  assert.equal(attached.id,record.id);
+  assert.equal(attached.currentStep,record.currentStep);
+  assert.equal(JSON.stringify(record),before);
+  assert.match(returnedHoundMarkup(attached),/Synthetic trace measurement/);
+  assert.match(returnedHoundMarkup(attached),/reference only/i);
+  assert.equal(returnedHoundMarkup({...attached,activeFaultId:"other"}),"");
+  assert.equal(attachWiringReturn(returned,attached,step).returnedHoundFindings.length,1);
+  for(const changed of [{...record,id:"other"},{...record,updatedAt:"newer"},{...record,activeFaultId:"other"},{...record,currentStep:1},{...record,workflowId:"other"},{...record,vehicle:{...vehicle,year:"2024"}}])assert.equal(attachWiringReturn(returned,changed,step),null);
+  assert.equal(attachWiringReturn(returned,record,{id:"other"}),null);
+ }
+}
+console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSIONS PASSED");

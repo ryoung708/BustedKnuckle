@@ -1,4 +1,4 @@
-import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,fuelSystemControllerScope} from "./fault-guidance-routing.js";
+import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,fuelSystemControllerScope,mackOpenCircuitCandidate} from "./fault-guidance-routing.js";
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import {currentScanFaults,isArchivedFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {escapeHtml as esc} from "./html-escape.js";
@@ -11,6 +11,11 @@ const power={PSID200FMI9:["functional_network_first"],P056200:["functional_ecu_m
 const network={PSID200FMI9:["functional_network_second"],SPN639FMI2:["functional_network_second"],U010087:["functional_network_second"],PSID201FMI9:["functional_network_second"],PSID204FMI9:["functional_network_second"]};
 export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
+ const open=mackOpenCircuitCandidate(fault,vehicle?.make);
+ if(open&&step?.openCircuitFocus===code&&["circuit_confirm","circuit_inspect","circuit_test"].includes(id)&&mackProcedureController(fault).status==="candidate-match"&&["active","confirmed"].includes(String(fault.status||"").toLowerCase())){
+  return {code,stepId:id,workflow:open.workflow,label:open.component+" circuit",reason:"Open-circuit investigation: inspect the documented connector and isolate the failed external circuit segment with actual readings. Verify installed architecture and OEM test criteria; no inferred pinout, failed component or automatic repair credit."};
+ }
+
  // Delivery tests remain in DCC. Only a documented external electrical
  // boundary is offered to WiringHound; never infer a sensor/pump architecture.
  if(step?.defElectricalFocus){

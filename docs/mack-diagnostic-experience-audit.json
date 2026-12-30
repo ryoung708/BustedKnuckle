@@ -2456,6 +2456,42 @@
       "visualReview": "existing conceptual definition-review visual; component/test-point review outstanding",
       "technicalReview": "outstanding",
       "fieldReview": "outstanding"
+    },
+    {
+      "row": 260,
+      "code": "P20B113",
+      "controller": "ACM",
+      "description": "Reductant heater coolant control valve control circuit open",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "openCircuit",
+      "implementation": "preliminary-circuit-routing",
+      "visualReview": "existing conceptual circuit visual; exact wiring and test points require OEM review",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 261,
+      "code": "SPN3363FMI5",
+      "controller": "SA 61",
+      "description": "DEF tank heater current below normal or open circuit",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "openCircuit",
+      "implementation": "preliminary-circuit-routing",
+      "visualReview": "existing conceptual circuit visual; exact wiring and test points require OEM review",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
+    },
+    {
+      "row": 262,
+      "code": "P24AE13",
+      "controller": "EMS",
+      "description": "Particulate matter sensor circuit open",
+      "definitionConfidence": "case-derived-unverified",
+      "measurementProfile": "openCircuit",
+      "implementation": "preliminary-circuit-routing",
+      "visualReview": "existing conceptual circuit visual; exact wiring and test points require OEM review",
+      "technicalReview": "outstanding",
+      "fieldReview": "outstanding"
     }
   ],
   "legacy": [

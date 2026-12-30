@@ -4082,6 +4082,42 @@
       "workflowTarget": "Existing Mack case-definition review; applicable authorized procedure needed",
       "priority": "P2",
       "testEvidence": "Anonymized scan identity and preliminary evidence capture; independent technical and field review outstanding."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 260,
+      "code": "P20B113",
+      "definitionFingerprint": "87e1ae0a",
+      "status": "triaged",
+      "componentCandidate": "Reductant heater coolant control valve control circuit open",
+      "failureModeCandidate": "Open circuit / low current; exact circuit not established",
+      "workflowTarget": "Existing circuit diagnosis and scoped WiringHound transfer",
+      "priority": "P1",
+      "testEvidence": "Case-derived definition and original preliminary circuit checks; independent OEM procedure unverified."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 261,
+      "code": "SPN3363FMI5",
+      "definitionFingerprint": "0e6305d9",
+      "status": "triaged",
+      "componentCandidate": "DEF tank heater current below normal or open circuit",
+      "failureModeCandidate": "Open circuit / low current; exact circuit not established",
+      "workflowTarget": "Existing circuit diagnosis and scoped WiringHound transfer",
+      "priority": "P1",
+      "testEvidence": "Case-derived definition and original preliminary circuit checks; independent OEM procedure unverified."
+    },
+    {
+      "catalog": "data/oem-fault-catalog.json",
+      "row": 262,
+      "code": "P24AE13",
+      "definitionFingerprint": "89e040c3",
+      "status": "triaged",
+      "componentCandidate": "Particulate matter sensor circuit open",
+      "failureModeCandidate": "Open circuit / low current; exact circuit not established",
+      "workflowTarget": "Existing circuit diagnosis and scoped WiringHound transfer",
+      "priority": "P1",
+      "testEvidence": "Case-derived definition and original preliminary circuit checks; independent OEM procedure unverified."
     }
   ]
 }
