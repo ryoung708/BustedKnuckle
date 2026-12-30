@@ -3097,7 +3097,13 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  assert.deepEqual(projected.steps.map(s=>s.choices),steps.map(s=>s.choices));
  assert.match(projected.steps.find(s=>s.id==="circuit_test").copy,/compare end-to-end resistance/);
  assert.match(projected.steps.find(s=>s.id==="circuit_isolate").copy,/Divide the failed conductor/);
- assert.match(focusedOpenCircuitVisual(projected.steps[0]),/Circuit diagram &amp; exact pin readings/);
+ for(const step of projected.steps){
+  const visual=focusedOpenCircuitVisual(step);
+  assert.match(visual,/Record exact pins &amp; readings/);
+  assert.ok(visual.indexOf('data-circuit-id="def-coolant-valve"')>=0&&visual.indexOf('data-circuit-id="def-coolant-valve"')<visual.indexOf('<details'));
+  assert.match(visual,/data-wire="control-upstream"/);
+  assert.match(visual,/data-wire="feed-upstream"/);
+ }
  assert.match(previousGenericCircuitFindings(hound,projected.steps),/Old reading/);
  assert.equal(projected.steps.some(s=>s.id==="protection"),false);
  hound.currentStep=3;assert.equal(prepareFocusedOpenCircuitHound(hound).steps[3].id,"circuit_isolate");assert.equal(hound.currentStep,3);

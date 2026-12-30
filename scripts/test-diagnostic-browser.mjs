@@ -1594,21 +1594,40 @@ try{
    if(openCode==="P20B113"){
     // DCC evidence is a visible reference, not a receiving test result.
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
-    await page.locator(".ik-focused-circuit-visual > summary").click();
-    assert.ok(await page.locator('[data-circuit-id="def-coolant-valve"]').isVisible());
+    const valveDiagram=page.locator('[data-circuit-id="def-coolant-valve"]');
+    assert.ok(await valveDiagram.isVisible());
     assert.equal(await page.locator(".ik-current-test svg").count(),1);
+    assert.ok(await valveDiagram.getByText("Control path",{exact:true}).isVisible());
+    assert.ok(await valveDiagram.getByText("Feed / supply path",{exact:true}).isVisible());
+    // Horizontal SVG paths have zero-height layout bounds despite painted strokes.
+    for(const id of ["control-upstream","feed-upstream"])assert.ok(await valveDiagram.locator('[data-wire="'+id+'"]').evaluate(path=>path.getTotalLength()>0&&getComputedStyle(path).stroke!=="none"&&Number.parseFloat(getComputedStyle(path).strokeWidth)>0));
+    assert.equal(await page.locator("#ikValveTrace").inputValue(),"");
+    // The diagram must remain visible on small displays even while the pin form is collapsed.
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await valveDiagram.isVisible());
+    const mobileDiagram=await valveDiagram.boundingBox();
+    assert.ok(mobileDiagram&&mobileDiagram.x>=0&&mobileDiagram.x+mobileDiagram.width<=391);
+    await page.setViewportSize(viewport);
     await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
     assert.ok(await page.getByText(/Synthetic DCC reading/).first().isVisible());
     await page.locator('[data-circuit-id="def-coolant-valve"] [data-test-point="a"] circle').click();
     assert.equal(await page.locator("#ikValveTrace").inputValue(),"control-upstream");
+    assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),true);
+    assert.ok(await page.locator("#ikValve_control-upstream_actual").isVisible());
     assert.equal(await page.locator("#ikValve_control-upstream_actual").inputValue(),"");
     await page.locator("#ikValve_control-upstream_actual").fill("Synthetic Hound trace reading");
     await page.locator("#saveStep").click();
     assert.equal(await page.locator("#observation").inputValue(),"");
     const houndChoice=async(choice,expected)=>{await page.getByRole("button",{name:choice,exact:true}).click();await page.locator("#nextStep").click();await title("#ikCurrentTestTitle",expected);};
     await houndChoice("Documented circuit identified; no visible damage",/Compare feed and control conductor continuity/i);
-    assert.equal(await page.locator('[data-circuit-id="def-coolant-valve"]').count(),1);
+    assert.equal(await valveDiagram.count(),1);
+    assert.ok(await valveDiagram.isVisible());
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
+    await page.locator("#ikValveTrace").selectOption("feed-upstream");
+    assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),true);
+    assert.ok(await page.locator("#ikValve_feed-upstream_actual").isVisible());
+    await page.locator(".ik-focused-circuit-visual > summary").click();
+    assert.ok(await valveDiagram.isVisible());
     const houndCompare="Feed continuity present; control path open or high resistance";
     await houndChoice(houndCompare,/Compare feed and control conductor continuity/i);
     assert.match(await page.locator("#stepFeedback").innerText(),/Record both measured conductor paths/i);

@@ -285,7 +285,8 @@ export function prepareFocusedOpenCircuitHound(record){
 export function focusedOpenCircuitVisual(step,measurements={}){
  if(!step?.openCircuitFocus)return "";
  if(step.openCircuitFocus!=="P20B113")return renderTestVisual(step);
- return '<details class="ik-focused-circuit-visual" '+(measurements.valveCircuitTrace?"open":"")+'><summary>Circuit diagram &amp; exact pin readings (optional)</summary>'+renderTestVisual(step)+renderValveCircuitTrace(measurements.valveCircuitTrace)+'</details>';
+ // The relevant schematic is always visible. Only detailed data entry is optional.
+ return renderTestVisual(step)+'<details class="ik-focused-circuit-visual"><summary>Record exact pins &amp; readings (optional)</summary>'+renderValveCircuitTrace(measurements.valveCircuitTrace)+'</details>';
 }
 export function previousGenericCircuitFindings(record,steps){
  if(!record?.focusedOpenCircuit)return "";
