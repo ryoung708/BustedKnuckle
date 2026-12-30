@@ -261,7 +261,7 @@ function updateCircuitMeasurement(root,workflow,step,evidence){
  return true;
 }
 // Trace selection never records evidence or influences the diagnostic engine.
-export function mountCircuitTraceControls(figure,panel,options,{readingText,fieldIdentity,controlId="ikCircuitTrace",onSelect,clickTargets=false,initialValue="",selectionLabel="Trace a meter reading",statusPrefix="Cyan: selected · Violet: confirmed abnormal. "}){
+export function mountCircuitTraceControls(figure,panel,options,{readingText,fieldIdentity,controlId="ikCircuitTrace",onSelect,onUserSelect,clickTargets=false,initialValue="",selectionLabel="Trace a meter reading",statusPrefix="Cyan: selected · Violet: confirmed abnormal. "}){
  if(!figure||!panel||!options.length)return ()=>{};
  const control=figure.ownerDocument.createElement("div");
  control.className="ik-circuit-trace";
@@ -279,13 +279,13 @@ export function mountCircuitTraceControls(figure,panel,options,{readingText,fiel
   status.textContent=statusPrefix+measured;
  };
  select.value=initialValue;
- select.addEventListener("change",()=>{unmappedFocus=false;refresh();});
+ select.addEventListener("change",()=>{unmappedFocus=false;refresh();if(select.value)onUserSelect?.(select.value);});
  if(clickTargets){
   figure.addEventListener("click",event=>{
    const target=event.target.closest?.("[data-wire],[data-test-point],[data-component]");
    if(!target)return;
    const option=options.find(o=>o.targets?.some(t=>target.getAttribute(targetAttributes[t.kind])===t.id));
-   if(option){select.value=option.id;unmappedFocus=false;refresh();}
+   if(option){select.value=option.id;unmappedFocus=false;refresh();onUserSelect?.(option.id);}
   });
  }
  panel.addEventListener("focusin",event=>{
@@ -337,10 +337,10 @@ export function bindValveCircuitTrace(root,onSave){
  if(!figure||!panel)return;
  const show=id=>panel.querySelectorAll("[data-valve-segment]").forEach(row=>row.hidden=row.dataset.valveSegment!==id);
  const count=()=>{const trace=readValveCircuitTrace(root),n=Object.keys(trace?.segments||{}).length;panel.querySelector("[data-valve-count]").textContent=n+" of "+valveTraceOptions.length+" boundaries have recorded details. No test is automatically passed.";};
- const saved=readValveCircuitTrace(root);
+ const saved=readValveCircuitTrace(root),detail=panel.closest("details.ik-focused-circuit-visual");
  const refresh=mountCircuitTraceControls(figure,panel,valveTraceOptions,{
-  controlId:"ikValveTrace",selectionLabel:"Select a circuit segment or valve",clickTargets:true,initialValue:valveTraceOptions.find(o=>saved?.segments[o.id])?.id||valveTraceOptions[0].id,
-  onSelect:show,statusPrefix:"Cyan: selected boundary only. ",
+  controlId:"ikValveTrace",selectionLabel:"Select a circuit segment or valve",clickTargets:true,initialValue:valveTraceOptions.find(o=>saved?.segments[o.id])?.id||(detail?"":valveTraceOptions[0].id),
+  onSelect:show,onUserSelect:()=>{if(detail)detail.open=true;},statusPrefix:"Cyan: selected boundary only. ",
   readingText:o=>{
    const row=panel.querySelector('[data-valve-segment="'+o.id+'"]'),field=key=>row?.querySelector('[data-valve-field="'+key+'"]')?.value.trim();
    const ends=[field("from"),field("to")].filter(Boolean).join(" → ");
