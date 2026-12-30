@@ -267,7 +267,8 @@ export function openCircuitHoundMarkup(ref,workflowId,stepId,measurements={}){
  if(!ref?.focus||ref.focus.workflow!==workflowId||!validFocus(ref))return "";
  const {plan}=resolveExistingFaultGuidance({code:ref.focus.reportedCode,controller:ref.focus.controller,status:ref.focus.status},{vehicle:ref.vehicle});
  if(!plan?.steps?.[0]?.openCircuitFocus)return "";
- const phase=["complaint","smart_identity","harness","smart_supply_isolate","smart_link_isolate"].includes(stepId)?"confirm":["verify","smart_verify"].includes(stepId)?"verify":"test";
+ const valve=plan.steps[0].openCircuitFocus==="P20B113";
+ const phase=valve&&stepId==="harness"?"isolate":["complaint","smart_identity","harness","smart_supply_isolate","smart_link_isolate"].includes(stepId)?"confirm":["verify","smart_verify"].includes(stepId)?"verify":"test";
  const step=plan.steps.find(s=>s.id==="circuit_"+phase);if(!step)return "";
  return '<section class="ik-focused-handoff"><b>Targeted check · '+esc(ref.focus.label)+'</b><p class="small">'+esc(step.instruction)+'</p>'+ (step.openCircuitFocus==="P20B113"?renderTestVisual(step)+renderValveCircuitTrace(measurements.valveCircuitTrace):phase==="confirm"?renderTestVisual(step):"")+'</section>';
 }

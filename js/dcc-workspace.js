@@ -14,7 +14,7 @@ import {renderStepBulletins,stepBulletins} from "./dcc-step-bulletins.js";
 import {searchPublicBulletins,libraryLeadHref,publicBulletinUrl,mountReviewedBulletins,mountBulletinSearch,diagnosticStepReference,matchCatalogBulletins,catalogSymptomCandidates} from "./shared-bulletin-research.js";
 import {faultEntryKey,faultOutcome,isFaultInvestigation,prepareFaultEvidence,archiveFaultPlanEntries,isDirectFaultEntry,faultFlowKey} from "./fault-evidence-scope.js";
 import {resolveExistingFaultGuidance,procedureSourceEvidence} from "./fault-procedure-selection.js";
-import {classifyFaultGuidanceSystem,ahiMake} from "./fault-guidance-routing.js";
+import {classifyFaultGuidanceSystem,ahiMake,refreshValveCircuitPlan} from "./fault-guidance-routing.js";
 import {extractFaultReport,parseFaultReportText,findFaultDuplicates,findLegacyReportRepairs,sanitizeFaultDescription} from "./fault-report-importer.js";
 import {saveFaultSubmission,exportFaultSubmissions,getFaultSubmissionCount} from "./fault-submissions.js";
 import {bindVehicleIdentity} from "./vehicle-identity-ui.js";
@@ -337,6 +337,7 @@ function launchFaultGuidanceFor(stepId,faultIndex){
  const plan=faultGuidancePlan(fault);
  active.guidedFaultFlows=active.guidedFaultFlows||{};
  if(!active.guidedFaultFlows[flowId])active.guidedFaultFlows[flowId]=plan;
+ else active.guidedFaultFlows[flowId]=refreshValveCircuitPlan(active.guidedFaultFlows[flowId],plan);
  workflows[flowId]=active.guidedFaultFlows[flowId];
  if(!isFaultInvestigation(active)){active.returnWorkflowId=active.workflowId;active.returnStepIndex=stepIndex;}
  if(!isFaultInvestigation(active)&&active.verification==="verified"){active.previousCaseOutcome={rootCause:active.rootCause||"",repairPerformed:active.repairPerformed||"",verification:active.verification};active.verification="pending";}
@@ -552,7 +553,7 @@ function resumeSavedDcc(session){
 function restoreFaultGuidanceFlows(session){
  for(const entry of Object.values(session?.entries||{}))for(const fault of entry?.faultCodes||[])correctLegacyEgrDefinition(fault,session.vehicle);
  if(prepareFaultEvidence(session)&&session===active&&isFaultInvestigation(session))stepIndex=0;
- Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=collectCaseFaults(session).map(row=>row.fault).find(f=>faultFlowKey(f)===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const corrected=fault&&resolveExistingFaultGuidance(fault,session).plan;if(corrected?.routingVersion&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}workflows[id]=flow;});
+ Object.entries(session?.guidedFaultFlows||{}).forEach(([id,flow])=>{if(!flow||!Array.isArray(flow.steps))return;const fault=collectCaseFaults(session).map(row=>row.fault).find(f=>faultFlowKey(f)===id);if(flow.steps.some(s=>s.id==="fault_isolate")&&!flow.steps.find(s=>s.id==="fault_isolate").choices.includes("Defect confirmed and corrected"))flow.steps.find(s=>s.id==="fault_isolate").choices.splice(1,0,"Defect confirmed and corrected");const corrected=fault&&resolveExistingFaultGuidance(fault,session).plan;if(corrected?.routingVersion&&flow.routingVersion!==corrected.routingVersion){archiveFaultPlanEntries(session,id,flow.routingVersion);session.guidedFaultFlows[id]=corrected;flow=corrected;session.faultEvidenceReviewRequired=true;if(session.guidedFaultOutcomes?.[id]){session.supersededFaultOutcomes||={};session.supersededFaultOutcomes[id]=session.guidedFaultOutcomes[id];delete session.guidedFaultOutcomes[id];}if(session.verification==="verified")session.verification="pending";if(session.workflowId===id){session.currentStep=0;session.finishedEarly=false;session.status="in-progress";if(session===active)stepIndex=0;}}else{flow=refreshValveCircuitPlan(flow,corrected);session.guidedFaultFlows[id]=flow;}workflows[id]=flow;});
 }
 function isCurrentlyDiagnosing(fault){return Boolean(active?.activeFaultId&&fault?.id&&fault.id===active.activeFaultId);}
 // Display the saved report separately from the technician's current scan.

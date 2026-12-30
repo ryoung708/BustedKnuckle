@@ -3036,3 +3036,56 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
  }
 }
 console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSIONS PASSED");
+
+// P20B113: technician evidence determines the failed harness section; no
+// inferred pinout, numeric threshold, completed repair, or case-wide clearance.
+{
+ const {getCircuitFaultGuidance,circuitFaultRecommendation,refreshValveCircuitPlan}=await import("../js/fault-guidance-routing.js");
+ const {mackMeasurementFields}=await import("../js/mack-measurement-profiles.js");
+ const {openCircuitHoundMarkup,createFocusedDiagnosticHandoff}=await import("../js/diagnostic-handoff.js");
+ const {faultFlowKey}=await import("../js/fault-evidence-scope.js");
+ const fault={id:"isolated-open",code:"P20B113",controller:"ACM",status:"active"},vehicle={make:"Mack"};
+ const plan=getCircuitFaultGuidance(fault,"Mack"),steps=plan.steps,at=phase=>steps.find(s=>s.id==="circuit_"+phase);
+ const rec={entries:{}},answer=(phase,choice)=>circuitFaultRecommendation(rec,steps,at(phase),choice);
+ const evidence=(phase,choice,values,time)=>{rec.entries["circuit_"+phase]={choice,measurements:{mackTestEvidence:{values,condition:"Synthetic approved isolated test",specification:"Synthetic applicable reference"}},updatedAt:new Date(time).toISOString()};};
+ const control="Feed continuity present; control path open or high resistance";
+ assert.equal(answer("test",control).state,"hold");
+ const compare={"Feed conductor end-to-end resistance":"0.2 ohm (example)","Control conductor end-to-end resistance":"2 MOhm (example)","Documented test points / OEM limit":"Synthetic documented points and limit"};
+ evidence("test",control,compare,1000);
+ assert.equal(answer("test",control).stepId,"circuit_isolate");
+ assert.equal(answer("test","Both conductor paths fail applicable continuity checks").stepId,"circuit_isolate");
+ const upstream="Controller / chassis side fails; valve / SCR side passes";
+ assert.equal(answer("isolate",upstream).state,"hold");
+ assert.match(answer("isolate",upstream).action,/Enter the actual results/);
+ const halves={"Controller / chassis-side conductor result":"High resistance","Valve / SCR-side conductor result":"Meets applicable criterion","Intermediate connector / test points":"Synthetic documented connector"};
+ evidence("isolate",upstream,halves,2000);
+ assert.match(answer("isolate",upstream).action,/Trace only the failed conductor on the controller\/chassis side/);
+ assert.match(answer("isolate","Valve / SCR side fails; controller / chassis side passes").action,/toward the valve/);
+ assert.match(answer("isolate","Both isolated sides fail").action,/Subdivide each/);
+ assert.match(answer("isolate","Both isolated sides pass; assembled path fails").action,/mating terminal fit/);
+ assert.equal(answer("isolate","Defect confirmed; repair pending").state,"hold");
+ assert.equal(answer("isolate","Defect confirmed and corrected").state,"hold");
+ const corrected="Defect confirmed and corrected";
+ evidence("isolate",corrected,{...halves,"Failed measurement / localized defect":"Separated control wire","Actual correction":"Synthetic authorized repair"},3000);
+ assert.equal(answer("isolate",corrected).stepId,"circuit_retest");
+ const pass="Original failed test now meets OEM criteria";
+ assert.equal(answer("retest",pass).state,"hold");
+ evidence("retest",pass,{"Original failed check":"High resistance","Repeat result":"Pass","Repeat feed conductor result":"Meets criterion","Repeat control conductor result":"Meets criterion"},4000);
+ assert.equal(answer("retest",pass).stepId,"circuit_verify");
+ assert.equal(answer("verify","Cause and repair verified").state,"hold");
+ evidence("verify","Cause and repair verified",{"Authorized functional test / monitor result":"Synthetic completed test","Fresh exact fault status":"Synthetic fresh scan; no recurring selected fault"},5000);
+ assert.equal(answer("verify","Cause and repair verified").state,"review");
+ assert.equal(answer("verify","Fault remains or returns").stepId,"circuit_isolate");
+ assert.equal(answer("retest","Original failure remains").stepId,"circuit_isolate");
+ for(const [phase,labels] of [["test",Object.keys(compare)],["isolate",Object.keys(halves)],["retest",["Repeat feed conductor result","Repeat control conductor result"]]])for(const label of labels)assert.ok(mackMeasurementFields(fault,vehicle,at(phase)).includes(label));
+ const old={...plan,steps:steps.map(step=>({...step,instruction:"Old instructions",choices:step.choices.filter(c=>!["Feed continuity present; control path open or high resistance","Both conductor paths fail applicable continuity checks",upstream,"Valve / SCR side fails; controller / chassis side passes","Both isolated sides fail","Both isolated sides pass; assembled path fails"].includes(c))}))};
+ assert.equal(refreshValveCircuitPlan(old,plan),plan);
+ assert.equal(refreshValveCircuitPlan(old,{...plan,routingVersion:99}),old);
+ assert.equal(refreshValveCircuitPlan(old,{...plan,steps:steps.slice(1)}),old);
+ const record={id:"synthetic",vehicle,workflowId:faultFlowKey(fault),activeFaultId:fault.id,entries:{scan:{faultCodes:[fault]}},guidedFaultFlows:{[faultFlowKey(fault)]:plan}};
+ const ref=createFocusedDiagnosticHandoff(record,at("confirm"),1000);
+ assert.match(openCircuitHoundMarkup(ref,"general_electrical","harness"),/Divide the failed conductor/);
+ assert.match(openCircuitHoundMarkup(ref,"general_electrical","control"),/compare end-to-end resistance/);
+ assert.doesNotMatch(getCircuitFaultGuidance({code:"SPN3363FMI5",controller:"SA 61"},"Mack").steps.find(s=>s.id==="circuit_test").instruction,/First compare end-to-end/);
+}
+console.log("P20B113 FIELD-BASED CIRCUIT ISOLATION AND REPAIR VERIFICATION REGRESSIONS PASSED");

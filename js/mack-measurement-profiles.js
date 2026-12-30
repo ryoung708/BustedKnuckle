@@ -314,7 +314,8 @@ export function mackMeasurementFields(fault,vehicle,step){
  const open=mackOpenCircuitCandidate(fault,vehicle?.make);
  if(open&&step?.openCircuitFocus===open.code){
   const common={circuit_confirm:["Connector / harness observation","Actual circuit architecture / command status"],circuit_inspect:["Connector / terminal finding","Documented circuit segment"],circuit_test:["Actual supply / return / command reading","Isolated harness or approved component result","Documented test points / OEM limit"],circuit_isolate:["Failed measurement / localized defect","Actual correction"],circuit_retest:["Original failed check","Repeat result"],circuit_verify:["Authorized functional test / monitor result","Fresh exact fault status"]};
-  const specific=step.id==="circuit_test"?(open.code==="P20B113"?["Isolated valve resistance (if applicable) / actuator temperature"]:open.code==="SPN3363FMI5"?["Heater command / feedback or measured current"]:["PM sensor communication / readiness status"]):[];
+  const valveFields={circuit_test:["Feed conductor end-to-end resistance","Control conductor end-to-end resistance","Isolated valve resistance (if applicable) / actuator temperature"],circuit_isolate:["Controller / chassis-side conductor result","Valve / SCR-side conductor result","Intermediate connector / test points"],circuit_retest:["Repeat feed conductor result","Repeat control conductor result"]};
+  const specific=open.code==="P20B113"?(valveFields[step.id]||[]):step.id==="circuit_test"?(open.code==="SPN3363FMI5"?["Heater command / feedback or measured current"]:["PM sensor communication / readiness status"]):[];
   return fields(...(common[step.id]||[]),...specific);
  }
 
