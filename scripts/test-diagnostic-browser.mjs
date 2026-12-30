@@ -1608,18 +1608,18 @@ try{
     assert.match(await page.locator('section.guard[role="status"]').innerText(),/Record both measured conductor paths/);
     const writeFields=async fields=>{for(const [label,value] of Object.entries(fields))await page.locator('[data-mack-reading="'+label+'"]').fill(value);};
     await writeFields({"Feed conductor end-to-end resistance":"0.2 ohm (synthetic)","Control conductor end-to-end resistance":"2 MOhm (synthetic)","Documented test points / OEM limit":"Synthetic approved procedure"});
-    await dcc(compare,/Localize and correct/);
+    await dcc(compare,/Localize and correct/i);
     await writeFields({"Controller / chassis-side conductor result":"High resistance","Valve / SCR-side conductor result":"Within applicable criterion","Intermediate connector / test points":"Synthetic connector"});
-    await dcc("Controller / chassis side fails; valve / SCR side passes",/Localize and correct/);
+    await dcc("Controller / chassis side fails; valve / SCR side passes",/Localize and correct/i);
     assert.match(await page.locator('section.guard[role="status"]').innerText(),/Trace only the failed conductor on the controller\/chassis side/);
-    await dcc("Defect confirmed; repair pending",/Localize and correct/);
-    await dcc("Defect confirmed and corrected",/Localize and correct/);
+    await dcc("Defect confirmed; repair pending",/Localize and correct/i);
+    await dcc("Defect confirmed and corrected",/Localize and correct/i);
     await writeFields({"Failed measurement / localized defect":"Synthetic broken conductor","Actual correction":"Synthetic approved repair"});
-    await dcc("Defect confirmed and corrected",/Repeat failed circuit test/);
-    await dcc("Original failed test now meets OEM criteria",/Repeat failed circuit test/);
+    await dcc("Defect confirmed and corrected",/Repeat failed circuit test/i);
+    await dcc("Original failed test now meets OEM criteria",/Repeat failed circuit test/i);
     await writeFields({"Original failed check":"Synthetic open","Repeat result":"Meets applicable criterion","Repeat feed conductor result":"Meets applicable criterion","Repeat control conductor result":"Meets applicable criterion"});
-    await dcc("Original failed test now meets OEM criteria",/Verify circuit operation and rescan/);
-    await dcc("Cause and repair verified",/Verify circuit operation and rescan/);
+    await dcc("Original failed test now meets OEM criteria",/Verify circuit operation and rescan/i);
+    await dcc("Cause and repair verified",/Verify circuit operation and rescan/i);
     assert.match(await page.locator('section.guard[role="status"]').innerText(),/Functional verification and fresh scan/);
    }
    // A saved multi-reporter DCC group routes to the existing protocol-neutral
