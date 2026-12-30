@@ -2,7 +2,7 @@ import {ahiMake,matchesAhiCircuitStep,matchesAhiFunctionalStep,matchesDpfFunctio
 import {mackProcedureController} from "./oem-fault-guidance.js";
 import oemCatalog from "../data/oem-fault-catalog.json" with {type:"json"};
 import {escapeHtml as esc} from "./html-escape.js";
-import {evaluateRecordedLimit,mountCircuitTraceControls,paintCircuitMeasurement} from "./electrical-measurement-evidence.js";
+import {evaluateRecordedLimit,mountCircuitTraceControls,paintCircuitMeasurement,readValveCircuitTrace} from "./electrical-measurement-evidence.js";
 import {ecuCircuitIllustrationId,getDccVoltageTraceOptions} from "./circuit-illustrator.js";
 // Exact Mack catalog profiles only. Measurements support technician observations, never infer a pass/fail.
 
@@ -643,6 +643,10 @@ export function renderMackMeasurements(fault,vehicle,step,measurements={}){
  return '<section class="ik-mack-readings" aria-label="Test readings"><h3>'+(ahiSymptom?"Record test evidence":egtStatus?"Record actual status &amp; outcome":"Record actual test readings")+'</h3><p class="small">'+(ahiSymptom?"Record actual results and current OEM reference. Do not infer an unmeasured result.":egtStatus?"Record actual findings and outcome; enter temperatures in the comparison panel when required.":"Enter observed values with units. Leave unmeasured fields blank.")+'</p>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Not recorded"></div>').join("")+(egtStatus?"":'<div class="field"><label for="mackTestCondition">Test condition / documented test point</label><input id="mackTestCondition" value="'+esc(existing.condition||"")+'" placeholder="Key state, operating condition, location"></div><div class="field"><label for="mackTestSpec">Applicable specification / reference</label><input id="mackTestSpec" value="'+esc(existing.specification||"")+'" placeholder="Current OEM limits or source"></div>')+(egtStatus||ahiSymptom?"":individualLimitMarkup(labels,existing.individualAssessment||{},restoreLimit))+resistanceMarkup(fault,vehicle,step)+mackComparisonMarkup(mackComparisonConfig(fault,vehicle,step),existing.comparison||{})+'<p class="small">Use the applicable procedure to evaluate the result. Recorded readings do not prove a component failure.</p></section>';
 }
 export function readMackMeasurements(root,manual,fault,vehicle,step){
+ if(step?.openCircuitFocus==="P20B113"){
+  const trace=readValveCircuitTrace(root);
+  if(trace)manual={...(manual&&typeof manual==="object"&&!Array.isArray(manual)?manual:{actual:String(manual??"")}),valveCircuitTrace:trace};
+ }
  const panel=root.querySelector(".ik-mack-readings");if(!panel)return manual;
  const values=Object.fromEntries([...panel.querySelectorAll("[data-mack-reading]")].map(el=>[el.dataset.mackReading,el.value.trim()]).filter(([,value])=>value!==""));
  const condition=panel.querySelector("#mackTestCondition")?.value.trim()||"",specification=panel.querySelector("#mackTestSpec")?.value.trim()||"";

@@ -3003,7 +3003,7 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
   const fault={id:"fault-one",code,controller,status:"active"},plan=resolveExistingFaultGuidance(fault,{vehicle}).plan,workflowId=faultFlowKey(fault),step=plan.steps[0];
   assert.equal(step.openCircuitFocus,code);
   assert.match(step.title,/Inspect.*connector and harness/i);
-  assert.match(renderTestVisual(step),/open-circuit-boundary/);
+  assert.match(renderTestVisual(step),code==="P20B113"?/def-coolant-valve/:/open-circuit-boundary/);
   assert.ok(mackMeasurementFields(fault,vehicle,step).length>=2);
   assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[0]).stepId,"circuit_isolate");
   assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[1]).stepId,"circuit_test");

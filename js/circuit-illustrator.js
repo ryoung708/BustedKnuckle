@@ -21,6 +21,7 @@ const shapes={
  command:{ports:{top:[0,-16]},draw:()=>'<rect x="-45" y="-16" width="90" height="32" rx="5"/><path d="M-31 -1H-22L-18 -6L-12 6L-6 -1H31" stroke="currentColor" fill="none" stroke-width="2"/>'},
  // Visual positions are example functional paths, not terminal assignments.
  interface:{ports:{left1:[-39,-36],left2:[-39,0],left3:[-39,36],right1:[39,-36],right2:[39,0],right3:[39,36]},draw:()=>'<rect x="-39" y="-50" width="78" height="100" rx="7"/><rect x="-23" y="-21" width="46" height="42" rx="4" fill="#111c26"/><path d="M-16 -11H16M-16 -3H16M-16 5H16M-16 13H5" fill="none" stroke="currentColor" stroke-width="1.6"/>'},
+ valveBoundary:{ports:{left1:[-39,-36],left3:[-39,36]},draw:()=>'<rect x="-39" y="-50" width="78" height="100" rx="7"/><path d="M-39 -36H-23M-39 36H-23" fill="none" stroke="currentColor" stroke-width="2"/><rect x="-20" y="-29" width="40" height="22" rx="4" fill="#111c26"/><path d="M-12 -20H12M-12 -15H6M0 -7V9M-19 17H19M-14 8L0 17L-14 26ZM14 8L0 17L14 26Z" fill="none" stroke="currentColor" stroke-width="1.8"/>'},
  meter:{ports:{v:[-19,22],com:[19,22]},draw:n=>'<rect x="-43" y="-22" width="86" height="44" rx="6"/><rect x="-33" y="-14" width="66" height="22" rx="3" fill="#cee1da" stroke="none"/><text x="0" y="2" text-anchor="middle" font-size="13" font-weight="700" fill="#253e3b" stroke="none">'+esc(n.display)+'</text><circle cx="-19" cy="15" r="3" fill="#ed805c"/><circle cx="19" cy="15" r="3" fill="#b8c9d6"/>'},
  // A second orientation keeps the return-test probes below the return conductor.
  meterUp:{ports:{v:[19,-22],com:[-19,-22]},draw:n=>'<rect x="-43" y="-22" width="86" height="44" rx="6"/><rect x="-33" y="-8" width="66" height="22" rx="3" fill="#cee1da" stroke="none"/><text x="0" y="8" text-anchor="middle" font-size="13" font-weight="700" fill="#253e3b" stroke="none">'+esc(n.display)+'</text><circle cx="19" cy="-15" r="3" fill="#ed805c"/><circle cx="-19" cy="-15" r="3" fill="#b8c9d6"/>'},
@@ -188,6 +189,15 @@ function eventBoundary(){
  const links=[link("input","source.right","boundary.left","power",true),link("output","boundary.right","load.left","power",true)];
  return scene("event-boundary","INTERMITTENT EVENT BOUNDARY","event-voltage","Compare documented upstream and downstream readings during the same event","Conceptual selected conductor or connection only. Record A and B to the same documented reference under the same load and fault condition. Use simultaneous monitoring when required to capture the same dropout; readings from different events are not necessarily comparable. A loaded voltage drop directly across A and B is a separate test. Confirm actual nodes and safe access before testing; do not disturb energized high-current connections.",nodes,links,[point("a","input",112,91,"A"),point("b","output",248,91,"B")],[note(180,143,"Same reference · same event","focus"),note(180,162,"Loaded drop across A/B is separate"),note(180,180,"Example boundary, not physical layout")],202);
 }
+// Two independent functional conductor paths. This is an original test map,
+// not an assertion that a particular controller provides the supply or a
+// particular vehicle uses a passive two-wire valve.
+function defCoolantValve(){
+ const nodes=[node("origin","interface",55,112,"Documented origin"),node("control-connector","junction",180,76),node("feed-connector","junction",180,148),node("valve","valveBoundary",305,112,"DEF heating valve")];
+ const links=[link("control-upstream","origin.right1","control-connector.left","command"),link("control-downstream","control-connector.right","valve.left1","command"),link("feed-upstream","origin.right3","feed-connector.left","power"),link("feed-downstream","feed-connector.right","valve.left3","power")];
+ const points=[point("a","control-upstream",114,76,"A","top"),point("b","control-downstream",246,76,"B","top"),point("c","feed-upstream",114,148,"C","bottom"),point("d","feed-downstream",246,148,"D","bottom")];
+ return scene("def-coolant-valve","DEF COOLANT VALVE · CIRCUIT TRACE","valve-paths","Original conceptual coolant valve control and feed paths across a connector; selectable test boundaries","Use the authorized installed wiring reference for actual pin assignments and test limits. No polarity, wire colors or driver type are inferred. Resistance: use only the approved isolated, de-energized setup and verify absence of voltage.",nodes,links,points,[note(180,53,"Control path","focus"),note(180,104,"Connector"),note(180,120,"boundary"),note(180,179,"Feed / supply path","focus"),note(180,203,"A–D = example test points, not terminals"),note(180,220,"Select a segment to record actual endpoints")],236);
+}
 const factory={
  distribution:()=>feed("distribution"),controller:()=>feed("controller"),protection:()=>feed("protection"),switched,
  "loaded-circuit":()=>loaded(false),"lighting-load":()=>loaded(true),
@@ -197,7 +207,7 @@ const factory={
  "starter-drop":starterDrop,"loaded-drop":()=>segmentDrop("loaded-drop"),"return-drop":()=>segmentDrop("return-drop"),"disconnect-drop":()=>segmentDrop("disconnect-drop"),"can-voltage":canVoltage,"controller-supply":controllerSupply,"isolated-boundary":isolatedBoundary,
  "def-doser-boundary":()=>actuatorBoundary("def-doser-boundary"),"def-doser-related":()=>actuatorBoundary("def-doser-related"),
  "actuator-external-boundary":()=>actuatorBoundary("actuator-external-boundary"),"direct-actuator-test":directActuator,
- "def-pressure-feedback":pressureFeedback,"dpf-pressure-circuit":dpfSensor,"egt-sensor-circuit":egtSensor,"event-boundary":eventBoundary,
+ "def-coolant-valve":defCoolantValve,"def-pressure-feedback":pressureFeedback,"dpf-pressure-circuit":dpfSensor,"egt-sensor-circuit":egtSensor,"event-boundary":eventBoundary,
  ...Object.fromEntries(Object.keys(externalPresets).map(id=>[id,()=>integrated(false,id)]))
 };
 export const conceptualCircuitIds=Object.freeze(Object.keys(factory));
@@ -296,7 +306,7 @@ function svgText(x,y,value,{size=11,tone=colors.text,anchor="middle",weight=500}
 }
 function renderNode(n,focused){
  const shape=shapes[n.type],edge=focused?colors.focus:colors.muted;
- const labelY=n.labelSide==="bottom"?n.y+(n.type==="bank"?40:32):n.type==="interface"?n.y-53:n.y-30;
+ const labelY=n.labelSide==="bottom"?n.y+(n.type==="bank"?40:32):["interface","valveBoundary"].includes(n.type)?n.y-53:n.y-30;
  const label=n.label?(n.labelSide==="left"?svgText(n.x-11,n.y+4,n.label,{anchor:"end",size:10.5}):svgText(n.x,labelY,n.label,{size:10.5})):("");
  return '<g data-component="'+esc(n.id)+'" data-symbol="'+esc(n.type)+'" data-highlight="'+focused+'" transform="translate('+n.x+' '+n.y+')" color="'+edge+'" stroke="'+edge+'" stroke-width="'+(focused?2:1.3)+'" fill="'+colors.panel+'">'+shape.draw(n)+'</g>'+label;
 }

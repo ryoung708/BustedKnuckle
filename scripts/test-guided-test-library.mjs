@@ -446,7 +446,7 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
 // Diagram styling is independent of the diagnostic solver and evidence capture.
 {
  const {conceptualCircuitIds,getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
- assert.equal(conceptualCircuitIds.length,35);
+ assert.equal(conceptualCircuitIds.length,36);
  for(const id of conceptualCircuitIds){
   const model=getConceptualCircuit(id),visual=renderCircuitIllustration(id);
   assert.equal(validateConceptualCircuit(model),true);
@@ -620,3 +620,31 @@ for(const [code,plan] of [["P103C00",getMackFunctionalFaultGuidance({code:"P103C
  assert.doesNotMatch(renderMackMeasurements(fault,vehicle,steps.module,{mackTestEvidence:{...data,values:{[effective]:"3 V"}}}),/id="ikLimitConfirmed" checked/);
  assert.equal(dccVoltageMeasuredEvidence(fault,vehicle,steps.supply_drop,"ecu-positive-drop",e(positive,"800 mV","mv","",200)).unit,"mV");
 }
+
+// Case-only valve schematic: paths are functional examples; actual endpoints
+// are technician evidence, never public pin assignments or a pass criterion.
+{
+ const {getConceptualCircuit,validateConceptualCircuit,renderCircuitIllustration}=await import("../js/circuit-illustrator.js");
+ const {sanitizeValveTrace,renderValveCircuitTrace,valveCircuitReferenceRows}=await import("../js/electrical-measurement-evidence.js");
+ const {handoffMeasurementRows}=await import("../js/diagnostic-handoff.js");
+ const model=getConceptualCircuit("def-coolant-valve");
+ assert.ok(validateConceptualCircuit(model));
+ assert.deepEqual(model.links.map(w=>w.id),["control-upstream","control-downstream","feed-upstream","feed-downstream"]);
+ assert.deepEqual(model.points.map(p=>p.id),["a","b","c","d"]);
+ const visual=renderCircuitIllustration("def-coolant-valve");
+ assert.match(visual,/not OEM wiring/i);
+ assert.match(visual,/actual pin assignments/i);
+ assert.doesNotMatch(visual,/\bpin\s*\d+|\b(?:A137|Y81|FCUT)\b/);
+ assert.equal(sanitizeValveTrace({source:"",segments:{bogus:{actual:"Ignored"}}}),null);
+ const trace=sanitizeValveTrace({source:"Synthetic authorized reference",segments:{"control-upstream":{from:"Synthetic A",to:"Synthetic B",condition:"Synthetic isolated setup",actual:"Synthetic actual reading",pass:true},bogus:{actual:"Ignored"}},verified:true});
+ assert.deepEqual(Object.keys(trace.segments),["control-upstream"]);
+ assert.equal(trace.segments["control-upstream"].pass,undefined);
+ assert.equal(trace.verified,undefined);
+ const panel=renderValveCircuitTrace(trace);
+ assert.match(panel,/Synthetic actual reading/);
+ assert.doesNotMatch(renderValveCircuitTrace({source:"<script>"}),/<script>/);
+ assert.match(panel,/Case circuit trace/);
+ assert.match(valveCircuitReferenceRows(trace)[1][1],/Synthetic A.*Synthetic B.*Synthetic actual reading/);
+ assert.deepEqual(handoffMeasurementRows({valveCircuitTrace:trace}),valveCircuitReferenceRows(trace));
+}
+console.log("DEF VALVE ORIGINAL TRACE / TECHNICIAN CASE EVIDENCE REGRESSIONS PASSED");

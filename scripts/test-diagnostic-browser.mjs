@@ -1562,14 +1562,45 @@ try{
    await openFault(openCode);
    await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
    assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
-   assert.ok(await page.locator('[data-illustration="open-circuit-boundary"]').isVisible());
+   assert.ok(await page.locator(openCode==="P20B113"?'[data-circuit-id="def-coolant-valve"]':'[data-illustration="open-circuit-boundary"]').isVisible());
    await page.locator("#ikLiveScanStatus").selectOption("active");
+   if(openCode==="P20B113"){
+    const trace=page.locator('[data-circuit-id="def-coolant-valve"]');
+    await page.locator("#ikValveTrace").selectOption("feed-downstream");
+    assert.equal(await trace.locator('[data-wire="feed-downstream"]').getAttribute("data-trace-selected"),"true");
+    await page.locator("#ikValveSource").fill("Synthetic case reference");
+    await page.locator("#ikValve_feed-downstream_from").fill("Synthetic source point");
+    await page.locator("#ikValve_feed-downstream_to").fill("Synthetic valve point");
+    await page.locator("#ikValve_feed-downstream_condition").fill("Synthetic approved test condition");
+    await page.locator("#ikValve_feed-downstream_actual").fill("Synthetic DCC reading");
+    await page.locator("#saveProgress").click();
+    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
+    const dccTrace=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(s=>s.id===document.body.dataset.ikCaseId));
+    assert.ok(Object.values(dccTrace.entries).some(e=>e.measurements?.valveCircuitTrace?.segments["feed-downstream"]?.actual==="Synthetic DCC reading"));
+   }
    await page.locator("[data-ik-focused-handoff]").click();
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(await page.locator("#workflowSelect").inputValue(),name==="mobile"?"smart_sensor":"general_electrical");
    await page.locator("#startCase").click();
    await page.getByText(/Targeted check ·/).waitFor({state:"visible"});
    assert.equal(await page.locator("#observation").inputValue(),"");
+   if(openCode==="P20B113"){
+    // DCC evidence is a visible reference, not a receiving test result.
+    assert.ok(await page.locator('[data-circuit-id="def-coolant-valve"]').isVisible());
+    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
+    assert.ok(await page.getByText(/Synthetic DCC reading/).first().isVisible());
+    await page.locator('[data-circuit-id="def-coolant-valve"] [data-test-point="a"] circle').click();
+    assert.equal(await page.locator("#ikValveTrace").inputValue(),"control-upstream");
+    assert.equal(await page.locator("#ikValve_control-upstream_actual").inputValue(),"");
+    await page.locator("#ikValve_control-upstream_actual").fill("Synthetic Hound trace reading");
+    await page.locator("#saveStep").click();
+    assert.equal(await page.locator("#observation").inputValue(),"");
+    await page.getByRole("button",{name:"Return saved findings to original DCC investigation"}).click();
+    await page.getByRole("button",{name:"Resume original DCC investigation"}).click();
+    await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
+    await page.getByText("Transferred findings — WiringHound",{exact:true}).click();
+    assert.ok(await page.getByText(/Synthetic Hound trace reading/).first().isVisible());
+   }
    // A saved multi-reporter DCC group routes to the existing protocol-neutral
    // data-link baseline. No scan observation or completed test transfers.
    await page.goto(origin+"/diagnostics.html");

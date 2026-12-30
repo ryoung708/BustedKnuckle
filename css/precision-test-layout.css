@@ -109,3 +109,15 @@
 .ik-paired-values strong{font-size:20px;font-variant-numeric:tabular-nums}
 .ik-paired-values small,.ik-paired-values span{font-size:12px;color:#d4dee8}
 .ik-paired-result p{margin:9px 0 0;line-height:1.45}
+
+/* Original independent valve circuit trace; actual labels live in case evidence. */
+.ik-valve-schematic [data-wire],.ik-valve-schematic [data-test-point],.ik-valve-schematic [data-component="valve"]{cursor:pointer}
+.ik-valve-schematic [data-wire]{stroke-width:4}
+.ik-valve-schematic [data-wire][data-role="command"]:not([data-trace-selected="true"]){stroke:#91a8ba}
+.ik-valve-schematic [data-wire][data-trace-selected="true"]{stroke-width:5}
+.ik-valve-trace{margin:12px 0;padding:14px;border:1px solid #425b6f;border-radius:10px;background:#182734;min-width:0;overflow-wrap:anywhere}
+.ik-valve-trace h3{margin:0 0 7px;font-size:17px;color:#e5edf4}
+.ik-valve-trace h4{margin:12px 0 10px;color:#ffb655;font-size:14px}
+.ik-valve-trace [data-valve-segment][hidden]{display:none}
+.ik-valve-trace .field input{box-sizing:border-box;max-width:100%;width:100%;min-width:0}
+.ik-valve-trace [data-valve-count]{margin:8px 0 0;color:#b6c6d4}
