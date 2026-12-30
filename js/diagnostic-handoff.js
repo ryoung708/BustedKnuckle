@@ -5,6 +5,7 @@ import {isArchivedFaultEntry,faultFlowKey,isDirectFaultEntry} from "./fault-evid
 // attachment copying, URL disclosure, or new database permissions.
 import {focusedHandoffContext,scopeFocusedHandoff,focusedWiringTarget} from "./focused-electrical-handoff.js";
 import {renderTestVisual} from "./guided-test-library.js";
+import {renderValveCircuitTrace,valveCircuitReferenceRows} from "./electrical-measurement-evidence.js";
 import {resolveExistingFaultGuidance} from "./fault-procedure-selection.js";
 const KEY="ironknuckle.diagnostic-handoff.v1";
 const TTL=10*60*1000;
@@ -18,7 +19,7 @@ export function handoffMeasurementRows(measurements){
  const source=measurements&&typeof measurements==="object"?measurements:{};
  const structured=source.mackTestEvidence;
  const electrical=source.electricalEvidence;
- const rows=Object.entries(source).filter(([key])=>key!=="mackTestEvidence"&&key!=="electricalEvidence"&&!(structured&&["actual","manualActual"].includes(key))).slice(0,20).map(([key,value])=>[clean(key,100),clean(typeof value==="object"?JSON.stringify(value):value)]).filter(([,value])=>value);
+ const rows=Object.entries(source).filter(([key])=>key!=="mackTestEvidence"&&key!=="electricalEvidence"&&key!=="valveCircuitTrace"&&!(structured&&["actual","manualActual"].includes(key))).slice(0,20).map(([key,value])=>[clean(key,100),clean(typeof value==="object"?JSON.stringify(value):value)]).filter(([,value])=>value);
  if(structured&&typeof structured==="object"){
  if(source.manualActual)rows.push(["Manual observation",clean(source.manualActual)]);
  for(const [key,value] of Object.entries(structured.values||{}).slice(0,20))if(clean(value))rows.push([clean(key,100),clean(value)]);
@@ -43,6 +44,7 @@ export function handoffMeasurementRows(measurements){
  if(limit.source)rows.push(["Electrical specification / reference",clean(limit.source)]);
  if(electrical.assessment&&limit.confirmed===true&&Object.hasOwn(labels,limit.metric))rows.push(["Source electrical assessment",clean(labels[limit.metric]+": "+electrical.assessment.relation+" entered limits ("+String(limit.lower===""||limit.lower==null?"not set":limit.lower)+" to "+String(limit.upper===""||limit.upper==null?"not set":limit.upper)+" "+String(limit.unit||"")+")")]);
  }
+ rows.push(...valveCircuitReferenceRows(source.valveCircuitTrace).map(([key,value])=>[clean(key,100),clean(value,2000)]));
  return rows;
 }
 export function createDiagnosticHandoff(record,source,target,now=Date.now()){
@@ -261,13 +263,13 @@ export function matchesHandoffVehicle(handoff,record){
  const a=identity(handoff?.vehicle),b=identity(record?.vehicle);
  return Object.keys(a).every(k=>!a[k]||a[k].toLowerCase()===b[k].toLowerCase());
 }
-export function openCircuitHoundMarkup(ref,workflowId,stepId){
+export function openCircuitHoundMarkup(ref,workflowId,stepId,measurements={}){
  if(!ref?.focus||ref.focus.workflow!==workflowId||!validFocus(ref))return "";
  const {plan}=resolveExistingFaultGuidance({code:ref.focus.reportedCode,controller:ref.focus.controller,status:ref.focus.status},{vehicle:ref.vehicle});
  if(!plan?.steps?.[0]?.openCircuitFocus)return "";
  const phase=["complaint","smart_identity","harness","smart_supply_isolate","smart_link_isolate"].includes(stepId)?"confirm":["verify","smart_verify"].includes(stepId)?"verify":"test";
  const step=plan.steps.find(s=>s.id==="circuit_"+phase);if(!step)return "";
- return '<section class="ik-focused-handoff"><b>Targeted check · '+esc(ref.focus.label)+'</b><p class="small">'+esc(step.instruction)+'</p>'+ (phase==="confirm"?renderTestVisual(step):"")+'</section>';
+ return '<section class="ik-focused-handoff"><b>Targeted check · '+esc(ref.focus.label)+'</b><p class="small">'+esc(step.instruction)+'</p>'+ (step.openCircuitFocus==="P20B113"?renderTestVisual(step)+renderValveCircuitTrace(measurements.valveCircuitTrace):phase==="confirm"?renderTestVisual(step):"")+'</section>';
 }
 export function handoffCircuitReference(ref){
  if(ref?.source!=="dcc"||ref?.target!=="wiringhound"||!ref.focus||!validFocus(ref))return "";

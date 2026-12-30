@@ -261,29 +261,97 @@ function updateCircuitMeasurement(root,workflow,step,evidence){
  return true;
 }
 // Trace selection never records evidence or influences the diagnostic engine.
-export function mountCircuitTraceControls(figure,panel,options,{readingText,fieldIdentity}){
+export function mountCircuitTraceControls(figure,panel,options,{readingText,fieldIdentity,controlId="ikCircuitTrace",onSelect,clickTargets=false,initialValue="",selectionLabel="Trace a meter reading",statusPrefix="Cyan: selected · Violet: confirmed abnormal. "}){
  if(!figure||!panel||!options.length)return ()=>{};
  const control=figure.ownerDocument.createElement("div");
  control.className="ik-circuit-trace";
- control.innerHTML='<label for="ikCircuitTrace">Trace a meter reading</label><select id="ikCircuitTrace"><option value="">Select example test boundary</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.displayLabel||o.label)+'</option>').join("")+'</select><p class="small ik-circuit-trace-status" aria-live="polite"></p>';
+ control.innerHTML='<label for="'+esc(controlId)+'">'+esc(selectionLabel)+'</label><select id="'+esc(controlId)+'"><option value="">Select example test boundary</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.displayLabel||o.label)+'</option>').join("")+'</select><p class="small ik-circuit-trace-status" aria-live="polite"></p>';
  figure.prepend(control);
  const select=control.querySelector("select"),status=control.querySelector("p");
  let unmappedFocus=false;
  const refresh=()=>{
   const option=options.find(o=>o.id===select.value);
   markCircuitTargets(figure,option?.targets||[],"data-trace-selected");
+  onSelect?.(option?.id||"");
   if(!option){status.textContent=unmappedFocus?"No example mapped for this reading. Use the documented test points.":"Select a reading to highlight its example boundary.";return;}
   const value=readingText(option);
   const measured=value==null||value===""?"No reading entered.":"Entered: "+value+".";
-  status.textContent="Cyan: selected · Violet: confirmed abnormal. "+measured;
+  status.textContent=statusPrefix+measured;
  };
+ select.value=initialValue;
  select.addEventListener("change",()=>{unmappedFocus=false;refresh();});
+ if(clickTargets){
+  figure.addEventListener("click",event=>{
+   const target=event.target.closest?.("[data-wire],[data-test-point],[data-component]");
+   if(!target)return;
+   const option=options.find(o=>o.targets?.some(t=>target.getAttribute(targetAttributes[t.kind])===t.id));
+   if(option){select.value=option.id;unmappedFocus=false;refresh();}
+  });
+ }
  panel.addEventListener("focusin",event=>{
   const metric=fieldIdentity(event.target);
   if(metric!=null){unmappedFocus=!options.some(o=>o.id===metric);select.value=unmappedFocus?"":metric;refresh();}
  });
  refresh();
  return refresh;
+}
+// The optional case trace records technician-entered reference labels and
+// readings, never publishes OEM wiring or infers circuit/repair status.
+const valveTraceOptions=[
+ {id:"control-upstream",label:"Control · source to connector",targets:[{kind:"wire",id:"control-upstream"},{kind:"point",id:"a"}]},
+ {id:"control-downstream",label:"Control · connector to valve",targets:[{kind:"wire",id:"control-downstream"},{kind:"point",id:"b"}]},
+ {id:"feed-upstream",label:"Feed · source to connector",targets:[{kind:"wire",id:"feed-upstream"},{kind:"point",id:"c"}]},
+ {id:"feed-downstream",label:"Feed · connector to valve",targets:[{kind:"wire",id:"feed-downstream"},{kind:"point",id:"d"}]},
+ {id:"valve",label:"Valve · approved component test",targets:[{kind:"component",id:"valve"}]}
+];
+const traceFields=[["from","Documented from endpoint"],["to","Documented to endpoint / reference"],["condition","Test method / key state / temperature"],["actual","Actual result and units"]];
+const traceText=v=>String(v??"").trim().slice(0,500);
+export function sanitizeValveTrace(value){
+ const source=traceText(value?.source),segments={};
+ for(const option of valveTraceOptions){
+  const row=Object.fromEntries(traceFields.map(([key])=>[key,traceText(value?.segments?.[option.id]?.[key])]).filter(([,v])=>v));
+  if(Object.keys(row).length)segments[option.id]=row;
+ }
+ return source||Object.keys(segments).length?{source,segments}:null;
+}
+export function renderValveCircuitTrace(saved){
+ const trace=sanitizeValveTrace(saved)||{source:"",segments:{}};
+ return '<section class="ik-valve-trace" aria-label="Case circuit trace"><h3>Document actual circuit test points</h3><p class="small">Select a boundary above. Enter the actual documented endpoints, test conditions and measured result. Private case evidence only; the illustration remains conceptual.</p><div class="field"><label for="ikValveSource">Applicable circuit / procedure reference</label><input id="ikValveSource" maxlength="500" value="'+esc(trace.source)+'" placeholder="Reference ID and vehicle applicability"></div>'+valveTraceOptions.map(option=>'<div data-valve-segment="'+option.id+'" hidden><h4>'+esc(option.label)+'</h4>'+traceFields.map(([key,label])=>'<div class="field"><label for="ikValve_'+option.id+'_'+key+'">'+esc(label)+'</label><input id="ikValve_'+option.id+'_'+key+'" data-valve-field="'+key+'" maxlength="500" value="'+esc(trace.segments[option.id]?.[key]||"")+'" placeholder="'+esc(key==="actual"?"Measured value or observation only":key==="condition"?"Use applicable approved setup":"Documented connector / terminal")+'"></div>').join("")+'</div>').join("")+'<p class="small" data-valve-count aria-live="polite"></p></section>';
+}
+export function readValveCircuitTrace(root){
+ const panel=root.querySelector(".ik-valve-trace");if(!panel)return null;
+ const segments={};
+ panel.querySelectorAll("[data-valve-segment]").forEach(row=>{segments[row.dataset.valveSegment]=Object.fromEntries([...row.querySelectorAll("[data-valve-field]")].map(el=>[el.dataset.valveField,el.value]));});
+ return sanitizeValveTrace({source:panel.querySelector("#ikValveSource")?.value,segments});
+}
+export function valveCircuitReferenceRows(value){
+ const trace=sanitizeValveTrace(value);if(!trace)return [];
+ const rows=trace.source?[["Valve circuit reference (technician-entered)",trace.source]]:[];
+ for(const option of valveTraceOptions){
+  const row=trace.segments[option.id];if(row)rows.push([option.label,traceFields.map(([k,label])=>row[k]?label+": "+row[k]:"").filter(Boolean).join(" · ")]);
+ }
+ return rows;
+}
+export function bindValveCircuitTrace(root,onSave){
+ const figure=root.querySelector('[data-circuit-id="def-coolant-valve"]'),panel=root.querySelector(".ik-valve-trace");
+ if(!figure||!panel)return;
+ const show=id=>panel.querySelectorAll("[data-valve-segment]").forEach(row=>row.hidden=row.dataset.valveSegment!==id);
+ const count=()=>{const trace=readValveCircuitTrace(root),n=Object.keys(trace?.segments||{}).length;panel.querySelector("[data-valve-count]").textContent=n+" of "+valveTraceOptions.length+" boundaries have recorded details. No test is automatically passed.";};
+ const saved=readValveCircuitTrace(root);
+ const refresh=mountCircuitTraceControls(figure,panel,valveTraceOptions,{
+  controlId:"ikValveTrace",selectionLabel:"Select a circuit segment or valve",clickTargets:true,initialValue:valveTraceOptions.find(o=>saved?.segments[o.id])?.id||valveTraceOptions[0].id,
+  onSelect:show,statusPrefix:"Cyan: selected boundary only. ",
+  readingText:o=>{
+   const row=panel.querySelector('[data-valve-segment="'+o.id+'"]'),field=key=>row?.querySelector('[data-valve-field="'+key+'"]')?.value.trim();
+   const ends=[field("from"),field("to")].filter(Boolean).join(" → ");
+   return [ends,field("actual")].filter(Boolean).join(" · ");
+  },
+  fieldIdentity:el=>el.closest?.("[data-valve-segment]")?.dataset.valveSegment
+ });
+ figure.classList.add("ik-valve-schematic");
+ panel.addEventListener("input",()=>{refresh();count();});
+ panel.addEventListener("change",()=>{refresh();count();onSave?.();});
+ count();
 }
 function mountCircuitTrace(root,workflow,step,panel){
  const figure=root.querySelector(".ik-current-test .ik-circuit-illustration");
