@@ -263,13 +263,36 @@ export function matchesHandoffVehicle(handoff,record){
  const a=identity(handoff?.vehicle),b=identity(record?.vehicle);
  return Object.keys(a).every(k=>!a[k]||a[k].toLowerCase()===b[k].toLowerCase());
 }
-export function openCircuitHoundMarkup(ref,workflowId,stepId,measurements={}){
- if(!ref?.focus||ref.focus.workflow!==workflowId||!validFocus(ref))return "";
- const {plan}=resolveExistingFaultGuidance({code:ref.focus.reportedCode,controller:ref.focus.controller,status:ref.focus.status},{vehicle:ref.vehicle});
- if(!plan?.steps?.[0]?.openCircuitFocus)return "";
- const phase=["complaint","smart_identity","harness","smart_supply_isolate","smart_link_isolate"].includes(stepId)?"confirm":["verify","smart_verify"].includes(stepId)?"verify":"test";
- const step=plan.steps.find(s=>s.id==="circuit_"+phase);if(!step)return "";
- return '<section class="ik-focused-handoff"><b>Targeted check · '+esc(ref.focus.label)+'</b><p class="small">'+esc(step.instruction)+'</p>'+ (step.openCircuitFocus==="P20B113"?renderTestVisual(step)+renderValveCircuitTrace(measurements.valveCircuitTrace):phase==="confirm"?renderTestVisual(step):"")+'</section>';
+// A validated open-circuit transfer uses the exact existing DCC plan as
+// Hound's primary steps and decision vocabulary, not a generic checklist.
+export function focusedOpenCircuitHoundPlan(record){
+ const ref=record?.handoffReference;
+ if(!ref?.focus||ref.focus.workflow!==record.workflowId||!validFocus(ref)||!matchesHandoffVehicle(ref,record))return null;
+ const fault={code:ref.focus.reportedCode,controller:ref.focus.controller,status:ref.focus.status};
+ const {plan}=resolveExistingFaultGuidance(fault,{vehicle:record.vehicle});
+ if(!plan?.steps?.[0]?.openCircuitFocus)return null;
+ const valveTitles={circuit_confirm:"Inspect DEF heater valve connector and harness",circuit_inspect:"Inspect DEF heater valve connector and harness",circuit_test:"Compare feed and control conductor continuity",circuit_isolate:"Split and localize the failed conductor",circuit_retest:"Retest both conductors",circuit_verify:"Verify valve operation and rescan"};
+ return {fault,steps:plan.steps.map(step=>({...step,title:step.openCircuitFocus==="P20B113"?valveTitles[step.id]||step.title:step.title,kicker:"FAULT CIRCUIT · "+ref.focus.reportedCode,copy:step.instruction,prompt:step.instruction,condition:"",test:step.title})),initialStep:Math.max(0,plan.steps.findIndex(step=>step.id===ref.focus.stepId))};
+}
+// Existing generic findings remain attached as reference, never credit for a
+// focused test. Completed historic cases retain their original workflow.
+export function prepareFocusedOpenCircuitHound(record){
+ const plan=focusedOpenCircuitHoundPlan(record);
+ if(!plan||(!record.focusedOpenCircuit&&record.status==="completed"))return null;
+ if(!record.focusedOpenCircuit){record.focusedOpenCircuit=1;record.currentStep=plan.initialStep;}
+ return plan;
+}
+export function focusedOpenCircuitVisual(step,measurements={}){
+ if(!step?.openCircuitFocus)return "";
+ if(step.openCircuitFocus!=="P20B113")return renderTestVisual(step);
+ return '<details class="ik-focused-circuit-visual" '+(measurements.valveCircuitTrace?"open":"")+'><summary>Circuit diagram &amp; exact pin readings (optional)</summary>'+renderTestVisual(step)+renderValveCircuitTrace(measurements.valveCircuitTrace)+'</details>';
+}
+export function previousGenericCircuitFindings(record,steps){
+ if(!record?.focusedOpenCircuit)return "";
+ const ids=new Set(steps.map(step=>step.id));
+ const rows=Object.entries(record.entries||{}).filter(([id,e])=>!ids.has(id)&&e&&(e.choice||e.notes||handoffMeasurementRows(e.measurements).length||e.faultCodes?.length||e.evidence?.length));
+ if(!rows.length)return "";
+ return '<details class="ik-case-context"><summary>Earlier general electrical findings (reference only)</summary><p class="small">Preserved from before the fault-specific path. These observations do not pass any focused test.</p>'+rows.map(([id,e])=>'<article class="case-card"><b>'+esc(id.replaceAll("_"," "))+'</b>'+(e.choice?'<p>'+esc(e.choice)+'</p>':"")+handoffMeasurementRows(e.measurements).map(([k,v])=>'<p>'+esc(k)+': '+esc(v)+'</p>').join("")+(e.notes?'<p>'+esc(e.notes)+'</p>':"")+(e.faultCodes?.length?'<p>Recorded faults: '+esc(e.faultCodes.map(f=>f.code).join(", "))+'</p>':"")+(e.evidence?.length?'<p>Files remain in the saved case export.</p>':"")+'</article>').join("")+'</details>';
 }
 export function handoffCircuitReference(ref){
  if(ref?.source!=="dcc"||ref?.target!=="wiringhound"||!ref.focus||!validFocus(ref))return "";

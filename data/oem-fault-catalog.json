@@ -4484,6 +4484,19 @@
       "observation": "Low system voltage commonly precedes these battery-sensor faults in the technician's experience. The technician reports isolating and resetting the battery sensors, capacitor and CCIOM with a 30-second wait can return these faults to inactive status so they can be cleared.",
       "preliminaryReview": "Technician-reported pattern: low system voltage may trigger this battery-sensor fault group. Review voltage-event and battery-service history, record actual battery and system voltage under documented conditions, and correct any proven supply issue first. With stable supply and current VIN-specific OEM isolation, capacitor handling and reconnection requirements confirmed, review this technician-supplied prescribed safe sensor isolation and reset sequence: (1) Switch OFF the service disconnect switch; verify the required circuits are de-energized and stored energy is safely controlled per the applicable procedure. (2) Disconnect the battery sensors. (3) Disconnect the capacitor using the approved stored-energy precautions. (4) Disconnect the CCIOM. (5) Wait 30 seconds. (6) Reconnect the components and restore power in the applicable OEM-approved order; the technician did not specify a reconnection order. Do not disconnect under load, short capacitor terminals or assume the service disconnect isolates every circuit. Expected result reported by the technician: the affected battery-sensor faults become inactive and can be cleared. Obtain a fresh scan, confirm sensor availability, configuration and live readings, and clear only eligible inactive faults using the approved diagnostic tool. Recheck for recurrence. If faults remain active or recur, investigate documented supply, communication and compatibility independently. LIN11 evidence is context only; shared physical wiring is unconfirmed.",
       "limitations": "No voltage threshold, actual low-voltage event, reset performed, fault clearance or root cause is established for the incidental scan. The 30-second wait and disconnection order are technician-reported, not independently OEM verified. Exact VIN-specific safe isolation, stored-energy handling and reconnection order require current authorized service information; 30 seconds is not a verified capacitor discharge time."
+    },
+    {
+      "id": "mack-p20b113-control-harness-isolation",
+      "manufacturer": "Mack",
+      "controller": "ACM",
+      "codes": ["P20B113"],
+      "relatedContextCodes": ["SPN3363FMI5"],
+      "scope": "Single field case of a DEF coolant control valve circuit; confirm exact installed wiring and applicable procedure.",
+      "source": "Technician-reported measured field diagnosis, 2026-12-30",
+      "confidence": "technician-reported-unverified",
+      "observation": "The technician measured 0.2 ohms end-to-end on the supply conductor and 2 megohms on the control conductor. After separating the intermediate harness connector, the valve/SCR side tested good by technician report and the chassis side was implicated. A rubbed-through, physically separated control wire was located near the connector on the chassis harness.",
+      "preliminaryReview": "Compare documented isolated conductors, split the failed path at the documented intermediate connector, record both sides, then inspect the failed section including connector exits, harness restraints and rub points. Recheck both conductors after an approved repair and complete the applicable functional test and fresh scan. Independent faults require independent verification.",
+      "limitations": "Observed values are examples, not specifications or automated pass/fail limits. Test setup, exact split-side measurements, completed repair, functional verification and fault clearance have not been reported. The low supply resistance does not prove loaded feed integrity. This is not an OEM pinpoint procedure or a universal location, pinout or shared-fault diagnosis."
     }
   ]
 }
