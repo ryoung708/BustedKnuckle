@@ -15,6 +15,16 @@ Generic electrical and powertrain illustrations remain conceptual. They are not 
 ## Browser automation
 PR-triggered Chromium smoke suite uses synthetic records on a local server, isolated cloud stub and desktop/mobile emulated viewports. Check CI status and screenshot artifacts for the exact revision. Do not substitute this for real-device or live-account testing.
 
+## Actionable pinpoint guidance acceptance (DCC and WiringHound)
+
+Apply this standard when reviewing each fault path; these criteria do not imply that every existing path has been audited.
+
+- Each stage asks for one useful observation or test. Show applicable endpoints and meter placement only when supported by the installed configuration and authorized reference. Keep supporting detail optional.
+- An abnormal finding identifies the specific next test or confirmed failed boundary and a practical action, not a generic evidence hold. If evidence is missing, name the exact missing prerequisite or conflicting result and how to resolve it.
+- For a confirmed isolated conductor, an explicit OL/open after confirming meter range, leads and probe contact is categorical open evidence; it does not need a fictitious numeric maximum. Numeric measurements still need applicable criteria. Do not generalize to energized circuits, unknown topology, or resistance tests with unisolated parallel loads.
+- Preserve all independent failed paths. Once a harness section is isolated as failed, recommend tracing and repairing the affected conductor with approved methods, or replacing the affected harness if repair is not permitted or practical. Do not confuse a failed conductor, contact, component, or controller with each other.
+- Require actual correction, original-test retest and functional/fault verification before accepting repair closure. Test missing evidence, contradictory answers, stale results, multiple failures, device layout and both workspace routes.
+
 ## Technician acceptance checklist (not yet signed off)
 - Use synthetic cases; do not create verified repair examples from fictitious data in the production knowledge base.
 - Desktop and physical phone: start a 2020 Mack Anthem MP8 no-crank case in WiringHound. Correct starting-system path; large choices, visible safety and next action; normal crank should direct toward DCC. Test both abnormal and untested results.

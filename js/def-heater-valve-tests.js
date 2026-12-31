@@ -51,6 +51,9 @@ export function evaluateValvePinTest(step,values={}){
  if(!valvePinConfig(step)||values[f.confirmation]!=="Confirmed")return null;
  const reading=valveResistance(values[f.reading]);if(Number.isNaN(reading))return null;
  const coil=step.id==="circuit_valve_coil"||valvePinConfig(step)?.coil;
+ // An explicit OL/open on a confirmed isolated conductor is categorical.
+ // A numeric resistance (even a very high one) still requires an applicable limit.
+ if(!coil&&reading===Infinity)return {reading,min:0,max:null,verdict:"outside"};
  const temp=number(values[f.temperature]),row=coil?valveCoilRows.find(r=>r.temperature===temp):null;
  if(coil&&!Number.isFinite(temp))return null;
  const min=coil?(row?.min??number(values[f.min])):0,max=row?.max??number(values[f.max]);
@@ -63,7 +66,7 @@ export function renderValvePinReadings(step,values={}){
  const cfg=valvePinConfig(step);if(!cfg)return "";
  const coil=step.id==="circuit_valve_coil"||valvePinConfig(step)?.coil;
  const input=(label,placeholder)=>'<div class="field"><label>'+esc(label)+'<input data-mack-reading="'+esc(label)+'" value="'+esc(values[label])+'" placeholder="'+esc(placeholder)+'"></label></div>';
- return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Case reference only. Before measuring resistance: follow approved shutdown and isolation, verify absence of voltage, use approved probes. Never apply external power.</p><label class="small"><input type="checkbox" data-mack-reading="'+f.confirmation+'" '+(values[f.confirmation]==="Confirmed"?"checked":"")+' style="width:auto"> Installed layout, safe setup and current vehicle-specific reference confirmed</label>'+input(f.reading,"Ω, kΩ, MΩ or OL")+(coil?input(f.temperature,"Measured °C")+'<details><summary>Temperature reference (confirm applicability)</summary><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">'+valveCoilRows.map(r=>'<small>'+r.temperature+'°C: '+r.min+'–'+r.max+' Ω</small>').join("")+'</div></details><p class="small" data-valve-range aria-live="polite">Enter measured actuator temperature to see the applicable case reference.</p><div data-valve-other-range><p class="small">For a temperature not listed, enter the current applicable limits; do not interpolate.</p>'+input(f.min,"Current applicable minimum")+input(f.max,"Current applicable maximum")+'</div>':input(f.max,"Current OEM maximum; no default"))+'</section>';
+ return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual test readings</h3><p class="small">Case reference only. Before measuring resistance: follow approved shutdown and isolation, verify absence of voltage, use approved probes. Never apply external power.</p><label class="small"><input type="checkbox" data-mack-reading="'+f.confirmation+'" '+(values[f.confirmation]==="Confirmed"?"checked":"")+' style="width:auto"> Installed layout, safe setup and current vehicle-specific reference confirmed</label>'+input(f.reading,"Ω, kΩ, MΩ or OL")+(coil?input(f.temperature,"Measured °C")+'<details><summary>Temperature reference (confirm applicability)</summary><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">'+valveCoilRows.map(r=>'<small>'+r.temperature+'°C: '+r.min+'–'+r.max+' Ω</small>').join("")+'</div></details><p class="small" data-valve-range aria-live="polite">Enter measured actuator temperature to see the applicable case reference.</p><div data-valve-other-range><p class="small">For a temperature not listed, enter the current applicable limits; do not interpolate.</p>'+input(f.min,"Current applicable minimum")+input(f.max,"Current applicable maximum")+'</div>':'<div data-valve-conductor-limit>'+input(f.max,"Current applicable maximum for numeric readings")+'</div>' + '<p class="small" data-valve-open-note>Confirmed OL/open: select Outside applicable limits / open. No numeric maximum is needed. Verify meter range, lead integrity and probe contact before recording an open.</p>')+'</section>';
 }
 export function renderValvePinVisual(step){
  const cfg=valvePinConfig(step),contact=valveContactConfig(step);if(!cfg&&!contact)return "";
@@ -78,6 +81,14 @@ export function renderValvePinVisual(step){
 }
 
 export function bindValvePinReadings(root){
+ const conductorLimit=root.querySelector("[data-valve-conductor-limit]");
+ if(conductorLimit){
+  const reading=root.querySelector('[data-mack-reading="'+f.reading+'"]');
+  if(reading){
+   const update=()=>{conductorLimit.hidden=valveResistance(reading.value)===Infinity;};
+   reading.addEventListener("input",update);update();
+  }
+ }
  const status=root.querySelector("[data-valve-range]"),alternates=root.querySelector("[data-valve-other-range]");
  if(!status||!alternates)return;
  const input=root.querySelector('[data-mack-reading="'+f.temperature+'"]');
@@ -90,7 +101,7 @@ export function bindValvePinReadings(root){
  input.addEventListener("input",update);update();
 }
 
-// Evaluate the complete branch queue from saved numeric evidence. A revised
+// Evaluate the complete branch queue from saved measured evidence (numeric or explicit open). A revised
 // upstream measurement invalidates old branch results (retained for review).
 const time=e=>e?.skipped?NaN:Date.parse(e?.updatedAt||e?.recordedAt||"");
 function validReading(entries,id,after=-Infinity){
@@ -124,9 +135,25 @@ export function valveBranchState(entries={}){
  }
  return {next:failed.length?"circuit_isolate":"circuit_valve_command",targets,failed,complete:true};
 }
+export function valveRepairAction(target){
+ const cfg=Object.values(configs).find(c=>c.split&&c.from+" → "+c.to===target);
+ if(cfg)return "Trace the "+cfg.path+" conductor in the "+(cfg.side==="chassis"?"chassis":"SCR")+" harness between "+cfg.from+" and "+cfg.to+". Inspect behind FCUT, at clips and rub points and at both terminals. Locate and repair the open or high-resistance defect using the approved wiring repair method; replace the affected harness if repair is not permitted or practical.";
+ if(target.startsWith("FCUT pin "))return "Correct the confirmed "+target+" defect using the approved terminal/connector repair method; recheck the assembled path.";
+ if(target.startsWith("Y81 isolated coil"))return "Follow the applicable Y81 component repair/replacement procedure for the confirmed isolated coil failure; retest before verification.";
+ return "";
+}
 export function valveIsolationLead(entries){
  const state=valveBranchState(entries);
- return state.targets.length?'<p class="ik-valve-failed"><strong>Measured / confirmed failed sections:</strong> '+state.targets.map(esc).join("; ")+'. Locate and confirm each physical defect before repair.</p>':"";
+ return state.targets.length?'<div class="ik-valve-failed"><strong>Measured / confirmed failed sections</strong><ul>'+state.targets.map(target=>'<li><strong>'+esc(target)+'</strong> — '+esc(valveRepairAction(target))+'</li>').join("")+'</ul>'+(state.complete?'Record the actual correction, then repeat the original tests.':'Continue the remaining indicated isolation checks to rule out additional defects before completing repair.')+'</div>':"";
+}
+export function valvePinHoldAction(step,values={},choice){
+ if(values[f.confirmation]!=="Confirmed")return "Confirm installed pins, safe isolation and the current vehicle-specific reference before recording a measurement.";
+ const reading=valveResistance(values[f.reading]);
+ if(Number.isNaN(reading))return "Enter the actual resistance or explicit OL/open after verifying the meter and probe contact.";
+ const result=evaluateValvePinTest(step,values);
+ if(!result)return step.id==="circuit_valve_coil"||valvePinConfig(step)?.coil?"Record actuator temperature and the applicable coil range.":"Enter the applicable maximum for this numeric resistance. An explicit confirmed OL/open does not need a numeric maximum.";
+ if(choice!==valvePinChoices[result.verdict==="within"?0:1])return "Select "+valvePinChoices[result.verdict==="within"?0:1]+" to match the measured result.";
+ return "Repeat this exact isolated measurement if earlier evidence changed; record the current result.";
 }
 export function valveResumeIndex(entries,steps){
  const first=entries.circuit_confirm;

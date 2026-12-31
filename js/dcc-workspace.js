@@ -639,7 +639,7 @@ function renderWork(){
  const handoffMarkup=focusedHandoffMarkup(active,step);
  const priorEvidenceMarkup=sharedInspectionMarkup(step)+sharedPowerReferenceMarkup(step)+aftertreatmentReferenceMarkup(step)+fuelReferenceMarkup(step);
  const symptomTransferMarkup=symptomHandoffAction(active,step);
- const isolationLead=valve&&step.id==="circuit_isolate"?valveIsolationLead(Object.fromEntries(flow.steps.map(s=>[s.id,active.entries[faultEntryKey(active,s.id)]]))):"";
+ const isolationLead=valve&&(step.id==="circuit_isolate"||valveIsolationStage(step))?valveIsolationLead(Object.fromEntries(flow.steps.map(s=>[s.id,active.entries[faultEntryKey(active,s.id)]]))):"";
  const traceMarkup=valve&&!inspection&&!valvePinConfig(step)&&!valveContactConfig(step)&&step.id!=="circuit_isolate"?'<details class="ik-focused-circuit-visual details-card"><summary>Exact circuit pins &amp; segment readings (optional)</summary>'+renderValveCircuitTrace(existingMeasurements.valveCircuitTrace)+'</details>':"";
  const readCurrentMeasurements=()=>inspection?(active.entries[entryKey]?.measurements||{}):readMackMeasurements($("work"),readEgtMeasurements($("work"),parseMeasurements($("measurements").value)),currentGuidedFault()?.fault,active.vehicle,step);
  const measurementText=typeof existingMeasurements==="string"?existingMeasurements:(existingMeasurements.manualActual??(existingMeasurements.actual||existingMeasurements.raw||(Object.keys(existingMeasurements).length?JSON.stringify(existingMeasurements,null,2):"")));
