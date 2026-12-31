@@ -1,4 +1,4 @@
-import {valvePinConfig} from "./def-heater-valve-tests.js";
+import {valvePinConfig,valveContactConfig,valveBaseIds,valveResumeIndex} from "./def-heater-valve-tests.js";
 import {valveInspectionStep} from "./fault-guidance-routing.js";
 import {parseFaultIntake,faultKey,collectCaseFaults,correlateFaults} from "./dcc-fault-queue.js";
 import {isArchivedFaultEntry,faultFlowKey,isDirectFaultEntry} from "./fault-evidence-scope.js";
@@ -273,7 +273,7 @@ export function focusedOpenCircuitHoundPlan(record){
  const fault={code:ref.focus.reportedCode,controller:ref.focus.controller,status:ref.focus.status};
  const {plan}=resolveExistingFaultGuidance(fault,{vehicle:record.vehicle});
  if(!plan?.steps?.[0]?.openCircuitFocus)return null;
- const valveTitles={circuit_confirm:"Inspect DEF heater valve connector and harness",circuit_inspect:"Inspect DEF heater valve connector and harness",circuit_test:"Compare feed and control conductor continuity",circuit_isolate:"Split and localize the failed conductor",circuit_retest:"Retest both conductors",circuit_verify:"Verify valve operation and rescan"};
+ const valveTitles={circuit_confirm:"Inspect DEF heater valve connector and harness",circuit_inspect:"Inspect DEF heater valve connector and harness",circuit_test:"Compare feed and control conductor continuity",circuit_isolate:"Confirm and correct the localized defect",circuit_retest:"Retest both conductors",circuit_verify:"Verify valve operation and rescan"};
  return {fault,routingVersion:plan.routingVersion,steps:plan.steps.map(step=>({...step,title:step.openCircuitFocus==="P20B113"?valveTitles[step.id]||step.title:step.title,kicker:"FAULT CIRCUIT · "+ref.focus.reportedCode,copy:step.instruction,prompt:step.instruction,condition:"",test:step.title})),initialStep:Math.max(0,plan.steps.findIndex(step=>step.id===ref.focus.stepId))};
 }
 // Existing generic findings remain attached as reference, never credit for a
@@ -281,14 +281,14 @@ export function focusedOpenCircuitHoundPlan(record){
 export function prepareFocusedOpenCircuitHound(record){
  const plan=focusedOpenCircuitHoundPlan(record);
  if(!plan||(!record.focusedOpenCircuit&&record.status==="completed"))return null;
- const valve=plan.fault.code.replace(/[^a-z0-9]/gi,"").toUpperCase()==="P20B113",version=valve?2:1;
- if(valve&&record.focusedOpenCircuit===1){
+ const valve=plan.fault.code.replace(/[^a-z0-9]/gi,"").toUpperCase()==="P20B113",version=valve?3:1;
+ if(valve&&[1,2].includes(record.focusedOpenCircuit)){
   if(record.status==="completed")return null;
-  for(const [id,e] of Object.entries(record.entries||{}))if(id.startsWith("circuit_")){
-   let archive="superseded::valve_v7::"+id;while(Object.hasOwn(record.entries,archive))archive+="_previous";
+  for(const [id,e] of Object.entries(record.entries||{}))if(id.startsWith("circuit_")&&(record.focusedOpenCircuit===1||!valveBaseIds.includes(id))){
+   let archive="superseded::valve_v"+(record.focusedOpenCircuit===1?7:8)+"::"+id;while(Object.hasOwn(record.entries,archive))archive+="_previous";
    record.entries[archive]=e;delete record.entries[id];
   }
-  record.focusedOpenCircuit=version;record.currentStep=0;
+  record.currentStep=record.focusedOpenCircuit===2?valveResumeIndex(record.entries||{},plan.steps):0;record.focusedOpenCircuit=version;
  }
  if(!record.focusedOpenCircuit){record.focusedOpenCircuit=version;record.currentStep=valve?0:plan.initialStep;}
  return plan;
@@ -296,7 +296,8 @@ export function prepareFocusedOpenCircuitHound(record){
 export function focusedOpenCircuitVisual(step,measurements={}){
  if(!step?.openCircuitFocus)return "";
  if(valveInspectionStep(step))return "";
- if(step.openCircuitFocus!=="P20B113"||valvePinConfig(step))return renderTestVisual(step);
+ if(step.openCircuitFocus==="P20B113"&&step.id==="circuit_isolate")return "";
+ if(step.openCircuitFocus!=="P20B113"||valvePinConfig(step)||valveContactConfig(step))return renderTestVisual(step);
  // The relevant schematic is always visible. Only detailed data entry is optional.
  return renderTestVisual(step)+'<details class="ik-focused-circuit-visual"><summary>Record exact pins &amp; readings (optional)</summary>'+renderValveCircuitTrace(measurements.valveCircuitTrace)+'</details>';
 }
