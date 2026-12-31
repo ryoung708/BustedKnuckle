@@ -1,3 +1,4 @@
+import {valveInspectionStep} from "./fault-guidance-routing.js";
 import {parseFaultIntake,faultKey,collectCaseFaults,correlateFaults} from "./dcc-fault-queue.js";
 import {isArchivedFaultEntry,faultFlowKey,isDirectFaultEntry} from "./fault-evidence-scope.js";
 // Cross-workspace reference snapshots. A linked return appends reference-only
@@ -284,6 +285,7 @@ export function prepareFocusedOpenCircuitHound(record){
 }
 export function focusedOpenCircuitVisual(step,measurements={}){
  if(!step?.openCircuitFocus)return "";
+ if(valveInspectionStep(step))return "";
  if(step.openCircuitFocus!=="P20B113")return renderTestVisual(step);
  // The relevant schematic is always visible. Only detailed data entry is optional.
  return renderTestVisual(step)+'<details class="ik-focused-circuit-visual"><summary>Record exact pins &amp; readings (optional)</summary>'+renderValveCircuitTrace(measurements.valveCircuitTrace)+'</details>';

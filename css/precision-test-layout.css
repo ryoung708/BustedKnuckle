@@ -121,3 +121,24 @@
 .ik-valve-trace [data-valve-segment][hidden]{display:none}
 .ik-valve-trace .field input{box-sizing:border-box;max-width:100%;width:100%;min-width:0}
 .ik-valve-trace [data-valve-count]{margin:8px 0 0;color:#b6c6d4}
+
+/* P20B113: compact, phase-specific workspace without reducing touch targets. */
+.ik-guided.case-active .ik-compact-valve .ik-current-test{padding:12px;margin:7px 0}
+.ik-guided .ik-compact-valve .ik-current-test :is(h2,.step-title){font-size:clamp(18px,2.2vw,23px);line-height:1.22;text-transform:none;margin:0 0 7px}
+.ik-guided .ik-compact-valve .ik-current-test .ik-test-visual{margin:8px 0}
+.ik-guided .ik-compact-valve .ik-circuit-illustration svg{max-width:440px;margin-inline:auto}
+.ik-guided .ik-compact-valve .ik-test-result{margin:8px 0;padding:9px}
+.ik-guided .ik-compact-valve .ik-test-result :is(.choice-list,.ik-observations){gap:6px}
+.ik-guided .ik-compact-valve .ik-test-result :is(.choice,.ik-observation){padding:7px 10px;min-height:44px}
+.ik-guided .ik-compact-valve .ik-mack-readings{padding:10px;margin:8px 0}
+.ik-guided .ik-compact-valve .ik-mack-readings .field{margin:7px 0}
+.ik-guided .ik-compact-valve .ik-inspection-saved{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-size:12px}
+@media(min-width:750px){
+ .ik-guided .ik-visual-inspection .ik-test-result :is(.choice-list,.ik-observations){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.ik-guided .ik-compact-valve #fault-research{padding:9px 12px;margin:6px 0}
+.ik-guided .ik-compact-valve #fault-research h2{font-size:clamp(16px,1.7vw,19px);margin:3px 0;line-height:1.2}
+.ik-guided .ik-compact-valve #fault-research p{margin:3px 0;font-size:13px}
+.ik-guided .ik-compact-valve .ik-action-list{margin:7px 0;line-height:1.45}
+.ik-guided .ik-compact-valve .ik-action-list li{margin:4px 0}
+.ik-guided .ik-compact-valve .ik-wh-manual-measurements[hidden]{display:none}
