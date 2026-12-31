@@ -1,3 +1,4 @@
+import {renderValvePinVisual} from "./def-heater-valve-tests.js";
 import {renderCircuitIllustration,ecuCircuitIllustrationId} from "./circuit-illustrator.js";
 import {escapeHtml as esc} from "./html-escape.js";
 import {currentMackIndividualAssessment,mackMeasurementFields} from "./mack-measurement-profiles.js";
@@ -96,7 +97,7 @@ export function renderFuelDiagnosticVisual(step,wf="",context={}){
 // All point labels are conceptual; measurements still require the exact OEM diagram.
 export function renderTestVisual(step,wf="",context={}){
  const fuelVisual=renderFuelDiagnosticVisual(step,wf,context);if(fuelVisual)return fuelVisual;
- if(step?.openCircuitFocus==="P20B113")return renderCircuitIllustration("def-coolant-valve");
+ if(step?.openCircuitFocus==="P20B113")return renderValvePinVisual(step)||renderCircuitIllustration("def-coolant-valve");
  if(step?.openCircuitFocus){
   const pm=step.openCircuitFocus==="P24AE13",part=pm?"PM sensor module":"Tank heating load",phase=step.id.split("_").at(-1),inspection=["confirm","inspect"].includes(phase),verify=["retest","verify"].includes(phase);
   const focus=inspection?"Physical inspection":verify?"Repeat failed check":"Localize the open";
