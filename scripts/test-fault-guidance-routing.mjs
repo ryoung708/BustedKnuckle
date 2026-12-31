@@ -3072,6 +3072,10 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.confirmation]:""}),null);
  assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.reading]:"OL"}).verdict,"outside");
  assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.max]:""}),null);
+ for(const reading of ["OL","ol","open"]){
+  assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.reading]:reading,[f.max]:""}).verdict,"outside");
+  assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.reading]:reading,[f.max]:"",[f.confirmation]:""}),null);
+ }
  assert.equal(answer("valve_coil",choices[0]).state,"hold");
  assert.equal(answer("valve_control",choices[1]).stepId,"circuit_valve_coil");
  evidence("confirm","No visible damage",{},500);
@@ -3097,11 +3101,21 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  const {valveBranchState,valveContactField,valveContactChoices,valveIsolationLead}=await import("../js/def-heater-valve-tests.js");
  assert.equal(answer("isolate","Defect confirmed and corrected").stepId,"circuit_valve_control_chassis");
  assert.equal(answer("valve_control_chassis",choices[1]).state,"hold");
- evidence("valve_control_chassis",choices[1],control,2000);
+ const chassisOpen={[f.confirmation]:"Confirmed",[f.reading]:"ol"};
+ evidence("valve_control_chassis",choices[1],{...control,[f.max]:""},1900);
+ assert.match(answer("valve_control_chassis",choices[1]).action,/applicable maximum for this numeric resistance/);
+ evidence("valve_control_chassis",choices[0],chassisOpen,1950);
+ assert.equal(answer("valve_control_chassis",choices[0]).state,"hold");
+ assert.match(answer("valve_control_chassis",choices[0]).action,/Select Outside applicable limits/);
+ evidence("valve_control_chassis",choices[1],chassisOpen,2000);
  assert.equal(answer("valve_control_chassis",choices[1]).stepId,"circuit_valve_control_scr");
+ assert.match(answer("valve_control_chassis",choices[1]).reason,/chassis harness.*replace the affected harness/);
+ assert.match(answer("valve_control_chassis",choices[1]).action,/chassis harness.*replace the affected harness.*remaining indicated boundary/);
+ assert.match(valveIsolationLead(rec.entries),/chassis harness.*replace the affected harness/);
  evidence("valve_control_scr",choices[0],supply,2100);
  assert.equal(answer("valve_control_scr",choices[0]).stepId,"circuit_isolate");
  assert.match(valveIsolationLead(rec.entries),/ACM A137 pin 4 → FCUT chassis pin 8/);
+ assert.match(valveIsolationLead(rec.entries),/Record the actual correction/);
  const snapshot=structuredClone(rec.entries);
  // Both conductors: independent chassis and SCR tests on each, no shortcut.
  evidence("valve_supply",choices[1],{...supply,[f.reading]:"OL"},2200);
@@ -3124,8 +3138,8 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  assert.equal(answer("valve_supply",choices[1]).stepId,"circuit_valve_supply_chassis");
  assert.equal(answer("retest","Original failed test now meets OEM criteria").state,"hold");
  assert.equal(answer("verify","Cause and repair verified").state,"hold");
- evidence("valve_supply_chassis",choices[1],{...supply,[f.reading]:"OL"},3000);
- evidence("valve_supply_scr",choices[1],{...supply,[f.reading]:"OL"},3100);
+ evidence("valve_supply_chassis",choices[1],chassisOpen,3000);
+ evidence("valve_supply_scr",choices[1],chassisOpen,3100);
  assert.equal(answer("valve_supply_scr",choices[1]).stepId,"circuit_isolate");
  assert.deepEqual(valveBranchState(rec.entries).targets,["ACM A137 pin 62 → FCUT chassis pin 12","FCUT SCR pin 12 → Y81 harness pin 4"]);
  evidence("valve_supply_chassis",choices[0],supply,3200);

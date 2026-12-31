@@ -1621,12 +1621,17 @@ try{
     await page.setViewportSize(viewport);
     await houndChoice("Outside applicable limits / open",/Isolate control · chassis side/i);
     assert.match(await page.locator("#stepFeedback").innerText(),/Measured result or applicable limit/);
-    await fillPin("2 MΩ",{"Applicable maximum (Ω)":"1"});
+    await fillPin("ol");
+    assert.equal(await page.locator('[data-valve-conductor-limit]').isVisible(),false);
+    await houndChoice("Within applicable limits",/Isolate control · chassis side/i);
+    assert.match(await page.locator("#stepFeedback").innerText(),/Select Outside applicable limits/);
     await houndChoice("Outside applicable limits / open",/Isolate control · SCR side/i);
+    assert.match(await page.locator(".ik-valve-failed").innerText(),/chassis harness.*replace the affected harness/i);
     assert.match(await valveDiagram.locator("svg").getAttribute("aria-label"),/FCUT SCR pin 8 to Y81 harness pin 1/);
     await fillPin("0.2",{"Applicable maximum (Ω)":"1"});
     await houndChoice("Within applicable limits",/Confirm and correct the localized defect/i);
     assert.match(await page.locator(".ik-valve-failed").innerText(),/ACM A137 pin 4 → FCUT chassis pin 8/);
+    assert.match(await page.locator(".ik-valve-failed").innerText(),/replace the affected harness/);
     assert.equal(await page.locator(".ik-valve-trace").count(),0);
     const fillHound=async fields=>{for(const [label,value] of Object.entries(fields))await page.locator('[data-mack-reading="'+label+'"]').fill(value);};
     await fillHound({"Failed measurement / localized defect":"Synthetic Hound isolated chassis finding"});
