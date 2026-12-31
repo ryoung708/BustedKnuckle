@@ -1562,22 +1562,23 @@ try{
    await openFault(openCode);
    await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
    assert.equal(await page.locator("[data-ik-focused-handoff]").count(),0);
-   assert.ok(await page.locator(openCode==="P20B113"?'[data-circuit-id="def-coolant-valve"]':'[data-illustration="open-circuit-boundary"]').isVisible());
-   await page.locator("#ikLiveScanStatus").selectOption("active");
    if(openCode==="P20B113"){
-    const trace=page.locator('[data-circuit-id="def-coolant-valve"]');
-    await page.locator("#ikValveTrace").selectOption("feed-downstream");
-    assert.equal(await trace.locator('[data-wire="feed-downstream"]').getAttribute("data-trace-selected"),"true");
-    await page.locator("#ikValveSource").fill("Synthetic case reference");
-    await page.locator("#ikValve_feed-downstream_from").fill("Synthetic source point");
-    await page.locator("#ikValve_feed-downstream_to").fill("Synthetic valve point");
-    await page.locator("#ikValve_feed-downstream_condition").fill("Synthetic approved test condition");
-    await page.locator("#ikValve_feed-downstream_actual").fill("Synthetic DCC reading");
-    await page.locator("#saveProgress").click();
-    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
-    const dccTrace=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(s=>s.id===document.body.dataset.ikCaseId));
-    assert.ok(Object.values(dccTrace.entries).some(e=>e.measurements?.valveCircuitTrace?.segments["feed-downstream"]?.actual==="Synthetic DCC reading"));
-   }
+    assert.equal(await page.locator('[data-circuit-id="def-coolant-valve"],.ik-valve-trace,.ik-mack-readings').count(),0);
+    assert.deepEqual(await page.locator('.ik-test-result input[name="choice"]').evaluateAll(xs=>xs.map(x=>x.value)),["Connector or harness defect found","No visible damage","Inspection incomplete"]);
+    assert.equal(await page.locator("#measurements").isVisible(),false);
+    assert.ok(await page.locator("#next").isVisible());
+    assert.equal(await page.locator(".ik-inspection-context").evaluate(el=>el.open),false);
+    for(const width of [1366,390]){
+     await page.setViewportSize({width,height:768});
+     const geometry=await page.evaluate(()=>{const test=document.querySelector(".ik-current-test").getBoundingClientRect(),next=document.querySelector("#next").getBoundingClientRect();return {height:next.bottom-test.top,next:next.toJSON(),overflow:document.documentElement.scrollWidth-innerWidth};});
+     assert.ok(geometry.overflow<=2&&geometry.next.right<=width+1&&geometry.next.height>=44,JSON.stringify(geometry));
+     assert.ok(geometry.height<650,"Inspection should not require scrolling past unrelated forms: "+JSON.stringify(geometry));
+    }
+    await page.setViewportSize(viewport);
+    await screen("dcc-visual-inspection","#ikTestResultTitle");
+    await page.locator(".ik-inspection-context > summary").click();
+   }else assert.ok(await page.locator('[data-illustration="open-circuit-boundary"]').isVisible());
+   await page.locator("#ikLiveScanStatus").selectOption("active");
    await page.locator("[data-ik-focused-handoff]").click();
    await page.getByRole("button",{name:"Use transferred case details"}).click();
    assert.equal(await page.locator("#workflowSelect").inputValue(),name==="mobile"?"smart_sensor":"general_electrical");
@@ -1589,10 +1590,13 @@ try{
    // diagram plus a second targeted overlay. Other Hound workflows remain intact.
    assert.equal(await page.locator(".ik-current-test").count(),1);
    assert.equal(await page.locator('[data-circuit-id="protection"],#ikCircuitTrace').count(),0);
-   assert.equal(await page.getByRole("button",{name:"Documented circuit identified; no visible damage",exact:true}).count(),1);
+   assert.equal(await page.getByRole("button",{name:openCode==="P20B113"?"No visible damage":"Documented circuit identified; no visible damage",exact:true}).count(),1);
    await screen("hound-focused-open-circuit",".ik-current-test");
    if(openCode==="P20B113"){
-    // DCC evidence is a visible reference, not a receiving test result.
+    assert.equal(await page.locator('[data-circuit-id="def-coolant-valve"],.ik-valve-trace,.ik-mack-readings').count(),0);
+    const houndChoice=async(choice,expected)=>{await page.getByRole("button",{name:choice,exact:true}).click();await page.locator("#nextStep").click();await title("#ikCurrentTestTitle",expected);};
+    await houndChoice("Inspection incomplete",/Inspect.*connector and harness/i);
+    await houndChoice("No visible damage",/Compare feed and control conductor continuity/i);
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
     const valveDiagram=page.locator('[data-circuit-id="def-coolant-valve"]');
     assert.ok(await valveDiagram.isVisible());
@@ -1608,8 +1612,6 @@ try{
     const mobileDiagram=await valveDiagram.boundingBox();
     assert.ok(mobileDiagram&&mobileDiagram.x>=0&&mobileDiagram.x+mobileDiagram.width<=391);
     await page.setViewportSize(viewport);
-    await page.getByText("Transferred findings — Diagnostic Command Center",{exact:true}).click();
-    assert.ok(await page.getByText(/Synthetic DCC reading/).first().isVisible());
     await page.locator('[data-circuit-id="def-coolant-valve"] [data-test-point="a"] circle').click();
     assert.equal(await page.locator("#ikValveTrace").inputValue(),"control-upstream");
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),true);
@@ -1618,11 +1620,8 @@ try{
     await page.locator("#ikValve_control-upstream_actual").fill("Synthetic Hound trace reading");
     await page.locator("#saveStep").click();
     assert.equal(await page.locator("#observation").inputValue(),"");
-    const houndChoice=async(choice,expected)=>{await page.getByRole("button",{name:choice,exact:true}).click();await page.locator("#nextStep").click();await title("#ikCurrentTestTitle",expected);};
-    await houndChoice("Documented circuit identified; no visible damage",/Compare feed and control conductor continuity/i);
     assert.equal(await valveDiagram.count(),1);
     assert.ok(await valveDiagram.isVisible());
-    assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
     await page.locator("#ikValveTrace").selectOption("feed-upstream");
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),true);
     assert.ok(await page.locator("#ikValve_feed-upstream_actual").isVisible());
@@ -1647,7 +1646,22 @@ try{
     assert.ok(await page.getByText(/2 MOhm \(synthetic\)/).first().isVisible());
     // Use the actual DCC split path. Returning Hound evidence must not
     // substitute for a recorded DCC measurement or a completed repair.
-    await dcc("Documented circuit identified; no visible damage",/Test DEF heater coolant control valve circuit/i);
+    await dcc("Inspection incomplete",/Inspect.*connector and harness/i);
+    await dcc("No visible damage",/Test DEF heater coolant control valve circuit/i);
+    const trace=page.locator('[data-circuit-id="def-coolant-valve"]');
+    assert.ok(await trace.isVisible());
+    assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
+    await page.locator("#ikValveTrace").selectOption("feed-downstream");
+    assert.equal(await trace.locator('[data-wire="feed-downstream"]').getAttribute("data-trace-selected"),"true");
+    await page.locator("#ikValveSource").fill("Synthetic case reference");
+    await page.locator("#ikValve_feed-downstream_from").fill("Synthetic source point");
+    await page.locator("#ikValve_feed-downstream_to").fill("Synthetic valve point");
+    await page.locator("#ikValve_feed-downstream_condition").fill("Synthetic approved test condition");
+    await page.locator("#ikValve_feed-downstream_actual").fill("Synthetic DCC reading");
+    await page.locator("#saveProgress").click();
+    assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
+    const dccTrace=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(s=>s.id===document.body.dataset.ikCaseId));
+    assert.ok(Object.values(dccTrace.entries).some(e=>e.measurements?.valveCircuitTrace?.segments["feed-downstream"]?.actual==="Synthetic DCC reading"));
     const compare="Feed continuity present; control path open or high resistance";
     await dcc(compare,/Test DEF heater coolant control valve circuit/i);
     assert.match(await page.locator('section.guard[role="status"]').innerText(),/Record both measured conductor paths/);
