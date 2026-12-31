@@ -3006,7 +3006,7 @@ console.log("COMPLAINT-LED STARTING AND CONTROLLER AVAILABILITY HANDOFF REGRESSI
   assert.match(renderTestVisual(step),code==="P20B113"?/def-coolant-valve/:/open-circuit-boundary/);
   if(code==="P20B113")assert.deepEqual(mackMeasurementFields(fault,vehicle,step),[]);else assert.ok(mackMeasurementFields(fault,vehicle,step).length>=2);
   assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[0]).stepId,"circuit_isolate");
-  assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[1]).stepId,"circuit_test");
+  assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[1]).stepId,code==="P20B113"?"circuit_valve_coil":"circuit_test");
   assert.equal(circuitFaultRecommendation({entries:{}},plan.steps,step,step.choices[2]).state,"hold");
   assert.equal(focusedWiringTarget(vehicle,fault,step).workflow,houndWorkflow);
   for(const wrong of [{...fault,status:"inactive"},{...fault,status:"unknown"},{...fault,controller:"ABS"},{...fault,controller:""}])assert.equal(focusedWiringTarget(vehicle,wrong,step),null);
@@ -3052,28 +3052,48 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  const plan=getCircuitFaultGuidance(fault,"Mack"),steps=plan.steps,at=phase=>steps.find(s=>s.id==="circuit_"+phase);
  const rec={entries:{}},answer=(phase,choice)=>circuitFaultRecommendation(rec,steps,at(phase),choice);
  const evidence=(phase,choice,values,time)=>{rec.entries["circuit_"+phase]={choice,measurements:{mackTestEvidence:{values,condition:"Synthetic approved isolated test",specification:"Synthetic applicable reference"}},updatedAt:new Date(time).toISOString()};};
- // A visual-only result never requires meter readings or asserts a documented circuit.
- for(const phase of ["confirm","inspect"]){
-  assert.ok(valveInspectionStep(at(phase)));
-  assert.deepEqual(visibleCircuitChoices(at(phase)),["Connector or harness defect found","No visible damage","Inspection incomplete"]);
-  assert.equal(renderMackMeasurements(fault,vehicle,at(phase)),"");
-  assert.equal(answer(phase,"Connector or harness defect found").stepId,"circuit_isolate");
-  assert.equal(answer(phase,"No visible damage").stepId,"circuit_test");
-  assert.equal(answer(phase,"Inspection incomplete").state,"hold");
+ const {valvePinFields:f,valvePinChoices:choices,evaluateValvePinTest,valveCoilRows}=await import("../js/def-heater-valve-tests.js");
+ assert.deepEqual(steps.slice(0,4).map(s=>s.id),["circuit_confirm","circuit_valve_coil","circuit_valve_control","circuit_valve_supply"]);
+ assert.ok(valveInspectionStep(at("confirm")));
+ assert.deepEqual(visibleCircuitChoices(at("confirm")),["Connector or harness defect found","No visible damage","Inspection incomplete"]);
+ assert.equal(renderMackMeasurements(fault,vehicle,at("confirm")),"");
+ assert.equal(answer("confirm","Connector or harness defect found").stepId,"circuit_isolate");
+ assert.equal(answer("confirm","No visible damage").stepId,"circuit_valve_coil");
+ assert.equal(answer("confirm","Inspection incomplete").state,"hold");
+ assert.equal(answer("confirm","Documented circuit identified; no visible damage").stepId,"circuit_valve_coil");
+ const coil={[f.confirmation]:"Confirmed",[f.reading]:"11.3",[f.temperature]:"20"};
+ const control={[f.confirmation]:"Confirmed",[f.reading]:"2 MΩ",[f.max]:"1"};
+ const supply={[f.confirmation]:"Confirmed",[f.reading]:"0.2",[f.max]:"1"};
+ assert.equal(valveCoilRows.length,12);
+ assert.deepEqual(evaluateValvePinTest(at("valve_coil"),coil),{reading:11.3,min:10.7,max:11.9,verdict:"within"});
+ assert.equal(evaluateValvePinTest(at("valve_unknown"),coil),null);
+ assert.equal(evaluateValvePinTest(at("valve_coil"),{...coil,[f.temperature]:"21"}),null);
+ assert.equal(evaluateValvePinTest(at("valve_coil"),{...coil,[f.temperature]:"21",[f.min]:"10.7",[f.max]:"12"}).verdict,"within");
+ assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.confirmation]:""}),null);
+ assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.reading]:"OL"}).verdict,"outside");
+ assert.equal(evaluateValvePinTest(at("valve_control"),{...control,[f.max]:""}),null);
+ assert.equal(answer("valve_coil",choices[0]).state,"hold");
+ assert.equal(answer("valve_control",choices[1]).stepId,"circuit_valve_coil");
+ evidence("confirm","No visible damage",{},500);
+ evidence("valve_coil",choices[0],coil,1000);
+ assert.equal(answer("valve_coil",choices[0]).stepId,"circuit_valve_control");
+ evidence("valve_control",choices[1],control,1100);
+ assert.equal(answer("valve_control",choices[1]).stepId,"circuit_valve_supply");
+ evidence("valve_supply",choices[0],supply,1200);
+ assert.equal(answer("valve_supply",choices[0]).stepId,"circuit_isolate");
+ assert.match(answer("valve_supply",choices[0]).reason,/FCUT 8/);
+ evidence("valve_supply",choices[1],{...supply,[f.reading]:"OL"},1300);
+ assert.match(answer("valve_supply",choices[1]).reason,/FCUT 8.*FCUT 12/);
+ evidence("valve_control",choices[0],{...control,[f.reading]:"0.2"},1100);
+ evidence("valve_supply",choices[0],supply,1200);
+ assert.equal(answer("valve_supply",choices[0]).stepId,"circuit_valve_command");
+ evidence("valve_control",choices[1],control,1100);
+ for(const [phase,points] of [["valve_coil",/component terminals 1 and 4/],["valve_control",/ACM A137 pin 4.*Y81 harness pin 1/],["valve_supply",/ACM A137 pin 62.*Y81 harness pin 4/]]){
+  assert.match(at(phase).instruction,points);
+  const markup=renderMackMeasurements(fault,vehicle,at(phase),{},{compact:true});
+  assert.match(markup,/Measured resistance/);assert.match(markup,/current vehicle-specific reference confirmed/);
+  assert.doesNotMatch(markup,/Documented test points \/ OEM limit/);
  }
- assert.equal(answer("confirm","Documented circuit identified; no visible damage").stepId,"circuit_test");
- assert.ok(visibleCircuitChoices(at("confirm"),"Documented circuit identified; no visible damage").includes("Documented circuit identified; no visible damage"));
- const compactTest=renderMackMeasurements(fault,vehicle,at("test"),{},{compact:true,keepLimit:true});
- assert.match(compactTest,/Feed conductor end-to-end resistance/);
- assert.match(compactTest,/Control conductor end-to-end resistance/);
- assert.match(compactTest,/Test setup &amp; other circuit checks/);
- assert.match(compactTest,/Evaluate a reading against my specification/);
- const control="Feed continuity present; control path open or high resistance";
- assert.equal(answer("test",control).state,"hold");
- const compare={"Feed conductor end-to-end resistance":"0.2 ohm (example)","Control conductor end-to-end resistance":"2 MOhm (example)","Documented test points / OEM limit":"Synthetic documented points and limit"};
- evidence("test",control,compare,1000);
- assert.equal(answer("test",control).stepId,"circuit_isolate");
- assert.equal(answer("test","Both conductor paths fail applicable continuity checks").stepId,"circuit_isolate");
  const upstream="Controller / chassis side fails; valve / SCR side passes";
  assert.equal(answer("isolate",upstream).state,"hold");
  assert.match(answer("isolate",upstream).action,/Enter the actual results/);
@@ -3097,27 +3117,25 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  assert.equal(answer("verify","Cause and repair verified").state,"review");
  assert.equal(answer("verify","Fault remains or returns").stepId,"circuit_isolate");
  assert.equal(answer("retest","Original failure remains").stepId,"circuit_isolate");
- for(const [phase,labels] of [["test",Object.keys(compare)],["isolate",Object.keys(halves)],["retest",["Repeat feed conductor result","Repeat control conductor result"]]])for(const label of labels)assert.ok(mackMeasurementFields(fault,vehicle,at(phase)).includes(label));
- const old={...plan,steps:steps.map(step=>({...step,instruction:"Old instructions",choices:step.choices.filter(c=>!["Feed continuity present; control path open or high resistance","Both conductor paths fail applicable continuity checks",upstream,"Valve / SCR side fails; controller / chassis side passes","Both isolated sides fail","Both isolated sides pass; assembled path fails"].includes(c))}))};
- assert.equal(refreshValveCircuitPlan(old,plan),plan);
- const legacyPlan={...old,steps:old.steps.map(step=>({...step,choices:valveInspectionStep(step)?step.choices.filter(c=>!["Connector or harness defect found","No visible damage","Inspection incomplete"].includes(c)||step.id==="circuit_inspect"&&c==="Inspection incomplete"):step.choices}))};
- assert.equal(refreshValveCircuitPlan(legacyPlan,plan),plan,"Older inspection answers must remain valid without archiving existing evidence.");
- assert.equal(refreshValveCircuitPlan(old,{...plan,routingVersion:99}),old);
- assert.equal(refreshValveCircuitPlan(old,{...plan,steps:steps.slice(1)}),old);
+ for(const [phase,labels] of [["isolate",Object.keys(halves)],["retest",["Repeat feed conductor result","Repeat control conductor result"]]])for(const label of labels)assert.ok(mackMeasurementFields(fault,vehicle,at(phase)).includes(label));
+ const old={...plan,routingVersion:7};
+ assert.equal(refreshValveCircuitPlan(old,plan),old);
+ assert.equal(refreshValveCircuitPlan(plan,plan),plan);
  const record={id:"synthetic",vehicle,workflowId:faultFlowKey(fault),activeFaultId:fault.id,entries:{scan:{faultCodes:[fault]}},guidedFaultFlows:{[faultFlowKey(fault)]:plan}};
  const ref=createFocusedDiagnosticHandoff(record,at("confirm"),1000);
  const hound={id:"hound",vehicle,workflowId:"general_electrical",handoffReference:ref,currentStep:1,entries:{protection:{choice:"Old generic result",measurements:{actual:"Old reading"}}}};
  const projected=prepareFocusedOpenCircuitHound(hound);
  assert.equal(hound.currentStep,0);
- assert.equal(hound.focusedOpenCircuit,1);
+ assert.equal(hound.focusedOpenCircuit,2);
  assert.equal(hound.entries.protection.choice,"Old generic result");
  assert.deepEqual(projected.steps.map(s=>s.id),steps.map(s=>s.id));
  assert.deepEqual(projected.steps.map(s=>s.choices),steps.map(s=>s.choices));
- assert.match(projected.steps.find(s=>s.id==="circuit_test").copy,/compare end-to-end resistance/);
- assert.match(projected.steps.find(s=>s.id==="circuit_isolate").copy,/Divide the failed conductor/);
+ assert.match(projected.steps.find(s=>s.id==="circuit_valve_control").copy,/ACM A137 pin 4/);
+ assert.match(projected.steps.find(s=>s.id==="circuit_isolate").copy,/FCUT pin 8/);
  for(const step of projected.steps){
   const visual=focusedOpenCircuitVisual(step);
   if(valveInspectionStep(step)){assert.equal(visual,"");continue;}
+  if(step.id.startsWith("circuit_valve_")&&step.id!=="circuit_valve_command"){assert.match(visual,/valve-pinpoint/);continue;}
   assert.match(visual,/Record exact pins &amp; readings/);
   assert.ok(visual.indexOf('data-circuit-id="def-coolant-valve"')>=0&&visual.indexOf('data-circuit-id="def-coolant-valve"')<visual.indexOf('<details'));
   assert.match(visual,/data-wire="control-upstream"/);
@@ -3125,13 +3143,19 @@ console.log("OPEN-CIRCUIT PROFILES AND ORIGINAL DCC CHECKPOINT RETURN REGRESSION
  }
  assert.match(previousGenericCircuitFindings(hound,projected.steps),/Old reading/);
  assert.equal(projected.steps.some(s=>s.id==="protection"),false);
- hound.currentStep=3;assert.equal(prepareFocusedOpenCircuitHound(hound).steps[3].id,"circuit_isolate");assert.equal(hound.currentStep,3);
+ hound.currentStep=3;assert.equal(prepareFocusedOpenCircuitHound(hound).steps[3].id,"circuit_valve_supply");assert.equal(hound.currentStep,3);
  assert.equal(focusedOpenCircuitHoundPlan({...hound,vehicle:{make:"Volvo"}}),null);
  assert.equal(focusedOpenCircuitHoundPlan({...hound,workflowId:"light_inop"}),null);
  assert.equal(prepareFocusedOpenCircuitHound({...hound,focusedOpenCircuit:undefined,status:"completed"}),null);
  const {analyzeDiagnosticCase}=await import("../js/diagnostic-brain.js");
- const houndTest={...hound,entries:{...hound.entries,circuit_test:{choice:control,measurements:{mackTestEvidence:{values:compare}},updatedAt:"2026-01-01T00:00:00Z"}}};
+ const houndTest={...hound,entries:{...hound.entries,...Object.fromEntries(Object.entries(rec.entries).filter(([k])=>k==="circuit_confirm"||k.startsWith("circuit_valve_")))}};
  assert.equal(analyzeDiagnosticCase(houndTest,projected.steps).recommendation.stepId,"circuit_isolate");
+ const migrated={...hound,focusedOpenCircuit:1,entries:{circuit_test:{choice:"Old combined check",notes:"Preserve old test"}},currentStep:2};
+ prepareFocusedOpenCircuitHound(migrated);
+ assert.equal(migrated.currentStep,0);
+ assert.equal(migrated.focusedOpenCircuit,2);
+ assert.equal(migrated.entries.circuit_test,undefined);
+ assert.match(previousGenericCircuitFindings(migrated,projected.steps),/Preserve old test/);
  assert.doesNotMatch(getCircuitFaultGuidance({code:"SPN3363FMI5",controller:"SA 61"},"Mack").steps.find(s=>s.id==="circuit_test").instruction,/First compare end-to-end/);
 }
 console.log("P20B113 FIELD-BASED CIRCUIT ISOLATION AND REPAIR VERIFICATION REGRESSIONS PASSED");

@@ -12,7 +12,7 @@ const network={PSID200FMI9:["functional_network_second"],SPN639FMI2:["functional
 export function focusedWiringTarget(vehicle,fault,step){
  const code=codeOf(fault?.code),id=String(step?.id||"");
  const open=mackOpenCircuitCandidate(fault,vehicle?.make);
- if(open&&step?.openCircuitFocus===code&&["circuit_confirm","circuit_inspect","circuit_test"].includes(id)&&mackProcedureController(fault).status==="candidate-match"&&["active","confirmed"].includes(String(fault.status||"").toLowerCase())){
+ if(open&&step?.openCircuitFocus===code&&["circuit_confirm","circuit_inspect","circuit_test","circuit_valve_coil","circuit_valve_control","circuit_valve_supply","circuit_valve_command"].includes(id)&&mackProcedureController(fault).status==="candidate-match"&&["active","confirmed"].includes(String(fault.status||"").toLowerCase())){
   return {code,stepId:id,workflow:open.workflow,label:open.component+" circuit",reason:"Open-circuit investigation: inspect the documented connector and isolate the failed external circuit segment with actual readings. Verify installed architecture and OEM test criteria; no inferred pinout, failed component or automatic repair credit."};
  }
 

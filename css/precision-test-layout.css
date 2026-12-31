@@ -155,3 +155,8 @@
 .ik-guided #work.ik-visual-inspection .choice-list{gap:4px;margin:4px 0 0}
 .ik-guided #work.ik-visual-inspection .choice{min-height:44px;padding:6px 8px;line-height:1.3}
 .ik-guided #work.ik-visual-inspection>.ik-primary-actions{margin:6px 0 10px}
+
+/* Compact actual pinpoint test controls; keep evidence gating fully visible. */
+.ik-mack-readings [data-valve-other-range][hidden]{display:none}
+.ik-mack-readings input[type=checkbox][data-mack-reading]{width:auto;min-width:18px;min-height:18px;margin-right:6px;vertical-align:middle}
+.ik-valve-failed{border-left:3px solid #f5c66a;padding:7px 10px;background:#22303d;color:#f5e1b9}

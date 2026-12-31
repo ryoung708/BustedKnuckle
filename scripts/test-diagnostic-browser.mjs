@@ -1596,7 +1596,20 @@ try{
     assert.equal(await page.locator('[data-circuit-id="def-coolant-valve"],.ik-valve-trace,.ik-mack-readings').count(),0);
     const houndChoice=async(choice,expected)=>{await page.getByRole("button",{name:choice,exact:true}).click();await page.locator("#nextStep").click();await title("#ikCurrentTestTitle",expected);};
     await houndChoice("Inspection incomplete",/Inspect.*connector and harness/i);
-    await houndChoice("No visible damage",/Compare feed and control conductor continuity/i);
+    await houndChoice("No visible damage",/Measure DEF heater solenoid resistance/i);
+    const fillPin=async (reading,extra={})=>{
+     await page.locator('[data-mack-reading="Installed layout and test reference confirmed"]').check();
+     for(const [label,value] of Object.entries({"Measured resistance (Ω)":reading,...extra}))await page.locator('[data-mack-reading="'+label+'"]').fill(value);
+    };
+    assert.ok(await page.locator('[data-illustration="valve-pinpoint"]').isVisible());
+    await houndChoice("Within applicable limits",/Measure DEF heater solenoid resistance/i);
+    assert.match(await page.locator("#stepFeedback").innerText(),/Measured result or applicable limit/);
+    await fillPin("11.3",{"Actuator temperature (°C)":"20"});
+    await houndChoice("Within applicable limits",/ACM pin 4 to DEF heater pin 1/i);
+    await fillPin("2 MΩ",{"Applicable maximum (Ω)":"1"});
+    await houndChoice("Outside applicable limits / open",/ACM pin 62 to DEF heater pin 4/i);
+    await fillPin("0.2",{"Applicable maximum (Ω)":"1"});
+    await houndChoice("Within applicable limits",/Split and localize the failed conductor/i);
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
     const valveDiagram=page.locator('[data-circuit-id="def-coolant-valve"]');
     assert.ok(await valveDiagram.isVisible());
@@ -1627,12 +1640,7 @@ try{
     assert.ok(await page.locator("#ikValve_feed-upstream_actual").isVisible());
     await page.locator(".ik-focused-circuit-visual > summary").click();
     assert.ok(await valveDiagram.isVisible());
-    const houndCompare="Feed continuity present; control path open or high resistance";
-    await houndChoice(houndCompare,/Compare feed and control conductor continuity/i);
-    assert.match(await page.locator("#stepFeedback").innerText(),/Record both measured conductor paths/i);
     const fillHound=async fields=>{for(const [label,value] of Object.entries(fields))await page.locator('[data-mack-reading="'+label+'"]').fill(value);};
-    await fillHound({"Feed conductor end-to-end resistance":"0.2 ohm (synthetic)","Control conductor end-to-end resistance":"2 MOhm (synthetic)","Documented test points / OEM limit":"Synthetic approved procedure"});
-    await houndChoice(houndCompare,/Split and localize the failed conductor/i);
     await fillHound({"Controller / chassis-side conductor result":"High resistance","Valve / SCR-side conductor result":"Within applicable criterion","Intermediate connector / test points":"Synthetic connector"});
     await houndChoice("Controller / chassis side fails; valve / SCR side passes",/Split and localize the failed conductor/i);
     assert.match(await page.locator("#stepFeedback").innerText(),/Trace only the failed conductor on the controller\/chassis side/i);
@@ -1643,11 +1651,19 @@ try{
     await title("#ikCurrentTestTitle",/Inspect.*connector and harness/i);
     await page.getByText("Transferred findings — WiringHound",{exact:true}).click();
     assert.ok(await page.getByText(/Synthetic Hound trace reading/).first().isVisible());
-    assert.ok(await page.getByText(/2 MOhm \(synthetic\)/).first().isVisible());
+    assert.ok(await page.getByText(/2 MΩ/).first().isVisible());
     // Use the actual DCC split path. Returning Hound evidence must not
     // substitute for a recorded DCC measurement or a completed repair.
     await dcc("Inspection incomplete",/Inspect.*connector and harness/i);
-    await dcc("No visible damage",/Test DEF heater coolant control valve circuit/i);
+    await dcc("No visible damage",/Measure DEF heater solenoid resistance/i);
+    await dcc("Within applicable limits",/Measure DEF heater solenoid resistance/i);
+    assert.match(await page.locator('section.guard[role="status"]').innerText(),/Measured result or applicable limit/);
+    await fillPin("11.3",{"Actuator temperature (°C)":"20"});
+    await dcc("Within applicable limits",/ACM pin 4 to DEF heater pin 1/i);
+    await fillPin("2 MΩ",{"Applicable maximum (Ω)":"1"});
+    await dcc("Outside applicable limits / open",/ACM pin 62 to DEF heater pin 4/i);
+    await fillPin("0.2",{"Applicable maximum (Ω)":"1"});
+    await dcc("Within applicable limits",/Localize and correct/i);
     const trace=page.locator('[data-circuit-id="def-coolant-valve"]');
     assert.ok(await trace.isVisible());
     assert.equal(await page.locator(".ik-focused-circuit-visual").evaluate(el=>el.open),false);
@@ -1662,12 +1678,7 @@ try{
     assert.equal(await page.locator('input[name="choice"]:checked').count(),0);
     const dccTrace=await page.evaluate(()=>JSON.parse(localStorage.getItem("ironknuckle.sessions.v1")).find(s=>s.id===document.body.dataset.ikCaseId));
     assert.ok(Object.values(dccTrace.entries).some(e=>e.measurements?.valveCircuitTrace?.segments["feed-downstream"]?.actual==="Synthetic DCC reading"));
-    const compare="Feed continuity present; control path open or high resistance";
-    await dcc(compare,/Test DEF heater coolant control valve circuit/i);
-    assert.match(await page.locator('section.guard[role="status"]').innerText(),/Record both measured conductor paths/);
     const writeFields=async fields=>{for(const [label,value] of Object.entries(fields))await page.locator('[data-mack-reading="'+label+'"]').fill(value);};
-    await writeFields({"Feed conductor end-to-end resistance":"0.2 ohm (synthetic)","Control conductor end-to-end resistance":"2 MOhm (synthetic)","Documented test points / OEM limit":"Synthetic approved procedure"});
-    await dcc(compare,/Localize and correct/i);
     await writeFields({"Controller / chassis-side conductor result":"High resistance","Valve / SCR-side conductor result":"Within applicable criterion","Intermediate connector / test points":"Synthetic connector"});
     await dcc("Controller / chassis side fails; valve / SCR side passes",/Localize and correct/i);
     assert.match(await page.locator('section.guard[role="status"]').innerText(),/Trace only the failed conductor on the controller\/chassis side/);
