@@ -316,13 +316,14 @@ for(const [code,controller,normal] of [
 // checklist or a misleading full flowchart on the technician's current test.
 const leakPlan=getDefPressureGuidance({code:"P202D00",controller:"ACM"},"Mack");
 const leakStage=id=>leakPlan.steps.find(s=>s.id==="def_pressure_"+id);
-assert.doesNotMatch(renderStepActions(leakStage("confirm")),/actual DEF level|filler-neck|pump filter/i);
+assert.equal(leakPlan.steps[0].id,"def_pressure_fluid");
+assert.equal(leakStage("confirm"),undefined);
 for(const [id,pattern] of [["fluid",/actual fluid level/i],["tank",/filler-neck screen/i],["filter",/inlet-line screen/i],["leak",/actual leakage/i],["test",/pressure-build test/i],["hold",/pressure-retention test/i],["dosing",/dosing quantity test/i]]){
  assert.match(renderStepActions(leakStage(id)),pattern,id);
  assert.doesNotMatch(renderStepActions(leakStage(id)),/ik-def-decision-flow|<script/i);
  assert.match(renderTestVisual(leakStage(id),"fault_guidance"),/data-illustration="def-delivery"/);
 }
-assert.equal(renderTestVisual(leakStage("confirm"),"fault_guidance"),"");
+assert.doesNotMatch(renderStepActions(leakStage("fluid")),/filler-neck|pump filter/i);
 const genericDef=getDefPressureGuidance({code:"P20E800"},"Mack");
 assert.equal(renderDefDecisionFlowchart(genericDef.steps.find(s=>s.id==="def_pressure_test")),"");
 assert.equal(renderDefDecisionFlowchart({id:"generic",choices:["Generic"]}),"");

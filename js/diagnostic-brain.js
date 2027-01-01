@@ -1415,7 +1415,7 @@ function powertrainRecommendation(record, steps) {
   );
 }
 function recommendationFor(record, steps, system) {
-  if(steps.some(step=>step.id==="fault_confirm"||step.id==="def_pressure_confirm"||step.id==="circuit_confirm"||step.id.startsWith("functional_")))return powertrainRecommendation(record,steps);
+  if(steps[0]?.defLeakStepwise||steps.some(step=>step.id==="fault_confirm"||step.id==="def_pressure_confirm"||step.id==="circuit_confirm"||step.id.startsWith("functional_")))return powertrainRecommendation(record,steps);
   if(record.workflowId==="sensor_circuit") return sensorRecommendation(record,steps);
   if(record.workflowId==="smart_sensor") return smartSensorRecommendation(record,steps);
   if(record.workflowId==="electronic_actuator") return actuatorRecommendation(record,steps);

@@ -44,7 +44,7 @@ export function stepBulletins(fault,vehicle,step,flow={}){
  // The existing Mack DEF plans already own these two historical references.
  // Show an inline reading aid only on the actual relevant stage, with current
  // recorded vehicle and controller scope; leave other leads at fault level.
- if(["P202D00","P20E892"].includes(key)&&flow.subsystem==="def_pressure"&&(flow.routingVersion===4||key==="P202D00"&&flow.routingVersion===5&&flow.steps?.[0]?.defLeakStepwise)&&flow.steps?.[0]?.id==="def_pressure_confirm"&&flow.steps?.find(s=>s.id==="def_pressure_test")?.defDeliveryFocus===key){
+ if(["P202D00","P20E892"].includes(key)&&flow.subsystem==="def_pressure"&&(flow.routingVersion===4&&flow.steps?.[0]?.id==="def_pressure_confirm"||key==="P202D00"&&flow.steps?.[0]?.defLeakStepwise&&(flow.routingVersion===5&&flow.steps[0].id==="def_pressure_confirm"||flow.routingVersion===6&&flow.steps[0].id==="def_pressure_fluid"))&&flow.steps?.find(s=>s.id==="def_pressure_test")?.defDeliveryFocus===key){
   if((make!=="mack"&&!(make==="volvo"&&key==="P20E892"&&step.defDeliveryMake===make&&step.defDeliveryFocus===key&&flow.steps?.[0]?.defDeliveryMake===make))||String(fault.controller||"").trim().toUpperCase()!=="ACM"||!flow.steps.some(s=>s.id===step.id))return rows;
   const number=key==="P20E892"?(make==="volvo"?"RD21-038":"GDC21-010"):"CBR-2303";
   const ref=matchCatalogBulletins(vehicle,fault.code).find(r=>r.number===number);

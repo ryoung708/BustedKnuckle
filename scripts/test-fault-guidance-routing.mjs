@@ -1512,11 +1512,14 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  assert.equal(rec(plans[1],{def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",2)}).stepId,"def_pressure_supply");
  assert.equal(rec(plans[3],{def_pressure_confirm:e(conf,1),def_pressure_test:e("Pressure meets OEM criteria",2)}).stepId,"def_pressure_pump");
  const p=plans[0],pressure={"Requested DEF pressure":"Fixture requested","Actual DEF pressure":"Fixture actual","Build / hold duration":"Fixture duration","Fluid temperature":"Fixture temperature","Applicable pressure / duration limits":"Fixture limits"};
- assert.equal(p.routingVersion,5);
- assert.equal(rec(p,{def_pressure_confirm:e(conf,1)}).stepId,"def_pressure_fluid");
- assert.doesNotMatch(step(p,"def_pressure_confirm").instruction,/pump filter|filler-neck/);
+ assert.equal(p.routingVersion,6);
+ assert.equal(p.steps[0].id,"def_pressure_fluid");
+ assert.equal(step(p,"def_pressure_confirm"),undefined);
+ assert.equal(rec(p,{}).stepId,"def_pressure_fluid");
+ assert.equal(rec(p,{def_pressure_confirm:e("Definition or procedure unavailable",1)}).stepId,"def_pressure_fluid","A retired confirmation cannot block a basic inspection");
+ assert.match(step(p,"def_pressure_test").instruction,/current vehicle-specific procedure/);
  const inspection=[["fluid","Fluid level and condition acceptable"],["tank","Tank checks acceptable"],["filter","Filters and inlet connections acceptable"],["leak","No visible leak found"]];
- const entries={def_pressure_confirm:e(conf,1)};
+ const entries={};
  const fill=(id,choice,t,readings=true)=>{const s=step(p,"def_pressure_"+id);entries[s.id]=e(choice,t,readings?Object.fromEntries(s.defLeakFields.map(label=>[label,"Synthetic observed result and applicable criterion"])):{});};
  for(let i=0;i<inspection.length;i++){
   const [id,choice]=inspection[i],s=step(p,"def_pressure_"+id);
@@ -1525,6 +1528,19 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
   assert.equal(rec(p,entries).stepId,i===3?"def_pressure_test":"def_pressure_"+inspection[i+1][0]);
  }
  const basics=structuredClone(entries);
+ const {defLeakPreservedIds,defLeakResumeIndex}=await import("../js/def-pressure-leakage.js");
+ const {archiveFaultPlanEntries:archive}=await import("../js/fault-evidence-scope.js");
+ const old={...p,routingVersion:5,steps:[{id:"def_pressure_confirm",defLeakStepwise:true,defDeliveryFocus:"P202D00",choices:[conf]},...p.steps]};
+ const retained=defLeakPreservedIds(old,p);
+ assert.equal(retained.length,p.steps.length);
+ assert.ok(!retained.includes("def_pressure_confirm"));
+ const oldCase={entries:{"fault::def_pressure_confirm":e(conf,1),"fault::def_pressure_fluid":basics.def_pressure_fluid}};
+ archive(oldCase,"fault",5,retained);
+ assert.ok(oldCase.entries["superseded::5::fault::def_pressure_confirm"]);
+ assert.deepEqual(oldCase.entries["fault::def_pressure_fluid"],basics.def_pressure_fluid);
+ assert.equal(defLeakResumeIndex({def_pressure_fluid:oldCase.entries["fault::def_pressure_fluid"]},p.steps),1);
+ assert.deepEqual(defLeakPreservedIds({...old,routingVersion:4},p),[]);
+
  for(const [id,choice,rx] of [["fluid","DEF level low",/suitable DEF/],["tank","Tank debris / pickup restriction found",/pickup/],["filter","Pump filter / inlet screen restricted",/restriction/],["leak","Visible leak located and demonstrated",/actual leak/]]){
   fill(id,choice,10);
   const r=rec(p,entries);assert.equal(r.stepId,"def_pressure_isolate");assert.match(r.action,rx);
@@ -1576,9 +1592,9 @@ const supplyInspection=getMackFunctionalFaultGuidance({code:"P008A00"},"Mack");a
  fill("feedback","Pressure feedback defect proven",9);
  assert.equal(rec(p,entries).stepId,"def_pressure_isolate");
  // A nonmatching reporting ECU cannot launch the new exact guided sequence.
- assert.notEqual(getDefPressureGuidance({...faults[0],controller:"EMS"},"Mack")?.routingVersion,5);
+ assert.notEqual(getDefPressureGuidance({...faults[0],controller:"EMS"},"Mack")?.routingVersion,6);
  // Other exact v4 pressure tests retain their reference behavior; the
- // distinct v5 P202D00 build and hold records are not conflated with them.
+ // distinct P202D00 build and hold records are not conflated with them.
  const flowId=f=>"fault_guidance_"+f.id, key=(f,id)=>flowId(f)+"::"+id;
  const caseEntries={scan:{faultCodes:faults},[key(faults[2],"def_pressure_confirm")]:e(conf,1),[key(faults[1],"def_pressure_confirm")]:e(conf,1),[key(faults[2],"def_pressure_test")]:e("Pressure builds but cannot be maintained",2,pressure)};
  const record={id:"synthetic-def-case",vehicle,workflowId:flowId(faults[1]),activeFaultId:faults[1].id,faultEvidenceVersion:1,guidedFaultFlows:Object.fromEntries(faults.map((f,i)=>[flowId(f),plans[i]])),entries:caseEntries};

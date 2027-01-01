@@ -19,6 +19,7 @@ PR-triggered Chromium smoke suite uses synthetic records on a local server, isol
 
 Apply this standard when reviewing each fault path; these criteria do not imply that every existing path has been audited.
 
+- Start on the first physical observation or discriminating test when the fault is already identified by code, reporting controller and vehicle context. Carry scan status, exact-code source and related faults as context, not a redundant confirmation question. If applicability or safety changes whether a test may be performed, resolve it at the relevant step; never assume an unknown scan status, pinout or specification.
 - Each stage asks for one useful observation or test. Show applicable endpoints and meter placement only when supported by the installed configuration and authorized reference. Keep supporting detail optional.
 - An abnormal finding identifies the specific next test or confirmed failed boundary and a practical action, not a generic evidence hold. If evidence is missing, name the exact missing prerequisite or conflicting result and how to resolve it.
 - For a confirmed isolated conductor, an explicit OL/open after confirming meter range, leads and probe contact is categorical open evidence; it does not need a fictitious numeric maximum. Numeric measurements still need applicable criteria. Do not generalize to energized circuits, unknown topology, or resistance tests with unisolated parallel loads.
