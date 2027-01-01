@@ -312,6 +312,7 @@ function defDeliveryMeasurementFields(code,step){
  return profiles.defPressure[step?.id]||[];
 }
 export function mackMeasurementFields(fault,vehicle,step){
+ if(step?.defLeakStepwise)return step.defLeakFields||[];
  if(valveInspectionStep(step))return [];
  const open=mackOpenCircuitCandidate(fault,vehicle?.make);
  if(open&&step?.openCircuitFocus===open.code){
@@ -644,6 +645,7 @@ export function renderMackMeasurements(fault,vehicle,step,measurements={},option
  if(compact&&step.openCircuitFocus==="P20B113"&&step.id==="circuit_test")labels=["Feed conductor end-to-end resistance","Control conductor end-to-end resistance","Documented test points / OEM limit","Isolated valve resistance (if applicable) / actuator temperature","Actual supply / return / command reading","Isolated harness or approved component result"].filter(label=>labels.includes(label));
  if(!labels.length)return "";
  const existing=measurements.mackTestEvidence||{},values=existing.values||{};
+ if(step.defLeakStepwise)return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record actual findings</h3>'+labels.map((label,i)=>'<div class="field"><label for="mackReading'+i+'">'+esc(label)+'</label><input id="mackReading'+i+'" data-mack-reading="'+esc(label)+'" value="'+esc(values[label]||"")+'" placeholder="Actual observation / reading"></div>').join("")+'</section>';
  if(valvePinConfig(step))return renderValvePinReadings(step,values);
  if(valveContactConfig(step))return '<section class="ik-mack-readings" aria-label="Test readings"><h3>Record observed terminal defect</h3><div class="field"><label>Actual finding<input data-mack-reading="'+esc(valveContactField)+'" value="'+esc(values[valveContactField]||"")+'" placeholder="Confirmed physical or measured contact defect"></label></div></section>';
  if(compact){

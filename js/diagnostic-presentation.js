@@ -476,6 +476,7 @@ export function renderStepActions(step={}){
  }
  // Existing saved plans may retain earlier instruction text. Display the same
  // basic recommendations without resetting previously recorded case evidence.
+ if(step.defLeakStepwise)return renderActionList(step.instruction);
  if(["def_pressure_confirm","def_pressure_test"].includes(step.id)){
   const recommendations=step.id==="def_pressure_confirm"?defPressureInspectionActions:defPressureOperationActions;
   const instruction=String(step.instruction||step.copy||"");
