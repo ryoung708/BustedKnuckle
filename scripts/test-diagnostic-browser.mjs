@@ -2229,7 +2229,7 @@ try{
    assert.equal(await page.locator(".ik-plan-row").count(),11);
    assert.match(await page.locator("#startRecommendedFault").innerText(),/P202D00/);
    await page.locator("#startRecommendedFault").click();
-   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   await title(".step-focus:not(#fault-research) h2",/Check DEF level and condition/i);
    await page.locator("#showFaultQueue").click();
    assert.equal(await page.locator(".case-fault-row").count(),11);
    assert.match(await page.locator(".case-fault-row").first().innerText(),/P202D00[\s\S]*unknown · report active/i);
@@ -2237,7 +2237,7 @@ try{
    assert.equal(await liveStatus.inputValue(),"unknown");
    assert.match(await page.locator(".ik-scan-evidence").innerText(),/Reported status[\s\S]*active[\s\S]*Occurrences[\s\S]*2/i);
    assert.match(await page.locator(".ik-related-def-review summary").innerText(),/Possible related DEF faults · 3/);
-   assert.equal(await page.locator("[data-illustration=def-delivery]").count(),0);
+   assert.equal(await page.locator("[data-illustration=def-delivery]").count(),1);
    assert.equal(await page.locator(".ik-queue-shortcut [data-case-recommended]").count(),0);
    await page.locator('input[name="choice"]').first().check();
    await liveStatus.selectOption("active");
@@ -2252,7 +2252,7 @@ try{
    assert.equal(await page.locator(".ik-step-bulletins").count(),0,"dosing-valve publication remains a reading aid before the dosing stage");
    assert.equal(await page.locator("#dccReviewedBulletins .case-card").filter({hasText:"CBR-2303"}).count(),1);
    assert.doesNotMatch(await basicDefInspection.innerText(),/pump filter element|filler-neck screen/i);
-   await dcc("Definition and applicable test confirmed",/Check DEF level and condition/i);
+   assert.equal(await page.getByLabel("Definition and applicable test confirmed",{exact:true}).count(),0);
    assert.match(await basicDefInspection.innerText(),/freezing, contamination/i);
    assert.equal(await page.locator(".ik-mack-readings").count(),0);
    await dcc("Fluid level and condition acceptable",/Inspect tank screen, pickup and vent/i);
@@ -2397,7 +2397,7 @@ try{
    assert.equal(await page.locator("#intakeFaultCodes").inputValue(),"P0299");
    await countField.fill("2");
    await page.locator("#start").click();
-   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   await title(".step-focus:not(#fault-research) h2",/Check DEF level and condition/i);
    await page.locator("#showFaultQueue").click();
    assert.equal(await page.locator(".case-fault-row").count(),11);
    assert.equal(await page.locator(".case-fault-row").filter({hasText:"P20BA00"}).count(),0);
@@ -2427,7 +2427,7 @@ try{
    await page.locator("#faultImportReview .fault-import-row").first().waitFor();
    assert.equal(await page.locator("#faultImportReview .fault-import-row").filter({hasText:"UPDATE INCOMPLETE IMPORT"}).count(),2);
    await page.locator("#addImportedFaultsAndDiagnose").click();
-   await title(".step-focus:not(#fault-research) h2",/Confirm DEF pressure fault/i);
+   await title(".step-focus:not(#fault-research) h2",/Check DEF level and condition/i);
    await page.locator("#showFaultQueue").click();
    assert.equal(await page.locator(".case-fault-row").count(),11);
    assert.equal(await page.locator(".case-fault-row span:text-is('DIAGNOSING')").count(),1);

@@ -9,6 +9,14 @@ Start with the actual three structured catalogs, not the number of possible indu
 5. Add exact-code unit and actual workspace regression tests; include failure, incomplete, intermittent and retest outcomes.
 6. Independent technical review and real vehicle validation before an exact OEM-specific procedure is represented as validated. Maintain source rights and provenance; no guessed pinouts or specifications.
 
+## Technician-led workflow review
+
+Use the existing fault audit registers as the inventory, not a parallel list of code definitions. For each exact code/controller/application, review the current live route on a shop laptop and phone with a technician. Start with the first useful observation instead of asking users to reconfirm a fault already selected. Keep scan status and source context visible or accessible; only ask applicability questions that change the next test.
+
+Evaluate each step by its purpose: what to inspect or measure, where, how to interpret the result with applicable evidence, and which branch follows. If it cannot change the next action, fold it into context or remove it. Basic inspections need a simple observation; measurements require only readings and applicable criteria; only proven defects yield a repair action. Separate correction, repeat testing and original fault verification. Do not use a common workflow for different codes solely because their system or description matches.
+
+Field-review sequence: P20B113 (connector/coil/conductor and FCUT isolation) and P202D00 (fluid, restriction, pressure build/hold, leakage and dosing) are the initial design examples, not blanket vehicle validations. Next review the related exact Mack pressure/prime/pump-speed codes P20E892, SPN 5392 FMI 31 and SPN 4374 FMI 0 separately, then continue fault by fault using the existing audit priorities. Preserve findings and independent failure paths; only advance audit status when the corresponding evidence and checks exist.
+
 ## Status
 - queued: inventoried, no individual triage.
 - triaged: candidate component, failure mode and workflow target from the existing description; not verified.
