@@ -285,7 +285,6 @@ for(const [wf,id] of [["unknown","drop"],["light_inop","verify"],["starting_syst
 import {renderDefDecisionFlowchart} from "../js/diagnostic-presentation.js";
 import {getDefPressureGuidance} from "../js/fault-guidance-routing.js";
 for(const [code,controller,normal] of [
- ["P202D00","ACM","hold"],
  ["P20E892","ACM","hold"],
  ["SPN4374FMI0","SA 61","def_pressure_pump"],
  ["SPN5392FMI31","SA 61","def_pressure_supply"]
@@ -313,6 +312,17 @@ for(const [code,controller,normal] of [
   assert.ok(renderStepActions(step).includes(markup));
  }
 }
+// P202D00 now uses one short action per stage, not a duplicate overview
+// checklist or a misleading full flowchart on the technician's current test.
+const leakPlan=getDefPressureGuidance({code:"P202D00",controller:"ACM"},"Mack");
+const leakStage=id=>leakPlan.steps.find(s=>s.id==="def_pressure_"+id);
+assert.doesNotMatch(renderStepActions(leakStage("confirm")),/actual DEF level|filler-neck|pump filter/i);
+for(const [id,pattern] of [["fluid",/actual fluid level/i],["tank",/filler-neck screen/i],["filter",/inlet-line screen/i],["leak",/actual leakage/i],["test",/pressure-build test/i],["hold",/pressure-retention test/i],["dosing",/dosing quantity test/i]]){
+ assert.match(renderStepActions(leakStage(id)),pattern,id);
+ assert.doesNotMatch(renderStepActions(leakStage(id)),/ik-def-decision-flow|<script/i);
+ assert.match(renderTestVisual(leakStage(id),"fault_guidance"),/data-illustration="def-delivery"/);
+}
+assert.equal(renderTestVisual(leakStage("confirm"),"fault_guidance"),"");
 const genericDef=getDefPressureGuidance({code:"P20E800"},"Mack");
 assert.equal(renderDefDecisionFlowchart(genericDef.steps.find(s=>s.id==="def_pressure_test")),"");
 assert.equal(renderDefDecisionFlowchart({id:"generic",choices:["Generic"]}),"");

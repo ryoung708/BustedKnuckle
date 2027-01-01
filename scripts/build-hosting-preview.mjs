@@ -107,6 +107,7 @@ const files=Object.freeze([
   "js/mack-functional-fault-guidance.js",
   "js/mack-measurement-profiles.js",
   "js/def-heater-valve-tests.js",
+  "js/def-pressure-leakage.js",
   "js/oem-fault-guidance.js",
   "js/oem-spec-categories.js",
   "js/public-bulletin-catalog.js",

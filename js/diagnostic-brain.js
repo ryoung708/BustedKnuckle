@@ -1,3 +1,4 @@
+import {defLeakRecommendation} from "./def-pressure-leakage.js";
 import {lowSideMeasurementConflict,guMeasurementConflict,volvoPressureRetestComplete} from "./mack-measurement-profiles.js";
 import {electricalEvidenceSummary} from "./electrical-measurement-evidence.js";
 import {scopeCaptureText} from "./can-scope-capture.js";
@@ -465,6 +466,7 @@ function powertrainRecommendation(record, steps) {
       return Number.isFinite(ta)&&Number.isFinite(tb)&&ta!==tb ? ta-tb : a.index-b.index;
     });
   const latest = recorded.at(-1);
+  if(steps[0]?.defLeakStepwise)return defLeakRecommendation(record,steps,latest);
   if (!latest) {
     const first=steps[0];
     return {stepId:first.id,reason:"No test result has been recorded yet.",action:"Start with this test. Record the actual observation, test conditions, measurement, units and applicable specification.",state:"hold"};
